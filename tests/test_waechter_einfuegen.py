@@ -88,11 +88,20 @@ def test_kopie_der_signatur_im_verfassenbereich(zaehler, caplog):
     das Gateway kennt) — der Wächter erkennt sie am Text."""
     html = ('<html><body><p>Hallo Erika,</p><p>anbei der Plan.</p>'
             '<div class="programm-signatur-2027"><p>Max Mustermann<br>Musterfirma GmbH<br>'
-            'Beispielweg 12, 1010 Wien<br>+43 1 2345678</p></div></body></html>')
+            'Beispielweg 12, 1010 Wien</p></div></body></html>')      # drei von fünf Zeilen: zu wenig zum Ersetzen
     with caplog.at_level(logging.WARNING, logger=mp.log.name):
         mp._inject_into_multipart(_mail(html), SIG, "SIG")
     assert zaehler.count("doppelsignatur_verdacht") == 1, zaehler
     assert any("Doppelsignatur-Verdacht" in r.getMessage() for r in caplog.records)
+
+
+def test_vollstaendige_kopie_wird_ersetzt_statt_nur_gezaehlt(zaehler):
+    html = ('<html><body><p>Hallo Erika,</p><div class="programm-signatur-2027"><p>Max Mustermann<br>Musterfirma GmbH<br>'
+            'Beispielweg 12, 1010 Wien<br>+43 1 2345678</p></div></body></html>')
+    m = _mail(html)
+    mp._inject_into_multipart(m, SIG, "SIG")
+    assert zaehler.count("sig_ohne_kennung_ersetzt") == 1 and "doppelsignatur_verdacht" not in zaehler
+    assert mp.extract_html(m).count("Musterfirma GmbH") == 1
 
 
 def test_signatur_nur_im_zitat_ist_kein_verdacht(zaehler):

@@ -1559,7 +1559,7 @@ def test_seite_kennt_lage_und_teams(client, schatten):
     assert "Deinen Notfall-Zugang einrichten" in normal and "MicrosoftTeams.min.js" not in normal
     schatten["NOTBETRIEB_AUSGERUFEN"] = True
     notfall = client.get("/notfall").text
-    assert "const AUSGERUFEN = true" in notfall and "Exchange Online ist gestört" in notfall
+    assert "const AUSGERUFEN = true" in notfall and "Outlook ist gerade gestört" in notfall
     teams = client.get("/notfall", params={"host": "teams"}).text
     assert "const IM_TEAMS = true" in teams and 'integrity="sha384-' in teams
     # Im Reiter führen Einrichten und Konto in den Browser.

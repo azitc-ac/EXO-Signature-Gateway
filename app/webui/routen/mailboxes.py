@@ -113,6 +113,15 @@ def regel_wartet(eintrag, jetzt: datetime | None = None) -> bool:
 _dg_status: dict = {"state": "idle", "ok": None, "output": ""}
 
 
+def _dg_merken(fehler: str) -> None:
+    """Übersteht das Neuladen und den Neustart: Sonst verspräche die Liste weiter „wirkt in bis zu 3 h“ (Aufgabe
+    „postfaecher-abgleich“). Der nächste gelungene Lauf nimmt es weg."""
+    import aenderungsprotokoll
+    settings_store.update({"DG_ABGLEICH_FEHLER": " ".join(fehler.split())[:300]})
+    if fehler:
+        aenderungsprotokoll.merke("Postfächer", "Abgleich der Verteilerliste mit Exchange gescheitert")
+
+
 async def _run_dg_update_bg(app_id: str, tenant_domain: str,
                             enabled_members: list[str]) -> None:
     import setup_wizard
@@ -136,10 +145,12 @@ async def _run_dg_update_bg(app_id: str, tenant_domain: str,
             pass
         _dg_status.update({"state": "done", "ok": bool(result.get("ok")),
                            "output": result.get("output", "")})
+        _dg_merken("" if result.get("ok") else str(result.get("output") or "ohne Angabe"))
     except Exception as e:                                     # noqa: BLE001
         log.error("DG-Hintergrundlauf gescheitert: %s", e)
         _dg_status.update({"state": "done", "ok": False,
                            "output": f"Fehler: {e}"})
+        _dg_merken(str(e) or type(e).__name__)
 
 
 @router.get("/api/mailboxes/dg-status")

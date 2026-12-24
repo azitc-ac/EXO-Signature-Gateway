@@ -4,9 +4,13 @@
 
 ## Voraussetzungen
 
-- Docker + Docker Compose
+- Ein Host mit Docker und Docker Compose
 - Microsoft 365 / Exchange Online Tenant
-- Für die Einrichtung einmal ein Konto mit der Rolle **Globaler Administrator**
+- Für die Einrichtung einmal ein Konto mit der Rolle **Globaler Administrator** (bei PIM vorher aktivieren)
+- Ein öffentlicher DNS-Name für das Gateway, der auf seine öffentliche Adresse zeigt
+- Eingehend erreichbar: Port 25 von Exchange Online (ohne Source-NAT), Port 443 für Oberfläche und Add-ins, Port 80 nur für
+  Let's Encrypt über HTTP
+- Ausgehend Port 443, dazu Port 25 nur im Modus „SMTP Port 25“ (in Azure gesperrt, dort Graph++)
 
 Die App-Registrierung des Gateways legst du **nicht** von Hand an: Das erledigt
 der Einrichtungsassistent samt Admin-Zustimmung (siehe [Schnellstart](#schnellstart)).
@@ -136,7 +140,8 @@ Der Wizard bietet drei Wege zum Zertifikat:
   ~alle 90 Tage dann ebenso. Mit einem DNS-Provider (IONOS, Azure DNS)
   erledigt das Gateway Ausstellen und Erneuern selbst — einzurichten danach in der
   Weboberfläche unter *Einrichtung → TLS-Zertifikat → Let's Encrypt über DNS-01*.
-- **PFX-Import**: eigenes Zertifikat hochladen (auch Wildcard oder interne CA).
+- **PFX-Import**: eigenes Zertifikat hochladen (auch Wildcard). Eines der internen CA reicht nur für die Oberfläche im
+  eigenen Netz: Exchange Online prüft das Zertifikat am Outbound-Connector.
 
 Jeder Weg verlangt das Kennwort der Weboberfläche: `admin`, auf einer VM aus der
 Azure-Vorlage das Anfangskennwort aus dem Portal. Einen Benutzernamen gibt es
@@ -168,10 +173,14 @@ https://sig.example.com
 Der Setup-Wizard führt durch die Erstkonfiguration:
 
 - Eine kleine Anmelde-App legst du einmal von Hand an (Abschnitt 5). Mit ihr
-  meldest du dich als Entra-Administrator an; den Rest erledigt der Assistent:
-- App-Registrierung des Gateways samt Admin-Zustimmung
-- EXO Connector, Transportregel, Verteilerliste
-- Optional: IMAP-Zugriff für Azure-Betrieb (`REINJECT_MODE=graph_plus`, „Graph++“)
+  meldest du dich mit einem Konto an, das **Globaler Administrator** ist.
+- Den Gateway-Namen setzt du vorher: Er steht in den Namen der Exchange-Objekte und wird später nicht umbenannt.
+- Die App-Registrierung des Gateways samt Admin-Zustimmung legt der Assistent selbst an.
+- Connector, Transportregel und Verteilerliste legst du mit **Exchange einrichten** an, mit S/MIME danach auch
+  **S/MIME Transport-Regeln einrichten**.
+- Im Modus Graph++: **IMAP-Zugriff einrichten**. Ohne ihn kommen entschlüsselte Mails als Entwurf an.
+- Zuletzt unter *Postfächer* die ersten Postfächer **Aktiviert** ankreuzen, bis zu 3 Stunden warten, dann **Signatur**
+  ankreuzen ([Einzelheiten](betrieb.md#postfächer-einschalten-erst-aktiviert-dann-signatur-und-smime)).
 
 ### 5. Anmelde-App einmalig von Hand anlegen
 
@@ -408,7 +417,7 @@ optionale Alternative bestehen.)
 ### Updates
 
 ```bash
-git pull && docker compose up -d --build
+bash stand-auschecken.sh release && docker compose up -d --build
 ```
 
 Die Bind-Mounts `data/`, `certs/`, `templates/` bleiben erhalten → Konfiguration
@@ -423,7 +432,7 @@ In der Weboberfläche wählst du unter *Einstellungen → Betrieb* den Kanal:
 
 Von einer Beta kommst du zurück: Kanal auf *Stabil* stellen und unter *Ziel-Version* die letzte stabile Version wählen.
 
-Die Befehlszeile oben holt immer die Spitze von `main`, auch wenn deren Prüfungen noch laufen. Den geprüften Beta-Stand holt `bash stand-auschecken.sh main`.
+Die Befehlszeile oben holt die letzte stabile Version. Den geprüften Beta-Stand holt `bash stand-auschecken.sh main`. Nimm nicht `git pull`: Das holt die Spitze von `main`, auch wenn deren Prüfungen noch laufen.
 
 ### Ohne Internet: Offline-Paket
 
@@ -477,10 +486,10 @@ $soll = ((Get-Content .\SHA256SUMS) -split '\s+')[0]
 
 Port 80 ist im mitgelieferten `docker-compose.yml` bereits offen (HTTP-01 Challenge).
 
-1. Sicherstellen dass Port 80 und Port 25 extern erreichbar sind (Firewall / NAT-Regel).
+1. Sicherstellen, dass Port 80 von außen erreichbar ist (Firewall, NAT-Regel).
 2. In der Web-UI unter **Einstellungen → Einrichtung → TLS-Zertifikat** die E-Mail-Adresse eintragen. Die Domain kommt aus „Öffentlicher Hostname“.
-3. Weg **Let's Encrypt über HTTP** wählen und **Zertifikat beantragen** klicken.
-4. Nach Erfolg: **Gateway neu starten** (Button in Einstellungen oder `docker compose restart`).
+3. Weg **Let's Encrypt über HTTP** öffnen und **Let's Encrypt starten** klicken.
+4. Erscheint der Hinweis auf ein neues Zertifikat, **Jetzt neu starten** klicken.
 
 Danach erneuert sich das Zertifikat automatisch: Der Hintergrunddienst stößt die
 Erneuerung an, sobald die Restlaufzeit die eingestellte Schwelle unterschreitet

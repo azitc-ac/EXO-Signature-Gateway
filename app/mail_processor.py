@@ -398,19 +398,49 @@ def anteil_enthalten(block_html: str, vorlage_html: str, ohne_html: str = "") ->
     return sum(z in block for z in gesucht) / len(gesucht) if gesucht else 0.0
 
 
-def interne_signatur_entfernen(msg: email.message.Message, vorlage_html: str, andere_html: str = "") -> bool:
+def _html_teile(msg: email.message.Message):
+    """(Teil, HTML, Zeichensatz) der HTML-Teile, die kein Anhang sind."""
+    for teil in msg.walk():
+        if teil.get_content_type() == "text/html" and not teil.is_multipart() and not ist_anhang(teil):
+            roh = teil.get_payload(decode=True)
+            if roh is not None:
+                zs = teil.get_content_charset() or "utf-8"
+                yield teil, roh.decode(zs, errors="replace"), zs
+
+
+def interne_signatur_entfernen(msg: email.message.Message, vorlage_html: str, andere_html: str = "",
+                               externe_behalten: bool = False) -> bool:
     """Die interne Signatur aus einer Mail nach außen nehmen: jeden Block im HTML (ein Client kann einen alten stehen
     lassen) und aus dem Textteil. Den gibt es nur als Abbild des HTML, deshalb entsteht er neu daraus. False = es steht
-    noch eine Signatur da; dann darf die Mail nicht hinaus."""
+    noch eine Signatur da; dann darf die Mail nicht hinaus.
+
+    Nach einem Empfängerwechsel kann die Signatur für externe Empfänger (`andere_html`) schon daneben stehen. Sie wird mit
+    IHRER Vorlage verglichen und mitgenommen, sonst blieben ihre Zeilen als vermeintlich eigener Text stehen. Mit
+    `externe_behalten` (das Gateway setzt keine eigene) bleibt sie, wo sie ist."""
+    import secrets
     import interne_erkennung
     from signature_engine import html_zu_text
+    platz, behalten = f"gwbleibt{secrets.token_hex(12)}", ""
     for _ in range(10):
+        block = addin_signatur_html(msg)
+        extern = bool(block and andere_html and ist_vorlage(block, andere_html, vorlage_html))
+        if extern and externe_behalten and not behalten:
+            for teil, html, zs in _html_teile(msg):
+                if block in html:
+                    behalten = block
+                    _set_part_payload(teil, html.replace(block, f"<div>{platz}</div>", 1), zs)
+                    break
+            continue
         # Danach kann noch eine ohne Kennung dastehen (interne_erkennung): auch sie nehmen.
-        if ((addin_signatur_entfernen(msg, vorlage_html) or not addin_signatur_html(msg))
+        if ((addin_signatur_entfernen(msg, andere_html if extern else vorlage_html) or not addin_signatur_html(msg))
                 and not interne_erkennung.kennzeichnen(msg, vorlage_html, andere_html)):
             break
     if _has_own_sig_in_compose_area(msg):
         return False
+    if behalten:
+        for teil, html, zs in _html_teile(msg):
+            if platz in html:
+                _set_part_payload(teil, html.replace(f"<div>{platz}</div>", behalten, 1), zs)
     text = html_zu_text(extract_html(msg) or "")
     for teil in msg.walk():
         if teil.get_content_type() == "text/plain" and not teil.is_multipart() and not ist_anhang(teil):
@@ -772,6 +802,7 @@ def inject(
         payload = msg.get_payload(decode=True).decode(src_charset, errors="replace")
         if not zusatz:
             payload = _strip_client_sig_divs(payload, sig_html_cid)
+            payload = _ohne_schon_vorhandene(payload, sig_html_cid)
         payload = _fix_lexware_format(payload, lexware=ist_lexware(msg))
         msg.set_param("charset", "utf-8")
         _neu = _append_html_sig(payload, sig_html_cid, zusatz)
@@ -924,6 +955,12 @@ def _inject_into_multipart(msg: email.message.Message, sig_html: str, sig_txt: s
         payload = html_part.get_payload(decode=True).decode(src_charset, errors="replace")
         if not zusatz:
             payload = _strip_client_sig_divs(payload, sig_html)
+            ohne = _ohne_schon_vorhandene(payload, sig_html)
+            if ohne != payload and txt_part is not None:
+                from signature_engine import html_zu_text           # der Textteil ist das Abbild des HTML
+                _set_part_payload(txt_part, html_zu_text(ohne), "utf-8")
+                txt_part.set_param("charset", "utf-8")
+            payload = ohne
         payload = _fix_lexware_format(payload, lexware=ist_lexware(msg))
         html_part.set_param("charset", "utf-8")
         _neu = _append_html_sig(payload, sig_html, zusatz)
@@ -2120,6 +2157,23 @@ def _waechter_nach_einfuegen(msg: email.message.Message | None, vorher: str, nac
         stats.increment("doppelsignatur_verdacht")
         log.warning("Doppelsignatur-Verdacht: %d/%d Merkmale der Signatur stehen schon "
                     "im Verfassenbereich vor der eingefügten", len(treffer), len(fp))
+
+
+def _ohne_schon_vorhandene(html: str, sig_html: str) -> str:
+    """Steht genau die Signatur, die gleich eingefügt wird, schon ohne Kennung im Verfassenbereich (Outlook verwirft sie beim
+    Empfängerwechsel und bei „Erneut senden“)? Dann herausnehmen, sonst stünde sie zweimal da. Eigener Text dazwischen bleibt."""
+    import interne_erkennung
+    try:
+        spanne = interne_erkennung.spanne(html, sig_html)
+    except Exception as exc:                                        # noqa: BLE001 — lieber doppelt als keine Mail
+        log.warning("Suche nach einer schon vorhandenen Signatur gescheitert: %s", exc)
+        return html
+    if not spanne:
+        return html
+    import stats
+    stats.increment("sig_ohne_kennung_ersetzt")
+    log.info("Signatur stand schon ohne Kennung im Entwurf — ersetzt statt ein zweites Mal angefügt")
+    return html[:spanne[0]] + _fremde_zeilen(html[spanne[0]:spanne[1]], sig_html) + html[spanne[1]:]
 
 
 def _append_html_sig(html: str, sig_html: str, zusatz: bool = False) -> str:

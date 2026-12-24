@@ -55,6 +55,7 @@ schritt "jscheck" "$PY" tools/jscheck.py
 schritt "jsscopecheck" node tools/jsscopecheck.js app/webui/templates app/webui/static/common.js app/webui/static/sig_preview.js app/webui/static/protokoll_tabelle.js app/webui/static/vorlagen_name.js app/webui/static/relay_kacheln.js app/webui/static/personen_auswahl.js app/webui/static/bild_optimieren.js app/webui/static/umgebung_dialog.js --eigen=app/webui/static/umgebung_dialog.js --eigen=app/webui/static/personen_auswahl.js --eigen=app/webui/static/bild_optimieren.js --eigen=app/webui/static/common.js --eigen=app/webui/static/vorlagen_name.js --eigen=app/webui/static/hinweis_schalter.js --eigen=app/webui/static/relay_kacheln.js --eigen=app/webui/static/sig_preview.js --eigen=app/webui/static/protokoll_tabelle.js --eigen=app/webui/static/verfassen_ereignis.js --eigen=app/webui/static/addin_anmeldung.js --eigen=app/webui/static/addin_info.js
 schritt "kopiencheck" node tools/kopiencheck.js --stand=tools/kopien_stand.json app/webui/templates app/webui/static
 schritt "spinnercheck" node tools/spinnercheck.js app/webui/templates app/webui/static/common.js
+schritt "abbrechencheck" sh -c "node tools/abbrechencheck.js app/webui/templates app/webui/static | grep -q '\"befunde\":\[\]'"
 schritt "deadcheck" "$PY" tools/deadcheck.py --gateway-only
 schritt "routencheck" "$PY" tools/routencheck.py
 schritt "begriffecheck" "$PY" tools/begriffecheck.py
@@ -65,7 +66,7 @@ if [ "$1" != "--schnell" ]; then
     unset PYTHONPATH
     EXO_RELAY_PFAD="$RELAY" SKIP_GRENZE=1 "$PY" -m pytest tests -n auto -q -p no:cacheprovider -rf --junitxml="$LOG/junit.xml" -o junit_logging=all > "$LOG/pytest.log" 2>&1
     code=$?
-    grep -E "^FAILED|passed|failed" "$LOG/pytest.log" | tail -8
+    grep -E "^FAILED|passed|failed" "$LOG/pytest.log" | tail -60
     # Exit 1 allein aus der Skip-Grenze: Auf dem Mac fehlen yaml und Linux; beides läuft in der CI. Jeder andere
     # Skip und jeder Fehlschlag bleibt rot.
     if [ "$code" -eq 1 ] && ! grep -qE "^FAILED|^ERROR|[0-9] (failed|error)" "$LOG/pytest.log" \

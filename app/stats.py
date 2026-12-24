@@ -43,7 +43,7 @@ KEYS = (
     # Wächter für Erkennung an Merkmalen fremder Mail-Programme,
     # je mit Bezugsgröße — mail_processor._waechter_nach_einfuegen:
     "antwort_einfuegungen", "antwort_ohne_zitatgrenze",
-    "sig_eingefuegt", "doppelsignatur_verdacht",
+    "sig_eingefuegt", "doppelsignatur_verdacht", "sig_ohne_kennung_ersetzt",
     # "antworten"         — ausgehende Mails, die in einer Kette stehen
     #                       (References/In-Reply-To vorhanden)
     # "stapel_verhindert" — davon jene, bei denen der volle Signaturblock ein

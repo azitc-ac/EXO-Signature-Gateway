@@ -413,7 +413,7 @@ def test_gruppenname_hat_eine_grenze(klient, speicher):
     assert _gruppen_speichern(klient, {"x" * 80: []}).status_code == 200
 
 
-@pytest.mark.parametrize("am, banner", [("2027-01-12", True), ("2027-01-11", True), ("2027-01-15", True), ("2027-01-10", False), ("2027-01-16", False), ("", False)])
+@pytest.mark.parametrize("am, banner", [("2027-01-15&um=17:00", True), ("2027-01-15&um=20:00", False), ("2027-01-12", True), ("2027-01-11", True), ("2027-01-15", True), ("2027-01-10", False), ("2027-01-16", False), ("", False)])
 def test_richtlinienergebnis_an_einem_anderen_tag(klient, monkeypatch, am, banner):
     import vorschau
     gesehen = []
@@ -422,7 +422,7 @@ def test_richtlinienergebnis_an_einem_anderen_tag(klient, monkeypatch, am, banne
         gesehen.append(jetzt)
         return {"error": None, "teile": []}
     monkeypatch.setattr(vorschau, "zusammenstellen", zusammenstellen)
-    assert klient.get("/api/richtlinienergebnis", params={"email": "a@firma.example", "am": am}).status_code == 200
+    assert klient.get("/api/richtlinienergebnis?email=a@firma.example&am=" + am).status_code == 200
     import banner_campaigns
     c = {"id": "1", "name": "Messe", "banner": "B", "enabled": True, "start": "2027-01-11T08:00:00Z", "end": "2027-01-15T18:00:00Z"}
     assert (gesehen[0] is None) is (am == "") and ((banner_campaigns.status(c, gesehen[0]) == "aktiv") if am else False) is banner
@@ -504,3 +504,183 @@ def test_loeschen_nennt_zeitfenster_und_vorlagenwahl(seite):  # noqa: F811
     assert "Zeitfenster im Ausfallschutz" in text[0] and "selbst wählen" in text[0]
     assert "Zeitfenster" not in text[1] and "selbst wählen" not in text[1]
     pg.context.close()
+
+
+# ── „Abbrechen“ löst nie etwas aus ──
+
+def _abbrechen_pruefen(*pfade):
+    import subprocess
+    aus = subprocess.run(["node", str(Path(__file__).parent.parent / "tools" / "abbrechencheck.js"), *map(str, pfade)],
+                         capture_output=True, text=True, timeout=60)
+    assert aus.returncode == 0, aus.stderr[-800:]
+    return json.loads(aus.stdout)
+
+
+@pytest.mark.skipif(not __import__("shutil").which("node"), reason="node fehlt")
+def test_abbrechen_loest_in_keiner_rueckfrage_etwas_aus(tmp_path):
+    statisch = VORLAGEN.parent / "static"
+    d = _abbrechen_pruefen(VORLAGEN, statisch)
+    alle = sum(len(re.findall(r"\bconfirm\(", p.read_text(encoding="utf-8"))) for o in (VORLAGEN, statisch) for p in o.iterdir()
+               if p.suffix in (".html", ".js"))
+    im_kommentar = 0
+    assert d["befunde"] == [] and d["anzahl"] == alle - im_kommentar, "jede Rückfrage ist erfasst"
+    for schlecht in ("const x = confirm('a'); await postJSON('/x', {x: x});", "if (confirm('a')) { a(); } else { postJSON('/x'); }",
+                     "if (!confirm('a')) { savePartial({}); return; }", "if (confirm('a')) y = 1; postJSON('/x', y);",
+                     "postJSON('/x', {voll: confirm('a')});", "const z = confirm('a') ? 1 : fetch('/x');"):
+        p = tmp_path / "s.js"
+        p.write_text("async function f() { let y; " + schlecht + " }", encoding="utf-8")
+        assert _abbrechen_pruefen(p)["befunde"], schlecht
+    for gut in ("if (!confirm('a')) return; await postJSON('/x');", "if (b && !confirm('a')) return; postJSON('/x');",
+                "return confirm('a') ? postJSON('/x') : null;", "if (confirm('a')) { postJSON('/x'); return; } if (!confirm('b')) return; postJSON('/y');"):
+        p.write_text("async function f() { let b; " + gut + " }", encoding="utf-8")
+        assert not _abbrechen_pruefen(p)["befunde"], gut
+
+
+@pytest.mark.parametrize("knopf, antwort, soll", [("hubDisconnect", False, []), ("hubDisconnect", True, [{"close_remote": False}]),
+                                                  ("hubKontoSchliessen", False, []), ("hubKontoSchliessen", True, [{"close_remote": True}])])
+def test_hub_trennen_und_konto_schliessen(seite, knopf, antwort, soll):  # noqa: F811
+    pg = seite("/settings/connect", breite=1280)
+    da = []
+    pg.context.route("**/api/hub/**", lambda r: (r.request.method == "POST" and da.append(r.request.post_data_json), r.fulfill(json={"ok": True}))[1])
+    n = pg.evaluate("async ([k, a]) => { let n = 0; window.confirm = () => { n++; return a; }; await window[k](); return n; }", [knopf, antwort])
+    assert n == 1 and da == soll
+    pg.context.close()
+
+
+# ── Zertifikate: gilt noch nicht, falsche Adresse, Ablauf ohne Nachfolger ──
+
+@pytest.fixture
+def zertifikate(tmp_path, monkeypatch):
+    """`bauen(adresse, ab, bis)` → PKCS#12 ohne Kennwort; Tage relativ zu heute."""
+    import datetime as dt
+    import smime_store
+    from cryptography import x509
+    from cryptography.hazmat.primitives import hashes, serialization
+    from cryptography.hazmat.primitives.asymmetric import rsa
+    from cryptography.hazmat.primitives.serialization import pkcs12
+    monkeypatch.setattr(config, "DATA_DIR", str(tmp_path))
+    monkeypatch.setattr(smime_store, "eigener_ordner", lambda e, schreiben=False: tmp_path / e)
+    monkeypatch.setattr(smime_store, "_eigene_adressen", lambda e: {e})
+    k = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+    jetzt = dt.datetime.now(dt.timezone.utc)
+
+    def bauen(adresse, ab, bis, nr=[100]):
+        nr[0] += 1
+        n = x509.Name([x509.NameAttribute(x509.NameOID.COMMON_NAME, adresse)])
+        z = (x509.CertificateBuilder().subject_name(n).issuer_name(n).public_key(k.public_key()).serial_number(nr[0])
+             .not_valid_before(jetzt + dt.timedelta(days=ab)).not_valid_after(jetzt + dt.timedelta(days=bis))
+             .add_extension(x509.SubjectAlternativeName([x509.RFC822Name(adresse)]), False).sign(k, hashes.SHA256()))
+        return pkcs12.serialize_key_and_certificates(b"x", k, z, None, serialization.NoEncryption())
+    return bauen
+
+
+ICH = "a@firma.example"
+
+
+def test_noch_nicht_gueltiges_zertifikat_verdraengt_das_gueltige_nicht(zertifikate):
+    import smime_store as st
+    alt = st.store_p12_slot(ICH, zertifikate(ICH, -30, 300))["slot_id"]
+    neu = zertifikate(ICH, 20, 400)
+    with pytest.raises(st.NochNichtGueltig, match="gilt erst ab"):
+        st.store_p12_slot(ICH, neu)
+    info = st.store_p12_slot(ICH, neu, andere_adresse=True)
+    assert info["is_default"] is False and info["gilt_ab"] and {c["slot_id"]: c["is_default"] for c in st.list_user_certs(ICH)}[alt]
+    assert alt in str(st.get_signing_paths(ICH, nur_gueltig=True)[0])
+    # Key Vault: Dort zählt allein der Standard, ein Ausweichen auf andere Slots gibt es nicht.
+    assert alt in str(st.get_signing_cert_path(ICH, nur_unwiderrufen=True, nur_gueltig=True))
+
+
+def test_noch_nicht_gueltiges_ist_standard_wenn_sonst_keines_gilt(zertifikate):
+    import smime_store as st
+    st.store_p12_slot(ICH, zertifikate(ICH, -300, -2), andere_adresse=True)
+    assert st.store_p12_slot(ICH, zertifikate(ICH, 20, 400), andere_adresse=True)["is_default"] is True
+    assert st.get_signing_paths(ICH, nur_gueltig=True) is None, "bis dahin wird nicht unterschrieben"
+
+
+def test_ausweichen_nie_auf_ein_zertifikat_mit_fremder_adresse(zertifikate):
+    import smime_store as st
+    fremd = st.store_p12_slot(ICH, zertifikate("b@firma.example", -30, 300), andere_adresse=True)
+    assert fremd["fremde_adresse"] == "b@firma.example"
+    assert st.get_signing_paths(ICH, nur_gueltig=True), "ausdrücklich als Standard bestätigt"
+    st.store_p12_slot(ICH, zertifikate(ICH, -300, -2), andere_adresse=True)      # abgelaufen, neuer Standard
+    assert st.get_signing_paths(ICH, nur_gueltig=True) is None
+
+
+def test_eine_rueckfrage_nennt_alle_bedenken(zertifikate):
+    import smime_store as st
+    with pytest.raises(st.AndereAdresse) as e:
+        st.store_p12_slot(ICH, zertifikate("b@firma.example", -300, -2))
+    assert "abgelaufen" in str(e.value) and "b@firma.example" in str(e.value) and e.value.adressen == ["b@firma.example"]
+
+
+@pytest.mark.parametrize("cfg, nachfolger, offen", [
+    ({}, False, True), ({"backend": "assisted_manual", "notify_user": True}, False, True), ({"backend": "castle_acme", "auto_renew": True}, False, False),
+    ({"backend": "castle_acme", "auto_renew": False}, False, True), ({}, True, False)])
+def test_ablauf_faellt_auch_bei_hochgeladenen_auf(monkeypatch, cfg, nachfolger, offen):
+    import abnahme
+    import smime_store
+    monkeypatch.setattr(smime_store, "list_certs", lambda: [{"email": ICH, "days_left": 9}])
+    monkeypatch.setattr(smime_store, "list_user_certs", lambda e: [{"days_left": 9}] + ([{"days_left": 300}] if nachfolger else []))
+    monkeypatch.setattr(settings_store, "get", lambda k, *a: {"CA_USER_CONFIG": {ICH: cfg}, "CERT_WARN_DAYS": 30}.get(k))
+    p = abnahme._ablauf_ohne_erneuerung()
+    assert (p["zustand"] == abnahme.OFFEN) is offen and (ICH in p["befund"]) is offen
+
+
+# ── Kampagne, Warteschlange, Abgleich ──
+
+def test_kampagne_nennt_gruppen_mit_ausdruecklich_keinem_banner(monkeypatch):
+    import banner_campaigns as bc
+    import gruppen
+    import signature_engine
+    camp = {"id": "1", "name": "Messe", "banner": "B", "enabled": True, "group": "", "fuer": ["ohne"]}
+    monkeypatch.setattr(bc, "liste", lambda: [camp])
+    monkeypatch.setattr(bc, "status", lambda c, now: "aktiv")
+    monkeypatch.setattr(bc, "_arten_je_postfach", lambda c: {"k1": "ohne", "k2": "ohne"})
+    monkeypatch.setattr(gruppen, "interne_gruppen", lambda: {"Vorstand": ["k1"], "Rat": ["k3"]})
+    monkeypatch.setattr(signature_engine, "vorlage_da", lambda n: True)
+    regeln = [{"group_name": "Vorstand", "vorlagen": {"banner": ""}}, {"group_name": "Rat", "vorlagen": {"sig": "X"}}]
+    monkeypatch.setattr(settings_store, "get", lambda k, *a: regeln if k == "CUSTOM_POLICIES" else {})
+    monkeypatch.setattr(__import__("policies"), "baustein_quelle", lambda s: (True, True))
+    r = bc.reichweite()["1"]
+    assert r["erreicht"] == 2 and r["trotz_regel"] == ["Vorstand"]
+    camp["fuer"] = ["richtlinie"]
+    assert bc.reichweite()["1"]["trotz_regel"] == []
+
+
+def test_alle_zustellen_laesst_ungeklaerte_liegen(seite):  # noqa: F811
+    pg = seite("/log/warteschlange", breite=1280)
+    da = []
+    mails = [{"id": str(i), "timestamp": "2026-12-24T10:00:00Z", "from_addr": "a@x", "to_addrs": ["b@x"], "subject": f"M{i}", **m} for i, m in enumerate(
+        [{"reason": "maintenance"}, {"reason": "delivery_failed"}, {"reason": "ruecklauf"}, {"reason": "absender_unbestaetigt"}, {"reason": "maintenance", "gesperrt": True}])]
+    pg.route("**/api/maintenance/mails", lambda r: r.fulfill(json={"ok": True, "mails": mails, "maintenance_mode": False}))
+    pg.route("**/api/maintenance/mails/*/release", lambda r: (da.append(r.request.url.split("/")[-2]), r.fulfill(json={"ok": True}))[1])
+    pg.evaluate("() => loadHeldMails()")
+    pg.wait_for_selector("#held-zustellen-alle:not([hidden])")
+    pg.evaluate("() => { window._f = []; window.confirm = t => { _f.push(t); return true; }; }")
+    pg.click("#held-zustellen-alle")
+    pg.wait_for_function("() => _f.length === 1")
+    pg.wait_for_timeout(600)
+    assert da == ["0", "1"] and "3 weitere Mails" in pg.evaluate("() => _f[0]")
+    pg.context.close()
+
+
+@pytest.mark.parametrize("ok", [True, False])
+def test_gescheiterter_abgleich_bleibt_nach_dem_neuladen_sichtbar(monkeypatch, ok):
+    import asyncio
+    import abnahme
+    import setup_wizard
+    import verarbeitung
+    from webui.routen import mailboxes as r
+    werte = {}
+    echt = settings_store.get
+    monkeypatch.setattr(settings_store, "get", lambda k, *a: werte[k] if k in werte else echt(k, *a))
+    monkeypatch.setattr(settings_store, "update", werte.update)
+    monkeypatch.setattr(verarbeitung, "braucht_gateway", lambda: True)
+    monkeypatch.setattr(setup_wizard, "run_mailbox_dg_update", lambda *a: {"ok": ok, "output": "Rechte\nfehlen"})
+    monkeypatch.setattr(setup_wizard, "run_app_access_policy_sync", lambda *a: None)
+    import threading                                     # eigener Faden: Playwright hält im Hauptfaden eine Schleife offen
+    f = threading.Thread(target=lambda: asyncio.run(r._run_dg_update_bg("a", "t", [])))
+    f.start()
+    f.join(20)
+    p = abnahme._postfach_abgleich()
+    assert (p["zustand"] == abnahme.OK) is ok and ("Rechte fehlen" in p["befund"]) is not ok

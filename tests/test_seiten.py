@@ -686,7 +686,7 @@ def test_auto_enroll_ist_keine_knopfbeschriftung():
 def test_umstellen_des_bezugswegs_graut_den_knopf_nie_aus(weg, erwartet):
     quelle = (Path(__file__).resolve().parent.parent / "app/webui/templates/smime.html").read_text(encoding="utf-8")
     funktion = quelle[quelle.index("function _onBackendChange("):quelle.index("async function saveCaConfig(")]
-    js = f"""var ruf = '', knopf = {{ style: {{}}, title: '', attr: {{}}, setAttribute(k) {{ this.attr[k] = 1; }}, removeAttribute() {{}} }};
+    js = f"""var ruf = '', alert = () => {{}}, knopf = {{ style: {{}}, title: '', attr: {{}}, setAttribute(k) {{ this.attr[k] = 1; }}, removeAttribute() {{}} }};
     var _BACKEND_CAPS = [{{name: 'castle_acme', label: 'CASTLE', auto: true, ready: true}}, {{name: 'assisted_manual', label: 'Manuell'}},
                          {{name: 'hub', label: 'Hub', auto: true, ready: false, not_ready_reason: 'Hub nicht verbunden'}}];
     var CSS = {{ escape: x => x }}, document = {{ querySelector: () => null, getElementById: () => knopf }};

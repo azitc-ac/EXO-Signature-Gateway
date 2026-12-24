@@ -36,8 +36,8 @@ def _harness(verzoegerung_ms: int, abruf_scheitert: bool = False, betreff: str =
         ("var protokoll = { abrufe: [],", "var protokoll = { reihenfolge: [], abrufe: [],"),
         ("kettenkopf: 'X-K', fassung: '1' };",
          "kettenkopf: 'X-K', fassung: '1', zertifikate: 'https://sig.firma.at/api/addin/verfassen/zertifikate' };"),
-        ("globalThis.fetch = function (url, opt) {\n  protokoll.abrufe.push({ url: url, kopf: (opt && opt.headers) || {} });",
-         "globalThis.fetch = function (url, opt) {\n  protokoll.abrufe.push({ url: url, kopf: (opt && opt.headers) || {} });\n"
+        ("globalThis.fetch = function (url, opt) {\n  protokoll.abrufe.push({ url: url, kopf: (opt && opt.headers) || {}, rumpf: String((opt && opt.body) || '') });",
+         "globalThis.fetch = function (url, opt) {\n  protokoll.abrufe.push({ url: url, kopf: (opt && opt.headers) || {}, rumpf: String((opt && opt.body) || '') });\n"
          "  if (url.indexOf('/zertifikate') >= 0) {\n"
          "    return new Promise(function (ok, nein) { setTimeout(function () { " + scheitern +
          "ok({ ok: true, status: 200, json: function () { return Promise.resolve("

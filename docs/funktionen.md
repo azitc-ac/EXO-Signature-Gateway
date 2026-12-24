@@ -137,7 +137,7 @@ Für Organisationen, in denen ein Teil der Postfächer noch in der lokalen Excha
 Mails können pro Absender digital signiert und/oder verschlüsselt werden.
 
 1. PFX-Zertifikat über die Web-UI unter **S/MIME → Importieren** hochladen
-2. Zertifikat wird dem Absender automatisch zugeordnet; mehrere Zertifikate pro Adresse möglich
+2. Zertifikat beim Postfach importieren (S/MIME muss dort eingeschaltet sein); mehrere Zertifikate pro Adresse möglich
 3. Funktioniert in allen Modi (Graph, IMAP, SMTP)
 
 **Azure Key Vault Integration:**  

@@ -245,8 +245,13 @@ ein, über den der Knopf „Jetzt aktualisieren“ unter *Einstellungen → Betr
    ([Einzelheiten](docs/installation.md#betrieb-auf-azure-kein-ausgehender-port-25)).
 3. Im Einrichtungsassistenten legst du einmal von Hand eine kleine Anmelde-App
    in Entra ID an (acht Klicks, [Anleitung](docs/installation.md#5-anmelde-app-einmalig-von-hand-anlegen)).
-   Danach legt der Assistent die eigentliche App-Registrierung an und richtet
-   Connector, Transportregel und Verteilerliste in Exchange Online ein.
+   Damit meldest du dich mit einem Konto an, das **Globaler Administrator** ist (bei PIM vorher aktivieren).
+   Der Assistent legt die eigentliche App-Registrierung an. Connector, Transportregel und Verteilerliste
+   legst du danach mit dem Knopf **Exchange einrichten** an.
+4. Kreuze unter *Postfächer* für die ersten Postfächer **Aktiviert** an. Exchange braucht bis zu 3 Stunden, bis es sie
+   übernimmt. Dann **Signatur** ankreuzen und aus Outlook eine Mail an einen externen Empfänger schicken: Sie trägt die
+   Signatur. Rein interne Mails bleiben ab Werk unsigniert
+   ([Einzelheiten](docs/betrieb.md#postfächer-einschalten-erst-aktiviert-dann-signatur-und-smime)).
 
 In Azure geht es ohne Kommandozeile, über den Azure Marketplace:
 [Im Azure-Portal bereitstellen](https://portal.azure.com/#create/azitc.exo-signature-gatewaygateway-vm) · [Angebot im Azure Marketplace](https://marketplace.microsoft.com/en-us/product/azure-application/azitc.exo-signature-gateway?tab=Overview).

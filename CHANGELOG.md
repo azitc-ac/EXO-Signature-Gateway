@@ -5,6 +5,21 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.169 — 2026-12-25 — Keine doppelte Signatur nach Empfängerwechsel, „Abbrechen“ trennt den Hub nicht mehr
+
+- **Einstellungen → Lizenz & Konto:** „Anbindung entfernen“ fragte in einem zweiten Fenster nach dem Konto, und „Abbrechen“ trennte dort das Gateway vom Hub. Jetzt gibt es zwei Knöpfe, „Anbindung entfernen“ und „Konto beim Hub schließen“, mit je einer Rückfrage. „Abbrechen“ ändert nichts. Wie du ein getrenntes Gateway selbst wieder verbindest, steht in `docs/betrieb.md`.
+- **Einrichtung:** Die Seite sagte an einer Stelle, der Haken „Im Namen Ihrer Organisation zustimmen“ sei zu setzen, an anderer, er sei unnötig. Er ist unnötig. Die nötige Rolle steht jetzt da: Globaler Administrator.
+- **Aufgaben** nennen die Wege so, wie sie in der Oberfläche heißen. Das betrifft die Zertifikatsprüfung bei Zielservern, den Entra-Login und den EXO-Ausfallschutz.
+- **Benachrichtigungen:** Beim Haken für S/MIME-Zertifikate steht jetzt, dass ohne ihn auch Mails zu Ablauf und gescheiterter Verlängerung ausbleiben.
+- **Doppelte Signatur behoben:** Wechselte man in Outlook den Empfänger von intern auf extern, konnte die Signatur für externe Empfänger zweimal unter der Mail stehen. Das Gateway erkennt jetzt auch eine Signatur, deren Kennung Outlook verworfen hat, und ersetzt sie.
+- **S/MIME-Zertifikate:** Gilt ein importiertes Zertifikat erst später, fragt die Seite nach, und das bisherige bleibt so lange der Standard. Mit einem Schlüssel im Key Vault gingen Mails sonst bis dahin ohne Unterschrift hinaus. Lautet ein Zertifikat auf eine andere Adresse, steht das dauerhaft in der Liste. Läuft ein selbst hochgeladenes Zertifikat ohne Nachfolger ab, erscheint eine Aufgabe.
+- **Warteschlange:** „Alle zustellen“ gibt nach einer Wartung alle Mails auf einmal frei.
+- **Postfächer:** Scheitert der Abgleich mit Exchange, bleibt das als Aufgabe stehen.
+- **Kampagnen** nennen Gruppen, deren Regel eigentlich keinen Banner vorsieht. **Richtlinienergebnis:** „Stand am“ hat eine Uhrzeit.
+- **Weitere Texte:** Folgen von „Bei einem Fehler die Mail ohne Signatur zustellen“, der Schutz von Port 25 ohne geladene Adressbereiche und Personendaten im Diagnose-Bundle sind erklärt.
+
+**Zu tun:** Sieh unter *Einstellungen → Lizenz & Konto* nach, ob dein Gateway verbunden ist, falls du dort schon einmal „Anbindung entfernen“ abgebrochen hast.
+
 ## v1.17.168 — 2026-12-24 — Mitarbeiter und Externe: Abwesenheit ohne Überraschung, richtige Ablauf-Mail
 
 - **Mail „Deine digitale Unterschrift läuft ab“:** Bei DigiCert und Zertifikaten über den Hub stand darin „Die Verlängerung ist schon unterwegs“. Die Mail geht aber nur hinaus, wenn das Gateway nicht selbst bestellt hat. Jetzt bittet sie den Mitarbeiter, sie an die IT weiterzuleiten. Beim Hochladen von Hand steht der einfache Weg zuerst.

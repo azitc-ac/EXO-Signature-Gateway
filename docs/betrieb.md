@@ -30,7 +30,7 @@ Exchange Online (EXO) → Zustellung an Empfänger
 ```
 
 1. Outlook sendet die Mail wie gewohnt an Exchange Online (MAPI/REST).
-2. Eine **EXO-Transportregel** leitet ausgehende Mails der konfigurierten Absender über einen **Send Connector** an dieses Gateway weiter (SMTP Port 25, eingehend zum Gateway-Container).
+2. Eine **EXO-Transportregel** leitet ausgehende Mails der konfigurierten Absender über einen **Outbound-Connector** an dieses Gateway weiter (SMTP Port 25, eingehend zum Gateway-Container).
 3. Das Gateway schlägt den Absender per Microsoft Graph API nach und injiziert die Jinja2-Signatur (HTML + Plaintext) – auch bei Nur-Text- und TNEF-Mails (Outlook RTF).
 4. Die signierte Mail wird je nach `REINJECT_MODE` zurück an Exchange übergeben (Details unten).
 5. Jede Mail, die das Gateway zurückgibt, trägt die Kopfzeile `X-Sig-Applied` (Name zu sehen unter *Einstellungen → Signatur → Technik und Fehlersuche*) mit der Kennung dieser Installation. Sie bedeutet **„ist durchs Gateway gelaufen“**, nicht „wurde signiert“: Auch unverändert durchgereichte Post trägt sie, sonst schickte die Transportregel sie erneut ans Gateway. Ob und warum eine Mail keine Signatur bekam, steht im Protokoll (`Keine Signatur: …`) und im Mailprotokoll.
@@ -73,7 +73,7 @@ Fenster als „Ausfallschutz wirkt in bis zu 3 h“.
 | Port | Protokoll | Von wem | Zweck | Wann nötig |
 |------|-----------|---------|-------|------------|
 | **25** | SMTP + STARTTLS | Exchange Online (Transport Connector) | Eingehende Mails zur Verarbeitung | **immer** |
-| **80** | HTTP | Let's Encrypt-Server / Browser | HTTP-01 ACME Challenge; First-Run-Setup-Wizard | **immer** |
+| **80** | HTTP | Let's Encrypt-Server / Browser | HTTP-01 ACME Challenge; First-Run-Setup-Wizard | bei Let's Encrypt über HTTP; für die Einrichtungsseite einmal aus dem eigenen Netz |
 | **443** | HTTPS | Admins / Browser | Web-UI & REST-API | **immer** |
 | **587** | SMTP (STARTTLS + AUTH) | Geräte/Anwendungen mit Login (Sende-Identitäten) | Authentifizierte Einlieferung ohne feste Absender-IP; die Anmeldung verlangt TLS, außer die Identität hat den Haken „TLS erforderlich“ abgewählt | nur wenn *Authentifizierte Einlieferung (587)* aktiviert |
 
@@ -122,11 +122,11 @@ Azure VMs blockieren ausgehenden Port 25. Mit `REINJECT_MODE=graph` oder `graph_
 
 > **Begriffe:** Der *Modus* (`REINJECT_MODE`) bestimmt, wie der Gateway fertig verarbeitete Mails zurück an Exchange übergibt. IMAP APPEND und Port 587 sind **keine** eigenen Modi, sondern Mechanismen innerhalb von **Graph++** für zwei Sonderfälle (eingehende S/MIME-Entschlüsselung bzw. gemischte Empfänger).
 
-Der Modus wird in der Web-UI unter **Einstellungen → Einrichtung → Modus & Funktionen** gewählt (Einstellung `REINJECT_MODE`). Es gibt drei Werte: `smtp`, `graph` (Anzeige „Graph-only") und `graph_plus` (Anzeige „Graph++").
+Der Modus wird in der Web-UI unter **Einstellungen → Einrichtung → Modus & Funktionen** gewählt (Einstellung `REINJECT_MODE`). Es gibt vier Werte: `addin` (Anzeige „Nur Add-in“: Signatur nur beim Schreiben in Outlook, ohne Connector, Transportregel und S/MIME), `smtp`, `graph` (Anzeige „Graph-only") und `graph_plus` (Anzeige „Graph++").
 
 ### `graph` — „Graph-only" (Azure, nur über Graph)
 
-- **Alle** Re-injects über Graph API `sendMail` (HTTPS) — kein Port 25, kein 587, kein TLS-Zertifikat.
+- **Alle** Re-injects über Graph API `sendMail` (HTTPS) — kein ausgehender Port 25, kein 587. Ein TLS-Zertifikat auf den Hostnamen braucht das Gateway trotzdem: Exchange Online liefert über den Outbound-Connector ein und prüft es.
 - **Nur Signaturen, kein S/MIME.** Eingehende verschlüsselte Mail liesse sich nur über `/mailFolders/inbox/messages` einspielen (erzeugt einen Entwurf), daher ist S/MIME hier abgeschaltet.
 - Gemischte Empfänger (intern+extern) werden über eine Graph-Heuristik (send-to-all) zugestellt: volle Antwort-an-Alle, verlustfrei — aber seltene Duplikate, falls der Dienst genau zwischen den Teilnachrichten neu startet oder ein Verteiler interne und externe Mitglieder hat ([Einzelheiten](hintergruende.md#gemischte-empfänger-vollständige-liste-oder-getrennte-zustellung)).
 - Kein `IMAP.AccessAsApp` erforderlich. Preview; für den vollen Funktionsumfang → Graph++.
@@ -138,7 +138,7 @@ Graph als Hauptweg, ergänzt um zwei Lückenfüller:
 - **Ausgehende Mails** (Signatur-Injektion): Graph API `sendMail` (HTTPS) — der Großteil.
 - **Eingehende, S/MIME-entschlüsselte Mail**: IMAP APPEND (Port 993) direkt ins Postfach — kein Draft-Flag, keine „Senden"-Schaltfläche in Outlook.
 - **Gemischte (intern+extern) Empfänger**: Port 587 (authentifizierte Übermittlung als der Absender) für deterministische, vollständige Antwort-an-Alle.
-- **Kein ausgehender Port 25**, kein TLS-Zertifikat nötig.
+- **Kein ausgehender Port 25** nötig. Das TLS-Zertifikat auf den Hostnamen braucht es wie in jedem Modus mit Connector.
 - Erfordert `IMAP.AccessAsApp` + EXO Service Principal (via Setup-Wizard); der 587-Anteil braucht `SMTP.SendAsApp`.
 - Altnamen `imap`/`smtp587` (in Bestandsanlagen) bezeichnen denselben Modus und werden weiterhin angenommen.
 
@@ -360,6 +360,18 @@ northeurope, ~730 h/Monat):
   EU-Region). Es genügt **eine** statische Public IP.
 
 ---
+
+## Hub getrennt: wieder verbinden
+
+Hast du unter *Einstellungen → Lizenz & Konto* die Anbindung entfernt, bestellt und verlängert dieses Gateway keine Zertifikate mehr
+über den Hub. Konto, Guthaben und Lizenz bleiben, vorhandene Zertifikate arbeiten weiter. So verbindest du es wieder:
+
+1. Auf derselben Seite *Verbinden* klicken, mit der Mailadresse des bestehenden Kontos. Das Gateway zeigt einen Prüfcode.
+2. In der Mail „Gateway verbinden: bitte bestätigen“ den Link öffnen und den Prüfcode eingeben.
+3. Das Gateway holt sich den Zugang von selbst.
+
+Dafür brauchst du keinen Support. Fassungen vor 1.17.78 zeigen noch keinen Prüfcode: Aktualisiere zuerst, sonst müssen wir die
+Verbindung von Hand freigeben.
 
 ## Personalwechsel
 

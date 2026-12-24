@@ -83,3 +83,63 @@ def test_kaputtes_und_grosses_html_haengt_nicht():
     ie.spanne("<" * 100000, INTERN)
     ie.spanne("</div></p>" + INTERN + "<table><tr>", INTERN)
     assert time.monotonic() - t < 3
+
+
+# ── Empfängerwechsel intern → extern: beide Signaturen im Entwurf ──
+
+_INTERN = "<p>Viele Grüße</p><p><b>Erika Mustermann</b><br>Vertrieb<br>Durchwahl 101</p>"
+_EXTERN = ("<p>Mit freundlichen Grüßen</p><table><tr><td><img src='https://x.example/l.png'></td><td><b>Erika Mustermann</b><br>Vertriebsleiterin<br>"
+           "Firma GmbH<br>+43 1 555 101<br>erika.mustermann@firma.example<br>www.firma.example</td></tr></table>")
+
+
+def _entwurf(rumpf, mehrteilig):
+    from email.message import EmailMessage
+    m = EmailMessage()
+    m["From"], m["To"], m["Subject"] = "erika.mustermann@firma.example", "kunde@extern.example", "Angebot"
+    html = f"<html><body><p>Hallo, anbei das Angebot.</p>{rumpf}<p>PS: bis Montag</p></body></html>"
+    if mehrteilig:
+        from signature_engine import html_zu_text
+        m.set_content(html_zu_text(html))
+        m.add_alternative(html, subtype="html")
+    else:
+        m.set_content(html, subtype="html")
+    return m
+
+
+def _mk(h):
+    return f"<div {mp._SIG_DIV_ATTR_S}>{h}</div>"
+
+
+@pytest.mark.parametrize("mehrteilig", [False, True])
+@pytest.mark.parametrize("rumpf", [_INTERN + _EXTERN, _EXTERN + _INTERN, _mk(_INTERN) + _mk(_EXTERN), _mk(_EXTERN), _INTERN + _mk(_EXTERN),
+                                   _mk(_INTERN) + _EXTERN, _EXTERN], ids=["ohne", "ohne-vertauscht", "beide", "nur-extern", "intern-ohne", "extern-ohne", "nur-extern-ohne"])
+def test_nach_dem_empfaengerwechsel_steht_genau_eine_signatur_da(rumpf, mehrteilig):
+    from signature_engine import html_zu_text
+    m = _entwurf(rumpf, mehrteilig)
+    if rumpf != _EXTERN:
+        if not mp._has_own_sig_in_compose_area(m):
+            ie.kennzeichnen(m, _INTERN, _EXTERN)
+        assert mp.interne_signatur_entfernen(m, _INTERN, _EXTERN)
+    m = mp.inject(m, _EXTERN, html_zu_text(_EXTERN), force=True)
+    texte = [mp.extract_html(m)] + ([m.get_body(("plain",)).get_content()] if mehrteilig else [])
+    for t in texte:
+        for zeile, n in (("Vertriebsleiterin", 1), ("www.firma.example", 1), ("freundlichen Gr", 1), ("Durchwahl 101", 0), ("Viele Gr", 0),
+                         ("anbei das Angebot", 1), ("bis Montag", 1)):
+            assert t.count(zeile) == n, (zeile, t.count(zeile))
+
+
+@pytest.mark.parametrize("rumpf", [_mk(_INTERN) + _mk(_EXTERN), _INTERN + _mk(_EXTERN), _mk(_INTERN) + _EXTERN])
+def test_setzt_das_gateway_keine_bleibt_die_externe_des_add_ins(rumpf):
+    m = _entwurf(rumpf, False)
+    if not mp._has_own_sig_in_compose_area(m):
+        ie.kennzeichnen(m, _INTERN, _EXTERN)
+    assert mp.interne_signatur_entfernen(m, _INTERN, _EXTERN, externe_behalten=True)
+    html = mp.extract_html(m)
+    assert html.count("Vertriebsleiterin") == 1 and "l.png" in html and "Durchwahl" not in html and "gwbleibt" not in html
+
+
+def test_signatur_im_zitat_und_gewoehnlicher_text_bleiben():
+    zitat = '<div id="appendonsend"></div><div id="divRplyFwdMsg"><b>Von:</b> Kunde</div><div>' + _EXTERN + "</div>"
+    m = mp.inject(_entwurf("<p>Unsere Firma GmbH erreichst du unter +43 1 555 101.</p>" + zitat, False), _EXTERN, "x", force=True)
+    html = mp.extract_html(m)
+    assert html.count("Vertriebsleiterin") == 2 and "erreichst du unter" in html

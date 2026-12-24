@@ -162,13 +162,13 @@
   </div>
 
   <div class="settings-row">
-    <label for="nosig-trigger">Nicht-signieren-Trigger</label>
+    <label for="nosig-trigger">Wort im Betreff: keine Signatur einfügen</label>
     <div class="settings-control">
       <input type="text" id="nosig-trigger" value="{{ s.NOSIG_TRIGGER or '#nosig' }}"
         placeholder="#nosig" style="width:160px">
       <span class="hint">Schlüsselwort im Betreff, das die automatische HTML-Signatur für diese Mail
         unterdrückt. Das Schlüsselwort wird aus dem zugestellten Betreff entfernt.
-        Nicht verwechseln mit dem „Nicht-digital-signieren-Trigger" (S/MIME) unter Einstellungen → S/MIME.</span>
+        Nicht verwechseln mit „Wort im Betreff: nicht digital signieren“ unter Einstellungen → S/MIME: Das lässt die digitale Unterschrift weg.</span>
     </div>
   </div>
 
@@ -319,8 +319,10 @@
   <div class="settings-row">
     <label class="checkbox-label">
       <input type="checkbox" id="fallback" {% if s.FALLBACK_ON_ERROR %}checked{% endif %}>
-      Fallback bei Fehler – original Mail ohne Signatur weiterleiten (gilt nicht für verschlüsselte Mails)
+      Bei einem Fehler die Mail ohne Signatur zustellen (gilt nicht für verschlüsselte Mails)
     </label>
+    <span class="hint">Aus: Das Gateway bittet Exchange, es später noch einmal zu versuchen. Bleibt der Fehler, bekommt der Absender
+      die Mail als unzustellbar zurück.</span>
   </div>
 
   <div class="settings-row">
@@ -395,7 +397,7 @@
       <input type="checkbox" id="richtlinie-gruppe-fest"
              {% if s.RICHTLINIE_GRUPPE_FEST is not false %}checked{% endif %}
              onchange="saveRichtlinieGruppeFest(this.checked)">
-      Benutzerdefinierte Richtlinien schreiben fest
+      Gruppen-Regeln sperren die eigene Wahl
       <span id="richtlinie-gruppe-fest-result" style="font-weight:400;font-size:12px;margin-left:8px"></span>
     </label>
     <span class="hint">Was eine Gruppen-Regel festlegt, gilt für die Mitglieder der Gruppe. Wer selbst wählen
@@ -406,7 +408,7 @@
       <input type="checkbox" id="richtlinie-standard-fest"
              {% if s.RICHTLINIE_STANDARD_FEST %}checked{% endif %}
              onchange="saveRichtlinieStandardFest(this.checked)">
-      Standardrichtlinien schreiben fest
+      Die Standardrichtlinie sperrt die eigene Wahl
       <span id="richtlinie-standard-fest-result" style="font-weight:400;font-size:12px;margin-left:8px"></span>
     </label>
     <span class="hint">Gilt für Postfächer, für die keine Gruppen-Regel greift. Aus: Die Standardrichtlinie

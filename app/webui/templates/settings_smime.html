@@ -120,7 +120,7 @@
       <input type="checkbox" id="smime-key-encrypt"
         {% if s.SMIME_KEY_ENCRYPT is not false %}checked{% endif %}
         onchange="toggleKeyEncrypt(this.checked)">
-      Private Keys verschlüsseln
+      Private Schlüssel verschlüsseln
       <span id="key-encrypt-result" style="display:none;font-size:12px;margin-left:8px"></span>
       {% if s.SMIME_KEY_ENCRYPT is not false and not s.SMIME_KEY_PASSWORD %}
       <span style="display:block;font-weight:400;font-size:11px;color:#92400e;
@@ -169,7 +169,7 @@
         </div>
         {% endif %}
       </div>
-      <span class="hint" style="margin-top:4px;display:block">AES-256 — schützt gespeicherte private Schlüssel auf dem Host</span>
+      <span class="hint" style="margin-top:4px;display:block">AES-256. Schützt einzelne Schlüsseldateien, nicht ein ganzes Backup: Das enthält auch dieses Passwort.</span>
     </div>
   </div>
   </div>
@@ -188,7 +188,7 @@
     <div class="settings-control">
       <input type="url" id="kv-url" value="{{ s.KEYVAULT_URL }}"
         placeholder="https://myvault.vault.azure.net" style="width:340px">
-      <span class="hint">Leer lassen um lokale Schlüsseldateien zu verwenden</span>
+      <span class="hint">Leer lassen, um lokale Schlüsseldateien zu verwenden</span>
     </div>
   </div>
   <!-- Der Einzug richtet die Knoepfe an der Beschriftungsspalte aus. Ein
@@ -258,7 +258,7 @@
       Ausgehende Mails signieren, wenn ein Zertifikat vorliegt
     </label>
     <div class="settings-control" style="flex-basis:100%">
-      <span class="hint">Standard: eingeschaltet. Deaktivieren stoppt die automatische Signierung für alle Nutzer. Verschlüsseln mit dem Betreff-Schalter bleibt möglich, sofern S/MIME für das Postfach freigegeben ist.</span>
+      <span class="hint">Standard: eingeschaltet. Deaktivieren stoppt die automatische Signierung für alle Nutzer. Verschlüsseln mit dem Wort im Betreff bleibt möglich, sofern S/MIME für das Postfach freigegeben ist.</span>
     </div>
   </div>
 
@@ -316,9 +316,9 @@
 <div class="settings-card" id="portal">
   <h3 style="margin-top:0;margin-bottom:4px">Secure Message Portal</h3>
   <p class="hint" style="margin-bottom:12px">
-    Hat ein Empfänger einer <code>{{ s.ENC_TRIGGER or '#enc' }}</code>-Mail kein S/MIME-Zertifikat, wird die Mail
-    statt eines Unzustellbarkeitsberichts verschlüsselt im Portal abgelegt. Der Empfänger erhält einen Link;
-    die Entschlüsselung erfolgt ausschließlich im Browser (Schlüssel im URL-Fragment, nie am Server).
+    Für Empfänger einer <code>{{ s.ENC_TRIGGER or '#enc' }}</code>-Mail, die kein S/MIME-Zertifikat haben. Mit Portal bekommen sie
+    einen Link und lesen die Nachricht im Browser; entschlüsselt wird nur dort (der Schlüssel steckt im Link, nie auf dem Server).
+    Ohne Portal bekommt der Absender die Mail als unzustellbar zurück.
   </p>
   <div class="settings-row">
     <label class="checkbox-label">
@@ -540,7 +540,7 @@
     <label class="checkbox-label">
       <input type="checkbox" id="strip-subject-tags"
              {% if s.STRIP_SUBJECT_TAGS is not false %}checked{% endif %}>
-      Betreff-Tag-Stacking verhindern
+      Vermerke im Betreff nicht anhäufen
     </label>
     <span class="hint">Entfernt vorhandene [verschlüsselt / signiert von&nbsp;…] Tags im Betreff vor dem Hinzufügen eines neuen — verhindert Anhäufung in Antwort-Ketten</span>
   </div>
@@ -640,8 +640,8 @@
                {% if s.TRUST_UNKNOWN_MODE == 'auto' %}checked{% endif %}>
         ohne Prüfung übernehmen
       </label>
-      <span class="hint">„Ohne Prüfung" heisst: Auch ein selbst betriebener Aussteller kommt in
-        den Bestand, und es wird anschliessend an ihn verschlüsselt.</span>
+      <span class="hint">„Ohne Prüfung" heißt: Auch ein selbst betriebener Aussteller kommt in
+        den Bestand, und es wird anschließend an ihn verschlüsselt.</span>
     </div>
   </div>
 

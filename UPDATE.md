@@ -58,7 +58,7 @@ Nur nötig für ein Self-Hosting ohne Watcher-Dienst oder im Notfall — aus dem
 Installationsverzeichnis:
 
 ```bash
-git pull && docker compose up -d --build
+bash stand-auschecken.sh release && docker compose up -d --build
 ```
 
 Rollback auf einen früheren Stand:
@@ -67,7 +67,7 @@ Rollback auf einen früheren Stand:
 git log --oneline -10          # letzten funktionierenden Commit/Tag finden
 git checkout <commit-oder-tag>
 docker compose up -d --build
-# zurück auf aktuell:  git checkout main && git pull && docker compose up -d --build
+# zurück auf aktuell:  bash stand-auschecken.sh release && docker compose up -d --build
 ```
 
 `./data/` bleibt dabei unangetastet; eine ältere Version liest das vorhandene

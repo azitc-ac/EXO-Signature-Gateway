@@ -992,7 +992,7 @@ async def richtlinienergebnis(request: Request, email: str = "", vorlage: str = 
 
 
 @router.get("/api/richtlinienergebnis")
-async def api_richtlinienergebnis(email: str = "", bearbeiter: str = "", vorlage: str = "", am: str = "",
+async def api_richtlinienergebnis(email: str = "", bearbeiter: str = "", vorlage: str = "", am: str = "", um: str = "",
                                   user: str = Depends(_check_auth)):
     """Richtlinienergebnis für `email` in ALLEN Fällen (neu / antwort / intern).
 
@@ -1006,10 +1006,10 @@ async def api_richtlinienergebnis(email: str = "", bearbeiter: str = "", vorlage
         return JSONResponse({"error": "Kein Postfach gewählt", "faelle": []}, status_code=400)
     jetzt = None
     if am:
-        # Mittags in der Zeitzone des Gateways: Eine Kampagne, die an dem Tag beginnt oder endet, zählt mit.
-        from datetime import datetime, time, timezone
+        # In der Zeitzone des Gateways. Ohne Uhrzeit mittags: Eine Kampagne, die an dem Tag beginnt oder endet, zählt mit.
+        from datetime import datetime, timezone
         try:
-            jetzt = datetime.combine(datetime.strptime(am, "%Y-%m-%d").date(), time(12), settings_store.anzeige_zone()).astimezone(timezone.utc)
+            jetzt = datetime.strptime(f"{am} {um or '12:00'}", "%Y-%m-%d %H:%M").replace(tzinfo=settings_store.anzeige_zone()).astimezone(timezone.utc)
         except ValueError:
             return JSONResponse({"error": "Das Datum ist ungültig.", "faelle": []}, status_code=400)
     art = signature_engine.vorlagen_art(vorlage) if vorlage else ""

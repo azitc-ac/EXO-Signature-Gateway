@@ -268,7 +268,20 @@ def _cert_info(cert: x509.Certificate, email: str) -> dict:
         "days_left": days_left,
         "expired": days_left < 0,
         "warning": 0 <= days_left < 30,
+        "gilt_ab": cert.not_valid_before_utc.strftime("%d.%m.%Y") if cert.not_valid_before_utc > now else "",
+        "fremde_adresse": _fremde_adresse(cert, email),
     }
+
+
+def _fremde_adresse(cert: x509.Certificate, email: str) -> str:
+    """Adressen des Zertifikats, wenn keine davon zum Postfach bzw. Empfänger gehört, sonst ""."""
+    import trust_store
+    try:
+        lautet = trust_store.zertifikat_adressen(cert)
+        # Der Regelfall zuerst: Die Postfachliste je Zertifikat zu lesen, wäre bei tausenden n².
+        return "" if not lautet or email.lower().strip() in lautet or _eigene_adressen(email) & set(lautet) else ", ".join(sorted(lautet))[:200]
+    except Exception:                                       # noqa: BLE001 — nur Anzeige
+        return ""
 
 
 def _slot_id(cert: x509.Certificate) -> str:
@@ -540,6 +553,14 @@ class Abgelaufen(ValueError):
                          "zum Unterschreiben nicht.")
 
 
+class NochNichtGueltig(Abgelaufen):
+    """Das Zertifikat gilt erst später: hinterlegen ja, unterschreiben erst dann."""
+
+    def __init__(self, ab):
+        ValueError.__init__(self, f"Das Zertifikat gilt erst ab {ab.strftime('%d.%m.%Y')}. Bis dahin wird damit nicht unterschrieben; "
+                            "ein schon hinterlegtes gültiges bleibt solange der Standard.")
+
+
 class AndereAdresse(ValueError):
     """Das Zertifikat lautet nicht auf das Postfach (`adressen`: worauf es lautet)."""
 
@@ -581,14 +602,17 @@ def store_p12_slot(email: str, p12_bytes: bytes, password: str = "", andere_adre
         raise ValueError(_p12_fehler(p12_bytes, password)) from exc
     if not private_key or not cert:
         raise ValueError("In der Datei fehlt der private Schlüssel oder das Zertifikat.")
+    jetzt = datetime.now(timezone.utc)
     if not andere_adresse:
         import trust_store
         lautet = trust_store.zertifikat_adressen(cert)
-        if not _eigene_adressen(email) & set(lautet):
-            raise AndereAdresse(email, lautet)
-        from datetime import datetime, timezone
-        if cert.not_valid_after_utc < datetime.now(timezone.utc):
-            raise Abgelaufen(cert.not_valid_after_utc)
+        bedenken = ([] if _eigene_adressen(email) & set(lautet) else [AndereAdresse(email, lautet)]) \
+            + ([Abgelaufen(cert.not_valid_after_utc)] if cert.not_valid_after_utc < jetzt else []) \
+            + ([NochNichtGueltig(cert.not_valid_before_utc)] if cert.not_valid_before_utc > jetzt else [])
+        if bedenken:
+            # Alles in EINER Rückfrage: Nach der Bestätigung kommt keine zweite.
+            bedenken[0].args = ("\n\n".join(str(b) for b in bedenken),)
+            raise bedenken[0]
     slot = _slot_id(cert)
     user_dir = eigener_ordner(email, schreiben=True)
     if (user_dir / "cert.pem").exists() and not (user_dir / "certs").exists():
@@ -605,8 +629,12 @@ def store_p12_slot(email: str, p12_bytes: bytes, password: str = "", andere_adre
     # Default "nur wenn keiner existiert" ließe eine Erneuerung per Upload
     # wirkungslos: neuer Slot angelegt, aber der Default zeigte nie um → das
     # Gateway signierte weiter mit dem alten, ablaufenden Zert.
+    # Ausnahme: Es gilt noch nicht, und ein gültiges ist da. Signiert wird dann weiter damit; ist es abgelaufen, nimmt
+    # get_signing_paths das neue.
     default_file = user_dir / "default"
-    default_file.write_text(slot)
+    bisher = default_file.read_text().strip() if default_file.exists() else ""
+    if not (cert.not_valid_before_utc > jetzt and bisher and bisher != slot and _zeit_ok(user_dir / "certs" / bisher / "cert.pem")):
+        default_file.write_text(slot)
     log.info("S/MIME cert stored for %s — slot %s — %s", email, slot, cert.subject.rfc4514_string())
     info = _cert_info(cert, email)
     info["slot_id"] = slot
@@ -671,6 +699,13 @@ def delete_cert_slot(email: str, slot_id: str) -> None:
         if remaining:
             default_file.write_text(remaining[0]["slot_id"])
     log.info("S/MIME cert slot %s deleted for %s", slot_id, email)
+
+
+def _lautet_fremd(cert_path: Path, email: str) -> bool:
+    try:
+        return bool(_fremde_adresse(x509.load_pem_x509_certificate(cert_path.read_bytes()), email))
+    except (OSError, ValueError):
+        return False
 
 
 def _zeit_ok(cert_path: Path) -> bool:
@@ -750,8 +785,8 @@ def get_signing_paths(email: str, allow_backup: bool = False,
         for slot_dir in sorted(certs_dir.iterdir()):
             if not slot_dir.is_dir() or (nur_unwiderrufen and _widerrufen(slot_dir)):
                 continue
-            if nur_gueltig and not _zeit_ok(slot_dir / "cert.pem"):
-                continue
+            if nur_gueltig and (not _zeit_ok(slot_dir / "cert.pem") or _lautet_fremd(slot_dir / "cert.pem", email_low)):
+                continue                            # eine fremde Adresse nur, wenn sie ausdrücklich der Standard ist
             if mindest_ablauf is not None:
                 ablauf = _ablauf_von(slot_dir / "cert.pem")
                 if ablauf is None or ablauf <= mindest_ablauf or ablauf <= jetzt:

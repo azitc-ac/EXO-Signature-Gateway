@@ -68,7 +68,7 @@ globalThis.EXO_VERFASSEN = { api: 'https://sig.firma.at/api/addin/verfassen/sign
   meldung: 'https://sig.firma.at/api/addin/meldung', identkopf: 'X-Exchange-Identitaet',
   clientId: 'CID', authority: 'A', scope: 'S', kettenkopf: 'X-K', fassung: '1' };
 globalThis.fetch = function (url, opt) {
-  protokoll.abrufe.push({ url: url, kopf: (opt && opt.headers) || {} });
+  protokoll.abrufe.push({ url: url, kopf: (opt && opt.headers) || {}, rumpf: String((opt && opt.body) || '') });
   return Promise.resolve({ ok: true, status: 200,
     json: function () { return Promise.resolve({ html: '<p>SIG</p>', vorlage: 'Voll' }); } });
 };
@@ -93,6 +93,11 @@ def _lauf(**fall):
 
 def _signatur_abrufe(p):
     return [a for a in p["abrufe"] if "/verfassen/signatur" in a["url"]]
+
+
+def _gemeldet(p):
+    """Was an das Gateway geht: Der genaue Fehler steht dort im Protokoll, nicht in der Meldung an den Anwender."""
+    return " ".join(a["url"] + a["rumpf"] for a in p["abrufe"])
 
 
 def test_cloud_naa_wie_bisher():
@@ -123,7 +128,7 @@ def test_cloud_konto_nie_rueckfall(art):
     p = _lauf(accountType=art, naaFehler="crypto_nonexistent", naaSet=False)
     assert p["identitaet"] == 0 and p["gesetzt"] is None
     assert _signatur_abrufe(p) == []
-    assert "crypto_nonexistent" in p["hinweis"]             # Meldung wie bisher
+    assert "nicht einfügen" in p["hinweis"] and "crypto_nonexistent" in _gemeldet(p)
 
 
 def test_anderer_naa_fehler_ohne_kontoart_kein_rueckfall():
@@ -131,7 +136,7 @@ def test_anderer_naa_fehler_ohne_kontoart_kein_rueckfall():
     Fehler aus NAA_FEHLT führen zum Identitätstoken, sonst Meldung wie bisher."""
     p = _lauf(accountType=None, naaFehler="interaction_required")
     assert p["identitaet"] == 0 and p["gesetzt"] is None
-    assert "interaction_required" in p["hinweis"]
+    assert "nicht einfügen" in p["hinweis"] and "interaction_required" in _gemeldet(p)
 
 
 def test_konto_auf_exchange_lokal_rueckfall_bei_jedem_naa_fehler():

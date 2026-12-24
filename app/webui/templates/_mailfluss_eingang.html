@@ -17,8 +17,8 @@
       Drucker und Fachanwendungen erlaubst du mit dem SMTP-Relay (<a href="/setup#step-5">Einrichtung → Modus &amp; Funktionen</a>). Der SMTP-Listener nimmt{% endif %} Verbindungen nur von Microsofts
       offiziellen Exchange-Online-IP-Bereichen an (2×/Tag automatisch
       aktualisiert); andere Quellen werden mit <code>554</code> abgewiesen.
-      <span style="color:#57534e">Fail-safe: sind keine Bereiche geladen (0),
-      wird nichts blockiert — dann gilt wieder „alle erlaubt".</span>
+      <span style="color:#57534e">Sind keine Bereiche geladen (0), lässt das Gateway
+      jede Adresse zu: So geht keine Post verloren, aber der Schutz ist aus. Dann erscheint oben rechts eine Aufgabe.</span>
     </p>
 
     <label style="display:flex;gap:10px;align-items:center;margin-bottom:12px;cursor:pointer">
@@ -139,10 +139,10 @@
   <div class="step-body">
     <p style="font-size:13px;color:#57534e;margin:0 0 12px">
       Standardmäßig nutzt der SMTP-Listener (Port 25/587) dasselbe Zertifikat wie die
-      Web-UI (Let's Encrypt, Gateway-Name). Hinter einem SNI-Reverse-Proxy muss der
+      Weboberfläche, ausgestellt auf den öffentlichen Hostnamen. Hinter einem SNI-Reverse-Proxy muss der
       Listener aber ggf. einen <strong>anderen</strong> Namen präsentieren als die
       Web-UI — etwa wenn ein Exchange-Connector per TLS einen Hostnamen validiert, der
-      nicht der Gateway-Name ist. Hier lässt sich dafür eine <strong>PFX-/PKCS#12-Datei</strong>
+      nicht der öffentliche Hostname ist. Hier lässt sich dafür eine <strong>PFX-/PKCS#12-Datei</strong>
       (Zertifikat und Schlüssel in einem) hochladen; die Web-UI bleibt unverändert.
       Wirkt nach einem Neustart.
     </p>

@@ -2114,7 +2114,7 @@ class SignatureHandler:
                     if (_am_text or _laut_kopf or mail_processor.ist_vorlage(_block, _i_html, _s_html)
                             or (not _addin_vorlage and _anteil >= 0.5
                                 and _anteil > mail_processor.anteil_enthalten(_block, _s_html, _i_html))):
-                        if not mail_processor.interne_signatur_entfernen(msg, _i_html, _s_html):
+                        if not mail_processor.interne_signatur_entfernen(msg, _i_html, _s_html, externe_behalten=not _sig_gw and not _per_nosig):
                             _send_ndr(sender, recipients, grund="Signatur für Kollegen in einer Mail nach außen", override_body=(
                                 "Deine Mail ist NICHT angekommen. Unter ihr steht die Signatur für Kollegen, sie geht aber "
                                 "auch an jemanden außerhalb der Firma, und die Signatur ließ sich nicht sicher austauschen.\n\n"

@@ -197,7 +197,7 @@
     {% set ereignisse = ['NOTIFY_STARTUP', 'NOTIFY_SMIME_EXPIRY', 'NOTIFY_CERT_RENEWAL', 'NOTIFY_RENEWAL_NOTICE', 'NOTIFY_LE_EVENTS',
                          'NOTIFY_CERT_WAITING', 'NOTIFY_DMARC', 'NOTIFY_LOCAL_ADMIN_LOGIN', 'NOTIFY_USER_CERT'] %}
     {% set aus = namespace(zahl=0) %}{% for e in ereignisse if s[e] is false %}{% set aus.zahl = aus.zahl + 1 %}{% endfor %}
-    <p id="notif-ereignisse-satz" style="font-size:13px;margin:16px 0 8px" data-aus="{{ aus.zahl }}">{% if aus.zahl %}Einige Ereignisse sind abgeschaltet. Welche, zeigen die „Erweiterten Einstellungen“.{% else %}Du wirst bei allen wichtigen Ereignissen sofort benachrichtigt.{% endif %}</p>
+    <p id="notif-ereignisse-satz" style="font-size:13px;margin:16px 0 8px" data-aus="{{ aus.zahl }}">{% if aus.zahl %}Einige Ereignisse sind abgeschaltet. Welche, zeigen die „Erweiterten Einstellungen“.{% else %}Bei allen wichtigen Ereignissen geht sofort eine Mail an die Empfänger oben.{% endif %}</p>
     <div id="ereignisse" data-adv="einstellungen" style="display:none">
     <h3 style="margin:14px 0 8px">Einzelne Ereignisse</h3>
     <div class="settings-row">
@@ -207,7 +207,7 @@
         S/MIME-Zertifikate: Ablauf, Verlängerung, Fehler
         <span id="notify-smime-result" style="font-weight:400;font-size:12px;margin-left:8px"></span>
       </label>
-      <p class="hint" style="margin:2px 0 0">Vor einer automatischen Verlängerung kommt eine Ankündigung mit Link zum Abschalten. Ohne den Haken wird trotzdem verlängert, nur ohne Ankündigung. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#zertifikatserneuerung-ankündigung" target="_blank" rel="noopener">Mehr dazu</a></p>
+      <p class="hint" style="margin:2px 0 0">Vor einer automatischen Verlängerung kommt eine Ankündigung mit Link zum Abschalten. <strong>Ohne den Haken bekommst du gar keine Mail mehr dazu</strong>, auch nicht, wenn ein Zertifikat abläuft oder eine Verlängerung scheitert. Verlängert wird trotzdem. Die Aufgaben oben rechts zeigen es weiterhin. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#zertifikatserneuerung-ankündigung" target="_blank" rel="noopener">Mehr dazu</a></p>
     </div>
     <div class="settings-row">
       <label class="checkbox-label">
@@ -216,7 +216,7 @@
         Empfängerzertifikat wartet auf Freigabe
         <span id="notify-cert-waiting-result" style="font-weight:400;font-size:12px;margin-left:8px"></span>
       </label>
-      <p class="hint" style="margin:2px 0 0">Nur beim erstmaligen Auftreten je Zertifikat. Ohne Entscheidung geht an diesen Empfänger weiterhin das Portal statt einer verschlüsselten Nachricht. Der Tagesbericht zeigt Wartende unabhängig von diesem Haken.</p>
+      <p class="hint" style="margin:2px 0 0">Nur beim erstmaligen Auftreten je Zertifikat. Ohne Entscheidung wird an diesen Empfänger nicht mit S/MIME verschlüsselt: Mit eingeschaltetem Portal bekommt er einen Link, sonst bekommt der Absender die Mail als unzustellbar zurück. Der Tagesbericht zeigt Wartende unabhängig von diesem Haken.</p>
     </div>
     <div class="settings-row">
       <label class="checkbox-label">
@@ -260,7 +260,7 @@
         Über den Stand ihres Zertifikats unterrichten
         <span id="notify-user-cert-result" style="font-weight:400;font-size:12px;margin-left:8px"></span>
       </label>
-      <p class="hint" style="margin:2px 0 0">Betrifft die Postfachinhaber selbst: „Bitte bestätigen: Zertifikat für Ihre E-Mail-Adresse“ während einer Bestellung und „Digitale Signatur ist aktiv“. Wortlaut unter Vorlagen anpassbar. Ausgeschaltet erfährt der Inhaber nichts von einer nötigen Bestätigung — die Bestellung bleibt liegen. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#nachrichten-an-postfachinhaber" target="_blank" rel="noopener">Mehr dazu</a></p>
+      <p class="hint" style="margin:2px 0 0">Mails an die Postfachinhaber selbst, etwa „Dein Ja wird gebraucht: …“ und „✓ Deine Mails sind jetzt digital unterschrieben“. Ausgeschaltet erfährt der Inhaber nichts von einer nötigen Bestätigung — die Bestellung bleibt liegen. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#nachrichten-an-postfachinhaber" target="_blank" rel="noopener">Mehr dazu</a></p>
     </div>
     </div>
   </div><!-- /notif-config-block -->
@@ -713,7 +713,7 @@ async function saveEreignis(haken, werte) {
   if (!await savePartial(werte, haken.id + '-result')) { haken.checked = !haken.checked; return; }
   const alle = [...document.querySelectorAll('#ereignisse input[type=checkbox]')];
   document.getElementById('notif-ereignisse-satz').textContent = alle.every(h => h.checked && !h.indeterminate)
-    ? 'Du wirst bei allen wichtigen Ereignissen sofort benachrichtigt.'
+    ? 'Bei allen wichtigen Ereignissen geht sofort eine Mail an die Empfänger oben.'
     : 'Einige Ereignisse sind abgeschaltet. Welche, zeigen die „Erweiterten Einstellungen“.';
 }
 

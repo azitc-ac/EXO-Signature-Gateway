@@ -131,7 +131,7 @@
         {% endif %}
         <button id="theme-toggle" onclick="toggleTheme()" title="Hell/Dunkel wechseln" aria-label="Theme wechseln">☾</button>
         <span id="nav-online"{% if _gast %} hidden{% endif %} style="display:flex;align-items:center;gap:5px;font-size:12px;color:rgba(255,255,255,0.75);white-space:nowrap;padding:0 8px;flex-shrink:0">
-            <span id="nav-dot" style="width:8px;height:8px;border-radius:50%;display:inline-block;flex-shrink:0;transition:background 0.4s"></span>
+            <span id="nav-dot" style="width:8px;height:8px;border-radius:50%;display:inline-block;flex-shrink:0;transition:background 0.4s;visibility:hidden"></span>
             <span id="nav-status-text" class="nav-online-text">…</span>
         </span>
         <div id="user-badge"{% if _gast %} hidden{% endif %} style="position:relative;flex-shrink:0;margin:0 6px">
@@ -353,6 +353,7 @@ function aktionText(aktion) { return (AKTIONEN[aktion] || [aktion || ''])[0]; }
         function setStatus(neu) {
           if (neu === zustand) return;
           zustand = neu;
+          dot.style.visibility = 'visible';                // vorher ist nichts geprüft, also auch nichts grün
           dot.dataset.online = neu === 'ok' ? '1' : '0';   // Farbe in style.css (Dark-Mode-Regel 2)
           txt.textContent = TEXTE[neu];
           navPassung();                                    // der Text braucht Platz in der Zeile

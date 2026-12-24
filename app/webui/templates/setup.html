@@ -147,8 +147,8 @@
 
 {% macro bootstrap_app_anlegen() %}
 <p class="hint" style="margin-bottom:10px">
-  Für den Setup-Login wird eine eigene App-Registrierung benötigt (Microsoft-
-  Public-Clients erlauben unsere Redirect-URI <code>/auth/callback</code> nicht).
+  Für die Anmeldung in der Einrichtung brauchst du eine eigene App-Registrierung, die Anmelde-App (auch „Bootstrap-App“).
+  Microsofts eigene Apps lassen die Rücksprungadresse <code>/auth/callback</code> des Gateways nicht zu.
   Hast du bereits eine, trage nur die Client-ID ein — andernfalls lege sie so an:
 </p>
 <ol style="margin:0 0 12px 16px;line-height:2">
@@ -177,7 +177,7 @@
   <li>Kopiere die <strong>Anwendungs-ID (Client-ID)</strong> und füge sie unten ein</li>
 </ol>
 <div class="settings-row">
-  <label for="bootstrap-client-id">Bootstrap Client-ID</label>
+  <label for="bootstrap-client-id">Client-ID der Anmelde-App</label>
   <input type="text" id="bootstrap-client-id"
          value="{{ e.bootstrap_client_id }}"
          placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
@@ -844,7 +844,7 @@
     <!-- Teilschritt 1: Bootstrap-App zuerst — der Login setzt sie voraus -->
     <div style="margin-bottom:16px">
       <p style="font-weight:600;font-size:13px;margin:0 0 8px">
-        1 · Bootstrap-App (Login-Registrierung){% if e.bootstrap_client_id %} <span style="color:#16a34a">✓ konfiguriert</span>{% endif %}
+        1 · Anmelde-App (Bootstrap-App){% if e.bootstrap_client_id %} <span style="color:#16a34a">✓ konfiguriert</span>{% endif %}
       </p>
       <div style="font-size:13px">
         {{ bootstrap_app_anlegen() }}
@@ -858,19 +858,20 @@
       <p style="font-weight:600;font-size:13px;margin:0 0 8px">2 · Als Entra-Administrator anmelden</p>
       {% if not e.bootstrap_client_id %}
       <div class="alert warn" style="margin-bottom:0">
-        Erst die Bootstrap-App oben konfigurieren (Client-ID speichern) — dann wird die Anmeldung freigeschaltet.
+        Trag zuerst oben die Anmelde-App ein (Client-ID speichern), dann wird die Anmeldung freigeschaltet.
       </div>
       {% else %}
       <p class="hint" style="margin-bottom:10px">
         Melde dich einmalig als Entra-Administrator an — Main-App und EXO-Konfiguration
-        werden danach <strong>automatisch</strong> eingerichtet. Redirect-URI der Bootstrap-App:
+        werden danach <strong>automatisch</strong> eingerichtet. Redirect-URI der Anmelde-App:
       </p>
       <p style="margin:0 0 10px"><code style="font-size:12px;background:#f1f5f9;padding:3px 6px;border-radius:4px">{{ e.sso_redirect_uri }}</code></p>
       {% include "_bootstrap_rechte.html" %}
       <ol style="margin:0 0 14px 16px;line-height:2;font-size:13px">
         <li>Klicke auf <strong>„Jetzt anmelden"</strong> — Microsoft-Login öffnet sich in einem neuen Fenster.</li>
-        <li>Melde dich als Entra-Administrator an (MFA wird unterstützt).<br>
-            <small>Falls ein Consent-Dialog erscheint: <em>„Im Namen der Organisation zustimmen"</em> ankreuzen.</small></li>
+        <li>Melde dich mit einem Konto an, das <strong>Globaler Administrator</strong> ist (MFA wird unterstützt).<br>
+            <small>Zeigt Microsoft eine Zustimmungsseite, stimmst du nur für dein Konto zu. Den Haken <em>„Im Namen Ihrer Organisation
+            zustimmen“</em> lässt du leer.</small></li>
         <li>Das Fenster <strong>schließt sich automatisch</strong> und das Setup läuft weiter.</li>
       </ol>
       <div class="actions" style="margin-bottom:6px">
@@ -923,7 +924,8 @@
     <div class="alert success" style="margin-bottom:0">
       App-Registrierung <strong>{{ s.GATEWAY_NAME or 'EXO Signature Gateway' }}</strong> wurde erstellt.<br>
       App-ID: <code>{{ e.client_id if e.client_id else "–" }}</code>{% if e.client_id %}<button class="copy-btn" data-copy="{{ e.client_id }}" title="Kopieren" type="button"></button>{% endif %}<br>
-      Exchange-Administrator-Rolle: zugewiesen
+      Exchange-Administrator-Rolle: zugewiesen. Das Gateway braucht sie, um Connector, Transportregeln und Verteilerlisten
+      in Exchange Online anzulegen und zu pflegen.
     </div>
     {% endif %}
     {% if e.azure_app_created %}
@@ -1127,7 +1129,7 @@
         </details>
         {% endif %}
         {% if s.APP_ACCESS_POLICY_ENABLED %}
-        <p class="hint" id="addin-scope-wartezeit" style="margin:0 0 6px">Least Privilege ist an: Ein neues Postfach bekommt erst nach zwei bis gut drei Stunden eine Signatur — das ist kein Fehler.</p>
+        <p class="hint" id="addin-scope-wartezeit" style="margin:0 0 6px">Der Zugriff der App ist eingeschränkt: Ein neues Postfach bekommt erst nach 30 Minuten bis gut 3 Stunden eine Signatur. Das ist kein Fehler.</p>
         {% endif %}
         </div>
 
@@ -1325,7 +1327,7 @@
       <p style="font-size:12px;color:#b45309;margin-bottom:8px">
         ⚠️ Die Redirect URI <code>{{ sso_uri }}</code> ist noch nicht in Entra registriert.<br>
         Aktuell registriert: {% for u in (s.BOOTSTRAP_REDIRECT_URIS or []) %}<code>{{ u }}</code> {% endfor %}<br>
-        <strong>SSO-Login wird fehlschlagen bis die Redirect URI aktualisiert wurde.</strong>
+        <strong>Die Anmeldung mit Entra-Konten scheitert, bis die Redirect-URI aktualisiert ist.</strong>
       </p>
       <a href="/api/addin/update-redirect-uri" class="btn secondary btn-sm"
          onclick="return confirm('Entra-Login öffnen um Redirect URI zu aktualisieren?')">
@@ -1336,7 +1338,7 @@
         damit der OAuth-Redirect klappt. Nach dem Login wird die URI automatisch eingetragen.
       </span>
       {% if request.query_params.get('addin_uri_patched') %}
-      <p style="font-size:12px;color:#16a34a;margin-top:6px">✓ Redirect URI wurde aktualisiert — Seite neu laden um Status zu prüfen.</p>
+      <p style="font-size:12px;color:#16a34a;margin-top:6px">✓ Redirect URI wurde aktualisiert — Seite neu laden, um den Stand zu prüfen.</p>
       {% endif %}
       {% endif %}
         </div>

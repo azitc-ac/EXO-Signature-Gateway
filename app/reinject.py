@@ -880,7 +880,7 @@ def _send_smtp(mail_from: str, rcpt_tos: list[str], content_bytes: bytes) -> Non
     smarthost = config.EXO_SMARTHOST or settings_store.get("EXO_SMARTHOST") or ""
 
     if not smarthost:
-        raise RuntimeError("EXO_SMARTHOST not configured")
+        raise RuntimeError("Es ist noch kein Smarthost zu Exchange Online eingetragen. Er entsteht in der Einrichtung beim Schritt „EXO Outbound Connector + Transport Rule“")
 
     relay_user = settings_store.get("RELAY_USER") or ""
     relay_pass = settings_store.get("RELAY_PASSWORD") or ""

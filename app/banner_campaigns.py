@@ -187,6 +187,14 @@ def _arten_je_postfach(mailbox_cfg: dict) -> dict[str, str]:
     return arten
 
 
+def _ausdruecklich_ohne() -> dict[str, set]:
+    """{Gruppe: Mitglieder}, für die eine Gruppen-Regel „— keine —“ als Banner festlegt."""
+    import gruppen
+    mitglieder = gruppen.interne_gruppen()
+    return {p["group_name"]: set(mitglieder.get(p["group_name"]) or ()) for p in settings_store.get("CUSTOM_POLICIES") or []
+            if isinstance(p, dict) and p.get("group_name") and (p.get("vorlagen") or {}).get("banner") == ""}
+
+
 def reichweite(now: datetime | None = None) -> dict[str, dict]:
     """{Kampagnen-ID: {"erreicht", "von", "grund"}} für aktive und geplante Kampagnen.
 
@@ -203,6 +211,7 @@ def reichweite(now: datetime | None = None) -> dict[str, dict]:
     arten = _arten_je_postfach(settings_store.get("MAILBOX_CONFIG") or {})
     mitglieder = gruppen.interne_gruppen()
     abgeschaltet = not any(policies.baustein_quelle("banner"))
+    ohne_banner = _ausdruecklich_ohne()
     vergeben: set[str] = set()              # Postfächer, die eine aktive Kampagne weiter oben schon hat
     aus = {}
     for camp, zustand in offen:
@@ -230,7 +239,8 @@ def reichweite(now: datetime | None = None) -> dict[str, dict]:
             grund = f"Setze unter „Übernahme erzwingen für“ zusätzlich den Haken {fehlend}."
         elif not treffer:
             grund = "Eine andere aktive Kampagne weiter oben in der Liste geht vor."
-        aus[camp.get("id") or ""] = {"erreicht": 0 if grund else len(treffer), "von": len(ziel), "grund": grund}
+        trotzdem = sorted(g for g, m in ohne_banner.items() if m & treffer) if "ohne" in gewaehlt and not grund else []
+        aus[camp.get("id") or ""] = {"erreicht": 0 if grund else len(treffer), "von": len(ziel), "grund": grund, "trotz_regel": trotzdem}
     return aus
 
 

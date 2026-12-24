@@ -126,8 +126,10 @@ AUFGABEN: tuple[Aufgabe, ...] = (
             abnahme._erneuerung_unentschieden, "/smime", seit="1.12.115"),
     # Bewusst abgewählte Erneuerung, Zertifikat in der Warnfrist (v1.12.145).
     # Dauerzustand wie „postfaecher“, kein Nachholschritt nach einem Update → ohne `seit`.
-    Aufgabe("ablauf-ohne-erneuerung", "Ablaufendes Zertifikat ohne automatische Erneuerung",
+    Aufgabe("ablauf-ohne-erneuerung", "Ablaufende Zertifikate erneuern oder bewusst auslaufen lassen",
             abnahme._ablauf_ohne_erneuerung, "/smime"),
+    Aufgabe("postfaecher-abgleich", "Postfächer noch einmal an Exchange übertragen",
+            abnahme._postfach_abgleich, "/mailboxes", dringend=True),
     # Dauerzustand, kein Nachholschritt nach einem Update → ohne `seit`.
     Aufgabe("erneuerung-gescheitert", "Gescheiterte Zertifikatserneuerung nachholen",
             abnahme._erneuerung_gescheitert, "/smime", dringend=True),
@@ -200,15 +202,15 @@ AUFGABEN: tuple[Aufgabe, ...] = (
     # Notbetrieb: eine stehengebliebene Kopie oder ein fehlendes Recht fiele
     # sonst erst im Ernstfall auf. Kein `seit` — die Aufgabe entsteht aus dem
     # Zustand, nicht aus einem Update.
-    Aufgabe("notbetrieb-bereit", "Notbetrieb bereit machen", abnahme._notbetrieb_lokal, "/notbetrieb", seit="1.17.10"),
+    Aufgabe("notbetrieb-bereit", "EXO-Ausfallschutz bereit machen", abnahme._notbetrieb_lokal, "/notbetrieb", seit="1.17.10"),
     # Dateien der Kopie ohne Verschlüsselung (Altbestand vor v1.17.9, nie eingerichtet): Vertraulichkeit, daher dringend.
     # Gesperrt (nach jedem Neustart) oder Passphrase nie bestätigt: im Ernstfall wäre die Kopie nicht lesbar.
     # Läuft eine Debug-Aufzeichnung, sieht der Admin es überall (Banner); sie endet von selbst.
-    Aufgabe("debug-aufzeichnung", "Debug-Aufzeichnung läuft — Mails werden im Arbeitsspeicher festgehalten",
+    Aufgabe("debug-aufzeichnung", "Debug-Aufzeichnung beenden: Sie hält Mails im Arbeitsspeicher fest",
             abnahme._debug_aufzeichnung, "/debug#obs-aufzeichnung", dringend=True),
-    Aufgabe("notbetrieb-passphrase", "Passphrase der Notbetrieb-Kopie eingeben und bestätigen",
+    Aufgabe("notbetrieb-passphrase", "Passphrase für die Kopie des EXO-Ausfallschutzes eingeben und bestätigen",
             abnahme._notbetrieb_passphrase, "/notbetrieb#nb-verschl-karte", dringend=True, seit="1.17.21"),
-    Aufgabe("notbetrieb-kopie-verschluesselt", "Notbetrieb-Kopie liegt unverschlüsselt vor",
+    Aufgabe("notbetrieb-kopie-verschluesselt", "Kopie des EXO-Ausfallschutzes verschlüsseln",
             abnahme._notbetrieb_kopie_verschluesselt, "/notbetrieb#nb-verschl-karte", dringend=True, seit="1.17.20"),
     # Teams-Apps: neue Paketfassung, im Katalog noch die alte. Aus dem
     # Zustand, ohne `seit`.
@@ -217,7 +219,7 @@ AUFGABEN: tuple[Aufgabe, ...] = (
     Aufgabe("teams-katalog-notfall", "Teams-App „Notfall-Mail“ im Katalog aktualisieren",
             abnahme._teams_katalog_notfall, "/notbetrieb#nb-teams-app"),
     # Direktversand an, aber keine (bestandene) tägliche Probe: ob Post ankommt, weiss niemand.
-    Aufgabe("direktversand-probe", "Direktversand-Probe einrichten und bestehen",
+    Aufgabe("direktversand-probe", "Tägliche Probe für „Selbst zustellen“ einrichten",
             abnahme._direktversand_probe,
             "/settings/routing#direktversand-probe", seit="1.12.31"),
     # Kalender-Ausnahme an „SMIME Signed Inbound“: bestehende Regeln neu schreiben.

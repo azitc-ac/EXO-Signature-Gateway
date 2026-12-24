@@ -20,7 +20,7 @@ def test_sammelaktion_meldet_die_verteilerliste(seite, ok, text):  # noqa: F811
     pg.click("#mb-massen-vorschau")
     pg.wait_for_selector("#mb-massen-dialog[open]")
     pg.click("#mb-massen-ok")
-    pg.locator("#mb-result", has_text=text).wait_for(timeout=10000)
+    pg.locator("#mb-massen-dg", has_text=text).wait_for(timeout=10000)
     pg.context.close()
 
 

@@ -1124,7 +1124,7 @@ def test_self_zeitraum_pruefung_und_meldungen(browser, server):
     pg.check("input[name=status][value=disabled]")
     pg.dispatch_event("input[name=status][value=disabled]", "change")
     pg.wait_for_timeout(100)
-    assert "aus" in pg.text_content("#vorschau-hinweis").lower()
+    assert "bekäme" in pg.text_content("#vorschau-hinweis"), "noch gilt der alte Stand"
     pg.click("#speichern")
     pg.wait_for_selector("#speicher-hinweis:not([hidden])", timeout=5000)
     assert gesendet[-1]["oof_status"] == "disabled"

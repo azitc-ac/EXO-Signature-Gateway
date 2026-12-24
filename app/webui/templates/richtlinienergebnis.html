@@ -37,6 +37,7 @@
   <div class="rl-feld">
     <label for="rl-am" style="display:block;font-size:13px;color:#555;margin-bottom:4px">Stand am</label>
     <input type="date" id="rl-am" onchange="rlLaden()" style="height:35px;padding:6px 10px;border:1px solid #d1d5db;border-radius:6px;box-sizing:border-box">
+    <input type="time" id="rl-um" value="12:00" aria-label="Uhrzeit" onchange="rlLaden()" style="height:35px;padding:6px 10px;border:1px solid #d1d5db;border-radius:6px;box-sizing:border-box">
   </div>
   <span id="rl-laedt" class="hint" hidden>Lädt…</span>
 </div>
@@ -135,7 +136,7 @@
       // Leere Werte sind „Inhaber selbst“ bzw. „ohne Vorlage“ — der Server
       // behandelt sie wie fehlend.
       const d = await getJSON('/api/richtlinienergebnis?' + new URLSearchParams(
-        {email, bearbeiter: feldWert('rl-bearbeiter-sel'), vorlage: VORLAGE || '', am: feldWert('rl-am')}));
+        {email, bearbeiter: feldWert('rl-bearbeiter-sel'), vorlage: VORLAGE || '', am: feldWert('rl-am'), um: feldWert('rl-um')}));
       if (!d.ok) throw new Error(errText(d));
       fehler(d.error ? 'Graph-Fehler: ' + d.error : '');
       const vh = document.getElementById('rl-vorlage');

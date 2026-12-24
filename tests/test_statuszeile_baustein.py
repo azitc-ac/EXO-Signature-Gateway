@@ -23,6 +23,7 @@ VORLAGEN = sorted((WEBUI / "templates").glob("*.html"))
 ID_MUSTER = re.compile(r'\bid="([A-Za-z0-9_-]*-(?:stand|status))"')
 
 AUSNAHMEN = {
+    "abw-stand": "Mitarbeiterseite ohne Baustein-Skript: ein Satz, was in Exchange gerade gilt",
     "ein-stand": "Anmeldeseite des Notfall-Zugangs: eigenständige Seite ohne Baustein-Skript",
     "ab-stand": "Zeitstempel hinter der Überschrift, kein Zustand einer Funktion",
     "regel-stand": "Zeitstempel des Entra-Abzugs in der Regelvorschau",

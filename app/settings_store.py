@@ -30,6 +30,7 @@ DEFAULTS: dict = {
     # {key: {"sig": true, "smime": true, "template": …, "addin_templates": …}} — empty = NOTHING processed
     # (handler.py pass-through). Vorlagenfelder = Postfach-Wahl (policies.SLOT_FELD); `use_policy`
     # gibt es seit v1.12.99 nicht mehr (policies.use_policy_abloesen, _migrate_v8_to_v9).
+    "DG_ABGLEICH_FEHLER": "",   # Grund des letzten gescheiterten Abgleichs der Verteilerliste, leer = gelungen
     "MAILBOX_CONFIG": {},
     "TEMPLATE_POLICIES": {"sig": "default", "min": "Minimal", "addin": "*"},  # Standardrichtlinie je Slot (unterste Ebene) — policies.py
     "INTERNAL_GROUPS": {},      # {"Vertrieb": ["<guid>", ...], ...} — interne Postfach-Gruppen

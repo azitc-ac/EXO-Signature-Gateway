@@ -252,6 +252,7 @@
             <td style="padding:8px 10px;line-height:1.4">
               <span style="color:#222">{{ c.get("subject","–") }}</span>
               <span style="font-size:11px;color:#aaa;margin-left:6px">{{ c.get("issuer","–") }}</span>
+              {% if c.get("fremde_adresse") %}<div style="font-size:12px;color:#b45309">⚠ Lautet auf {{ c.fremde_adresse }}, nicht auf dieses Postfach. Empfänger halten Unterschriften damit für ungültig.</div>{% endif %}
             </td>
             <td style="padding:8px 10px;white-space:nowrap">
               {% if c.get("error") %}<span style="color:#888">–</span>
@@ -263,6 +264,7 @@
               {% if c.get("error") %}<span class="step-status pending">Fehler</span>
               {% elif c.get("widerrufen") %}<span class="step-status pending" title="Widerrufen {{ c.widerrufen.am|ortsdatum }} — signiert wird damit nicht mehr, entschlüsselt weiter">Widerrufen</span>
               {% elif c.get("expired") %}<span class="step-status pending">Abgelaufen</span>
+              {% elif c.get("gilt_ab") %}<span class="step-status pending" title="Bis dahin wird damit nicht unterschrieben">Gilt ab {{ c.gilt_ab }}</span>
               {% elif c.get("is_default") %}<span class="step-status done">Aktiv · Standard</span>
               {% else %}<span class="step-status done">Aktiv</span>{% endif %}
             </td>
@@ -324,7 +326,7 @@
               </button>
               {% endif %}
               <button class="btn danger btn-sm"
-                      onclick="deleteCertSlot({{ u.email|tojson|forceescape }},{{ c.slot_id|tojson|forceescape }})">
+                      onclick="deleteCertSlot({{ u.email|tojson|forceescape }},{{ c.slot_id|tojson|forceescape }},{{ (c.get('subject','–') ~ ', gültig bis ' ~ c.get('expiry','–'))|tojson|forceescape }})">
                 Löschen
               </button>
             </td>
@@ -1586,8 +1588,8 @@ function _einwilligungsText(email) {
 // Administrator einwilligen und erneut bestellen — oder den Inhaber fragen.
 async function _einwilligungFehlt(email, btn, termsAt) {
   if (confirm('Für ' + email + ' fehlt die Einwilligung.\n\n' + _einwilligungsText(email) +
-              '\n\nOK = Sie willigen als Administrator ein (wird mit Ihrem Namen festgehalten) ' +
-              'und die Bestellung startet.\nAbbrechen = andere Möglichkeit wählen.')) {
+              '\n\nOK = Du willigst als Administrator ein (wird mit deinem Namen festgehalten) ' +
+              'und die Bestellung startet.\nMit „Abbrechen“ startet nichts, du kannst danach den Inhaber fragen.')) {
     const e = await postJSON('/api/smime/einwilligung/' + encodeURIComponent(email), {aktion: 'admin'});
     if (!e.ok) { _showAeError(email, errText(e)); return; }
     const d = await knopfAktion(btn, 'Starte…', () => postJSON('/api/smime/renewal/initiate/' + encodeURIComponent(email),
@@ -1703,9 +1705,9 @@ async function doImport() {
 }
 
 // ── Cert actions ──────────────────────────────────────────────────────────────
-async function deleteCertSlot(email, slotId) {
+async function deleteCertSlot(email, slotId, beschreibung) {
   return knopfAktion(klickKnopf(), '', async () => {
-    if (!confirm(`Zertifikat (${slotId}) für ${email} wirklich löschen?`)) return;
+    if (!confirm(`Zertifikat für ${email} löschen?\n\n${beschreibung || slotId}\n\nMails, die jemand an dieses Zertifikat verschlüsselt hat, lassen sich danach nicht mehr öffnen, auch alte.`)) return;
     const d = await sendJSON('POST', `/api/smime/delete-slot/${encodeURIComponent(email)}/${slotId}`);
     if (d.ok) location.reload();
     else alert('Löschen fehlgeschlagen: ' + errText(d));

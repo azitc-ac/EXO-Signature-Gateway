@@ -64,7 +64,7 @@ def test_kampagne_ohne_treffer_nennt_den_haken(lage):
     assert (w["erreicht"], w["von"]) == (0, 3)
     assert "„alle ohne Banner“" in w["grund"]
     lage["BANNER_CAMPAIGNS"] = [_kampagne(fuer=["richtlinie", "eigen", "ohne"])]
-    assert _weite() == {"erreicht": 3, "von": 3, "grund": ""}
+    assert _weite() == {"erreicht": 3, "von": 3, "grund": "", "trotz_regel": []}
 
 
 @pytest.mark.parametrize("aenderung,felder,wort", [

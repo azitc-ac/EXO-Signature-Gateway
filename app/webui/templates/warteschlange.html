@@ -11,6 +11,7 @@
     <h2 style="margin:0">Warteschlange</h2>
     <div style="display:flex;gap:8px">
       <button class="btn secondary btn-sm" onclick="loadHeldMails()">Aktualisieren</button>
+      <button class="btn secondary btn-sm" id="held-zustellen-alle" onclick="releaseAllHeld()" hidden>Alle zustellen</button>
       <button class="btn danger btn-sm" id="held-loeschen-alle" onclick="deleteAllHeld()" hidden>Alle löschen</button>
     </div>
   </div>
@@ -23,7 +24,7 @@
     <summary style="cursor:pointer">Was die Gründe bedeuten</summary>
     <ul style="margin:8px 0 0 18px;padding:0;line-height:1.6">
       <li><strong>Zustellfehler:</strong> Das Gateway versucht es von selbst weiter, erst jede Minute, dann alle 5, dann alle 15 Minuten, und gibt nach 2 Tagen auf. „Zustellen“ versucht es sofort.</li>
-      <li><strong>Wartung:</strong> Im <a href="/settings/betrieb#maintenance">Wartungsmodus</a> zurückgehalten. Auch nach dem Ausschalten stellst du diese Mails von Hand zu.</li>
+      <li><strong>Wartung:</strong> Im <a href="/settings/betrieb#maintenance">Wartungsmodus</a> zurückgehalten. Nach dem Ausschalten stellst du sie mit „Alle zustellen“ zu.</li>
       <li><strong>Zustellstatus unklar, Schleife vermutet, Rücklauf, Bilanz: Lücke, Absender nicht bestätigt:</strong> Hier wiederholt das Gateway nichts von selbst, du entscheidest.</li>
       <li><strong>Neu verarbeiten</strong> statt „Zustellen“: Die Mail verlangt Verschlüsselung und darf nicht im Klartext hinaus. Sie läuft noch einmal durch die normale Verarbeitung.</li>
     </ul>
@@ -65,6 +66,7 @@
           (n ? anzahlText(n, 'Mail wartet', 'Mails warten') + '.' : 'Keine Mail wartet.')
           + (d.maintenance_mode ? ' Der Wartungsmodus ist an: Neue Mails bleiben hier, bis du sie zustellst.' : ''));
         document.getElementById('held-loeschen-alle').hidden = !n;
+        document.getElementById('held-zustellen-alle').hidden = d.maintenance_mode || !_sammelbar(d.mails).length;
         var container = document.getElementById('held-mails-table');
         if (!d.mails.length) {
           container.innerHTML = '';
@@ -173,6 +175,25 @@
       return sendJSON('DELETE', '/api/maintenance/mails/' + id);
     }, {gesperrtLassen: true});
     window.loadHeldMails();
+  };
+
+  // Nur Mails, die allein wegen Wartung oder Zustellfehler warten. Bei den übrigen Gründen entscheidet jemand je Mail.
+  function _sammelbar(mails) {
+    return (mails || []).filter(m => !m.gesperrt && (!m.reason || m.reason === 'maintenance' || m.reason === 'delivery_failed'));
+  }
+  window.releaseAllHeld = async function() {
+    return knopfAktion(klickKnopf(), 'Stelle zu …', async () => {
+      var d = await getJSON('/api/maintenance/mails'), ziel = _sammelbar(d.mails), rest = (d.mails || []).length - ziel.length;
+      if (!ziel.length || !confirm(anzahlText(ziel.length, 'Mail', 'Mails') + ' jetzt zustellen?'
+          + (rest ? '\n\n' + anzahlText(rest, 'weitere Mail wartet', 'weitere Mails warten') + ' aus anderen Gründen, darüber entscheidest du einzeln.' : ''))) return;
+      var fehler = [];
+      for (var m of ziel) {
+        var r = await postJSON('/api/maintenance/mails/' + m.id + '/release');
+        if (!r.ok) fehler.push((m.subject || 'ohne Betreff') + ': ' + errText(r));
+      }
+      if (fehler.length) alert(anzahlText(ziel.length - fehler.length, 'Mail', 'Mails') + ' zugestellt, ' + fehler.length + ' nicht:\n\n' + fehler.filter((_, i) => i < 10).join('\n'));
+      window.loadHeldMails();
+    });
   };
 
   window.deleteAllHeld = async function() {

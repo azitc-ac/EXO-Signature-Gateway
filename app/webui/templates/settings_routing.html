@@ -84,7 +84,7 @@
     {% elif reinject_mode == "addin" %}
     {% call statuszeile('regeln-rueckweg', 'warnung') %}Betriebsart: <strong>Nur Add-in</strong>. Es läuft keine Post durch das Gateway, deshalb wirkt hier keine Regel. <a href="/setup#step-mode">Betriebsart ändern</a>{% endcall %}
     {% else %}
-    {% call statuszeile('regeln-rueckweg', 'warnung') %}Rückweg: <strong>{{ {"graph": "Graph-only", "graph_plus": "Graph++"}.get(reinject_mode, reinject_mode) }}</strong>. Es wirkt nur die Regel nach Absender-Tenant. Regeln für Empfängerdomänen und externe Empfänger gelten erst mit „SMTP Port 25“; bis dahin geht diese Post an Exchange Online. <a href="/setup#step-mode">Rückweg ändern</a>{% endcall %}
+    {% call statuszeile('regeln-rueckweg', 'warnung') %}Rückweg: <strong>{{ {"graph": "Graph-only", "graph_plus": "Graph++"}.get(reinject_mode, reinject_mode) }}</strong>. Es wirkt nur die Regel nach Absender-Tenant. Regeln für Empfängerdomänen und externe Empfänger gelten erst mit „SMTP Port 25“; bis dahin geht diese Post an Exchange Online. <a href="/setup#step-mode">Betriebsart ändern</a>{% endcall %}
     {% endif %}
   </div>
   <button type="button" class="btn secondary" id="ausnahme-btn" onclick="ausnahmenZeigen()">Ausnahme anlegen</button>

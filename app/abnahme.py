@@ -534,9 +534,10 @@ def _tls_rueckweg() -> dict:
         return _punkt(name, OK, "Ausgehende TLS-Verbindungen prüfen das Zertifikat, "
                       "oder die Ausnahme ist bewusst gewählt.")
     return _punkt(name, OFFEN, "; ".join(offen) + ".",
-                  "SMTP-Relay → Weiterleitungsziele: je Ziel „Zertifikat prüfen“ wählen "
-                  "(an, wenn der Host ein Name mit gültigem Zertifikat ist) und speichern. "
-                  "Smarthost: als Namen *.mail.protection.outlook.com eintragen.")
+                  "Einstellungen → Mailfluss → Zielserver: beim Ziel auf „Bearbeiten“ klicken, unter „Erweiterte Einstellungen“ "
+                  "„Zertifikat prüfen“ einschalten (wenn der Host ein Name mit gültigem Zertifikat ist) und speichern. "
+                  "Steht beim Smarthost zu Exchange Online eine IP-Adresse, durchlaufe in der Einrichtung den Schritt "
+                  "„EXO Outbound Connector + Transport Rule“ noch einmal.")
 
 
 def _smime_regeln_stand() -> dict:
@@ -574,7 +575,7 @@ def _direktversand_probe() -> dict:
         return _punkt(name, OK, "Direktversand ist aus — keine Probe nötig.")
     if not direktversand_probe.postfach():
         return _punkt(name, OFFEN,
-                      "Der Direktversand ist an, aber kein Probe-Postfach eingetragen. "
+                      "„Selbst zustellen“ ist an, aber kein Probe-Postfach eingetragen. "
                       "Ob Post über den eigenen Weg ankommt (und nicht im Junk-Ordner), prüft niemand.",
                       "Einstellungen → Mailfluss → Selbst zustellen: ein internes Postfach "
                       "als Probe-Postfach eintragen (z. B. ein geteiltes). Ist der Zugriff der "
@@ -659,34 +660,57 @@ def _erneuerung_unentschieden() -> dict:
                   "lassen und speichern.")
 
 
+def _postfach_abgleich() -> dict:
+    """Ist der letzte Abgleich der Verteilerliste gescheitert? Dann gilt in Exchange noch der alte Stand. Nur lokal."""
+    import settings_store
+    name = "Aktivierte Postfächer sind an Exchange übertragen"
+    fehler = settings_store.get("DG_ABGLEICH_FEHLER") or ""
+    if not fehler:
+        return _punkt(name, OK, "Der letzte Abgleich ist gelungen.")
+    return _punkt(name, OFFEN, f"Der letzte Abgleich ist gescheitert, in Exchange gilt noch der alte Stand: {fehler}",
+                  "Postfächer → Ursache beheben, dann auf der Seite noch einmal „Speichern“.")
+
+
+def _nachfolger_da(c: dict, warn: int) -> bool:
+    """Liegt beim selben Postfach ein Zertifikat, das länger gilt als die Warnfrist?"""
+    import smime_store
+    return any(not n.get("error") and not n.get("widerrufen") and not n.get("fremde_adresse") and n.get("days_left", 0) > warn
+               for n in smime_store.list_user_certs(c.get("email", "")))
+
+
 def _ablauf_ohne_erneuerung() -> dict:
-    """Läuft ein eigenes Signaturzertifikat ab (Warnfrist CERT_WARN_DAYS), dessen
-    automatische Erneuerung BEWUSST abgewählt ist (auto_renew False)? Bis
-    v1.12.145 galt das als „entschieden“ (_erneuerung_unentschieden) und war nur
-    am Ablauf-Band zu sehen. Nach dem Ablauf geht die Post unsigniert
-    (smime_signer.nur_abgelaufen). Ab 30 Tagen nach dem Ablauf nicht mehr
+    """Läuft ein eigenes Signaturzertifikat ab (Warnfrist CERT_WARN_DAYS), das niemand von selbst erneuert: Erneuerung
+    abgewählt, ein Bezugsweg, der nicht selbst bestellt, oder von Hand hochgeladen? Ein gültiger Nachfolger erledigt es.
+    Nach dem Ablauf geht die Post unsigniert (smime_signer.nur_abgelaufen). Ab 30 Tagen nach dem Ablauf nicht mehr
     gemeldet — dann ist das Weglassen offenkundig gewollt. Nur lokal."""
+    import ca_backends
     import settings_store
     import smime_store
-    name = "Kein abgewähltes Zertifikat läuft unbemerkt ab"
+    name = "Kein Zertifikat läuft ab, ohne dass es jemand erneuert"
     warn = fristen.tage("CERT_WARN_DAYS")
     cfg_alle = settings_store.get("CA_USER_CONFIG") or {}
     offen = []
     for c in smime_store.list_certs():
         cfg = cfg_alle.get(c.get("email", "")) or {}
         tage = c.get("days_left", 999)
-        if c.get("error") or not isinstance(cfg, dict) or cfg.get("auto_renew") is not False:
+        if c.get("error") or not isinstance(cfg, dict) or not -30 <= tage <= warn:
             continue
-        if -30 <= tage <= warn:
+        try:
+            kann = bool(cfg.get("backend")) and ca_backends.get_backend(cfg["backend"]).can_auto_renew()
+            von_selbst = kann and (cfg.get("auto_renew", cfg.get("notify_user")) is not False)
+        except Exception:                                   # noqa: BLE001 — unbekannter Weg erneuert nicht
+            von_selbst = False
+        # Nie entschieden bei einem Weg, der selbst bestellt: meldet _erneuerung_unentschieden.
+        if not von_selbst and not _nachfolger_da(c, warn):
             offen.append(f"{c['email']} ({'abgelaufen' if tage < 0 else _zahl(tage, 'Tag', 'Tage')})")
     if not offen:
-        return _punkt(name, OK, "Kein Zertifikat mit abgewählter Erneuerung läuft in der Warnfrist ab.")
+        return _punkt(name, OK, "Jedes Zertifikat in der Warnfrist wird von selbst erneuert oder hat einen Nachfolger.")
     return _punkt(name, OFFEN,
                   f"{_zahl(len(offen), 'Zertifikat läuft', 'Zertifikate laufen')} ab und "
                   f"{_wort(len(offen), 'wird', 'werden')} nicht automatisch erneuert: "
                   + ", ".join(offen[:5]) + (" …" if len(offen) > 5 else "")
                   + ". Nach dem Ablauf gehen Mails dieser Postfächer unsigniert hinaus.",
-                  "S/MIME → beim Postfach „Zertifikat bestellen“ oder unter „…“ „Automatisch erneuern“ setzen. "
+                  "S/MIME → beim Postfach „Zertifikat bestellen“, ein neues importieren oder unter „…“ „Automatisch erneuern“ setzen. "
                   "Ist das Weglassen gewollt, erledigt sich der Punkt 30 Tage nach dem Ablauf.")
 
 
@@ -811,7 +835,7 @@ def _quell_ip_liste() -> dict:
     Quell-IP-Prüfung alles durch (fail-safe, smtp_acl.is_allowed)."""
     import settings_store
     import smtp_acl
-    name = "Quell-IP-Allowlist geladen"
+    name = "Port 25 nimmt nur Exchange Online an"
     if settings_store.get("SMTP_SOURCE_ACL_ENABLED") is False:
         return _punkt(name, OFFEN, "Die Quell-IP-Allowlist ist ausgeschaltet; jede Adresse "
                       "darf an Port 25 einliefern.", "Einstellungen → Mailfluss → Schutz am Eingang: „Nur Exchange Online zulassen“ einschalten.")
@@ -934,7 +958,7 @@ def _naa() -> dict:
     client_id = (settings_store.get("BOOTSTRAP_CLIENT_ID") or "").strip()
     if not client_id:
         return _punkt(name, OFFEN, "Keine Bootstrap-Anwendung eingetragen.",
-                      "Einrichtung (Schritt Anmeldung) durchlaufen.")
+                      "Einrichtung → Schritt „Entra-Login“ durchlaufen.")
     import graph_client
     import httpx
     import setup_wizard
@@ -949,7 +973,7 @@ def _naa() -> dict:
     apps = r.json().get("value", [])
     if not apps:
         return _punkt(name, OFFEN, f"Zu {client_id} gibt es keine Registrierung.",
-                      "Einrichtung (Schritt Anmeldung) erneut durchlaufen.")
+                      "Einrichtung → Schritt „Entra-Login“ erneut durchlaufen.")
     fehlt = setup_wizard.naa_luecken(apps[0], client_id)
     if fehlt:
         return _punkt(name, OFFEN, "Es fehlt: " + "; ".join(fehlt) + ".",
@@ -966,7 +990,7 @@ def _regel_empfaenger() -> dict:
     p = regel_bedingung.pruefen()
     if p["zustand"] == regel_bedingung.UNBEKANNT:
         return _punkt(name, UNBEKANNT, f"Regel „{p['regel']}“ ließ sich nicht lesen.",
-                      "Exchange-Zugang prüfen (Einrichtung → Connector).")
+                      "Exchange-Zugang prüfen: in der Einrichtung beim Schritt „EXO Outbound Connector + Transport Rule“ auf ↻ klicken.")
     # Das Absender-Gate liest dieselbe Abfrage mit — unabhängig davon, ob ein
     # Bypass-Wächter eingerichtet ist.
     if p.get("gate_offen"):
@@ -992,7 +1016,7 @@ def _regel_kennung() -> dict:
     p = regel_kennung.pruefen()
     if p["zustand"] == regel_kennung.UNBEKANNT:
         return _punkt(name, UNBEKANNT, "Die Regeln ließen sich nicht lesen.",
-                      "Exchange-Zugang prüfen (Einrichtung → Connector).")
+                      "Exchange-Zugang prüfen: in der Einrichtung beim Schritt „EXO Outbound Connector + Transport Rule“ auf ↻ klicken.")
     if p["zustand"] == regel_kennung.KEINE:
         return _punkt(name, ENTFAELLT, "Noch keine Gateway-Regel angelegt.")
     falsch = [r["name"] for r in p["regeln"] if not r["ok"]]
@@ -1048,7 +1072,7 @@ def _implicit_anmeldung() -> dict:
     client_id = (settings_store.get("BOOTSTRAP_CLIENT_ID") or "").strip()
     if not client_id:
         return _punkt(name, OFFEN, "Keine Bootstrap-Anwendung eingetragen.",
-                      "Einrichtung (Schritt Anmeldung) durchlaufen.")
+                      "Einrichtung → Schritt „Entra-Login“ durchlaufen.")
     import graph_client
     import httpx
     import setup_wizard
@@ -1062,7 +1086,7 @@ def _implicit_anmeldung() -> dict:
     apps = r.json().get("value", [])
     if not apps:
         return _punkt(name, OFFEN, f"Zu {client_id} gibt es keine Registrierung.",
-                      "Einrichtung (Schritt Anmeldung) erneut durchlaufen.")
+                      "Einrichtung → Schritt „Entra-Login“ erneut durchlaufen.")
     fehlt = setup_wizard.implicit_luecke(apps[0])
     if fehlt:
         return _punkt(name, OFFEN, f"Es fehlt: {fehlt}. Die Anmeldung scheitert mit AADSTS700054.",
@@ -1083,7 +1107,7 @@ def _addin_rollen() -> dict:
     p = addin_rollen.pruefen()
     if p["zustand"] == addin_rollen.UNBEKANNT:
         return _punkt(name, UNBEKANNT, "Rollenzuweisungsrichtlinie ließ sich nicht lesen.",
-                      "Exchange-Zugang prüfen (Einrichtung → Connector).")
+                      "Exchange-Zugang prüfen: in der Einrichtung beim Schritt „EXO Outbound Connector + Transport Rule“ auf ↻ klicken.")
     if p["zustand"] == addin_rollen.FEHLT:
         return _punkt(name, OFFEN,
                       f"In „{p['richtlinie']}“ fehlt: {', '.join(p['fehlt'])}. Die Add-ins "
@@ -1719,11 +1743,11 @@ def _notbetrieb_passphrase() -> dict:
         return _punkt(name, ENTFAELLT, "Verschlüsselung der Kopie noch nicht eingerichtet (siehe Notbetrieb-Bereitschaft).")
     if z == "gesperrt":
         return _punkt(name, OFFEN, "Die Kopie ist gesperrt: Der Abgleich ruht, und im Notfall wäre nichts lesbar.",
-                      "Notbetrieb → Verschlüsselung der Kopie → Passphrase eingeben.")
+                      "EXO-Ausfallschutz → Verschlüsselung der Kopie → Passphrase eingeben.")
     if not nbs.passphrase_bestaetigt():
         return _punkt(name, OFFEN, "Die Passphrase der Kopie ist noch nicht bestätigt. Ohne sie ist die Kopie nach jedem "
                       "Neustart gesperrt und nicht mehr lesbar.",
-                      "Notbetrieb → Verschlüsselung der Kopie → Passphrase eingeben und „Passphrase bestätigen“; "
+                      "EXO-Ausfallschutz → Verschlüsselung der Kopie → Passphrase eingeben und „Passphrase bestätigen“; "
                       "ist sie nicht mehr auffindbar: „Neue Passphrase erzeugen“ und ablegen.")
     return _punkt(name, OK, "Die Kopie ist entsperrt, die Passphrase ist bestätigt.")
 
@@ -1746,9 +1770,9 @@ def _notbetrieb_kopie_verschluesselt() -> dict:
     if n == 0:
         return _punkt(name, OK, "Alle Dateien der Kopie sind verschlüsselt.")
     z = nbs.zustand()
-    tun = {"nicht_eingerichtet": "Notbetrieb → Verschlüsselung der Kopie → „Einrichten“ verschlüsselt die vorhandene "
+    tun = {"nicht_eingerichtet": "EXO-Ausfallschutz → Verschlüsselung der Kopie → „Einrichten“ verschlüsselt die vorhandene "
                                  "Kopie. Oder dort „Kopie verwerfen“ (sie baut sich aus Exchange neu auf).",
-           "gesperrt": "Notbetrieb → Verschlüsselung der Kopie → Passphrase eingeben; danach wird der Rest "
+           "gesperrt": "EXO-Ausfallschutz → Verschlüsselung der Kopie → Passphrase eingeben; danach wird der Rest "
                        "verschlüsselt.",
            "entsperrt": "Der nächste Takt verschlüsselt den Rest. Bleibt es so, steht der Grund im Protokoll."}[z]
     return _punkt(name, OFFEN, f"Unverschlüsselte Dateien der Kopie (Mails und Datenbank) auf dem Datenträger: {n}.", tun)
@@ -1768,9 +1792,9 @@ def _notbetrieb_lokal() -> dict:
     luecken = [q for q in notbetrieb_bereitschaft.pruefen(mit_netz=False)["punkte"] if q["zustand"] == OFFEN]
     if not luecken:
         return _punkt(name, OK, "Kopie, Rechte, Profile, Kontakte, Versand und Zertifikat bereit "
-                      "(Domänencontroller und MX: Notbetrieb → „Jetzt prüfen“).")
+                      "(Domänencontroller und MX: EXO-Ausfallschutz → „Jetzt prüfen“).")
     return _punkt(name, OFFEN, "; ".join(f"{q['name']}: {q['befund']}" for q in luecken)[:300],
-                  luecken[0].get("zu_tun") or "Notbetrieb → Bereitschaft.")
+                  luecken[0].get("zu_tun") or "EXO-Ausfallschutz → Bereitschaft.")
 
 
 def _teams_katalog_signatur() -> dict:
@@ -1851,7 +1875,7 @@ PRUEFUNGEN = (_aussenadresse, _tls, _listener_zertifikate, _tls_neustart, _anmel
               _regel_auto_ausnahme, _implicit_anmeldung,
               _rechte_fehlen, _app_bereich, _gruppen_bezuege, _aenderungsprotokoll, _absender_unbestaetigt, _addin_rollen, _addin_bereitgestellt, _addin_fassung, _addin_umstieg, _addin_knopf_fassung, _addin_senden_fassung, _addin_senden_bereitgestellt, _ews_anbindung, _ews_zuordnung, _ews_bereich, _ews_gruppe, _ews_kontowechsel, _dynamische_gruppen_stand, _richtlinien_ruhend, _waechter_code, _key_vault_zugriff, _benachrichtigung, _anmeldenachweis,
               _smime_schluessel, _vertragsbedingungen, _erneuerung_unentschieden,
-              _ablauf_ohne_erneuerung, _erneuerung_gescheitert,
+              _ablauf_ohne_erneuerung, _postfach_abgleich, _erneuerung_gescheitert,
               _admin_passwort, _update_dienst, _fair_use, _wartende_zertifikate, _tls_rueckweg, _direktversand_probe, _dmarc_berichte,
               _smime_regeln_stand,
               _bestand_durchsicht, _tenant_herkunft, _quell_ip_liste, _exo_erkennung,
@@ -1876,6 +1900,7 @@ NUR_MIT_GATEWAY = {
     "_smime_schluessel": "S/MIME-Schlüssel auf der Platte",
     "_erneuerung_unentschieden": "S/MIME-Erneuerung offen",
     "_ablauf_ohne_erneuerung": "S/MIME-Zertifikat läuft ohne Erneuerung ab",
+    "_postfach_abgleich": "Postfächer an Exchange übertragen",
     "_erneuerung_gescheitert": "Zertifikatserneuerung gescheitert, Postfach ohne Zertifikat",
     "_tls_rueckweg": "TLS-Prüfung des Rückwegs",
     "_listener_zertifikate": "Zertifikate des SMTP-Listeners",

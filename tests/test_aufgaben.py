@@ -24,6 +24,7 @@ AB_VERSION = (1, 10, 80)
 
 # „Zu tun“ jenseits von „nichts“, das keine Aufgabe tragen KANN — mit Grund.
 OHNE_AUFGABE: dict[str, str] = {
+    "1.17.169": "ob jemand die Anbindung absichtlich entfernt hat, weiß das Gateway nicht; der Stand steht auf der Seite",
     "1.17.168": "deckt die bestehende Aufgabe „ablauf-ohne-erneuerung“ ab: Sie nennt jedes bald ablaufende Zertifikat ohne laufende Verlängerung",
     "1.17.166": "wie 1.17.158",
     "1.17.164": "wie 1.17.158: eigene Texte deckt die bestehende Aufgabe zur überarbeiteten Vorgabe ab",

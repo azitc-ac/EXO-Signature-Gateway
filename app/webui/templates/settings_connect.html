@@ -195,7 +195,8 @@
 
   <div class="actions" style="margin:12px 0 10px">
     <button class="btn secondary" onclick="hubStatus()">Status prüfen</button>
-    <button class="btn danger" onclick="hubDisconnect()" style="float:right">Anbindung entfernen</button>
+    <button class="btn danger" onclick="hubDisconnect()">Anbindung entfernen</button>
+    <button class="btn danger" onclick="hubKontoSchliessen()">Konto beim Hub schließen</button>
   </div>
   <div id="hub-result" style="display:none;margin-top:8px"></div>
   {% else %}
@@ -509,21 +510,29 @@ function _schliessenText(v){
   else if(v.guthaben_cents>0) z.push('Dein Guthaben für Zertifikate von '+_eur(v.guthaben_cents)+' wird erstattet.');
   return z.join('\n\n');
 }
+// Trennen und Konto schließen sind zwei Knöpfe mit je einer Rückfrage: „Abbrechen“ heißt überall, dass nichts geschieht.
 async function hubDisconnect(){
   return knopfAktion(klickKnopf(), '', async () => {
-    if(!confirm('Anbindung an den Hub entfernen? Der lokale API-Key wird gelöscht.'))return;
-    const folgen=_schliessenText(await getJSON('/api/hub/schliessen-vorschau'));
-    const full=confirm('Zusätzlich das Konto beim EXO Signature HUB schließen? Damit endet auch der Bezug von Zertifikaten.\n\n'
-      +(folgen?folgen+'\n\n':'')
-      +'OK = Konto schließen · Abbrechen = nur dieses Gateway trennen (das Konto bleibt, du kannst es wieder verbinden)');
-    const d=await postJSON('/api/hub/disconnect',{close_remote:full});
-    if(!d.ok){ _hubMsg(esc(errText(d)),false); return; }
-    const abo=(d.abo&&d.abo.meldung)||'';
-    // Was mit dem Abo geschah, muss lesbar bleiben: dann lädt die Seite nicht von selbst neu.
-    _hubMsg((full?'Anbindung entfernt, Konto beim EXO Signature HUB geschlossen. ':'Anbindung entfernt. ')
-      +(abo?esc(abo):'Seite lädt neu…'),true);
-    if(!abo) setTimeout(()=>location.reload(),1200);
+    if(!confirm('Anbindung an den Hub entfernen?\n\nDieses Gateway bestellt und verlängert dann keine Zertifikate mehr über den Hub. '
+      +'Dein Konto, dein Guthaben und deine Lizenz bleiben.\n\nWieder verbinden kannst du es hier jederzeit selbst, mit einem Link per Mail und dem Prüfcode.'))return;
+    await _hubTrennen(false);
   });
+}
+async function hubKontoSchliessen(){
+  return knopfAktion(klickKnopf(), '', async () => {
+    const folgen=_schliessenText(await getJSON('/api/hub/schliessen-vorschau'));
+    if(!confirm('Konto beim EXO Signature HUB schließen?\n\nDamit endet der Bezug von Zertifikaten für alle Gateways dieses Kontos.'+(folgen?'\n\n'+folgen:'')))return;
+    await _hubTrennen(true);
+  });
+}
+async function _hubTrennen(full){
+  const d=await postJSON('/api/hub/disconnect',{close_remote:full});
+  if(!d.ok){ _hubMsg(esc(errText(d)),false); return; }
+  const abo=(d.abo&&d.abo.meldung)||'';
+  // Was mit dem Abo geschah, muss lesbar bleiben: dann lädt die Seite nicht von selbst neu.
+  _hubMsg((full?'Konto beim EXO Signature HUB geschlossen, Anbindung entfernt. ':'Anbindung entfernt. ')
+    +(abo?esc(abo):'Seite lädt neu…'),true);
+  if(!abo) setTimeout(()=>location.reload(),1200);
 }
 async function hubSaveKey() {
   return knopfAktion(klickKnopf(), '', async () => { const key=document.getElementById('hub-key').value;
