@@ -1091,9 +1091,10 @@ async def update_sent_item(sender_email: str, message_id: str, html_body: str) -
         return False
 
 
-def mail_mit_kopf(postfach: str, kopf: str, wert: str, seit_iso: str) -> bool:
-    """Liegt in `postfach` eine Mail, die seit `seit_iso` ankam und `kopf: wert` trägt? In jedem Ordner außer
-    „Gesendete Elemente“, denn eine Posteingangsregel kann sie verschoben haben. Wirft bei nicht lesbarem Postfach."""
+def mail_mit_kopf(postfach: str, kopf: str, wert: str, seit_iso: str) -> str | None:
+    """Message-ID der Mail in `postfach`, die seit `seit_iso` ankam und `kopf: wert` trägt ("" = da, ohne Message-ID), sonst
+    None. In jedem Ordner außer „Gesendete Elemente“, denn eine Posteingangsregel kann sie verschoben haben. Wirft bei
+    nicht lesbarem Postfach."""
     from datetime import datetime, timedelta
     token = _acquire_token()
     if not token:
@@ -1106,7 +1107,7 @@ def mail_mit_kopf(postfach: str, kopf: str, wert: str, seit_iso: str) -> bool:
         r.raise_for_status()
         gesendet = r.json().get("id")
         url = (f"{basis}/messages?$filter=receivedDateTime ge {ab}&$orderby=receivedDateTime"
-               "&$select=id,parentFolderId,internetMessageHeaders&$top=50")
+               "&$select=id,parentFolderId,internetMessageId,internetMessageHeaders&$top=50")
         for _ in range(20):                          # höchstens 1.000 Mails: Die gesuchte liegt am Anfang
             r = client.get(url, headers=auth)
             r.raise_for_status()
@@ -1115,11 +1116,11 @@ def mail_mit_kopf(postfach: str, kopf: str, wert: str, seit_iso: str) -> bool:
                 if m.get("parentFolderId") != gesendet and any(
                         (h.get("name") or "").lower() == kopf.lower() and (h.get("value") or "").strip() == wert
                         for h in m.get("internetMessageHeaders") or []):
-                    return True
+                    return str(m.get("internetMessageId") or "")
             url = d.get("@odata.nextLink")
             if not url:
-                return False
-    return False
+                return None
+    return None
 
 
 async def cleanup_sent_items(

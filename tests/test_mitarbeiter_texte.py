@@ -88,13 +88,10 @@ def test_infoseite_ohne_anmeldung():
     assert r.status_code == 200 and "Der Betreff ist nicht geschützt" in r.text
 
 
-def test_antwort_aus_dem_portal_warnt_vor_ungeschuetzter_rueckantwort(monkeypatch):
+def test_antwort_aus_dem_portal_sagt_was_geschuetzt_ist(monkeypatch):
     import notification
-    import settings_store
-    echt = settings_store.get
-    monkeypatch.setattr(settings_store, "get", lambda k, *a: "#geheim" if k == "ENC_TRIGGER" else echt(k, *a))
     da = []
     monkeypatch.setattr(notification, "_graph_send", lambda to, subject, html, **k: da.append(html) or True)
     assert notification.send_portal_reply({"sender_email": "a@firma.example", "recipient_email": "b@x.example", "subject": "Vertrag"}, "Danke")
-    assert "nur" in da[0] and "„Verschlüsseln“ gewählt" in da[0] and "#geheim" in da[0]
+    assert "wird wieder geschützt zugestellt, auch vom Handy" in da[0] and "Leitest du die Mail an jemand anderen weiter" in da[0]
 

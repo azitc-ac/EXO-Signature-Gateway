@@ -8,6 +8,7 @@ import httpx
 
 import graph_client  # _acquire_token() is synchronous
 import loop_detector
+import portal_bezug
 import settings_store
 
 log = logging.getLogger(__name__)
@@ -126,12 +127,13 @@ def _mime_bauen(to: str, subject: str, html: str, reply_to: str, sender: str,
     m["To"] = to
     m["Subject"] = subject
     m["Date"] = email.utils.formatdate(usegmt=True)
-    m["Message-ID"] = email.utils.make_msgid(domain=sender.rsplit("@", 1)[-1])
+    m["Message-ID"] = (koepfe or {}).get("Message-ID") or email.utils.make_msgid(domain=sender.rsplit("@", 1)[-1])
     if reply_to:
         m["Reply-To"] = reply_to
     m[loop_detector.header_name()] = loop_detector.marker_wert()
     for name, wert in (koepfe or {}).items():
-        m[name] = wert
+        if name != "Message-ID":
+            m[name] = wert
     # Textfassung + HTML als multipart/alternative, wie jedes Mailprogramm es
     # schickt. Reines HTML ohne Textteil ist ein verbreitetes Spam-Merkmal.
     import signature_engine
@@ -253,10 +255,12 @@ def _per_graph(to: str, subject: str, html: str, reply_to: str, sender: str, att
             # Auto-Submitted, X-Kopfzeilen kommen durch.
             "internetMessageHeaders": [{"name": loop_detector.header_name(),
                                         "value": loop_detector.marker_wert()}]
-                                      + [{"name": n, "value": w} for n, w in (koepfe or {}).items()],
+                                      + [{"name": n, "value": w} for n, w in (koepfe or {}).items() if n != "Message-ID"],
         },
         "saveToSentItems": False,
     }
+    if (koepfe or {}).get("Message-ID"):
+        payload["message"]["internetMessageId"] = koepfe["Message-ID"]
     if reply_to:
         payload["message"]["replyTo"] = [{"emailAddress": {"address": reply_to}}]
     if attachments:
@@ -273,6 +277,10 @@ def _per_graph(to: str, subject: str, html: str, reply_to: str, sender: str, att
     try:
         with httpx.Client(timeout=30) as client:
             resp = client.post(url, json=payload, headers=headers)
+            if resp.status_code == 400 and payload["message"].pop("internetMessageId", None):
+                # Zustellung geht vor: ohne eigene Message-ID senden, die tatsächliche liest portal_zustellung nach.
+                log.warning("notification: Graph nimmt die eigene Message-ID nicht an, sende ohne sie: %s", resp.text[:200])
+                resp = client.post(url, json=payload, headers=headers)
         if resp.status_code == 202:
             log.info("Notification sent from=%s to=%s: %s", sender, to, subject)
             return True
@@ -1477,10 +1485,10 @@ def send_portal_reply(msg: dict, reply_text: str, reply_name: str = "",
         'padding:12px 16px;border-radius:4px">'
         f'{_esc(reply_text).replace(chr(10), "<br>")}'
         '</div>'
-        # Kein Teil der Vorlage: Fehlt der Satz, geht die Rückantwort vom Handy unbemerkt ungeschützt hinaus.
-        '<p style="margin-top:14px;font-size:13px;color:#92400e"><b>Wenn du antwortest:</b> Geschützt ist deine Antwort nur, '
-        'wenn oben „Verschlüsseln“ gewählt ist. Siehst du das nicht, etwa am Handy, schreib '
-        f'<b>{_esc(settings_store.get("ENC_TRIGGER") or "#enc")}</b> in den Betreff. Sonst geht sie als normale Mail hinaus.</p>'
+        # Kein Teil der Vorlage: Der Satz sagt, wie sich das Gateway verhält (portal_bezug).
+        '<p style="margin-top:14px;font-size:13px;color:#374151"><b>Du kannst einfach antworten.</b> Deine Antwort an '
+        f'{_esc(attribution)} wird wieder geschützt zugestellt, auch vom Handy. Leitest du die Mail an jemand anderen weiter, '
+        'ist sie nicht geschützt. Der Betreff ist es nie.</p>'
     )
     gerendert = _vorlage_rendern(
         "portal_reply", nachsatz=nachsatz, von=attribution, adresse=recipient_email,
@@ -1490,8 +1498,8 @@ def send_portal_reply(msg: dict, reply_text: str, reply_name: str = "",
         return False
     subject_line, html = gerendert
     # [verschlüsselt]-Tag voranstellen: Er löst im Gateway nichts aus, er ist die Anzeige, an der das
-    # Add-in „S/MIME-Optionen“ bei einer Antwort „Verschlüsseln“ vorschaltet. Ohne Add-in (Handy,
-    # andere Clients) geht die Antwort nur mit #enc im Betreff verschlüsselt hinaus.
+    # Add-in „S/MIME-Optionen“ bei einer Antwort „Verschlüsseln“ vorschaltet. Geschützt ist die Rückantwort
+    # auch ohne Add-in: Das Gateway erkennt sie an der Message-ID dieser Mail (portal_bezug).
     if settings_store.get("SMIME_TAG_ENCRYPTED_ENABLED") is not False:
         _tag = settings_store.get("SMIME_TAG_ENCRYPTED") or "verschlüsselt"
         subject_line = f"[{_tag}] {subject_line}"
@@ -1502,7 +1510,8 @@ def send_portal_reply(msg: dict, reply_text: str, reply_name: str = "",
         reply_to=recipient_email,
         sender=sender_email,
         attachments=attachments,
-        koepfe={"X-Portal-Antwort": kennung} if kennung else None,
+        koepfe={**({"X-Portal-Antwort": kennung} if kennung else {}),
+                "Message-ID": portal_bezug.kennung(recipient_email, sender_email.rsplit("@", 1)[-1])},
         weg=weg,
     )
 

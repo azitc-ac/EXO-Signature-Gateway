@@ -42,7 +42,7 @@ def portal(tmp_path, monkeypatch):
     def _lesen(postfach, kopf, wert, seit):
         if isinstance(w["im_postfach"], Exception):
             raise w["im_postfach"]
-        return w["im_postfach"] and postfach == VON and wert == w["gesendet"][-1][1][3]
+        return "<exchange@x>" if w["im_postfach"] and postfach == VON and wert == w["gesendet"][-1][1][3] else None
     monkeypatch.setattr(notification, "send_portal_notification", _benachrichtigen)
     monkeypatch.setattr(notification, "send_portal_reply", _antwort)
     monkeypatch.setattr(graph_client, "mail_mit_kopf", _lesen)
@@ -276,8 +276,8 @@ def test_nachlesen_zaehlt_gesendete_elemente_nicht(monkeypatch):
     monkeypatch.setattr(graph_client, "_acquire_token", lambda: "T")
     monkeypatch.setattr(graph_client.httpx, "Client", _C)
     seit = "2026-12-01T10:00:00+00:00"
-    assert graph_client.mail_mit_kopf(VON, pz.KOPF, "k2", seit) is True
-    assert graph_client.mail_mit_kopf(VON, pz.KOPF, "k1", seit) is False
+    assert graph_client.mail_mit_kopf(VON, pz.KOPF, "k2", seit) == ""
+    assert graph_client.mail_mit_kopf(VON, pz.KOPF, "k1", seit) is None
 
 
 def test_jedes_ereignis_hat_einen_text():

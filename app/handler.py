@@ -370,6 +370,19 @@ def _client_enc_gewuenscht(msg) -> bool:
     return smime_kopf.wunsch(msg.get(smime_kopf.KOPF), False, False)[0]
 
 
+def _portal_rueckantwort(msg, recipients) -> bool:
+    """Antwort auf eine Portal-Antwort, bei der deren Verfasser dabei ist (portal_bezug)? Umschlag UND An/Cc: Teilt Exchange
+    die Mail auf, trägt der Teil an die übrigen Empfänger denselben Inhalt und wird ebenso geschützt. Kein Fehler hier
+    darf die Mail aufhalten oder ungeschützt lassen: Lässt sich die Kennung nicht prüfen, zählt schon ihre Form."""
+    import portal_bezug
+    kopf = [a for _n, a in email.utils.getaddresses((msg.get_all("To") or []) + (msg.get_all("Cc") or [])) if a]
+    try:
+        return portal_bezug.ist_rueckantwort(msg, list(recipients) + kopf)
+    except Exception as exc:                                        # noqa: BLE001
+        log.error("Portal-Bezug nicht prüfbar: %s", exc)
+        return portal_bezug.sieht_so_aus(msg)
+
+
 _CLIENT_SIGNIERT_FEHLER = "Mail vom Absender signiert, Verschlüsselung nicht möglich"
 
 
@@ -378,7 +391,7 @@ def _client_wunsch_unerfuellbar(msg, sender, recipients, client_grund: str) -> b
     Gateway kann mit der Signatur des Absenders nicht zusätzlich verschlüsseln, ohne sie zu zerstören — also nie
     unverschlüsselt hinaus. Nicht bei der Standardwahl allein, nicht bei vom Absender verschlüsselter Post, nicht
     bei fremden Absendern, nicht bei rein interner Post mit ENC_INTERN_NORMAL (dort gilt der Wunsch als normal)."""
-    return (client_grund == client_smime.SIGNIERT and _client_enc_gewuenscht(msg)
+    return (client_grund == client_smime.SIGNIERT and (_client_enc_gewuenscht(msg) or _portal_rueckantwort(msg, recipients))
             and _ist_eigener_absender(sender) and not _enc_intern_normal(msg, sender, recipients))
 
 
@@ -1635,7 +1648,8 @@ class SignatureHandler:
                 _enc_kuerzel = (settings_store.get("ENC_TRIGGER") or "#enc").lower()
                 _betreff_roh = _decode_subject(msg.get("Subject", ""))
                 _wunsch_enc = (_enc_kuerzel in _betreff_roh.lower()
-                               or smime_kopf.wunsch(msg.get(smime_kopf.KOPF), False, False)[0])
+                               or smime_kopf.wunsch(msg.get(smime_kopf.KOPF), False, False)[0]
+                               or _portal_rueckantwort(msg, recipients))
                 if (_wunsch_enc and not loop_detector.is_signed(msg)
                         and _ist_eigener_absender(sender)):
                     _send_ndr(sender, recipients, override_body=(
@@ -1796,6 +1810,14 @@ class SignatureHandler:
                 wants_encryption = True
                 _enc_ausdruecklich = True
                 log.info("Knopf „Verschlüsseln“ (%s) für %s", smime_kopf.KOPF, sender)
+            # Antwort auf die Antwort aus dem Portal, an deren Verfasser: immer geschützt, auch ohne Add-in und gegen eine
+            # andere Wahl dort. Erkannt an der Message-ID, nie am Betreff (portal_bezug).
+            if not wants_encryption:
+                if _portal_rueckantwort(msg, recipients):
+                    wants_encryption = True
+                    _enc_ausdruecklich = True
+                    stats.increment("portal_rueckantwort_geschuetzt")
+                    log.info("Antwort von %s auf eine Portal-Antwort: wird verschlüsselt", sender)
 
             # ── Signatur-/Signier-Trigger im Betreff ──────────────────────────
             #   #nosig    → HTML-Auto-Signatur für diese Mail unterdrücken

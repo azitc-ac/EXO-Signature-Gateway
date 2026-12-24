@@ -5,9 +5,18 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.165 — 2026-12-24 — Rückantworten auf Portal-Antworten sind immer geschützt
+
+- **Geändert:** Antwortet ein Empfänger im Nachrichtenportal und dein Mitarbeiter schreibt ihm zurück, verschlüsselt das Gateway diese Mail jetzt immer. Bisher tat es das nur mit „Verschlüsseln“ im Add-in oder `#enc` im Betreff, vom Handy ging sie also ungeschützt hinaus. Das gilt auch bei „Allen antworten“, dann für alle Empfänger.
+- Das Gateway erkennt solche Rückantworten an einer versiegelten Kennung in der Mail, die es selbst verschickt hat. Der Betreff spielt keine Rolle. Leitet dein Mitarbeiter die Mail an jemand anderen weiter, bleibt es wie bisher.
+- Die Mail mit der Antwort aus dem Portal sagt deinem Mitarbeiter, dass er einfach antworten kann. Die Übersicht zählt die geschützten Rückantworten.
+- Für Antworten auf andere verschlüsselte Mails ändert sich nichts: Das Add-in schaltet „Verschlüsseln“ vor, ohne Add-in gilt `#enc`.
+
+**Zu tun:** Nichts. Geschützt sind Rückantworten auf Portal-Antworten, die ab dieser Fassung eingehen. Bei älteren gilt weiter „Verschlüsseln“ oder `#enc`.
+
 ## v1.17.164 — 2026-12-24 — Mitarbeiter-Seiten sagen früher, was fehlt und was nicht geschützt ist
 
-- **Antworten auf geschützte Nachrichten:** Antwortet ein Empfänger im Nachrichtenportal, steht in der Mail an deinen Mitarbeiter jetzt, dass seine eigene Antwort nur geschützt ist, wenn „Verschlüsseln“ gewählt ist, am Handy mit `#enc` im Betreff. Dasselbe steht auf der Hilfeseite. Am Verhalten ändert sich nichts.
+- **Antworten auf geschützte Nachrichten:** Antwortet ein Empfänger im Nachrichtenportal, steht in der Mail an deinen Mitarbeiter jetzt, dass seine eigene Antwort nur geschützt ist, wenn „Verschlüsseln“ gewählt ist, am Handy mit `#enc` im Betreff. Dasselbe steht auf der Hilfeseite. Ab v1.17.165 schützt das Gateway diese Rückantworten von selbst.
 - **Abwesenheit:** Fehlt der Antworttext, sagt es die Seite schon beim Auswählen und nicht erst beim Speichern. Kommt der Text aus Outlook, zeigt die Vorschau ihn. „Immer an“ heißt „Ab sofort, bis ich sie ausschalte“.
 - **Abgemeldet:** Wer im anderen Fenster abgemeldet wurde, liest beim Speichern, dass nichts gespeichert ist, und bekommt einen Knopf zum Anmelden.
 - **Nachrichtenportal:** Ein Code mit Leerzeichen gilt auch. Vor dem Neuladen fragt die Seite nach, wenn eine Antwort angefangen ist. Bei einem unvollständigen Link steht, was zu tun ist.

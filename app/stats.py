@@ -76,6 +76,7 @@ KEYS = (
     # doch ein externer Empfänger dabei war. Jede Zählung ist eine verhinderte
     # Weitergabe einer internen Signatur nach außen.
     "intern_korrigiert",
+    "portal_rueckantwort_geschuetzt",
     # Post aus einem geteilten Postfach („im Auftrag von“ oder „Senden als“)
     # mit einer Add-in-Signatur im Entwurf — Bezugsgröße für die nächste Zahl.
     "geteilt_entwurf",

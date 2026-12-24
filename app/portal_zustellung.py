@@ -19,6 +19,7 @@ import threading
 import uuid
 from datetime import datetime, timedelta, timezone
 
+import portal_bezug
 import portal_store
 
 log = logging.getLogger(__name__)
@@ -171,7 +172,12 @@ def _nachlesen(a: dict) -> None:
     import graph_client
     grund = ""
     try:
-        if graph_client.mail_mit_kopf(a["absender"], KOPF, a["id"], a["gesendet_am"]):
+        mid = graph_client.mail_mit_kopf(a["absender"], KOPF, a["id"], a["gesendet_am"])
+        if mid is not None:
+            try:
+                portal_bezug.merken(mid, a["empfaenger"])
+            except Exception as exc:                                # noqa: BLE001
+                log.error("Portal: Message-ID der Antwort an %s nicht gemerkt: %s", a["absender"], exc)
             _belegt(a, "im Postfach nachgelesen")
             return
         grund = "im Postfach nicht gefunden"

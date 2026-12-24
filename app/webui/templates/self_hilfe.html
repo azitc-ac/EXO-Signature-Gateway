@@ -59,7 +59,9 @@
     {% endif %}
     <p class="achtung"><b>Der Betreff ist nicht geschützt.</b> Schreib „Unterlagen“, nicht „Gehalt von Frau Muster“.</p>
     <p class="achtung"><b>Auch Antworten sind nicht von selbst geschützt.</b> Antwortest du auf eine geschützte Mail, muss oben
-      wieder „Verschlüsseln“ gewählt sein. Siehst du das nicht, etwa am Handy, schreib <b>{{ enc }}</b> in den Betreff.</p>
+      wieder „Verschlüsseln“ gewählt sein. Siehst du das nicht, etwa am Handy, schreib <b>{{ enc }}</b> in den Betreff.
+      {% if portal %}Nur wenn dir jemand über den Link mit dem Code geantwortet hat, schützt das Gateway deine Antwort
+      an ihn von selbst.{% endif %}</p>
     <p>Klappt das Verschlüsseln nicht, geht die Mail nicht ungeschützt hinaus. Du bekommst dann eine Nachricht mit dem
       Betreff „Nicht angekommen: …“.</p>
   </div>
