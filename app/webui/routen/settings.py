@@ -364,6 +364,11 @@ async def settings_save(request: Request, user: str = Depends(_require_admin)):
             clean["HOSTS_EINTRAEGE"] = namensaufloesung.normalisieren(str(clean["HOSTS_EINTRAEGE"] or ""))
         except ValueError as exc:
             return JSONResponse({"ok": False, "error": str(exc)}, status_code=400)
+    import fristen
+    try:
+        fristen.pruefen(clean)
+    except ValueError as exc:
+        return JSONResponse({"ok": False, "error": str(exc)}, status_code=400)
     fehler = _ews_onprem_pruefen(clean) or _dns01_pruefen(clean)
     if fehler:
         return JSONResponse({"ok": False, "error": fehler}, status_code=400)

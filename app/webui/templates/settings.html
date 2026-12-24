@@ -1180,7 +1180,7 @@ async function saveBenachrichtigungen() {
     NOTIFY_CERT_WAITING: document.getElementById('notify-cert-waiting').checked,
     NOTIFY_DMARC: document.getElementById('notify-dmarc').checked,
     NOTIFY_USER_CERT: document.getElementById('notify-user-cert').checked,
-    CERT_WARN_DAYS: parseInt(document.getElementById('cert-warn-days').value, 10) || 14,
+    CERT_WARN_DAYS: feldWert('cert-warn-days'),
   }, 'benachrichtigungen-result');
   wacheFertig('benachr-btn', _ok);
 }

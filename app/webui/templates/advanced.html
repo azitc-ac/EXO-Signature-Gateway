@@ -790,7 +790,7 @@ az rest --method POST --url "https://graph.microsoft.com/v1.0/roleManagement/dir
     <div class="settings-row">
       <label for="log-retention">Log-Aufbewahrung (Tage)</label>
       <div class="settings-control">
-        <input type="number" class="eng" id="log-retention" value="{{ s.LOG_RETENTION_DAYS }}" min="1" max="365" style="width:80px">
+        <input type="number" class="eng" id="log-retention" value="{{ s.LOG_RETENTION_DAYS }}" min="1" max="3650" style="width:80px">
         <span class="hint">Tägliche Rotation, ältere Dateien werden automatisch gelöscht</span>
       </div>
     </div>
@@ -1871,8 +1871,8 @@ async function _doSupportUpload() {
 async function saveLogging() {
   wacheFertig('logging-btn', await savePartial({
     LOG_LEVEL: document.getElementById('log-level').value,
-    LOG_RETENTION_DAYS: parseInt(document.getElementById('log-retention').value, 10) || 30,
-    KRYPTO_LOG_RETENTION_DAYS: parseInt(document.getElementById('krypto-retention').value, 10) || 730,
+    LOG_RETENTION_DAYS: feldWert('log-retention'),
+    KRYPTO_LOG_RETENTION_DAYS: feldWert('krypto-retention'),
     LOG_TIMEZONE: document.getElementById('log-timezone').value,
   }, 'logging-result', 'advanced:logging'));
 }

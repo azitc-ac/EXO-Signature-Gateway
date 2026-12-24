@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import fristen
 import config
 import secure_io
 import settings_store
@@ -20,11 +21,8 @@ def mta_verzeichnis() -> Path:
 
 
 def tage() -> int:
-    """Aufbewahrung in Tagen (Einstellung „Aufbewahrung (Tage)“); 0 = Postfix schreibt nicht dauerhaft."""
-    try:
-        return max(0, int(settings_store.get("LOG_RETENTION_DAYS") or 0))
-    except (TypeError, ValueError):
-        return 0
+    """Aufbewahrung in Tagen (Einstellung „Aufbewahrung (Tage)“)."""
+    return fristen.tage("LOG_RETENTION_DAYS")
 
 
 def tage_schreiben(ziel: Path | None = None) -> None:

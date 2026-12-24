@@ -1,4 +1,5 @@
 """Build and send HTML notification/report emails via Graph API sendMail."""
+import fristen
 import texte
 import logging
 from datetime import datetime, timezone
@@ -731,7 +732,7 @@ def send_daily_report(daily: dict, total: dict) -> bool:
     # handhabbar und erneuert sich beim nächsten signierten Eingang von selbst;
     # unter einem roten „⚠ Ablaufende Zertifikate" wirkt es unnötig dringlich.
     # (Gleiche Begründung wie im Admin-Alarm, scheduler._check_smime_lifecycle.)
-    warn_days = int(settings_store.get("CERT_WARN_DAYS") or 14)
+    warn_days = fristen.tage("CERT_WARN_DAYS")
     warn_certs = [c for c in smime_store.list_certs()
                   if not c.get("error") and c.get("days_left", 999) <= warn_days]
     warn_block = ""

@@ -98,13 +98,13 @@ def test_aufbewahrung_geht_als_datei_an_den_postfix(monkeypatch, tmp_path):
     assert oct((tmp_path / "mta" / "log_tage").stat().st_mode & 0o777) == "0o600"
 
 
-def test_ungueltige_aufbewahrung_wird_null(monkeypatch):
+def test_ungueltige_aufbewahrung_gilt_als_vorgabe(monkeypatch):
     import postfix_protokoll
     import settings_store
     monkeypatch.setattr(settings_store, "get", lambda k, d=None: "abc")
-    assert postfix_protokoll.tage() == 0
+    assert postfix_protokoll.tage() == 30
     monkeypatch.setattr(settings_store, "get", lambda k, d=None: -5)
-    assert postfix_protokoll.tage() == 0
+    assert postfix_protokoll.tage() == 30
 
 
 def test_speichern_der_aufbewahrung_und_direktversand_schreiben_die_datei():

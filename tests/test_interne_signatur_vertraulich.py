@@ -102,6 +102,7 @@ def test_von_hand_gewaehlte_externe_signatur_bleibt(firma, monkeypatch):
 def test_nicht_entfernbar_heisst_nicht_gesendet(firma, monkeypatch, caplog):
     monkeypatch.setattr(mail_processor, "interne_signatur_entfernen", lambda *a: False)
     assert _senden(firma, _block()) is None
+    assert "interne Signatur" in firma["_ndr"][0][1]["grund"], "steht im Betreff"
     assert "externe Empfänger" in firma["_ndr"][0][1]["override_body"] and "nicht gesendet" in caplog.text
 
 
