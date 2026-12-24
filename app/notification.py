@@ -1246,8 +1246,8 @@ def _vorlage_rendern(schluessel: str, kopf: str = "", footer: str | None = None,
         firma = (settings_store.get("PORTAL_BRAND_NAME") or "").strip()
         footer = "Automatische Nachricht" + (f" von {_esc(firma)}" if firma else " deiner IT")
         import aussenadresse
-        if basis := aussenadresse.basis():
-            footer += f'. Echt oder Betrug? <a href="{_esc(basis)}/self/hilfe#echt" style="color:#888">So erkennst du es</a>'
+        if aussenadresse.basis():
+            footer += '. Unsicher, ob sie echt ist? Klick hier nichts an, ruf deine IT an oder öffne selbst „Meine Abwesenheit &amp; Signatur“ und dort „Hilfe“.'
     return betreff, _html_wrap(titel, v.get("farbe", "#1e40af"),
                                kopf + rumpf + nachsatz, footer=footer)
 

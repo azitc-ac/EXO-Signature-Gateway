@@ -361,7 +361,8 @@
     }
 
     // Auswahl einer Vorlage: nur die Vorschau. In die Mail kommt sie allein über den Knopf.
-    function vorlageAnsehen() { loadSig(); }
+    // Die letzte Meldung galt der eingefügten Vorlage, nicht der, die jetzt nur angesehen wird.
+    function vorlageAnsehen() { showStatus(''); loadSig(); }
 
     // Nach einem Fehler: Fehlte schon die Vorlagenliste, wird sie mitgeholt.
     function erneutLaden() {
@@ -747,11 +748,14 @@
     }
 
     // `technisch`: Text fürs Gateway-Protokoll, wenn er vom angezeigten abweicht.
+    var _statusUhr = null;
     function showStatus(msg, cls, technisch) {
       var el = document.getElementById('status');
       el.textContent = msg;
       el.className = 'status ' + (cls || '');
-      if (cls === 'ok') setTimeout(function() { el.textContent = ''; el.className = 'status'; }, 3000);
+      // Der Zeitgeber einer früheren Meldung löschte sonst die neue.
+      clearTimeout(_statusUhr);
+      if (cls === 'ok') _statusUhr = setTimeout(function() { el.textContent = ''; el.className = 'status'; }, 4000);
       // Jede Fehlerzeile auch ins Gateway-Protokoll — EINE Stelle statt je Aufrufer.
       if (cls === 'err') _melden(technisch || msg);
     }

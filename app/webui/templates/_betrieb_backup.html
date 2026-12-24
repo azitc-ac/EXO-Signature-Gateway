@@ -155,7 +155,7 @@
       <li>Gateway auf dem neuen Server installieren</li>
       <li>Ersteinrichtung im Web-UI des neuen Servers <em>beginnen</em> — die Wiederherstellung wird bereits im ersten Setup-Schritt angeboten (ohne begonnene Einrichtung gibt es noch keinen Restore-Knopf)</li>
       <li>Backup hochladen &amp; wiederherstellen</li>
-      <li>Neu starten (Button „Jetzt neu starten" nach dem Restore, oder <code>docker compose restart</code>)</li>
+      <li>Neu starten (Knopf „Jetzt neu starten“ nach dem Restore, oder <code>docker compose restart</code>)</li>
       <li>DNS-Eintrag auf die neue IP umstellen</li>
       <li>Einrichtungsassistent durchlaufen</li>
     </ol>
@@ -177,7 +177,7 @@ async function importConfig(input) {
   // ⚠️ Rückfrage vor dem Überschreiben: Der Import ersetzt die gesamte
   // Konfiguration — ohne Weg zurück, denn die vorherigen Werte sind danach
   // fort. Die Auswahl der Datei allein darf ihn nicht auslösen.
-  if (!confirm('Konfiguration aus „' + file.name + '" einspielen?\n\n' +
+  if (!confirm('Konfiguration aus „' + file.name + '“ einspielen?\n\n' +
                'Die vorhandenen Einstellungen werden überschrieben. ' +
                'Das lässt sich nur über eine vorher angelegte Sicherung rückgängig machen.')) {
     input.value = '';          // sonst löst dieselbe Datei kein onchange mehr aus

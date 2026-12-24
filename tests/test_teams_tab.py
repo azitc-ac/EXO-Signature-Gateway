@@ -169,7 +169,7 @@ def test_tab_navigiert_nie_zur_anmeldeseite():
     t = (Path(addin.__file__).resolve().parents[1] / "templates" / "self.html").read_text("utf-8")
     anm = t[t.index("function anmelden()"):]
     assert anm.index("if (IM_TEAMS)") < anm.index("window.location = '/auth/login")
-    assert "if (!imOffice() && !IM_TEAMS && !IM_RAHMEN) { window.location = '/auth/logout'" in t
+    assert "if (!imOffice() && !IM_TEAMS && !IM_RAHMEN) { ende.then(function () { window.location = '/auth/logout'" in t
 
 
 def test_aufgabenbereich_navigiert_nie_zur_anmeldeseite():

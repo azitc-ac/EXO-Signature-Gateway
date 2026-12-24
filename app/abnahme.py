@@ -570,9 +570,9 @@ def _direktversand_probe() -> dict:
     allein ist kein „ok“."""
     import direktversand
     import direktversand_probe
-    name = "Direktversand-Probe"
+    name = "Tägliche Probe für „Selbst zustellen“"
     if not direktversand.aktiv():
-        return _punkt(name, OK, "Direktversand ist aus — keine Probe nötig.")
+        return _punkt(name, OK, "„Selbst zustellen“ ist aus, keine Probe nötig.")
     if not direktversand_probe.postfach():
         return _punkt(name, OFFEN,
                       "„Selbst zustellen“ ist an, aber kein Probe-Postfach eingetragen. "
@@ -1270,10 +1270,10 @@ def _addin_bereitgestellt() -> dict:
     an = bool(settings_store.get("ADDIN_ENABLED"))
     if not (nur_addin or an):
         return _punkt(name, ENTFAELLT, "Das Add-in ist nicht eingeschaltet.")
-    weg = "Einrichtung → Outlook Add-in: im Admin Center bereitstellen, dann „Stand prüfen“."
+    weg = "Einrichtung → Outlook Add-in: im Admin Center bereitstellen, dann „Neu prüfen“."
     if not an:
         return _punkt(name, OFFEN, "In der Betriebsart Add-in ist das Add-in nicht eingeschaltet.",
-                      "Einrichtung → Outlook Add-in: „Outlook Add-in bereitstellen“ einschalten.")
+                      "Einrichtung → Outlook Add-in: „Outlook-Add-ins bereitstellen“ einschalten.")
     soll = str((settings_store.get("_ADDIN_VERFASSEN_STAND") or {}).get("version") or "")
     stand = av.bereitstellung("verfassen", soll) if soll else {"zustand": av.BEREIT_UNBEKANNT, "seit": ""}
     z = stand["zustand"]
@@ -1302,7 +1302,7 @@ def _addin_senden_bereitgestellt() -> dict:
     soll = next((a["version"] for a in health_check._addin_soll() if a["art"] == "senden"), "")
     stand = av.bereitstellung("senden", soll) if soll else {"zustand": av.BEREIT_UNBEKANNT, "seit": ""}
     z = stand["zustand"]
-    weg = "Einrichtung → S/MIME-Optionen: im Admin Center bereitstellen, dann „Stand prüfen“."
+    weg = "Einrichtung → S/MIME-Optionen: im Admin Center bereitstellen, dann „Neu prüfen“."
     if av.bereitstellung_erledigt(z):
         return _punkt(name, OK, av.bereitstellung_text(stand)[1])
     if z == av.BEREIT_HOCHLADEN:
@@ -1733,14 +1733,14 @@ def _debug_aufzeichnung() -> dict:
 def _notbetrieb_passphrase() -> dict:
     """Notbetrieb: Ist die Kopie entsperrt, und weiß jemand die Passphrase? Nur lokal. Die Kopie entsperrt sich nach
     einem Neustart nicht von selbst; ohne bekannte Passphrase ist sie danach nicht mehr lesbar."""
-    name = "Passphrase der Notbetrieb-Kopie"
+    name = "Passphrase für die Kopie des EXO-Ausfallschutzes"
     import notbetrieb
     import notbetrieb_schluessel as nbs
     if not notbetrieb.funktion_aktiv():
-        return _punkt(name, ENTFAELLT, "Notbetrieb (Preview) ist aus.")
+        return _punkt(name, ENTFAELLT, "Der EXO-Ausfallschutz (Preview) ist aus.")
     z = nbs.zustand()
     if z == "nicht_eingerichtet":
-        return _punkt(name, ENTFAELLT, "Verschlüsselung der Kopie noch nicht eingerichtet (siehe Notbetrieb-Bereitschaft).")
+        return _punkt(name, ENTFAELLT, "Verschlüsselung der Kopie noch nicht eingerichtet (siehe „EXO-Ausfallschutz ist bereit“).")
     if z == "gesperrt":
         return _punkt(name, OFFEN, "Die Kopie ist gesperrt: Der Abgleich ruht, und im Notfall wäre nichts lesbar.",
                       "EXO-Ausfallschutz → Verschlüsselung der Kopie → Passphrase eingeben.")
@@ -1756,7 +1756,7 @@ def _notbetrieb_kopie_verschluesselt() -> dict:
     """Liegt die Notbetrieb-Kopie ausschließlich verschlüsselt auf der Platte? Nur lokal: liest die Zählung, die der
     Takt alle 15 Minuten ablegt (nbs.klartext_pruefen) — unabhängig davon, ob der Notbetrieb eingeschaltet ist, denn
     Dateien einer früheren Fassung bleiben sonst unbemerkt liegen."""
-    name = "Notbetrieb-Kopie verschlüsselt"
+    name = "Kopie des EXO-Ausfallschutzes ist verschlüsselt"
     import time
 
     import notbetrieb_schluessel as nbs
@@ -1784,10 +1784,10 @@ def _notbetrieb_lokal() -> dict:
     Domänencontrollers und den MX prüft „Jetzt prüfen“ auf der Seite
     Notbetrieb (notbetrieb_bereitschaft). Was nur das Netz klären kann
     (UNBEKANNT), bleibt hier außen vor."""
-    name = "Notbetrieb-Bereitschaft"
+    name = "EXO-Ausfallschutz ist bereit"
     import notbetrieb
     if not notbetrieb.funktion_aktiv():
-        return _punkt(name, ENTFAELLT, "Notbetrieb (Preview) ist aus.")
+        return _punkt(name, ENTFAELLT, "Der EXO-Ausfallschutz (Preview) ist aus.")
     import notbetrieb_bereitschaft
     luecken = [q for q in notbetrieb_bereitschaft.pruefen(mit_netz=False)["punkte"] if q["zustand"] == OFFEN]
     if not luecken:
@@ -1936,7 +1936,7 @@ def gilt_im_modus(pruefung) -> bool:
 def _ein_punkt(pruefung) -> dict:
     if not gilt_im_modus(pruefung):
         return _punkt(NUR_MIT_GATEWAY[pruefung.__name__], ENTFAELLT,
-                      "Betriebsrolle „Nur Notbetrieb“: Post läuft nicht durch das Gateway — nicht zutreffend."
+                      "Betriebsrolle „Nur EXO-Ausfallschutz“: Post läuft nicht durch das Gateway — nicht zutreffend."
                       if _nur_notbetrieb() else
                       "Modus Add-in: Post läuft nicht durch das Gateway — nicht zutreffend.")
     try:

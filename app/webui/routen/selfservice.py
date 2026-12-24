@@ -220,6 +220,7 @@ async def self_hilfe(request: Request):
         request=request, name="self_hilfe.html",
         context={"gateway_name": _gateway_name(), "portal": bool(settings_store.get("SECURE_PORTAL_ENABLED")),
                  "enc": settings_store.get("ENC_TRIGGER") or "#enc",
+                 "verschluesselt": settings_store.get("SMIME_TAG_ENCRYPTED") or "verschlüsselt",
                  "unbestaetigt": settings_store.get("SMIME_TAG_UNBESTAETIGT") or settings_store.DEFAULTS["SMIME_TAG_UNBESTAETIGT"]})
 
 
@@ -281,6 +282,7 @@ async def self_context(email: str = Depends(_require_self)):
         "announce": {"an": ank["an"], "mode": ank["mode"], "x": ank["x"],
                      "privat": ank["privat"], "extern": ank["extern"]},
         "zugriff": True,
+        "geplant": cfg.get("abw_geplant") or None,       # verdrängter Zeitraum, siehe _geplant_merken
     }
     # Notfall-Zugang (Notbetrieb): eingerichtet? Die Karte führt zur Einrichtung
     # im Browser. Faktor-Datei mit Sperre → im Thread.
@@ -325,6 +327,20 @@ def _ooo_stand(setting: dict) -> dict:
     ganz = sz in ("", "00:00") and ez in ("", "23:59")
     return {"status": setting.get("status", "disabled"), "start": sd, "ende": ed, "ganztaegig": ganz,
             "start_zeit": "09:00" if ganz else sz or "09:00", "ende_zeit": "17:00" if ganz else ez or "17:00"}
+
+
+def _geplant_merken(eintrag: dict, bisher: dict, status: str) -> dict | None:
+    """Exchange kennt nur eine Abwesenheit: „ab sofort“ und „aus“ verdrängen einen geplanten Zeitraum. Er bleibt am
+    Postfach gemerkt, damit die Seite ihn auf jedem Gerät wieder anbietet, bis ein neuer gespeichert wird oder er vorbei ist."""
+    from datetime import datetime
+    heute = datetime.now(settings_store.anzeige_zone()).strftime("%Y-%m-%d")
+    if status == "scheduled":
+        eintrag.pop("abw_geplant", None)
+    elif bisher["status"] == "scheduled" and bisher["ende"] >= heute:
+        eintrag["abw_geplant"] = {k: v for k, v in bisher.items() if k != "status"}
+    if (eintrag.get("abw_geplant") or {}).get("ende", "") < heute:
+        eintrag.pop("abw_geplant", None)
+    return eintrag.get("abw_geplant")
 
 
 def _ooo_veraltet(gesehen, jetzt: dict) -> bool:
@@ -602,4 +618,12 @@ async def self_save(request: Request, email: str = Depends(_require_self)):
         log.warning("self_save: OOF-PATCH fehlgeschlagen für %s: %s", email, exc)
         raise HTTPException(502, "Abwesenheit konnte bei Exchange nicht gesetzt werden.")
     log.info("Self-Service: %s hat Abwesenheit (status=%s) + Vorlagen gesetzt", email, status)
-    return JSONResponse({"ok": True})
+    gemerkt: list = []
+
+    def _plan(voll):                                     # erst nach dem Setzen in Exchange, sonst böte die Seite Geltendes an
+        eintrag = dict(voll.get(key, {}))
+        gemerkt.append(_geplant_merken(eintrag, jetzt, status))
+        if eintrag != voll.get(key, {}):
+            voll[key] = eintrag
+    settings_store.aendern("MAILBOX_CONFIG", _plan)
+    return JSONResponse({"ok": True, "geplant": gemerkt[-1] if gemerkt else None})

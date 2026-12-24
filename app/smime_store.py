@@ -584,8 +584,8 @@ def _p12_fehler(p12_bytes: bytes, password: str) -> str:
     if kopf[:1] != b"\x30" or b"\x02\x01\x03" not in kopf:
         return "Das ist keine Zertifikatsdatei. Sie endet auf .p12 oder .pfx."
     if not password:
-        return "Diese Datei braucht ein Passwort."
-    return "Das Passwort passt nicht zu dieser Datei."
+        return "Diese Datei braucht ein Kennwort. Du bekommst es von dort, woher die Datei ist."
+    return "Das Kennwort passt nicht zu dieser Datei. Du bekommst es von dort, woher die Datei ist."
 
 
 def store_p12_slot(email: str, p12_bytes: bytes, password: str = "", andere_adresse: bool = False) -> dict:

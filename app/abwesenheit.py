@@ -498,7 +498,7 @@ def zeitraum_fehler(setting: dict) -> str:
     if not start or not ende:
         return "Bitte wähle Von und Bis."
     if ende <= start:
-        return "Das Ende der Abwesenheit liegt nicht nach ihrem Beginn."
+        return "„Bis“ liegt nicht nach „Von“. Bitte prüfe die beiden Angaben."
     if ende <= datetime.now(timezone.utc).replace(tzinfo=None):
         return "Dieser Zeitraum ist schon vorbei."
     return ""

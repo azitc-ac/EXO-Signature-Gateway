@@ -235,6 +235,9 @@ sudo bash install-update-watcher.sh
 Zeile liefe der Entwicklungsstand. `install-update-watcher.sh` richtet den Dienst
 ein, über den der Knopf „Jetzt aktualisieren“ unter *Einstellungen → Betrieb* wirkt.
 
+Vorher muss der DNS-Name des Gateways auf die öffentliche IP zeigen. Von außen offen sein müssen Port 25 für Exchange Online
+(ohne Source-NAT), Port 443 und für Let's Encrypt Port 80 ([Voraussetzungen](docs/installation.md#voraussetzungen)).
+
 1. `http://<IP-des-Hosts>` öffnen und das TLS-Zertifikat einrichten (Let's
    Encrypt oder eigenes). Die Seite verlangt dieselbe Anmeldung wie Schritt 2.
 2. `https://<dein-hostname>` öffnen, mit dem Kennwort `admin` anmelden und ein
@@ -248,15 +251,16 @@ ein, über den der Knopf „Jetzt aktualisieren“ unter *Einstellungen → Betr
    Damit meldest du dich mit einem Konto an, das **Globaler Administrator** ist (bei PIM vorher aktivieren).
    Der Assistent legt die eigentliche App-Registrierung an. Connector, Transportregel und Verteilerliste
    legst du danach mit dem Knopf **Exchange einrichten** an.
-4. Kreuze unter *Postfächer* für die ersten Postfächer **Aktiviert** an. Exchange braucht bis zu 3 Stunden, bis es sie
-   übernimmt. Dann **Signatur** ankreuzen und aus Outlook eine Mail an einen externen Empfänger schicken: Sie trägt die
+4. Kreuze unter *Postfächer* für die ersten Postfächer **Aktiviert** an und klicke unter der Liste **Speichern**. Exchange braucht bis zu 3 Stunden, bis es sie
+   übernimmt. Dann **Signatur** ankreuzen, speichern und aus Outlook eine Mail an einen externen Empfänger schicken: Sie trägt die
    Signatur. Rein interne Mails bleiben ab Werk unsigniert
    ([Einzelheiten](docs/betrieb.md#postfächer-einschalten-erst-aktiviert-dann-signatur-und-smime)).
 
 In Azure geht es ohne Kommandozeile, über den Azure Marketplace:
 [Im Azure-Portal bereitstellen](https://portal.azure.com/#create/azitc.exo-signature-gatewaygateway-vm) · [Angebot im Azure Marketplace](https://marketplace.microsoft.com/en-us/product/azure-application/azitc.exo-signature-gateway?tab=Overview).
 Dieselbe Vorlage direkt aus GitHub: [![Deploy to Azure](https://aka.ms/deploytoazurebutton)](https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2Fazitc-ac%2FEXO-Signature-Gateway%2Fmain%2Fdeploy%2Fazure%2Fazuredeploy.json/createUIDefinitionUri/https%3A%2F%2Fraw.githubusercontent.com%2Fazitc-ac%2FEXO-Signature-Gateway%2Fmain%2Fdeploy%2Fazure%2FcreateUiDefinition.json)
-Die Vorlage legt VM, statische IP und Firewall an und installiert das Gateway.
+Die Vorlage legt VM, statische IP und Firewall an und installiert das Gateway. Danach legst du im DNS den A-Eintrag für den Hostnamen
+auf die IP aus *Ausgaben* an und machst mit Schritt 1 weiter.
 
 Voraussetzungen, Azure-VM per Vorlage oder Skript, Betrieb vor Ort und Berechtigungen:
 **[docs/installation.md](docs/installation.md)**

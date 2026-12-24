@@ -285,7 +285,7 @@ def test_speichern_lehnt_ende_vor_beginn_ab_ohne_zu_schreiben(monkeypatch):
     body = {"oof_status": "scheduled", "oof_start": "2026-10-11", "oof_ende": "2026-10-09"}
     with pytest.raises(HTTPException) as e:
         asyncio.run(selfservice.self_save(_JsonReq(body), email="erika@example.org"))
-    assert e.value.status_code == 400 and "Ende" in e.value.detail
+    assert e.value.status_code == 400 and "„Bis“" in e.value.detail
     assert geschrieben == []
     # Gleicher Tag, Ende vor Beginn (Uhrzeit)
     body = {"oof_status": "scheduled", "oof_start": "2026-10-11", "oof_ende": "2026-10-11",

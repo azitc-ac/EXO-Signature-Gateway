@@ -129,7 +129,8 @@ def verify_session_cookie(value: str) -> dict | None:
     except Exception as exc:
         log.debug("Session cookie error: %s", exc)
         return None
-    if not isinstance(payload, dict) or not _noch_gueltig(payload):
+    import sitzung_ende
+    if not isinstance(payload, dict) or not _noch_gueltig(payload) or sitzung_ende.ist_beendet(value):
         return None
     return payload
 

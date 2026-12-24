@@ -179,8 +179,8 @@ Der Setup-Wizard führt durch die Erstkonfiguration:
 - Connector, Transportregel und Verteilerliste legst du mit **Exchange einrichten** an, mit S/MIME danach auch
   **S/MIME Transport-Regeln einrichten**.
 - Im Modus Graph++: **IMAP-Zugriff einrichten**. Ohne ihn kommen entschlüsselte Mails als Entwurf an.
-- Zuletzt unter *Postfächer* die ersten Postfächer **Aktiviert** ankreuzen, bis zu 3 Stunden warten, dann **Signatur**
-  ankreuzen ([Einzelheiten](betrieb.md#postfächer-einschalten-erst-aktiviert-dann-signatur-und-smime)).
+- Zuletzt unter *Postfächer* die ersten Postfächer **Aktiviert** ankreuzen und speichern, bis zu 3 Stunden warten, dann **Signatur**
+  ankreuzen und speichern ([Einzelheiten](betrieb.md#postfächer-einschalten-erst-aktiviert-dann-signatur-und-smime)).
 
 ### 5. Anmelde-App einmalig von Hand anlegen
 
@@ -227,7 +227,7 @@ oder Exchange-Administrator genügt nicht: Der Assistent prüft die Rolle nach d
 Anmeldung und ändert ohne sie nichts. Gebraucht wird sie nur bei der Einrichtung
 und bei „Erneut anmelden“, nicht im täglichen Betrieb.
 
-Nach der Anmeldung legt der Assistent alles Weitere selbst an.
+Nach der Anmeldung legt der Assistent die App-Registrierung selbst an. Connector, Transportregel und Verteilerliste folgen mit dem Knopf **Exchange einrichten**.
 
 Bei dieser Anmeldung fragt Microsoft deine Zustimmung zu folgenden
 **delegierten** Rechten ab. Sie gelten nur zusammen mit deinem Konto und nur so
@@ -297,7 +297,7 @@ erreichbar. Die Vorlage legt an:
 Beim ersten Start installiert cloud-init Docker, holt das Gateway aus GitHub, baut
 es und richtet den Update-Dienst ein. Das dauert nach dem Anlegen noch einige
 Minuten. Unter *Ausgaben* der Bereitstellung stehen IP-Adresse und
-Einrichtungsadresse; weiter geht es mit Schritt 3 des Schnellstarts
+Einrichtungsadresse. Lege jetzt im DNS den A-Eintrag für den Hostnamen auf diese IP an, dann geht es mit Schritt 3 des Schnellstarts weiter
 (`http://<IP>`).
 
 ### Azure VM anlegen (PowerShell-Skript)
@@ -327,8 +327,8 @@ Nur in einem spezifischen Fall: Ein externer Absender schickt eine S/MIME-versch
 
 Zusätzlich zu den Standard-Berechtigungen:
 
-1. **Entra-Portal**: App → API-Berechtigungen → Office 365 Exchange Online → `IMAP.AccessAsApp` → Admin-Zustimmung
-2. **Setup-Wizard** → Schritt "IMAP-Zugriff einrichten" (registriert Service Principal in EXO + setzt `FullAccess` **nur auf die aktiven Postfächer** — die in `MAILBOX_CONFIG` aktivierten, nicht tenantweit auf alle; Least Privilege). Nach dem Aktivieren weiterer Postfächer den Schritt erneut ausführen, damit auch sie den Zugriff erhalten.
+1. `IMAP.AccessAsApp` erteilt der Schritt „Entra-Login“ selbst, wenn Graph++ vorher gewählt ist. Stellst du später um: in der Einrichtung beim Schritt „Entra App-Registrierung“ **Fehlende Berechtigungen erteilen**.
+2. **Setup-Wizard** → Schritt "IMAP-Zugriff einrichten" (registriert Service Principal in EXO + setzt `FullAccess` **nur auf die aktiven Postfächer** — die in `MAILBOX_CONFIG` aktivierten, nicht tenantweit auf alle; Least Privilege). Weitere Postfächer erhalten den Zugriff beim Speichern auf der Seite *Postfächer*.
 
 ---
 

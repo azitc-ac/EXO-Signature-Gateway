@@ -111,4 +111,5 @@ def test_mail_an_mitarbeiter_fuehrt_zur_hilfe(monkeypatch):
     da = []
     monkeypatch.setattr(notification, "_graph_send", lambda to, subject, html, *a, **k: da.append(html) or True)
     assert notification.send_user_cert_ready("a@firma.example", "CASTLE")
-    assert 'href="https://gw.firma.example/self/hilfe#echt"' in da[0]
+    # Der Weg zur Hilfe führt nicht über die Mail, die jemand gerade anzweifelt.
+    assert "Klick hier nichts an" in da[0] and "Hilfe" in da[0] and "/self/hilfe" not in da[0]

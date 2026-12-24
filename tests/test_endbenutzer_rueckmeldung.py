@@ -124,7 +124,7 @@ def test_falsche_datei_und_falsches_kennwort_sind_verschiedene_meldungen():
     k, c = _cert("x")
     p12 = pkcs12.serialize_key_and_certificates(b"x", k, c, None, serialization.BestAvailableEncryption(b"richtig"))
     for daten, kennwort, text in ((b"\xff\xd8\xff\xe0" + b"0" * 500, "x", "keine Zertifikatsdatei"), (b"", "", "keine Zertifikatsdatei"),
-                                  (p12, "falsch", "passt nicht"), (p12, "", "braucht ein Passwort")):
+                                  (p12, "falsch", "passt nicht"), (p12, "", "braucht ein Kennwort")):
         with pytest.raises(ValueError, match=text):
             smime_store.store_p12_slot(ICH, daten, kennwort)
 
@@ -202,7 +202,8 @@ def _self_seite(seite, **ooo):
     gesendet = []
     pg.context.route("**/api/self/context", lambda r: r.fulfill(json=_self_kontext(**ooo)))
     pg.context.route("**/api/self/preview**", lambda r: r.fulfill(json={"oof_html": "<p>Text</p>"}))
-    pg.context.route("**/api/self/save", lambda r: (gesendet.append(r.request.post_data_json), r.fulfill(json={"ok": True})))
+    plan = {k: v for k, v in _self_kontext(**ooo)["ooo"].items() if k != "status"} if ooo.get("status") == "scheduled" else None
+    pg.context.route("**/api/self/save", lambda r: (gesendet.append(r.request.post_data_json), r.fulfill(json={"ok": True, "geplant": plan})))
     pg.goto(pg.url.replace("/self/hilfe", "/self"))
     pg.wait_for_selector("#abw-stand b")
     return pg, gesendet
@@ -220,6 +221,7 @@ def test_krankmeldung_verdraengt_den_urlaub_nicht_still(seite):  # noqa: F811
     assert gesendet[0]["stand"]["status"] == "scheduled"
     pg.check("input[value=disabled]")
     pg.click("#speichern")
+    pg.wait_for_selector("#abw-wieder")
     pg.click("#abw-wieder")
     assert pg.input_value("#von") == f"{jahr}-07-04" and pg.input_value("#bis") == f"{jahr}-07-15" and pg.is_checked("input[value=scheduled]")
     pg.context.close()
@@ -266,3 +268,66 @@ def test_portal_zaehlt_die_wartezeit_und_sammelt_dateien(seite):  # noqa: F811
     pg.evaluate("() => dateienEntfernen()")
     assert pg.locator("#reply-file-list").text_content() == ""
     pg.context.close()
+
+
+def test_verdraengter_zeitraum_steht_auf_jedem_geraet(abw):
+    jahr = datetime.now().year + 1
+    _exchange_zeitraum(abw, f"{jahr}-07-04", f"{jahr}-07-15")
+    d = abw["senden"](oof_status="alwaysEnabled").json()
+    assert (d["geplant"]["start"], d["geplant"]["ende"]) == (f"{jahr}-07-04", f"{jahr}-07-15")
+    kontext = lambda: TestClient(app).get("/api/self/context").json()
+    assert kontext()["geplant"] == d["geplant"], "ein anderer Browser sieht ihn auch"
+    abw["exchange"]["status"] = "alwaysEnabled"
+    assert abw["senden"](oof_status="disabled").json()["geplant"] == d["geplant"], "auch nach dem Ausschalten"
+    assert abw["senden"](oof_status="scheduled", oof_start=f"{jahr}-08-01", oof_ende=f"{jahr}-08-02").json()["geplant"] is None
+    assert kontext()["geplant"] is None
+
+
+def test_vergangener_zeitraum_wird_nicht_angeboten(abw):
+    _exchange_zeitraum(abw, "2026-01-04", "2026-01-15")
+    assert abw["senden"](oof_status="disabled").json()["geplant"] is None
+
+
+# ── Abmelden beendet die Sitzung ─────────────────────────────────────────────
+
+@pytest.fixture
+def sitzungen(monkeypatch, tmp_path):
+    import sitzung_ende
+    import sso
+    monkeypatch.setattr(sitzung_ende, "DATEI", tmp_path / "s.json")
+    monkeypatch.setattr(sitzung_ende, "_beendet", None)
+    monkeypatch.setattr(sso, "_get_secret", lambda: "geheim-fuer-den-test")
+    yield sso
+    sitzung_ende._beendet = None
+
+
+@pytest.mark.parametrize("weg", ["GET", "POST"])
+def test_kopierte_sitzung_gilt_nach_dem_abmelden_nicht_mehr(sitzungen, weg):
+    import sitzung_ende
+    m, outlook, andere = (sitzungen.create_session_cookie(u, role=sitzungen.ROLE_SELF) for u in (ICH, "outlook@firma.at", "b@firma.at"))
+    c = TestClient(app, base_url="https://gw.firma.at", follow_redirects=False)
+    c.cookies.set(sitzungen.SESSION_COOKIE, m)
+    c.request(weg, "/auth/logout", headers={"X-Addin-Session": outlook})
+    assert sitzungen.verify_session_cookie(m) is None and sitzungen.verify_session_cookie(outlook) is None
+    assert sitzungen.verify_session_cookie(andere), "andere Sitzungen bleiben"
+    sitzung_ende._beendet = None
+    assert sitzungen.verify_session_cookie(m) is None, "übersteht einen Neustart"
+    assert m not in sitzung_ende.DATEI.read_text() and sitzung_ende.DATEI.stat().st_mode & 0o777 == 0o600
+
+
+def test_liste_beendeter_sitzungen_waechst_nicht(sitzungen):
+    import sitzung_ende
+    for i in range(5):
+        sitzung_ende.beenden(f"alt{i}", -1)
+    sitzung_ende.beenden("neu", 60)
+    assert len(sitzung_ende._beendet) == 1
+    TestClient(app).post("/auth/logout", headers={"X-Addin-Session": "erfunden"})
+    assert len(sitzung_ende._beendet) == 1, "nur echte Sitzungen"
+
+
+def test_meldung_in_outlook_bleibt_gleich_lang():
+    from pathlib import Path
+    import webui.app as wa
+    t = (Path(wa.__file__).parent / "templates" / "addin_compose.html").read_text(encoding="utf-8")
+    f = t[t.index("function showStatus("):]
+    assert f.index("clearTimeout(_statusUhr)") < f.index("_statusUhr = setTimeout")

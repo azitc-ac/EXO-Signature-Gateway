@@ -117,5 +117,5 @@ def test_admin_lehnt_ende_vor_beginn_ab_ohne_zu_schreiben(monkeypatch):
             "ooo_calendar": "1", "announce": {"an": True}}
     with pytest.raises(HTTPException) as e:
         _run(dash.api_abwesenheit_postfach_setzen(_Req(body)))
-    assert e.value.status_code == 400 and "Ende" in e.value.detail
+    assert e.value.status_code == 400 and "„Bis“" in e.value.detail
     assert patched == {} and store["MAILBOX_CONFIG"] == vorher

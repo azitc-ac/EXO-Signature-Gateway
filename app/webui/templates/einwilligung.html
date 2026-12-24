@@ -18,7 +18,7 @@
   <p>Die Unterschrift zeigt dem Empfänger, dass eine Mail von <strong>{{ email }}</strong> wirklich von dir ist.
      Ausgestellt wird sie von <strong>{{ ca }}</strong>. Diese Stelle schreibt eine Mail an dein Postfach und will wissen, ob es
      wirklich dir gehört. Der Server deiner Firma{% if firma %} ({{ firma }}){% endif %} kann das für dich erledigen.
-     Beides macht ein Programm von selbst. Dafür braucht es dein Ja:</p>
+     Das macht ein Programm von selbst. Dafür braucht es dein Ja zu zwei Dingen:</p>
   {% if fehler %}<div class="ergebnis schlecht">{{ fehler }}</div>{% endif %}
   <form method="post" action="/einwilligung/{{ token }}" id="form">
     <label class="wahl">
@@ -33,6 +33,7 @@
     </label>
     <p class="leise">Ohne beide Haken wird nichts beantragt, und deine Mails funktionieren weiter wie bisher. Dein Ja gilt für dieses Postfach, auch für
       spätere Verlängerungen. Zurücknehmen kann es deine IT für dich.</p>
+    <p class="leise" id="beide">Setz beide Haken, dann kannst du zustimmen.</p>
     <div class="knoepfe">
       <button type="submit" name="antwort" value="ja" class="ja" id="ja" disabled>Zustimmen</button>
       <button type="submit" name="antwort" value="nein">Ablehnen</button>
@@ -44,6 +45,7 @@
       function pruefen() {
         ja.disabled = !(document.getElementById('lesen').checked
                         && document.getElementById('im_namen').checked);
+        document.getElementById('beide').hidden = !ja.disabled;
       }
       document.getElementById('lesen').addEventListener('change', pruefen);
       document.getElementById('im_namen').addEventListener('change', pruefen);
@@ -52,7 +54,8 @@
 {% elif zustand == "zugestimmt" %}
   <h1>Danke</h1>
   <div class="ergebnis gut">Dein Ja ist gespeichert. Die Unterschrift für
-    <strong>{{ email }}</strong> wird jetzt beantragt, du musst nichts weiter tun.</div>
+    <strong>{{ email }}</strong> wird jetzt beantragt, du musst nichts weiter tun. Vielleicht kommt dazu gleich eine Mail von {{ ca }}, oft auf
+    Englisch. Darin musst du nichts anklicken.</div>
 {% elif zustand == "abgelehnt" %}
   <h1>Abgelehnt</h1>
   <div class="ergebnis">Es wird nichts beantragt. Überlegst du es dir anders, sag deiner IT Bescheid.</div>

@@ -727,9 +727,17 @@ async def auth_local(request: Request):
         return resp
     raise HTTPException(401, "Kennwort falsch")
 
+def _sitzung_beenden(request: Request) -> None:
+    import sitzung_ende
+    for merkmal in (request.cookies.get(sso_mod.SESSION_COOKIE), request.headers.get("X-Addin-Session")):
+        if merkmal and sso_mod.verify_session_cookie(merkmal):       # nur echte, sonst füllte jeder Aufruf die Liste
+            sitzung_ende.beenden(merkmal, sso_mod.SESSION_TTL)
+
+
 @router.post("/auth/logout")
 async def auth_logout(request: Request):
-    """Clear session cookie."""
+    """Sitzung beenden: Keks und, aus Outlook oder Teams, das mitgeschickte Merkmal."""
+    _sitzung_beenden(request)
     resp = JSONResponse({"ok": True})
     resp.delete_cookie(sso_mod.SESSION_COOKIE)
     return resp
@@ -739,6 +747,7 @@ async def auth_logout_get(request: Request, hinweis: str = ""):
     """Clear session cookie and redirect to login. `hinweis` (nur bekannte
     Kennungen, siehe login.html) erscheint dort als Meldung — etwa nach dem
     Kennwortwechsel, damit die Abmeldung nicht kommentarlos geschieht."""
+    _sitzung_beenden(request)
     ziel = "/auth/login?hinweis=" + ("kennwort" if hinweis == "kennwort" else "abgemeldet")
     resp = RedirectResponse(ziel, status_code=302)
     resp.delete_cookie(sso_mod.SESSION_COOKIE)

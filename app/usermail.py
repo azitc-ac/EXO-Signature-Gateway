@@ -251,7 +251,7 @@ VORLAGEN: dict[str, dict] = {
             _abs('**So läuft das ab:** {{ ca }} schickt eine Mail an dein Postfach und will wissen, ob es wirklich dir '
                  'gehört. Diese eine Mail kann der Server deiner Firma für dich beantworten. Dann musst du nichts tun.'),
             _abs('Dafür sucht er die Mail in deinem Postfach und antwortet in deinem Namen. Das macht ein Programm, '
-                 '**niemand liest dabei mit**. Es geschieht nur, wenn du Ja sagst.'),
+                 'und zwar nur für diesen Zweck. Es geschieht nur, wenn du Ja sagst.'),
             _abs('Der Knopf unten führt zu einer Seite, auf der du zustimmst oder ablehnst. Sagst du Nein, passiert '
                  'nichts, deine Mails funktionieren weiter wie bisher. Der Link gilt 7 Tage.'),
             _abs('Kommt dir diese Mail komisch vor? Dann klick nichts an und frag kurz deine IT.',

@@ -5,6 +5,16 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.170 — 2026-12-25 — Abmelden beendet die Sitzung auch auf dem Server
+
+- **Abmelden:** Die Sitzung gilt danach nirgends mehr, auch nicht in einem zweiten Fenster. Bisher löschte das Abmelden sie nur im Browser; eine vorher kopierte Sitzung galt bis zu acht Stunden weiter. Andere Geräte bleiben angemeldet.
+- **Meine Abwesenheit:** Ein geplanter Urlaub, den eine Krankmeldung verdrängt hat, wird jetzt auf jedem Gerät wieder angeboten, nicht nur in dem Browser, in dem er eingetragen wurde. Die Vorschau nennt den Zeitraum, und ein vergangener fällt schon vor dem Speichern auf.
+- **Outlook:** Die Meldung „Signatur eingefügt“ bleibt immer gleich lang stehen und verschwindet, sobald du eine andere Vorlage ansiehst.
+- **Texte:** Fußzeile der Mitarbeiter-Mails, Hilfe, Upload-Seite, Nachrichtenportal und die Meldung zu einem Empfänger ohne Zertifikat.
+- **Einrichtung:** Die Schritte sagen klarer, was geschieht: Die Transportregel leitet nur die Post der aktivierten Postfächer über das Gateway, die Add-ins sind freiwillig, und die Test-Mail trägt erst eine Signatur, wenn das Postfach aktiviert ist. „Notbetrieb“ heißt überall „EXO-Ausfallschutz“.
+
+**Zu tun:** Nichts.
+
 ## v1.17.169 — 2026-12-25 — Keine doppelte Signatur nach Empfängerwechsel, „Abbrechen“ trennt den Hub nicht mehr
 
 - **Einstellungen → Lizenz & Konto:** „Anbindung entfernen“ fragte in einem zweiten Fenster nach dem Konto, und „Abbrechen“ trennte dort das Gateway vom Hub. Jetzt gibt es zwei Knöpfe, „Anbindung entfernen“ und „Konto beim Hub schließen“, mit je einer Rückfrage. „Abbrechen“ ändert nichts. Wie du ein getrenntes Gateway selbst wieder verbindest, steht in `docs/betrieb.md`.

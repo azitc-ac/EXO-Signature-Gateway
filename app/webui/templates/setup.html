@@ -153,26 +153,26 @@
 </p>
 <ol style="margin:0 0 12px 16px;line-height:2">
   <li>Öffne das <a href="https://entra.microsoft.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade" target="_blank" rel="noopener">Entra Admin Center → App-Registrierungen</a></li>
-  <li>Klicke <strong>„Neue Registrierung"</strong></li>
+  <li>Klicke <strong>„Neue Registrierung“</strong></li>
   <li>Name: z.B. <code>{{ s.GATEWAY_NAME or 'EXO Signature Gateway' }} Login</code><button class="copy-btn" data-copy="{{ s.GATEWAY_NAME or 'EXO Signature Gateway' }} Login" title="Kopieren" type="button"></button></li>
   <li>Kontotyp: <em>Nur ein Mandant</em> (ältere Ansicht: <em>Nur Konten in diesem Organisationsverzeichnis</em>, englisch <em>Single tenant</em>)</li>
-  <li>Redirect-URI-Typ <strong>„Öffentlicher Client/nativ (mobil und Desktop)"</strong> wählen (englisch „Public client/native (mobile &amp; desktop)“; im Anmelde-Dialog so benannt; unter <em>Authentifizierung</em> heißt dieselbe Plattform „Mobile and desktop applications"). Redirect-URI <strong>exakt</strong>:
+  <li>Redirect-URI-Typ <strong>„Öffentlicher Client/nativ (mobil und Desktop)“</strong> wählen (englisch „Public client/native (mobile &amp; desktop)“; im Anmelde-Dialog so benannt; unter <em>Authentifizierung</em> heißt dieselbe Plattform „Mobile and desktop applications"). Redirect-URI <strong>exakt</strong>:
     <br><code style="font-size:12px;background:#f1f5f9;padding:2px 5px;border-radius:4px">{{ e.sso_redirect_uri }}</code><button class="copy-btn" data-copy="{{ e.sso_redirect_uri }}" title="Kopieren" type="button"></button>
     <br><small style="color:#888">Kein Port, kein Slash am Ende — sonst AADSTS50011. Gleich mit hinzufügen:
     <code>http://localhost:{{ e.webui_port }}/auth/callback</code><button class="copy-btn" data-copy="http://localhost:{{ e.webui_port }}/auth/callback" title="Kopieren" type="button"></button> (Localhost-Notausgang).</small>
     <details style="margin-top:4px">
-      <summary style="cursor:pointer;color:#0369a1;font-size:12px">Warum diese Plattform (nicht „Web"/„SPA")?</summary>
+      <summary style="cursor:pointer;color:#0369a1;font-size:12px">Warum diese Plattform (nicht „Web“/„SPA“)?</summary>
       <small style="color:#b45309;display:block;margin-top:4px">
-        <strong>„Web"</strong> verlangt für den Code-Austausch immer ein Client-Secret
+        <strong>„Web“</strong> verlangt für den Code-Austausch immer ein Client-Secret
         (auch mit aktivierten öffentlichen Clientflows) → <code>AADSTS7000218</code>.
-        <strong>„SPA"</strong> verlangt den Token-Austausch per Browser-CORS-Request —
+        <strong>„SPA“</strong> verlangt den Token-Austausch per Browser-CORS-Request —
         unserer läuft serverseitig → <code>AADSTS9002327</code>.
-        „Mobile and desktop applications" erlaubt als einziger Typ PKCE ohne Secret UND
+        „Mobile and desktop applications“ erlaubt als einziger Typ PKCE ohne Secret UND
         serverseitigen Austausch ohne Origin-Zwang.
       </small>
     </details></li>
   <li>Klicke <strong>Registrieren</strong></li>
-  <li>Unter <strong>„Authentifizierung"</strong> (neuere Ansicht: <em>Authentication (Preview)</em> → Registerkarte <em>Einstellungen</em>) <strong>„Öffentliche Clientflows zulassen"</strong> einschalten (<em>Ja</em> bzw. <em>Aktiviert</em>) und speichern.
+  <li>Unter <strong>„Authentifizierung“</strong> (neuere Ansicht: <em>Authentication (Preview)</em> → Registerkarte <em>Einstellungen</em>) <strong>„Öffentliche Clientflows zulassen"</strong> einschalten (<em>Ja</em> bzw. <em>Aktiviert</em>) und speichern.
     <br><small style="color:#888">Muss explizit an sein — wird beim Anlegen der Plattform nicht zuverlässig automatisch gesetzt.</small></li>
   <li>Kopiere die <strong>Anwendungs-ID (Client-ID)</strong> und füge sie unten ein</li>
 </ol>
@@ -310,7 +310,7 @@
     <div style="display:flex;flex-direction:column;gap:10px;margin-bottom:16px">
       {% call modus_karte('addin', 'Nur Add-in', 'nur das Outlook-Add-in willst und keine Post über das Gateway', s.REINJECT_MODE == 'addin') %}
         Signatur, Banner und Disclaimer setzt das Outlook-Add-in beim Verfassen. Es gibt keinen Connector, keine
-        Transportregeln, keine Verteilerliste und keine Wartezeit auf Regeln. Nicht möglich: S/MIME, SMTP-Relay und Notbetrieb.<br>
+        Transportregeln, keine Verteilerliste und keine Wartezeit auf Regeln. Nicht möglich: S/MIME, SMTP-Relay und EXO-Ausfallschutz.<br>
         Voraussetzung: Das Gateway ist von außen unter seinem Namen per HTTPS erreichbar, und das Add-in wird im
         Admin Center bereitgestellt ({{ verweis('step-addin') }}).
       {% endcall %}
@@ -438,7 +438,7 @@
         <input type="checkbox" id="notbetrieb-nur-wizard" style="margin-top:3px;flex-shrink:0"
           {% if s.NOTBETRIEB_NUR %}checked{% endif %}>
         <span style="font-size:13px">
-          <strong>Nur Notbetrieb</strong>
+          <strong>Nur EXO-Ausfallschutz</strong>
           <span style="color:#888;font-weight:normal"> — dieses Gateway ist ausschließlich der Ausfallschutz:
           kein Connector, keine Transportregeln, keine Signatur, kein S/MIME, keine Abwesenheit</span>
         </span>
@@ -450,7 +450,7 @@
       {% endif %}
       {% if notbetrieb_sichtbar() and not s.NOTBETRIEB_AKTIV %}
       <p class="hint" style="margin:6px 0 0 26px">
-        Es liegt noch eine Kopie aus dem Notbetrieb. Zurückspielen und Löschen unter
+        Es liegt noch eine Kopie aus dem EXO-Ausfallschutz. Zurückspielen und Löschen unter
         <a href="/notbetrieb">EXO-Ausfallschutz</a>.
       </p>
       {% endif %}
@@ -476,9 +476,8 @@
   </div>
   <div class="step-body" id="step-le-inhalt">
     <p class="hint" style="margin-bottom:12px">
-      Aktiviert HTTPS für das Web-UI und stellt das TLS-Client-Zertifikat bereit,
-      das der EXO Inbound Connector für die Signaturprüfung benötigt (nur SMTP-Modus).
-      Drei Wege — je nachdem, ob Port 80 offen ist und ob schon ein Zertifikat vorliegt.
+      Mit dem Zertifikat ist die Weboberfläche über HTTPS erreichbar, und Exchange Online erkennt daran das Gateway.
+      Drei Wege, je nachdem, ob Port 80 offen ist und ob schon ein Zertifikat vorliegt.
     </p>
     <!-- Liegt ein neues Zertifikat bereit, das der Dienst noch nicht bedient?
          Gefüllt von tlsStandZeigen() aus GET /api/setup/tls/stand (tls_stand.py). -->
@@ -806,7 +805,7 @@
       <div style="margin-top:12px">
         {% include "_bootstrap_rechte.html" %}
         <ol style="margin:0 0 14px 16px;line-height:2;font-size:13px">
-          <li>Klicke auf <strong>„Jetzt anmelden"</strong> — Microsoft-Login öffnet sich in einem neuen Fenster.</li>
+          <li>Klicke auf <strong>„Jetzt anmelden“</strong> — Microsoft-Login öffnet sich in einem neuen Fenster.</li>
           <li>Nach dem Login schließt sich das Fenster von selbst, und diese Seite lädt neu.</li>
           <li>Nur wenn stattdessen eine Fehler-/Verbindungsseite (<code>localhost</code>) erscheint:
               die <strong>komplette URL</strong> aus der Adressleiste kopieren und unten einfügen.</li>
@@ -834,7 +833,7 @@
       <summary style="cursor:pointer;font-size:13px;color:#64748b">Anmelde-App fehlt im Tenant oder soll ersetzt werden</summary>
       <div style="margin-top:12px;font-size:13px">
         <p class="hint" style="margin-bottom:10px">
-      Meldet Microsoft beim Anmelden AADSTS700016, gibt es die Anmelde-App im Tenant nicht mehr. Lege eine neue an, trage ihre Client-ID hier ein und klicke dort bzw. in {{ siehe('step-4') }} auf „Erneut anmelden“; fehlt auch die Haupt-App, legt die Anmeldung sie neu an. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#anmelde-app-fehlt-im-tenant-aadsts700016" target="_blank" rel="noopener">Mehr dazu</a>
+      Meldet Microsoft beim Anmelden AADSTS700016, gibt es die Anmelde-App im Tenant nicht mehr. Lege eine neue an, trage ihre Client-ID hier ein und klicke dort bzw. in {{ siehe('step-4') }} auf „Erneut anmelden“; fehlt auch die App des Gateways, legt die Anmeldung sie neu an. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#anmelde-app-fehlt-im-tenant-aadsts700016" target="_blank" rel="noopener">Mehr dazu</a>
     </p>
         {{ bootstrap_app_anlegen() }}
       </div>
@@ -862,13 +861,13 @@
       </div>
       {% else %}
       <p class="hint" style="margin-bottom:10px">
-        Melde dich einmalig als Entra-Administrator an — Main-App und EXO-Konfiguration
-        werden danach <strong>automatisch</strong> eingerichtet. Redirect-URI der Anmelde-App:
+        Melde dich einmal mit einem Konto an, das <strong>Globaler Administrator</strong> ist. Danach legt der Assistent die App des
+        Gateways selbst an; Connector und Regeln folgen in {{ siehe('step-7') }}. Redirect-URI der Anmelde-App:
       </p>
       <p style="margin:0 0 10px"><code style="font-size:12px;background:#f1f5f9;padding:3px 6px;border-radius:4px">{{ e.sso_redirect_uri }}</code></p>
       {% include "_bootstrap_rechte.html" %}
       <ol style="margin:0 0 14px 16px;line-height:2;font-size:13px">
-        <li>Klicke auf <strong>„Jetzt anmelden"</strong> — Microsoft-Login öffnet sich in einem neuen Fenster.</li>
+        <li>Klicke auf <strong>„Jetzt anmelden“</strong> — Microsoft-Login öffnet sich in einem neuen Fenster.</li>
         <li>Melde dich mit einem Konto an, das <strong>Globaler Administrator</strong> ist (MFA wird unterstützt).<br>
             <small>Zeigt Microsoft eine Zustimmungsseite, stimmst du nur für dein Konto zu. Den Haken <em>„Im Namen Ihrer Organisation
             zustimmen“</em> lässt du leer.</small></li>
@@ -984,8 +983,9 @@
     {# Mit Tabelle steht der Stand dort (#addin-noetig), sonst hier. #}
     {% set addin_tab = addin_tabelle if addin_bereit.dran else none %}
     {% if not addin_tab %}{% call statuszeile('addin-bereit-stand', addin_bereit.farbe) %}{{ addin_bereit.text }}{% endcall %}{% endif %}
-    <p class="hint" style="margin:8px 0 8px">Starte die Bereitstellung früh: Microsoft verteilt ein Add-in bis zu
-      {{ verteil_stunden }} Stunden lang, und diese Zeit läuft parallel zur übrigen Einrichtung.</p>
+    <p class="hint" style="margin:8px 0 8px">{% if not addin_modus %}Die Add-ins sind freiwillig: Die Signatur setzt auch ohne sie das
+      Gateway. {% endif %}Willst du sie, starte früh. Microsoft verteilt sie bis zu {{ verteil_stunden }} Stunden lang; du musst nicht warten, die übrige
+      Einrichtung geht inzwischen weiter.</p>
 
     {% if not addin_modus %}
     <div class="settings-row" style="margin-bottom:4px">
@@ -1363,13 +1363,13 @@
   </div>
   <div class="step-body" id="step-7-inhalt">
     <p class="hint" style="margin-bottom:12px">
-      Erstellt in Exchange Online:
+      Der Knopf unten legt in Exchange Online an:
       <ul style="margin:8px 0 0 16px;line-height:1.7">
         <li><strong>Outbound Connector</strong> → <code>{{ e.public_hostname or "hostname" }}:25</code> (EXO → Gateway)</li>
         {% if s.REINJECT_MODE == 'smtp' %}
         <li><strong>Inbound Connector</strong> ← <code>{{ e.public_hostname or "hostname" }}</code> (Gateway → EXO, TLS)</li>
         {% endif %}
-        <li><strong>Transport Rule</strong>: Post der aktivierten Postfächer (Gruppe <code>{{ e.exo_dg_sig }}</code>) via Gateway, außer bereits verarbeiteter Mails (<code>{{ s.LOOP_HEADER or 'X-Sig-Applied' }}</code>)</li>
+        <li><strong>Transportregel</strong>: leitet nur die Post der Postfächer über das Gateway, die du unter „Postfächer“ aktivierst (Gruppe <code>{{ e.exo_dg_sig }}</code>). Alle andere Post läuft weiter wie bisher.</li>
       </ul> <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#verbindung-zu-exchange-online-was-angelegt-wird" target="_blank" rel="noopener">Mehr dazu</a>
     </p>
     {% if not e.azure_app_created %}
@@ -1385,7 +1385,7 @@
       {% if e.auth_cert_exists %}
       <div style="margin:8px 0 0 0;font-size:13px;color:#15803d">✓ Auth-Zertifikat vorhanden</div>
       {% else %}
-      <p class="hint" style="margin:8px 0">Kein Auth-Zertifikat gefunden. Entweder in {{ siehe('step-4') }} „Erneut anmelden" ausführen (generiert & lädt automatisch hoch) <em>oder</em> hier manuell generieren und im Entra Admin Center hochladen.</p>
+      <p class="hint" style="margin:8px 0">Kein Auth-Zertifikat gefunden. Entweder in {{ siehe('step-4') }} „Erneut anmelden“ ausführen (generiert & lädt automatisch hoch) <em>oder</em> hier manuell generieren und im Entra Admin Center hochladen.</p>
       <div id="cert-gen-result" style="display:none;margin-top:8px"></div>
       <div class="actions" style="margin-top:8px">
         <button class="btn secondary" id="cert-gen-btn" onclick="generateAuthCert()">Auth-Zertifikat generieren</button>
@@ -1417,11 +1417,11 @@
     {% if e.exo_connector_created %}
     <p class="hint" style="margin-top:8px">
       {% if s.REINJECT_MODE == 'smtp' %}
-      Mail-Flow: Outlook &rarr; EXO &rarr; Transport Rule &rarr; Gateway &rarr; Inbound Connector &rarr; EXO Delivery (DKIM re-sign)
+      Weg der Mail: Outlook &rarr; Exchange Online &rarr; Transportregel &rarr; Gateway &rarr; Inbound Connector &rarr; Zustellung durch Exchange Online (mit DKIM)
       {% elif s.REINJECT_MODE in ('graph_plus', 'imap', 'smtp587') %}
-      Mail-Flow: Outlook &rarr; EXO &rarr; Transport Rule &rarr; Gateway &rarr; IMAP APPEND / Graph sendMail &rarr; EXO Delivery
+      Weg der Mail: Outlook &rarr; Exchange Online &rarr; Transportregel &rarr; Gateway &rarr; Graph bzw. IMAP &rarr; Zustellung durch Exchange Online
       {% else %}
-      Mail-Flow: Outlook &rarr; EXO &rarr; Transport Rule &rarr; Gateway &rarr; Graph sendMail &rarr; EXO Delivery
+      Weg der Mail: Outlook &rarr; Exchange Online &rarr; Transportregel &rarr; Gateway &rarr; Graph &rarr; Zustellung durch Exchange Online
       {% endif %}
     </p>
     {% set aa = auto_ausnahme %}
@@ -1592,7 +1592,8 @@
   </div>
   <div class="step-body" id="step-10-inhalt">
     <p class="hint" style="margin-bottom:12px">
-      Sende eine Test-Mail durch den Service und bestätige, dass die Signatur korrekt eingefügt wird.
+      Die Test-Mail prüft den Weg durch das Gateway. Eine Signatur trägt sie erst, wenn der Absender unter
+      <a href="/mailboxes">Postfächer</a> aktiviert ist, Exchange ihn übernommen hat (bis zu 3 Stunden) und „Signatur“ angekreuzt ist.
     </p>
     {{ testmail(absender="Absender (interner Benutzer)", empfaenger="Empfänger (am besten extern)") }}
 

@@ -100,11 +100,12 @@ body { background: var(--bg); color: var(--text); font-family: -apple-system, Se
          Server erst danach heraus. #}
       <p id="otp-absender" style="font-size:14px;color:var(--text);margin-bottom:8px">
         {% if firma %}<strong>{{ firma }}</strong> hat Ihnen eine geschützte Nachricht geschickt. Von wem genau, steht in der E-Mail mit diesem Link.
-        {% else %}Hier liegt eine geschützte Nachricht für Sie. Von wem sie ist, steht in der E-Mail mit diesem Link.{% endif %} Unsicher? Rufen Sie dort an, unter einer Nummer, die Sie schon kennen.
+        {% else %}Hier liegt eine geschützte Nachricht für Sie. Von wem sie ist, steht in der E-Mail mit diesem Link.{% endif %} Unsicher? Rufen Sie den Absender an, unter einer Nummer, die Sie schon kennen.
       </p>
       <p style="font-size:14px;color:var(--muted);margin-bottom:18px">
         Zum Schutz dieser Nachricht senden wir Ihnen einen Zugangscode an
-        <strong id="otp-hint" style="color:var(--text)">Ihre E-Mail-Adresse</strong>.
+        <strong id="otp-hint" style="color:var(--text)">Ihre E-Mail-Adresse</strong>. Haben Sie die Nachricht schon einmal
+        geöffnet? In einem neuen Fenster brauchen Sie wieder einen Code.
       </p>
       <div id="otp-step-request">
         <button class="btn btn-reply otp-neu" onclick="requestOtp()">Code anfordern</button>
@@ -146,7 +147,7 @@ body { background: var(--bg); color: var(--text); font-family: -apple-system, Se
       <h3 id="reply-an">Antwort verfassen</h3>
       <p style="font-size:13px;color:var(--muted);margin:0 0 10px">Ihre Antwort wird geschützt zugestellt. Sie bekommen keine Kopie per
         E-Mail, können sie aber hier wieder lesen.</p>
-      <textarea id="reply-text" aria-label="Antwort" placeholder="Ihre Antwort…"></textarea>
+      <textarea id="reply-text" aria-label="Antwort" placeholder="Ihre Antwort…" oninput="document.getElementById('reply-status').innerHTML=''"></textarea>
       <input type="text" id="reply-name" aria-label="Ihr Name" placeholder="Ihr Name (optional)">
       <div class="reply-files-row">
         <input type="file" id="reply-files" aria-label="Anhänge" multiple style="display:none" onchange="updateFileList()">

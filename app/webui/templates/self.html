@@ -234,7 +234,7 @@
       <div class="karte">
         <h2>Signatur</h2>
         <p class="erklaer">Steht unter jeder neuen Mail, die du schreibst<span id="sig-auch-oof"> – und unter
-          deiner Abwesenheitsnotiz</span>.<span id="sig-fest"> Welche es ist, legt deine IT fest.</span></p>
+          deiner Abwesenheitsnotiz</span>.<span id="sig-fest"> Welche es normalerweise ist, legt deine IT fest. Für eine einzelne Mail kannst du in Outlook eine andere einfügen.</span></p>
         <div id="sig-block">
           <label for="sig-sel">Meine Signatur</label>
           <select id="sig-sel"></select>
@@ -847,7 +847,8 @@ function keineSig(text) {
     var ganz = el('ganztaegig').checked;
     var a = von + 'T' + (ganz ? '00:00' : el('von-zeit').value);
     var b = bis + 'T' + (ganz ? '23:59' : el('bis-zeit').value);
-    return b <= a ? 'Das Ende der Abwesenheit liegt nicht nach ihrem Beginn.' : '';
+    return b <= a ? '„Bis“ liegt nicht nach „Von“. Bitte prüfe die beiden Angaben.'
+      : new Date(b) < new Date() ? 'Dieser Zeitraum ist schon vorbei.' : '';
   }
   function pruefeZeitraum() {
     var f = zeitraumFehler(), leer = ohneText && statusWert() !== 'disabled';
@@ -859,6 +860,8 @@ function keineSig(text) {
     // Die Vorschau zeigt den Text auch bei „Aus" — dann als „so sähe es aus".
     el('vorschau-hinweis').textContent = statusWert() === 'disabled'
       ? 'Diese Antwort bekäme, wer dir schreibt, wenn du die Abwesenheit einschaltest:'
+      : statusWert() === 'scheduled' && el('von').value && el('bis').value
+      ? 'Diese Antwort bekommt, wer dir vom ' + tagText(el('von').value, '', true) + ' bis ' + tagText(el('bis').value, '', true) + ' schreibt:'
       : 'Diese Antwort bekommt, wer dir schreibt:';
     planHinweis();
     return f;
@@ -866,7 +869,6 @@ function keineSig(text) {
 
   // Was gerade GILT (in Exchange), im Unterschied zur Auswahl darunter.
   var stand = null;
-  var PLAN = 'exo-abwesenheit-geplant';
   function tagText(datum, zeit, ganz) {
     var t = String(datum || '').split('-');
     return t.length === 3 ? t[2] + '.' + t[1] + '.' + t[0] + (ganz ? '' : ', ' + zeit + ' Uhr') : '';
@@ -888,22 +890,14 @@ function keineSig(text) {
       t = !planOffen(stand) ? 'Ausgeschaltet. Der letzte Zeitraum endete am ' + tagText(stand.ende, stand.ende_zeit, stand.ganztaegig) + '.'
         : planZeit(stand, 'start') > new Date() ? 'Eingeplant vom ' + planText(stand) + '.'
         : 'Eingeschaltet bis ' + tagText(stand.ende, stand.ende_zeit, stand.ganztaegig) + '.';
-      planSetzen(null);
     }
     el('abw-stand').replaceChildren('Jetzt gilt: ');
     var b = document.createElement('b'); b.textContent = t; el('abw-stand').appendChild(b);
     planHinweis();
   }
   // Exchange kennt nur EINE Abwesenheit: „ab sofort“ oder „aus“ verdrängt einen geplanten Zeitraum. Vorher sagen, danach
-  // anbieten, ihn wieder einzuplanen. Gemerkt wird er in diesem Browser.
-  function planLesen() {
-    try { var p = JSON.parse(localStorage.getItem(PLAN) || 'null'); return p && p.wer === ctx.email && planOffen(p) ? p : null; }
-    catch (e) { return null; }
-  }
-  function planSetzen(p) {
-    try { if (p) localStorage.setItem(PLAN, JSON.stringify(Object.assign({ wer: ctx.email }, p))); else localStorage.removeItem(PLAN); }
-    catch (e) { /* dann ohne Angebot */ }
-  }
+  // anbieten, ihn wieder einzuplanen. Gemerkt wird er auf dem Server, damit das Angebot auf jedem Gerät steht.
+  function planLesen() { return planOffen(ctx.geplant) ? ctx.geplant : null; }
   function planHinweis() {
     var k = el('abw-geplant'), p = null;
     k.replaceChildren();
@@ -1038,7 +1032,7 @@ function keineSig(text) {
       announce: ankObj(), stand: stand,
     }, el('speichern'), 'speicher-hinweis');
     if (!d) return;
-    if (stand && stand.status === 'scheduled' && status !== 'scheduled' && planOffen(stand)) planSetzen(stand);
+    ctx.geplant = d.geplant || null;
     standMerken({ status: status, start: el('von').value, ende: el('bis').value, ganztaegig: el('ganztaegig').checked,
                   start_zeit: el('ganztaegig').checked ? '09:00' : el('von-zeit').value,
                   ende_zeit: el('ganztaegig').checked ? '17:00' : el('bis-zeit').value });
@@ -1106,10 +1100,12 @@ function keineSig(text) {
   el('abmelden').addEventListener('click', function (ev) {
     ev.preventDefault();
     // Zuerst das Merkmal: Bliebe es liegen, käme der Nächste an diesem Gerät ohne Anmeldung auf die Seite.
+    var merkmal = TOKEN;
     TOKEN = null;
     try { localStorage.removeItem('exo_addin_session'); } catch (e) { /* egal */ }
-    if (!imOffice() && !IM_TEAMS && !IM_RAHMEN) { window.location = '/auth/logout'; return; }
-    fetch('/auth/logout', { method: 'POST', credentials: 'include' }).catch(function () {});
+    var ende = fetch('/auth/logout', { method: 'POST', credentials: 'include', keepalive: true,
+                                       headers: merkmal ? { 'X-Addin-Session': merkmal } : {} }).catch(function () {});
+    if (!imOffice() && !IM_TEAMS && !IM_RAHMEN) { ende.then(function () { window.location = '/auth/logout'; }); return; }
     el('inhalt').hidden = true;
     if (IM_TEAMS) { el('tab-anmelden').hidden = false; return; }
     zeigeFehler('Abgemeldet. Zum erneuten Anmelden den Knopf im Menüband noch einmal wählen.');

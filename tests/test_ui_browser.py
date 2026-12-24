@@ -1089,7 +1089,7 @@ def test_self_zeitraum_pruefung_und_meldungen(browser, server):
     kontext = {"email": "a@x.example", "freigeschaltet": True, "abwesenheit_aktiv": True,
                "darf_vorlagen": False, "waehlbar": {"sig": False, "min": False, "oof": False},
                "oof_template": "K", "sig_template": "S", "standard": {}, "wahl": {}, "listen": {},
-               "ooo": {"status": "scheduled", "start": "2026-10-11", "ende": "2026-10-12",
+               "ooo": {"status": "scheduled", "start": "2099-10-11", "ende": "2099-10-12",
                        "start_zeit": "09:00", "ende_zeit": "17:00", "ganztaegig": True},
                "announce_supported": False,
                "announce": {"an": False, "mode": "anzahl", "x": 3, "privat": True, "extern": False},
@@ -1111,12 +1111,12 @@ def test_self_zeitraum_pruefung_und_meldungen(browser, server):
     pg.goto(f"{server}/self", wait_until="domcontentloaded")
     pg.wait_for_selector("#inhalt:not([hidden])", timeout=10000)
 
-    pg.fill("#bis", "2026-10-09")
+    pg.fill("#bis", "2099-10-09")
     pg.dispatch_event("#bis", "change")
     pg.wait_for_timeout(100)
     assert pg.is_visible("#zeitraum-hinweis"), "Hinweis „Ende vor Beginn“ fehlt"
     assert pg.is_disabled("#speichern"), "Speichern muss bei Ende vor Beginn gesperrt sein"
-    pg.fill("#bis", "2026-10-12")
+    pg.fill("#bis", "2099-10-12")
     pg.dispatch_event("#bis", "change")
     pg.wait_for_timeout(100)
     assert not pg.is_visible("#zeitraum-hinweis") and not pg.is_disabled("#speichern")

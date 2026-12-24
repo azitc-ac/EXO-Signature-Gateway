@@ -284,7 +284,7 @@
       <input type="text" id="nodigsig-trigger" value="{{ s.NODIGSIG_TRIGGER or '#nodigsig' }}"
         placeholder="#nodigsig" style="width:160px">
       <span class="hint">Schlüsselwort im Betreff, das die S/MIME- (digitale) Signatur für diese Mail unterdrückt.
-        Nicht verwechseln mit dem „Nicht-signieren-Trigger" (HTML-Signatur) unter Einstellungen → Signatur.</span>
+        Nicht verwechseln mit „Wort im Betreff: keine Signatur einfügen“ unter Einstellungen → Signatur.</span>
     </div>
   </div>
   <div class="settings-row" data-adv="einstellungen" style="margin-top:10px;display:none">
@@ -559,7 +559,7 @@
 
   <div>
     <p class="hint" style="margin-bottom:12px">
-      Ausgehende Mails automatisch verschlüsseln oder (nicht) signieren, je nach Absender und/oder Empfänger, zusätzlich zu den Betreff-Triggern. Adresse: exakte E-Mail oder <code>@example.com</code>; leer = alle. Priorität: Betreff-Trigger &gt; „Nicht signieren“ &gt; „Signieren“. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#smime-regeln" target="_blank" rel="noopener">Mehr dazu</a>
+      Ausgehende Mails automatisch verschlüsseln oder (nicht) signieren, je nach Absender und/oder Empfänger, zusätzlich zu den Wörtern im Betreff. Adresse: exakte E-Mail oder <code>@example.com</code>; leer = alle. Priorität: Wort im Betreff &gt; „Nicht signieren“ &gt; „Signieren“. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#smime-regeln" target="_blank" rel="noopener">Mehr dazu</a>
     </p>
     <div class="preview-hinweis" style="margin:0 0 12px" data-ausblendbar="smime-regeln-erprobt">
       <strong>Noch nicht im Betrieb erprobt.</strong> Eine Regel entscheidet mit,
@@ -610,7 +610,7 @@
       Vertrauenswürdige Wurzelzertifikate von Microsoft beziehen
     </label>
     <span class="hint">Microsofts Wurzelprogramm, gefiltert auf den Verwendungszweck
-      „Secure Email" — dieselbe Grundlage, gegen die Outlook beim Empfänger prüft. Die Liste
+      „Secure Email“ — dieselbe Grundlage, gegen die Outlook beim Empfänger prüft. Die Liste
       wird täglich abgeholt; ein eigener Pflegeaufwand entsteht nicht.<br>
       <a href="https://ccadb.my.salesforce-sites.com/microsoft/IncludedCACertificateReportForMSFTCSV"
          target="_blank" rel="noopener">Liste ansehen (CSV)</a> — abgeschaltet zählen nur die
@@ -640,7 +640,7 @@
                {% if s.TRUST_UNKNOWN_MODE == 'auto' %}checked{% endif %}>
         ohne Prüfung übernehmen
       </label>
-      <span class="hint">„Ohne Prüfung" heißt: Auch ein selbst betriebener Aussteller kommt in
+      <span class="hint">„Ohne Prüfung“ heißt: Auch ein selbst betriebener Aussteller kommt in
         den Bestand, und es wird anschließend an ihn verschlüsselt.</span>
     </div>
   </div>

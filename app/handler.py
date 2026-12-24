@@ -487,6 +487,8 @@ def _send_ndr(original_sender: str, missing_certs: list[str] | None = None,
             f"Deine Mail ist NICHT angekommen, bei keinem Empfänger. Du wolltest sie verschlüsseln, für diese "
             f"Empfänger fehlt dazu aber der Schlüssel (das Zertifikat):\n\n"
             f"{missing_str}\n\n"
+            + ("" if settings_store.get("SECURE_PORTAL_ENABLED") else
+               "Ein Link mit Code als Ersatz ist bei euch nicht eingerichtet, das kann deine IT einschalten.\n\n") +
             f"Das kannst du tun: Bitte den Empfänger um eine digital unterschriebene Mail, danach klappt es oft von "
             f"selbst. Oder frag deine IT. Ist der Inhalt nicht vertraulich, sende die Mail ohne „Verschlüsseln“ "
             f"(und ohne {settings_store.get('ENC_TRIGGER') or '#enc'} im Betreff).\n"

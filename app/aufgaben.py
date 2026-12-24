@@ -75,7 +75,7 @@ AUFGABEN: tuple[Aufgabe, ...] = (
             abnahme._smime_schluessel,
             "/settings/smime#schluesselablage", dringend=True, seit="1.10.82"),
     # Öffnet den Zustimmungsdialog aus base.html — auf jeder Seite.
-    Aufgabe("addin-bereitstellen", "Verfassen-Add-in im Admin Center bereitstellen",
+    Aufgabe("addin-bereitstellen", "Add-in „Signatur automatisch einfügen“ im Admin Center bereitstellen",
             abnahme._addin_bereitgestellt, "/setup#step-addin", seit="1.15.57"),
     Aufgabe("gruppen-bezuege", "Regel oder Kampagne einer vorhandenen Gruppe zuordnen",
             abnahme._gruppen_bezuege, "/mailboxes#gruppen-karte", seit="1.17.163"),

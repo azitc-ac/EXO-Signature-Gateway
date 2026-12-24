@@ -58,7 +58,7 @@
       eine Nachricht. Frag dann deine IT, wie du ihm die Unterlagen sicher schicken kannst.</p>
     {% endif %}
     <p class="achtung"><b>Der Betreff ist nicht geschützt.</b> Schreib „Unterlagen“, nicht „Gehalt von Frau Muster“.</p>
-    {% if portal %}<p><b>Hat dir jemand über den Link geantwortet?</b> Der Betreff beginnt dann mit „Antwort von …“. Antworte
+    {% if portal %}<p><b>Hat dir jemand über den Link geantwortet?</b> Im Betreff steht dann „Antwort von …“. Antworte
       einfach, das bleibt geschützt.</p>{% endif %}
     <p class="achtung"><b>Bei {% if portal %}allen anderen{% else %}deinen{% endif %} Antworten</b> klick wieder auf „Verschlüsseln“.
       Siehst du den Knopf nicht, etwa am Handy, schreib <b>{{ enc }}</b> in den Betreff.</p>
@@ -87,11 +87,11 @@
         eine Datei hochladen. Dort wirst du nur nach dem Kennwort dieser Datei gefragt, nie nach deinem Windows-Kennwort.</li>
       <li><b>„Deine Mails sind jetzt digital unterschrieben“</b> und <b>„Deine Adresse ist bestätigt“</b>: nur zur Information.
         Der zweiten hängen Mails der Ausgabestelle an, du musst sie nicht öffnen.</li>
-      <li><b>„Deine digitale Unterschrift wird verlängert“</b>: nur zur Information, du musst nichts tun.</li>
+      <li><b>„Deine digitale Unterschrift wird verlängert“</b>: Du musst nichts tun. Der Knopf darin schaltet die Verlängerung nur ab.</li>
       <li><b>„Nicht angekommen: …“</b>: eine deiner Mails kam nicht an. Darin steht, welche und warum.</li>
       <li><b>„Gelesen: …“</b>: deine geschützte Nachricht wurde geöffnet.</li>
       <li><b>„Noch nicht gelesen, läuft bald ab: …“</b>: dein Empfänger hat den Link noch nicht geöffnet.</li>
-      <li><b>„Antwort von …“</b>: jemand hat auf deine geschützte Nachricht geantwortet. Als Absender stehst du selbst da.</li>
+      <li><b>„Antwort von …“</b>, davor kann <b>[{{ verschluesselt }}]</b> stehen: jemand hat auf deine geschützte Nachricht geantwortet. Als Absender stehst du selbst da.</li>
     </ul>
     <p class="achtung"><b>„[{{ unbestaetigt }}]“</b> vor dem Betreff einer fremden Mail heißt: Es ließ sich nicht prüfen, ob sie
       wirklich von diesem Absender ist. Sei vorsichtig mit Links und Anhängen.</p>
