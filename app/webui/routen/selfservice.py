@@ -541,8 +541,13 @@ async def self_save(request: Request, email: str = Depends(_require_self)):
         log.warning("self_save: Kalender-Cache-Refresh fehlgeschlagen für %s: %s", email, exc)
 
     synth = _synth_setting(status, start, ende, start_zeit, ende_zeit)
-    html, html_extern, _txt = await _render_oof_fuer(
-        email, oof_tpl, status, start, ende, start_zeit, ende_zeit, token)
+    if oof_tpl:
+        html, html_extern, _txt = await _render_oof_fuer(
+            email, oof_tpl, status, start, ende, start_zeit, ende_zeit, token)
+    else:
+        html, html_extern = abwesenheit.bestehende_texte(setting)
+    if fehlt := abwesenheit.text_fehlt(status, html, html_extern):
+        raise HTTPException(400, fehlt)
     try:
         await abwesenheit._patch_setting(
             email, token, setting, html, html_extern=html_extern,

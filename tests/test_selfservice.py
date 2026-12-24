@@ -297,12 +297,12 @@ def test_speichern_lehnt_ende_vor_beginn_ab_ohne_zu_schreiben(monkeypatch):
 def test_zeitraum_fehler_regeln():
     import abwesenheit
     s = abwesenheit.synth_setting
-    assert abwesenheit.zeitraum_fehler(s("scheduled", "2026-10-11", "2026-10-09"))
-    assert abwesenheit.zeitraum_fehler(s("scheduled", "2026-10-11", "2026-10-11", "12:00", "12:00"))
-    assert not abwesenheit.zeitraum_fehler(s("scheduled", "2026-10-11", "2026-10-11"))
+    assert abwesenheit.zeitraum_fehler(s("scheduled", "2099-10-11", "2099-10-09"))
+    assert abwesenheit.zeitraum_fehler(s("scheduled", "2099-10-11", "2099-10-11", "12:00", "12:00"))
+    assert not abwesenheit.zeitraum_fehler(s("scheduled", "2099-10-11", "2099-10-11"))
     # Ohne Ende gibt es „Immer an“; „Zeitraum“ mit nur einem Datum meldete „eingeplant“, ohne es zu sein.
-    assert abwesenheit.zeitraum_fehler(s("scheduled", "2026-10-11", ""))
-    assert not abwesenheit.zeitraum_fehler(s("disabled", "2026-10-11", "2026-10-09"))
+    assert abwesenheit.zeitraum_fehler(s("scheduled", "2099-10-11", ""))
+    assert not abwesenheit.zeitraum_fehler(s("disabled", "2099-10-11", "2099-10-09"))
 
 
 def test_seite_prueft_vor_dem_speichern_und_hat_ein_zeitlimit():

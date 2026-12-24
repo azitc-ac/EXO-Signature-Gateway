@@ -309,3 +309,12 @@ def test_taeglicher_katalogjob_liest_den_katalog_nur_mit_add_in(stand, monkeypat
     scheduler._addin_katalog()
     assert aufrufe == [1]
     assert "_addin_katalog" in scheduler.NUR_NOTBETRIEB_RUHT
+
+
+def test_nicht_gefunden_zaehlt_auch_ohne_fehlerkategorie():
+    """Exchange liefert für ein entferntes Add-in mitunter nur den Meldungstext. Als unbekannter Fehler gewertet, bliebe der
+    alte Stand stehen und das Add-in gälte weiter als bereitgestellt."""
+    from pathlib import Path
+    quelle = Path(health_check.__file__).read_text(encoding="utf-8")
+    zeilen = [z for z in quelle.split("\n") if "ManagementObjectNotFoundException" in z and "$grund" in z]
+    assert len(zeilen) == 2 and all("$_.Exception.Message -like \"*couldn't be found*\"" in z for z in zeilen)

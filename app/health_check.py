@@ -248,7 +248,7 @@ foreach ($aid in $addinIds) {{
         }}
     }} catch {{
         $grund = [string]$_.CategoryInfo.Reason
-        if ($grund -eq 'ManagementObjectNotFoundException' -or $_.FullyQualifiedErrorId -like '*NotFound*') {{
+        if ($grund -eq 'ManagementObjectNotFoundException' -or $_.FullyQualifiedErrorId -like '*NotFound*' -or $_.Exception.Message -like "*couldn't be found*") {{
             $katalog[$aid] = ""
         }} else {{
             $katalog[$aid] = "!" + [string]$_.Exception.Message
@@ -327,7 +327,7 @@ foreach ($email in $emails) {{
             $addins[$aid] = if ($app) {{ [string]$app.AppVersion }} else {{ "" }}
         }} catch {{
             $grund = [string]$_.CategoryInfo.Reason
-            if ($grund -eq 'ManagementObjectNotFoundException' -or $_.FullyQualifiedErrorId -like '*NotFound*') {{
+            if ($grund -eq 'ManagementObjectNotFoundException' -or $_.FullyQualifiedErrorId -like '*NotFound*' -or $_.Exception.Message -like "*couldn't be found*") {{
                 $addins[$aid] = ""
             }} else {{
                 $addins[$aid] = "!" + [string]$_.Exception.Message

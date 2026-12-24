@@ -384,6 +384,15 @@ def _enc_intern_normal(msg, recipients) -> bool:
     return bool(recipients) and bool(_intern_enc.alle_intern(list(recipients) + kopf))
 
 
+def _betreff_aus(roh) -> str:
+    """Betreff einer noch nicht zerlegten Mail; nie ein Grund, sie nicht anzunehmen."""
+    try:
+        kopf = email.message_from_bytes((roh or b"").split(b"\r\n\r\n", 1)[0] + b"\r\n\r\n")
+        return " ".join(_decode_subject(kopf.get("Subject", "")).split())[:200]
+    except Exception:                                          # noqa: BLE001
+        return ""
+
+
 def _send_ndr(original_sender: str, missing_certs: list[str] | None = None,
               override_body: str | None = None, abgelehnt: dict | None = None,
               grund: str = "Verschlüsselungsfehler") -> None:
@@ -424,6 +433,9 @@ def _send_ndr(original_sender: str, missing_certs: list[str] | None = None,
             f"{settings_store.get('ENC_TRIGGER') or '#enc'} aus dem Betreff, um die Mail unverschlüsselt zu senden.\n"
         )
         subject = "Zustellung fehlgeschlagen: Kein Verschlüsselungszertifikat"
+    if bezug := _mail_in_arbeit.get():
+        an = ", ".join(bezug[1][:5]) + (f" und {len(bezug[1]) - 5} weitere" if len(bezug[1]) > 5 else "")
+        body = f"Es geht um Ihre E-Mail „{bezug[0] or 'ohne Betreff'}“ an {an}.\n\n" + body
     msg = email.mime.text.MIMEText(body, "plain", "utf-8")
     if abgelehnt:
         # RFC 3464: multipart/report mit maschinenlesbarem Status je Empfänger.
@@ -648,6 +660,8 @@ def smime_unsigniert_melden(absender: str) -> bool:
 
 
 # Zugelassene Einlieferung eines Geräts oder Logins, bis die Antwort feststeht (_relay_zaehlen).
+# Betreff und Empfänger der Mail in Arbeit: Jede Meldung an den Absender nennt, um welche es geht.
+_mail_in_arbeit: contextvars.ContextVar[tuple[str, list[str]] | None] = contextvars.ContextVar("mail_in_arbeit", default=None)
 _relay_einlieferung: contextvars.ContextVar[dict | None] = contextvars.ContextVar("relay_einlieferung", default=None)
 
 
@@ -731,6 +745,7 @@ class SignatureHandler:
             import gesendete_kopie
             kopien = gesendete_kopie.beginnen()
             _relay_einlieferung.set(None)
+            _mail_in_arbeit.set((_betreff_aus(envelope.content), list(envelope.rcpt_tos)))
             antwort = await self._handle_DATA(server, session, envelope)
             gesendete_kopie.aufraeumen(kopien, envelope.mail_from)
             _relay_zaehlen(antwort)

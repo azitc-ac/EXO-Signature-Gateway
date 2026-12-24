@@ -42,7 +42,7 @@ import logging
 import re
 import time
 from dataclasses import dataclass
-from datetime import date, datetime
+from datetime import date, datetime, timezone
 
 import httpx
 
@@ -470,6 +470,21 @@ def synth_setting(status: str, start: str, ende: str,
     return s
 
 
+def bestehende_texte(setting: dict) -> tuple[str, str]:
+    """(intern, extern), wie sie in Exchange stehen. Ohne zugewiesene Vorlage bleiben sie, geschaltet wird nur der Status."""
+    intern = setting.get("internalReplyMessage") or ""
+    return intern, setting.get("externalReplyMessage") or intern
+
+
+def text_fehlt(status: str, *texte: str) -> str:
+    """Warum sich die Abwesenheit so nicht einschalten lässt, oder "": Ohne Text ginge eine leere Antwort hinaus. Exchange
+    liefert für „kein Text“ ein leeres HTML-Gerüst, deshalb zählt nur, was ohne Auszeichnung übrig bleibt."""
+    if status == "disabled" or any(_html.unescape(re.sub(r"<[^>]+>", "", t or "")).strip() or "<img" in (t or "").lower() for t in texte):
+        return ""
+    return ("Für dich ist noch kein Antworttext hinterlegt, Absender bekämen eine leere Antwort. "
+            "Bitte melde dich bei der IT oder trag den Text in Outlook unter „Automatische Antworten“ ein.")
+
+
 def zeitraum_fehler(setting: dict) -> str:
     """Warum dieser Zeitplan nicht gespeichert werden darf, oder "".
 
@@ -484,6 +499,8 @@ def zeitraum_fehler(setting: dict) -> str:
         return "Bitte wähle Von und Bis."
     if ende <= start:
         return "Das Ende der Abwesenheit liegt nicht nach ihrem Beginn."
+    if ende <= datetime.now(timezone.utc).replace(tzinfo=None):
+        return "Dieser Zeitraum ist schon vorbei."
     return ""
 
 

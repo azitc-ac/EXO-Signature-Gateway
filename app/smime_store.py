@@ -548,6 +548,16 @@ def _eigene_adressen(email: str) -> set[str]:
     return {str(a).lower() for a in (email, eintrag.get("primary"), *(eintrag.get("known_addresses") or [])) if a}
 
 
+def _p12_fehler(p12_bytes: bytes, password: str) -> str:
+    # Eine PKCS#12-Datei ist eine ASN.1-Folge, deren erstes Element die Fassung 3 ist (RFC 7292, PFX).
+    kopf = p12_bytes[:12]
+    if kopf[:1] != b"\x30" or b"\x02\x01\x03" not in kopf:
+        return "Das ist keine Zertifikatsdatei. Sie endet auf .p12 oder .pfx."
+    if not password:
+        return "Diese Datei braucht ein Passwort."
+    return "Das Passwort passt nicht zu dieser Datei."
+
+
 def store_p12_slot(email: str, p12_bytes: bytes, password: str = "", andere_adresse: bool = False) -> dict:
     """Import a PKCS12 bundle as a new cert slot. Returns cert info dict with slot_id.
 
@@ -558,9 +568,10 @@ def store_p12_slot(email: str, p12_bytes: bytes, password: str = "", andere_adre
     try:
         private_key, cert, kette = pkcs12.load_key_and_certificates(p12_bytes, pw)
     except Exception as exc:
-        raise ValueError(f"Ungültiges PKCS12 oder falsches Passwort: {exc}") from exc
+        log.info("Zertifikatsdatei für %s nicht lesbar: %s", email, exc)
+        raise ValueError(_p12_fehler(p12_bytes, password)) from exc
     if not private_key or not cert:
-        raise ValueError("PKCS12 muss privaten Schlüssel und Zertifikat enthalten")
+        raise ValueError("In der Datei fehlt der private Schlüssel oder das Zertifikat.")
     if not andere_adresse:
         import trust_store
         lautet = trust_store.zertifikat_adressen(cert)

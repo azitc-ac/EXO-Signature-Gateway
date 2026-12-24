@@ -366,6 +366,20 @@ def generate_otp(token: str) -> str | None:
     return code
 
 
+def otp_stand(token: str) -> str:
+    """„gueltig“ (ein gesendeter Code wartet auf Eingabe), „verbraucht“ (zu viele falsche Eingaben) oder „keiner“."""
+    _init()
+    msg = get_message(token) or {}
+    try:
+        ablauf = datetime.fromisoformat(msg.get("otp_expires") or "")
+    except ValueError:
+        return "keiner"
+    ablauf = ablauf if ablauf.tzinfo else ablauf.replace(tzinfo=timezone.utc)
+    if not msg.get("otp_hash") or datetime.now(timezone.utc) > ablauf:
+        return "keiner"
+    return "verbraucht" if int(msg.get("otp_attempts") or 0) >= OTP_MAX_ATTEMPTS else "gueltig"
+
+
 def verify_otp(token: str, code: str) -> str | None:
     """Code prüfen. Bei Erfolg: Access-Token (24h gültig), sonst None.
     Der Code ist single-use — nach Erfolg wird otp_hash gelöscht."""

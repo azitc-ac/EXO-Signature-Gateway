@@ -122,15 +122,19 @@ async def portal_request_otp(token: str):
     msg = portal_store.get_message(token)
     if not msg or portal_store.is_expired(msg):
         raise HTTPException(status_code=404)
+    # `eingabe`: Der zuletzt gesendete Code gilt noch, die Seite zeigt also das Feld dafür (etwa nach dem Neuladen).
+    eingabe = portal_store.otp_stand(token) == "gueltig"
     if portal_store.otp_grenze_erreicht(token):
-        raise HTTPException(status_code=429, detail="Für diese Nachricht wurden heute zu viele Codes angefordert. "
-                                                    "Bitte versuchen Sie es morgen erneut.")
+        raise HTTPException(status_code=429, detail={"eingabe": eingabe, "text": "Für diese Nachricht wurden heute zu viele Codes angefordert. "
+                                                    "Bitte versuchen Sie es morgen erneut."})
     code = portal_store.generate_otp(token)
     if code:
         portal_store.ereignis(token, "code_angefordert")
     if not code:
         raise HTTPException(status_code=429,
-                            detail="Bitte warten Sie eine Minute, bevor Sie einen neuen Code anfordern.")
+                            detail={"eingabe": eingabe, "text": "Der zuletzt gesendete Code gilt noch, bitte geben Sie ihn hier ein. "
+                                    "Einen neuen können Sie in einer Minute anfordern." if eingabe else
+                                    "Bitte warten Sie eine Minute, bevor Sie einen neuen Code anfordern."})
     import notification as _notif
     _msg_copy = dict(msg)
     ok = await _aio.get_event_loop().run_in_executor(
@@ -151,7 +155,10 @@ async def portal_verify_otp(token: str, body: dict):
     access = portal_store.verify_otp(token, (body.get("code") or "").strip())
     portal_store.ereignis(token, "code_richtig" if access else "code_falsch")
     if not access:
-        raise HTTPException(status_code=403, detail="Code ungültig oder abgelaufen")
+        texte = {"verbraucht": "Zu viele falsche Eingaben. Dieser Code gilt nicht mehr, bitte fordern Sie einen neuen an.",
+                 "gueltig": "Der Code stimmt nicht. Bitte prüfen Sie die Ziffern."}
+        raise HTTPException(status_code=403, detail=texte.get(portal_store.otp_stand(token),
+                                                              "Dieser Code gilt nicht mehr, bitte fordern Sie einen neuen an."))
     return JSONResponse({"access": access})
 
 

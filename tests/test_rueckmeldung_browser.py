@@ -66,3 +66,24 @@ def test_nach_dem_speichern_im_quelltext_steht_nichts_offen(seite, vorlage):  # 
     pg.click("#tab-builder-btn")
     pg.locator("#umwandlung-hinweis[data-umwandlung=ok]").wait_for()
     pg.context.close()
+
+
+def test_selbstbedienung_fragt_vor_dem_verlassen(browser, server):  # noqa: F811
+    """Eine angezeigte, nicht gespeicherte Änderung der Abwesenheit geht beim Neuladen nicht still verloren."""
+    from test_ui_browser import _self_kontext
+    ctx = browser.new_context(viewport={"width": 1000, "height": 850})
+    ctx.route("**/api/self/context", lambda r: r.fulfill(json=_self_kontext()))
+    ctx.route("**/api/self/preview*", lambda r: r.fulfill(json={"oof_html": "<p>x</p>"}))
+    ctx.route("**/appsforoffice.microsoft.com/**", lambda r: r.abort())
+    pg, fragen = ctx.new_page(), []
+    pg.on("dialog", lambda d: (fragen.append(d.type), d.accept()))
+    pg.goto(f"{server}/self", wait_until="domcontentloaded")
+    pg.wait_for_selector("#inhalt:not([hidden])", timeout=10000)
+    pg.reload(wait_until="domcontentloaded")
+    pg.wait_for_selector("#inhalt:not([hidden])", timeout=10000)
+    assert fragen == [], "ohne Änderung keine Frage"
+    pg.check("input[name=status][value=alwaysEnabled]")
+    pg.locator(".hinweis.warn", has_text="Noch nicht gespeichert").first.wait_for()
+    pg.reload(wait_until="domcontentloaded")
+    assert fragen == ["beforeunload"]
+    ctx.close()

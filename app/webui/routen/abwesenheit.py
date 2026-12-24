@@ -213,8 +213,7 @@ async def api_abwesenheit_postfach_setzen(request: Request, _user: str = Depends
             z.de, z.ab, z.bis, period=z.en)
     else:
         # Keine Vorlage zugewiesen → den vorhandenen Text NICHT leeren, nur schalten.
-        html = setting.get("internalReplyMessage") or ""
-        html_extern = setting.get("externalReplyMessage") or html
+        html, html_extern = abwesenheit.bestehende_texte(setting)
     try:
         await abwesenheit._patch_setting(
             email, token, setting, html, html_extern=html_extern, status=status,

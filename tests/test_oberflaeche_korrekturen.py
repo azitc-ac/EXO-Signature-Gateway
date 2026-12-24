@@ -105,7 +105,7 @@ def test_portal_weist_mehr_als_fuenf_anhaenge_ab(monkeypatch):
     assert e.value.status_code == 400 and "5" in e.value.detail
 
 
-@pytest.mark.parametrize("start, ende, fehler", [("", "", True), ("2026-10-13", "", True), ("", "2026-10-31", True), ("2026-10-13", "2026-10-31", False)])
+@pytest.mark.parametrize("start, ende, fehler", [("", "", True), ("2099-10-13", "", True), ("", "2099-10-31", True), ("2099-10-13", "2099-10-31", False)])
 def test_zeitraum_braucht_beide_daten(werte, start, ende, fehler):
     import abwesenheit
     from webui.routen.selfservice import _synth_setting

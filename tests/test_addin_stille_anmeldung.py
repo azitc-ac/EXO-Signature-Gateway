@@ -202,7 +202,7 @@ function element(id) {
     setAttribute: function () {}, getAttribute: function () { return null; }, appendChild: function () {} };
   return elemente[id];
 }
-globalThis.window = globalThis;
+globalThis.window = globalThis; window.addEventListener = window.addEventListener || (() => {});
 globalThis.self = globalThis;
 globalThis.top = fall.rahmen ? {} : globalThis;
 globalThis.location = { origin: 'https://sig.firma.at' };
@@ -434,7 +434,7 @@ function element(id) {
   return elemente[id];
 }
 element('login-required').style.display = 'none';
-globalThis.window = globalThis;
+globalThis.window = globalThis; window.addEventListener = window.addEventListener || (() => {});
 globalThis.location = { origin: 'https://sig.firma.at' };
 globalThis.document = { getElementById: element, createElement: function () { return element('_neu'); } };
 var speicher = {};

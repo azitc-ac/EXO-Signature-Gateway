@@ -69,7 +69,7 @@ def test_admin_setzt_schreibt_konfig_und_patcht(monkeypatch):
     patched: dict = {}
     _mock(monkeypatch, store, patched)
     body = {"email": "a@x.example", "oof_status": "scheduled",
-            "oof_start": "2026-11-01", "oof_ende": "2026-11-05", "ganztaegig": True,
+            "oof_start": "2099-11-01", "oof_ende": "2099-11-05", "ganztaegig": True,
             "ooo_calendar": "1",
             "announce": {"an": True, "mode": "tage", "x": 7, "privat": False, "extern": True}}
     r = _run(dash.api_abwesenheit_postfach_setzen(_Req(body)))
@@ -81,7 +81,7 @@ def test_admin_setzt_schreibt_konfig_und_patcht(monkeypatch):
     assert eintrag["oof_announce_privat"] is False and eintrag["oof_announce_extern"] is True
     # OOF bei Exchange gesetzt, mit dem gewählten Status + Zeitplan:
     assert patched["email"] == "a@x.example" and patched["status"] == "scheduled"
-    assert patched["start"]["dateTime"].startswith("2026-11-01")
+    assert patched["start"]["dateTime"].startswith("2099-11-01")
 
 
 def test_admin_kalender_vorgabe_entfernt_feld(monkeypatch):
@@ -113,7 +113,7 @@ def test_admin_lehnt_ende_vor_beginn_ab_ohne_zu_schreiben(monkeypatch):
     patched: dict = {}
     _mock(monkeypatch, store, patched)
     body = {"email": "a@x.example", "oof_status": "scheduled",
-            "oof_start": "2026-11-05", "oof_ende": "2026-11-01", "ganztaegig": True,
+            "oof_start": "2099-11-05", "oof_ende": "2099-11-01", "ganztaegig": True,
             "ooo_calendar": "1", "announce": {"an": True}}
     with pytest.raises(HTTPException) as e:
         _run(dash.api_abwesenheit_postfach_setzen(_Req(body)))

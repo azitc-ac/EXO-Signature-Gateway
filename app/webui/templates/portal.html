@@ -297,22 +297,28 @@ function showOtpScreen(hint){
   document.getElementById('otp-screen').style.display='';
 }
 
+function otpEingabeZeigen(){
+  document.getElementById('otp-step-request').style.display='none';
+  document.getElementById('otp-step-enter').style.display='';
+  document.getElementById('otp-code').focus();
+}
+
 window.requestOtp = async function(){
   var status = document.getElementById('otp-status');
   status.innerHTML='<span style="color:var(--muted)">Code wird gesendet…</span>';
   try {
     var resp = await fetch('/api/portal/otp/'+encodeURIComponent(token), {method:'POST'});
     if(resp.status===429){
-      status.innerHTML='<span style="color:#d97706">Bitte warten Sie eine Minute, bevor Sie einen neuen Code anfordern.</span>';
+      var warum = ((await resp.json().catch(function(){ return {}; })).detail) || {};
+      if(warum.eingabe) otpEingabeZeigen();
+      status.textContent = warum.text || 'Bitte warten Sie eine Minute, bevor Sie einen neuen Code anfordern.';
       return;
     }
     if(!resp.ok){ status.innerHTML='<span style="color:#dc2626">Code-Versand fehlgeschlagen.</span>'; return; }
     var d = await resp.json();
     if(d.recipient_hint) document.getElementById('otp-hint').textContent = d.recipient_hint;
-    document.getElementById('otp-step-request').style.display='none';
-    document.getElementById('otp-step-enter').style.display='';
+    otpEingabeZeigen();
     status.innerHTML='';
-    document.getElementById('otp-code').focus();
   } catch(e){ console.error('[portal]', e); status.innerHTML='<span style="color:#dc2626">Netzwerkfehler.</span>'; }
 };
 
@@ -327,7 +333,9 @@ window.verifyOtp = async function(){
       body: JSON.stringify({code:code}),
     });
     if(!resp.ok){
-      status.innerHTML='<span style="color:#dc2626">Code ungültig oder abgelaufen — bitte erneut versuchen.</span>';
+      var grund = (await resp.json().catch(function(){ return {}; })).detail;
+      status.innerHTML='<span style="color:#dc2626"></span>';
+      status.firstChild.textContent = typeof grund === 'string' ? grund : 'Der Code ließ sich nicht prüfen. Bitte versuchen Sie es erneut.';
       return;
     }
     var d = await resp.json();

@@ -860,7 +860,7 @@ function keineSig(text) {
           + (ctx.oof_mit_banner ? (d.banner_html || '') : '')
           + (ctx.oof_mit_disclaimer ? (d.disclaimer_html || '') : '');
         if (oofHtml) sigVorschau(el('vorschau'), oofHtml);
-        else el('vorschau').replaceChildren(keineSig('— nichts ausgewählt —'));
+        else el('vorschau').replaceChildren(keineSig('Es gilt der Text, der in Outlook unter „Automatische Antworten“ steht.'));
         // Neue Mail und Antwort: fertig vom Server, Banner und Disclaimer
         // schon dort angehängt, wo der Mailweg sie anhängt (bei Antworten nach
         // der Einstellung „Antworten in derselben Kette“).
@@ -962,6 +962,12 @@ function keineSig(text) {
   }
 
   // „Gespeichert. … eingeplant“ gilt nur, bis jemand wieder etwas ändert.
+  // Was „Noch nicht gespeichert“ meldet, soll beim Verlassen nicht still verloren gehen.
+  window.addEventListener('beforeunload', function (e) {
+    if ([].some.call(document.querySelectorAll('.hinweis.warn'), function (x) { return !x.hidden && x.textContent.indexOf('Noch nicht gespeichert') >= 0; })) {
+      e.preventDefault(); e.returnValue = '';
+    }
+  });
   function abwGeaendert() { meldung('speicher-hinweis', 'warn', 'Noch nicht gespeichert.'); }
   ['status-wahl','ganztaegig','ank-an','oof-sel','von','bis','von-zeit','bis-zeit',
    'ank-mode','ank-x','ank-privat','ank-extern'].forEach(function (i) {

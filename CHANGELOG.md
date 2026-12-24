@@ -5,6 +5,17 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.145 — 2026-12-24 — Für Mitarbeiter und Empfänger: Abwesenheit, Zugangscode, Fehlermeldungen
+
+- **Abwesenheitstext wurde gelöscht:** Speicherte ein Mitarbeiter seine Abwesenheit auf seiner eigenen Seite, ohne dass ihm eine Abwesenheitsvorlage zugewiesen ist, wurde sein Text in Exchange geleert, auch beim Ausschalten. Absender bekamen dann eine leere Antwort. Jetzt bleibt der Text stehen. Gibt es gar keinen, lässt sich die Abwesenheit nicht einschalten, und die Seite sagt, was zu tun ist.
+- **Abwesenheit in der Vergangenheit** wird abgelehnt. Wer die Seite mit ungespeicherten Änderungen verlässt, wird gefragt.
+- **Zugangscode im Portal:** Nach dem Neuladen der Seite fehlte das Feld für den schon gesendeten Code. Jetzt ist es da. Nach zu vielen falschen Eingaben sagt die Seite, dass ein neuer Code nötig ist.
+- **Zertifikat hochladen:** Statt einer englischen Technikmeldung steht da, ob die Datei falsch ist, das Passwort nicht passt oder fehlt.
+- **Meldungen an Absender** nennen jetzt Betreff und Empfänger der betroffenen Mail.
+- **Outlook-Add-ins:** Ein im Admin Center entferntes Add-in galt in der Tabelle mitunter weiter als aktuell.
+
+**Zu tun:** Nichts. Vermisst jemand seinen Abwesenheitstext, muss er ihn in Outlook neu eintragen, oder du weist eine Abwesenheitsvorlage zu.
+
 ## v1.17.144 — 2026-12-24 — Rückmeldungen stimmen: Sammelaktion, Zertifikat-Import, Vorlagen-Editor
 
 - **Sammelaktion auf der Seite Postfächer:** Konnte Exchange die Verteilerliste danach nicht übernehmen, stand trotzdem nur „geändert“ da. Jetzt siehst du wie beim einzelnen Speichern, ob es geklappt hat. Auch der Zähler oben stimmt sofort.
