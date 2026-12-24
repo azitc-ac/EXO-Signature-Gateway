@@ -419,6 +419,27 @@ Von einer Beta kommst du zurück: Kanal auf *Stabil* stellen und unter *Ziel-Ver
 
 Die Befehlszeile oben holt immer den Beta-Stand (`main`).
 
+### Ohne Internet: Offline-Paket
+
+Zu jedem Stabil-Release gibt es ein Paket mit allem, was der Host braucht: `exo-gateway-offline-<version>-amd64.tar` und
+`…-arm64.tar` (rund 320 MB). Damit installierst und aktualisierst du auf einem Host, der nicht ins Internet darf. Auf dem
+Host müssen Docker mit Compose, git, openssl (ab 3.0) und Python 3 schon vorhanden sein.
+
+1. Lade das passende Paket auf einem Rechner mit Internet aus dem Release und kopiere es auf den Host.
+2. Entpacken und einspielen, bei einem Update mit dem Ordner deiner Installation:
+
+```bash
+tar xf exo-gateway-offline-<version>-amd64.tar
+sudo bash exo-gateway-offline-<version>-amd64/offline-einspielen.sh /opt/exo-gateway
+```
+
+Das Skript prüft zuerst Signatur und Prüfsummen und ändert bei einem Fehler nichts. Startet die neue Version nach einem
+Update nicht gesund, holt es die vorige zurück. Bei einer neuen Installation zeigt es den Fingerabdruck des Schlüssels an:
+Er muss dem im nächsten Abschnitt gleichen, sonst brich ab.
+
+Der Host muss trotzdem Exchange Online und Microsoft Graph erreichen, ohne sie arbeitet das Gateway nicht. Offline ist nur
+der Weg der Software.
+
 ### Release-Archiv selbst prüfen (optional)
 
 Jedes Release trägt neben `exo-gateway-<version>.tar.gz` die Dateien
@@ -427,7 +448,8 @@ Update in der Weboberfläche prüft beides selbst. Lädst du ein Archiv von Hand
 lege alle drei Dateien in einen Ordner.
 
 Linux (openssl ab 3.0), mit dem öffentlichen Schlüssel aus
-[`tools/release-schluessel.pem`](../tools/release-schluessel.pem):
+[`tools/release-schluessel.pem`](../tools/release-schluessel.pem)
+(SHA-256 der Datei: `179cace2ea28e13453b3a5025c16667273f31a89acb7393c4b65c598048f6dac`):
 
 ```bash
 base64 -d SHA256SUMS.sig > SHA256SUMS.bin

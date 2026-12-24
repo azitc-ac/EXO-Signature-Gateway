@@ -49,6 +49,8 @@ def weg(log: str) -> str:
     """Wie die neue Fassung auf den Host kam, in einem Satz; "" bei einem Protokoll ohne Angabe (älterer Update-Dienst)."""
     if re.search(r"^Fertiges Abbild v\S+ von \S+ verwendet", log or "", re.M):
         return "Fertiges Abbild geladen."
+    if re.search(r"^Fertiges Abbild v\S+ aus dem Offline-Paket verwendet", log or "", re.M):
+        return "Aus dem Offline-Paket eingespielt."
     if m := re.search(r"^Fertiges Abbild nicht verwendet: (.*?) — Selbstbau$", log or "", re.M | re.S):
         if re.search(r"gehört zu Fassung|nicht abrufbar", m.group(1)):
             return "Auf dem Host selbst gebaut: Das fertige Abbild dieser Version gab es noch nicht."

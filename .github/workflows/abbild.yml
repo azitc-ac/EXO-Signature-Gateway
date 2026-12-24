@@ -185,3 +185,36 @@ jobs:
               --title "Beta (fertige Abbilder)" --notes "Signierte Digests der fertigen Abbilder zum aktuellen Beta-Stand. Wird mit jedem Stand ersetzt."
           fi
           gh release upload "$TAG" dist-bilder/IMAGE-DIGESTS dist-bilder/IMAGE-DIGESTS.sig dist-bilder/docker-compose.yml dist-bilder/COMPOSE-DIGEST dist-bilder/COMPOSE-DIGEST.sig --clobber
+
+  offline:
+    name: Offline-Paket ${{ matrix.arch }}
+    # Nur zu Stabil-Releases: rund 320 MB je Architektur.
+    needs: [pruefen, manifest]
+    if: github.event_name != 'workflow_run'
+    strategy:
+      matrix:
+        arch: [amd64, arm64]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      packages: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.STAND }}
+          fetch-depth: 0          # das git-Bündel braucht die ganze Historie
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Paket bauen, signieren und anhängen
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_SIGNING_KEY: ${{ secrets.RELEASE_SIGNING_KEY }}
+          VERSION: ${{ needs.pruefen.outputs.version }}
+        run: |
+          gh release download "$TAG" -p IMAGE-DIGESTS -D digests
+          bash tools/offline_paket.sh "$VERSION" "${{ matrix.arch }}" "$(awk '$1=="gateway"{print $2}' digests/IMAGE-DIGESTS)" \
+            "$(awk '$1=="mta"{print $2}' digests/IMAGE-DIGESTS)" offline
+          gh release upload "$TAG" offline/*.tar --clobber

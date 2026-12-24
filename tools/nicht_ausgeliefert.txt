@@ -34,6 +34,7 @@ pytest.ini
 !update-watcher.sh
 !install-update-watcher.sh
 !stand-auschecken.sh
+!offline-einspielen.sh
 !mta/
 # Azure-Weg
 !deploy/

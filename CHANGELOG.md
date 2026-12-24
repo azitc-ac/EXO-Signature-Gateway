@@ -5,6 +5,15 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.147 — 2026-12-24 — Installieren und aktualisieren ohne Internet
+
+- Zu jedem Stabil-Release gibt es künftig ein Offline-Paket für `amd64` und `arm64` mit allem, was der Host braucht. Du lädst es auf einem anderen Rechner, kopierst es auf den Host und startest `offline-einspielen.sh`. Das geht für eine neue Installation und für ein Update.
+- Das Skript prüft Signatur und Prüfsummen, bevor es etwas ändert. Startet die neue Version nicht gesund, kommt die vorige zurück, wie bei einem Update aus der Oberfläche.
+- Exchange Online und Microsoft Graph muss der Host weiterhin erreichen.
+- Anleitung: `docs/installation.md`, Abschnitt „Ohne Internet: Offline-Paket“.
+
+**Zu tun:** Nichts.
+
 ## v1.17.146 — 2026-12-24 — „Letztes Update“ bleibt sichtbar
 
 - Auf der Karte „Gateway aktualisieren“ steht jetzt dauerhaft, wann du zuletzt aktualisiert hast, von welcher Version auf welche, und ob das fertige Abbild geladen oder auf deinem Rechner gebaut wurde, samt Grund. Das Protokoll lässt sich dort aufklappen. Bisher verschwand all das, sobald du den Dialog geschlossen hattest.

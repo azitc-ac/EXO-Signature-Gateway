@@ -1,6 +1,9 @@
 #!/bin/bash
 set -euo pipefail
-REPO="$(cd "$(dirname "$0")" && pwd)"
+HIER="$(cd "$(dirname "$0")" && pwd)"
+REPO="${UPDATE_REPO:-$HIER}"              # offline-einspielen.sh: Dienst aus dem Paket, Installation anderswo
+OFFLINE_PAKET="${OFFLINE_PAKET:-}"        # Ordner eines geprüften Offline-Pakets; dann ohne Netz und ohne Auftragsdatei
+OFFLINE_VERSION="${OFFLINE_VERSION:-}"
 TRIGGER=$REPO/data/.update-trigger
 RESTART_TRIGGER=$REPO/data/.restart-trigger
 STATUS=$REPO/data/.update-status
@@ -80,6 +83,10 @@ os_inventar_schreiben() {
 do_git_update() {
   # Die Regel je Kanal steht in stand-auschecken.sh — dieselbe, mit der die
   # Erstinstallation (cloud-init) ihren ersten Stand wählt.
+  if [ -n "$OFFLINE_PAKET" ]; then
+    STAND_REPO="$REPO" bash "$HIER/stand-auschecken.sh" offline "$TARGET_VERSION" "$OFFLINE_PAKET/stand.bundle"
+    return
+  fi
   bash "$REPO/stand-auschecken.sh" "$CHANNEL" "${TARGET_VERSION:-}"
 }
 
@@ -89,6 +96,12 @@ container_aktualisieren() {
   local ver abbild_log kanal=stable
   [ "$CHANNEL" = "release" ] || kanal=beta
   ver=$(tr -d "[:space:]" < "$REPO/VERSION" 2>/dev/null || echo "")
+  if [ -n "$OFFLINE_PAKET" ]; then
+    docker load -i "$OFFLINE_PAKET/bilder.tar.gz"
+    echo "Fertiges Abbild v$ver aus dem Offline-Paket verwendet"
+    cd "$REPO" && "${DC[@]}" up -d --no-build --remove-orphans
+    return
+  fi
   if [ -n "$ver" ] && [ -x "$REPO/tools/abbild_holen.sh" ] \
      && abbild_log=$(bash "$REPO/tools/abbild_holen.sh" "$ver" "$kanal" 2>&1); then
     echo "$abbild_log"
@@ -222,6 +235,12 @@ fi
 
 write_heartbeat  # sofort beim Start schreiben, nicht erst nach 60s
 os_inventar_schreiben
+
+if [ -n "$OFFLINE_PAKET" ]; then
+  CHANNEL=release TARGET_VERSION="$OFFLINE_VERSION"
+  update_ausfuehren
+  exit
+fi
 
 _hb_counter=0
 while true; do

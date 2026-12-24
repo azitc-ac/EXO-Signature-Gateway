@@ -20,7 +20,7 @@ set -euo pipefail
 
 KANAL="${1:-}"
 ZIEL="${2:-}"
-REPO="$(cd "$(dirname "$0")" && pwd)"
+REPO="${STAND_REPO:-$(cd "$(dirname "$0")" && pwd)}"
 cd "$REPO"
 
 # Der Update-Dienst läuft als root. Was git dabei anlegt, gehörte sonst root, und der Betreiber könnte im
@@ -65,6 +65,11 @@ elif [ "$KANAL" = "release" ]; then
     git reset --hard "$LATEST" 2>&1
     echo "→ Release $LATEST ausgecheckt"
   fi
+elif [ "$KANAL" = "offline" ]; then
+  # Stand aus einem Offline-Paket (git-Bündel), ohne Netz. $3 = Datei
+  git fetch --force "$3" "refs/tags/v$ZIEL:refs/tags/v$ZIEL" 2>&1 || { echo "FEHLER: v$ZIEL ist nicht im Paket"; exit 1; }
+  git reset --hard "v$ZIEL" 2>&1
+  echo "→ Release v$ZIEL aus dem Offline-Paket ausgecheckt"
 elif [ "$KANAL" = "nightly" ]; then
   git fetch origin nightly 2>&1 || { echo "FEHLER: Zweig nightly nicht gefunden"; exit 1; }
   git reset --hard origin/nightly 2>&1
