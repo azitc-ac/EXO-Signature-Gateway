@@ -6,6 +6,7 @@
 
 - Docker + Docker Compose
 - Microsoft 365 / Exchange Online Tenant
+- Für die Einrichtung einmal ein Konto mit der Rolle **Globaler Administrator**
 
 Die App-Registrierung des Gateways legst du **nicht** von Hand an: Das erledigt
 der Einrichtungsassistent samt Admin-Zustimmung (siehe [Schnellstart](#schnellstart)).
@@ -211,8 +212,13 @@ Austausch des Codes immer ein Client-Secret (`AADSTS7000218`), „SPA“ einen
 Austausch aus dem Browser (`AADSTS9002327`). Nur diese Plattform erlaubt PKCE
 ohne Secret mit Austausch auf dem Server.
 
-Danach schaltet der Assistent *Als Entra-Administrator anmelden* frei. Ab hier
-legt er alles Weitere selbst an.
+Danach schaltet der Assistent *Als Entra-Administrator anmelden* frei. Du brauchst
+dafür die Rolle **Globaler Administrator**, bei PIM vorher aktiviert. Anwendungs-
+oder Exchange-Administrator genügt nicht: Der Assistent prüft die Rolle nach der
+Anmeldung und ändert ohne sie nichts. Gebraucht wird sie nur bei der Einrichtung
+und bei „Erneut anmelden“, nicht im täglichen Betrieb.
+
+Nach der Anmeldung legt der Assistent alles Weitere selbst an.
 
 Bei dieser Anmeldung fragt Microsoft deine Zustimmung zu folgenden
 **delegierten** Rechten ab. Sie gelten nur zusammen mit deinem Konto und nur so

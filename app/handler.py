@@ -163,6 +163,8 @@ async def _cleanup_sent_item(
         if result is None:           # permanent 4xx — no point retrying
             return
         if result:                   # True — success, stop retrying
+            if not replace_all and not (nur_duplikate and behalten == "original"):
+                await _markierung_nehmen(sender, message_id)      # geblieben ist die Kopie des Gateways
             return
     # Nach dem letzten Durchgang keine zweite Kopie: Das Original bleibt
     # (signiert: nachgebessert). Auf dem SMTP-Weg der Normalfall; auf den
@@ -170,6 +172,13 @@ async def _cleanup_sent_item(
     # zwei Gesendete da, und diese Zeile ist der Beleg dafür.
     log.info("Gesendete Elemente %s: nach %d Durchgängen keine zweite Kopie "
              "gefunden (%s)", sender, len(_AUFRAEUM_TAKT), message_id)
+    await _markierung_nehmen(sender, message_id)      # vielleicht war das eine gefundene Element die Kopie
+
+
+async def _markierung_nehmen(sender: str, message_id: str) -> None:
+    if settings_store.reinject_mode() != "smtp":      # über den Smarthost entsteht keine Kopie des Gateways
+        import gesendete_markierung
+        await gesendete_markierung.nachziehen(sender, message_id)
 
 
 def _rebuild_acme_reply(msg: email.message.Message) -> email.message.EmailMessage | None:
@@ -2043,20 +2052,26 @@ class SignatureHandler:
             import reinject as _rj_w
             _empf_alle_intern = (_alle_intern
                                  and _intern.alle_intern(_rj_w._header_recipients(raw) or recipients, sender))
-            if (not _empf_alle_intern and _vorlagen.get("intern") and _vorlagen["intern"] != _vorlagen.get("sig")
-                    and mail_processor._has_own_sig_in_compose_area(msg)):
+            if not _empf_alle_intern and _vorlagen.get("intern") and _vorlagen["intern"] != _vorlagen.get("sig"):
+                import interne_erkennung
+                _i_html, _ = signature_engine.render(user_data, template_name=_vorlagen["intern"], extra=_vorlage_extra)
+                _s_html, _ = signature_engine.render(user_data, template_name=_vorlagen["sig"], extra=_vorlage_extra)
+                # „Erneut senden“ aus Outlook verliert die Kennung: dann am Text erkennen und kennzeichnen.
+                _am_text = (not mail_processor._has_own_sig_in_compose_area(msg)
+                            and interne_erkennung.kennzeichnen(msg, _i_html, _s_html))
+                if not _am_text and interne_erkennung.aus_text_entfernen(msg, _i_html, _s_html):
+                    _im_entwurf = False
+                    stats.increment("intern_korrigiert")
+                    log.warning("INTERN-KORREKTUR: interne Signatur im Nur-Text-Entwurf, aber externe Empfänger — entfernt für %s",
+                                _sig_absender)
                 _block = mail_processor.addin_signatur_html(msg)
                 _laut_kopf = _addin_vorlage == sig_thread.vorlage_kennung(_vorlagen["intern"])
-                if _block or _laut_kopf:
-                    _i_html, _ = signature_engine.render(user_data, template_name=_vorlagen["intern"],
-                                                         extra=_vorlage_extra)
-                    _s_html, _ = signature_engine.render(user_data, template_name=_vorlagen["sig"],
-                                                         extra=_vorlage_extra)
+                if mail_processor._has_own_sig_in_compose_area(msg) and (_block or _laut_kopf):
                     _anteil = mail_processor.anteil_enthalten(_block, _i_html, _s_html)
-                    if (_laut_kopf or mail_processor.ist_vorlage(_block, _i_html, _s_html)
+                    if (_am_text or _laut_kopf or mail_processor.ist_vorlage(_block, _i_html, _s_html)
                             or (not _addin_vorlage and _anteil >= 0.5
                                 and _anteil > mail_processor.anteil_enthalten(_block, _s_html, _i_html))):
-                        if not mail_processor.interne_signatur_entfernen(msg, _i_html):
+                        if not mail_processor.interne_signatur_entfernen(msg, _i_html, _s_html):
                             _send_ndr(sender, recipients, grund="Signatur für Kollegen in einer Mail nach außen", override_body=(
                                 "Deine Mail ist NICHT angekommen. Unter ihr steht die Signatur für Kollegen, sie geht aber "
                                 "auch an jemanden außerhalb der Firma, und die Signatur ließ sich nicht sicher austauschen.\n\n"
@@ -2070,7 +2085,8 @@ class SignatureHandler:
                             return "250 OK"
                         _im_entwurf = False
                         stats.increment("intern_korrigiert")
-                        log.warning("INTERN-KORREKTUR: interne Signatur im Entwurf, aber externe Empfänger — %s für %s%s",
+                        log.warning("INTERN-KORREKTUR: interne Signatur im Entwurf%s, aber externe Empfänger — %s für %s%s",
+                                    " (am Text erkannt, Kennung fehlt)" if _am_text else "",
                                     "ersetzt" if _sig_gw and not _per_nosig else "entfernt", _sig_absender,
                                     "" if mail_processor.ist_vorlage(_block, _i_html, "") else
                                     " (sie war bearbeitet; Änderungen in ihren Zeilen gehen dabei verloren)")

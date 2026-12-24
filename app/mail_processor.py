@@ -398,13 +398,16 @@ def anteil_enthalten(block_html: str, vorlage_html: str, ohne_html: str = "") ->
     return sum(z in block for z in gesucht) / len(gesucht) if gesucht else 0.0
 
 
-def interne_signatur_entfernen(msg: email.message.Message, vorlage_html: str) -> bool:
+def interne_signatur_entfernen(msg: email.message.Message, vorlage_html: str, andere_html: str = "") -> bool:
     """Die interne Signatur aus einer Mail nach außen nehmen: jeden Block im HTML (ein Client kann einen alten stehen
     lassen) und aus dem Textteil. Den gibt es nur als Abbild des HTML, deshalb entsteht er neu daraus. False = es steht
     noch eine Signatur da; dann darf die Mail nicht hinaus."""
+    import interne_erkennung
     from signature_engine import html_zu_text
     for _ in range(10):
-        if addin_signatur_entfernen(msg, vorlage_html) or not addin_signatur_html(msg):
+        # Danach kann noch eine ohne Kennung dastehen (interne_erkennung): auch sie nehmen.
+        if ((addin_signatur_entfernen(msg, vorlage_html) or not addin_signatur_html(msg))
+                and not interne_erkennung.kennzeichnen(msg, vorlage_html, andere_html)):
             break
     if _has_own_sig_in_compose_area(msg):
         return False

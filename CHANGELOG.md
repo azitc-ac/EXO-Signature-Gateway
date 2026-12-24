@@ -5,6 +5,15 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.160 — 2026-12-24 — „Erneut senden“ aus Outlook läuft über das Gateway
+
+Wer in Outlook eine gesendete Mail über „Erneut senden“ an andere Empfänger schickt, bekommt jetzt dieselbe Behandlung wie bei einer neuen Mail.
+
+- **Interne Signatur:** Outlook verwirft beim erneuten Senden die Kennung, an der das Gateway die Signatur des Add-ins erkennt. Ging die Mail nun an Externe, blieb die interne Signatur stehen und die externe kam dazu. Das Gateway erkennt sie jetzt auch am Text und ersetzt sie. Das gilt ebenso für reine Textmails.
+- **Rückweg über Graph:** Mit „Gesendete Elemente“ aktualisieren trug die abgelegte Kopie die Markierung „schon bearbeitet“. Erneut gesendet ging sie am Gateway vorbei. Die Kopie behält diese Markierung nicht mehr. Das gilt für Mails, die ab dieser Fassung gesendet werden.
+
+**Zu tun:** nichts. Mails, die vor dem Update gesendet wurden, tragen die Markierung noch. Schick sie bei Bedarf als neue Mail oder per Weiterleitung statt über „Erneut senden“.
+
 ## v1.17.159 — 2026-12-24 — Update-Dienst: nie zurück auf eine ältere Stable
 
 - **Sicherheit:** Der Update-Dienst auf dem Host prüft jetzt selbst, auf welche Fassung er wechselt. Erlaubt sind neuere Fassungen und das jüngste Stable-Release, etwa als Rückweg von einer Beta. Bisher prüfte das nur das Gateway. Ein Auftrag für den früheren Kanal „Nightly“ führt jetzt zum geprüften Beta-Stand.
