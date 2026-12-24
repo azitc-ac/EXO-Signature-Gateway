@@ -39,6 +39,8 @@ WantedBy=multi-user.target
 UNITEOF
 
 systemctl daemon-reload
-systemctl enable --now exo-gateway-updater
+systemctl enable exo-gateway-updater
+# Neu starten, auch wenn er schon läuft: Der Dienst liest sein Skript nur beim Start.
+systemctl restart exo-gateway-updater
 systemctl status exo-gateway-updater --no-pager || true
 echo "Update-Watcher eingerichtet (ExecStart=$WATCHER)."

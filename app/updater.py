@@ -51,6 +51,21 @@ _updater = _GatewayUpdater(repo=GITHUB_REPO, user_agent="EXO-Gateway/1")
 TRIGGER = _updater.trigger
 STATUS = _updater.status_file
 HEARTBEAT = _updater.heartbeat
+HELFER_STUFE = 3                    # wie in update-watcher.sh: ab 3 prüft der Dienst den Start und nimmt sonst zurück
+
+
+def dienst_veraltet() -> bool:
+    """Läuft auf dem Host noch ein älterer Update-Dienst? Er liest sein Skript nur beim Start; nach einem Wechsel des
+    Stands von Hand arbeitet der alte weiter. Der heutige schreibt mit jedem Lebenszeichen auch seine Stufe. Ein
+    älterer lässt eine vorhandene Datei liegen, sie wird dann älter als das Lebenszeichen."""
+    leben = _updater.heartbeat
+    marke = leben.with_name(".update-helfer")
+    try:
+        if int(marke.read_text(encoding="utf-8").strip()) < HELFER_STUFE:
+            return True
+        return leben.stat().st_mtime - marke.stat().st_mtime > HEARTBEAT_MAX_AGE_S
+    except (OSError, ValueError):
+        return True
 RESTART_TRIGGER = _updater.restart_trigger
 
 # Bisherige Funktionsnamen unverändert weiterreichen.

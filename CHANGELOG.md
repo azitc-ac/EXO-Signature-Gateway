@@ -5,6 +5,13 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.150 — 2026-12-24 — Veralteter Update-Dienst wird erkannt
+
+- Der Update-Dienst auf dem Host liest sein Skript nur beim Start. Wer den Stand von Hand gewechselt hat, statt über die Oberfläche zu aktualisieren, arbeitete mit dem alten Dienst weiter. Der meldet ein Update als gelungen, auch wenn die neue Fassung nicht startet. Das Gateway erkennt das jetzt und zeigt die Aufgabe „Update-Dienst auf dem Host einrichten“.
+- `install-update-watcher.sh` startet einen schon laufenden Update-Dienst neu. Bisher lief der alte weiter.
+
+**Zu tun:** Nur wenn die Aufgabe erscheint: auf dem Host im Installationsverzeichnis `sudo bash install-update-watcher.sh` ausführen.
+
 ## v1.17.149 — 2026-12-24 — „Meine Signatur“ öffnet auch bei gesperrter Notfallkopie
 
 - Ist der EXO-Ausfallschutz eingeschaltet, ist seine verschlüsselte Kopie nach jedem Neustart gesperrt, bis jemand die Passphrase eingibt. So lange ließ sich auch die Seite „Meine Signatur“ nicht öffnen, für keinen Mitarbeiter („Fehler beim Laden (423)“). Jetzt öffnet sie sich, nur der Hinweis auf den Notfall-Zugang fehlt bis zur Eingabe.
