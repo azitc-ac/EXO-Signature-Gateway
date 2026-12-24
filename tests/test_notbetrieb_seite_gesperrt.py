@@ -92,3 +92,28 @@ def test_oberflaeche_baut_den_zustand_nach_entsperren_neu_auf():
     assert "location.reload()" in quelle
     # Je Zustand ein Knopf: Bei gesperrter Kopie gibt es nur „Entsperren“ (tests/test_enter_kennwort.py).
     assert "Passphrase prüfen" not in quelle
+
+
+@pytest.mark.parametrize("wie", ["gesperrt", "unlesbar"])
+def test_selbstbedienung_oeffnet_trotz_gesperrter_kopie(schatten, monkeypatch, wie):  # noqa: F811
+    """Der Hinweis auf den Notfall-Zugang liest die Kopie; ohne sie fehlt nur er, nicht die Seite."""
+    import notbetrieb
+    import sso
+    from webui.routen import selfservice
+    c = _admin(monkeypatch)
+    adresse = "a@firma.at"
+    assert notbetrieb.postfach_fuer(adresse), "das Postfach liegt in der Kopie, sonst wird sie gar nicht gelesen"
+    monkeypatch.setattr(selfservice.abwesenheit, "funktion_aktiv", lambda: False)
+    c.cookies.set(sso.SESSION_COOKIE, sso.create_session_cookie(adresse, role=sso.ROLE_SELF))
+    assert c.get("/api/self/context").json()["notfall"], "entsperrt erscheint der Hinweis"
+    if wie == "gesperrt":
+        _sperren()
+    else:
+        import sqlite3
+
+        def kaputt(_a):
+            raise sqlite3.DatabaseError("file is not a database")
+        monkeypatch.setattr(notbetrieb, "postfach_fuer", kaputt)
+    r = c.get("/api/self/context")
+    assert r.status_code == 200, r.text[:300]
+    assert r.json()["notfall"] is None and "vorlagen" in r.text

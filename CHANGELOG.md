@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.149 — 2026-12-24 — „Meine Signatur“ öffnet auch bei gesperrter Notfallkopie
+
+- Ist der EXO-Ausfallschutz eingeschaltet, ist seine verschlüsselte Kopie nach jedem Neustart gesperrt, bis jemand die Passphrase eingibt. So lange ließ sich auch die Seite „Meine Signatur“ nicht öffnen, für keinen Mitarbeiter („Fehler beim Laden (423)“). Jetzt öffnet sie sich, nur der Hinweis auf den Notfall-Zugang fehlt bis zur Eingabe.
+
+**Zu tun:** Nichts.
+
 ## v1.17.148 — 2026-12-24 — Kanal Beta nimmt nur noch geprüfte Stände
 
 - Im Kanal *Beta* holte ein Update immer den allerneuesten Stand, auch wenn dessen automatische Prüfungen noch liefen. Jetzt kommt der jüngste Stand, der alle Prüfungen bestanden hat. Zu ihm gibt es immer ein fertiges Abbild. „Auf Updates prüfen“ zeigt denselben.

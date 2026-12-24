@@ -273,8 +273,17 @@ async def self_context(email: str = Depends(_require_self)):
     }
     # Notfall-Zugang (Notbetrieb): eingerichtet? Die Karte führt zur Einrichtung
     # im Browser. Faktor-Datei mit Sperre → im Thread.
+    # Die Karte ist ein Hinweis: Ist die Kopie gesperrt (nach jedem Neustart, bis die Passphrase eingegeben ist) oder
+    # nicht lesbar, fehlt nur sie. Einrichten ginge dann ohnehin nicht.
     import notbetrieb_faktor
-    daten["notfall"] = await asyncio.to_thread(notbetrieb_faktor.zugang, email)
+    import notbetrieb_schluessel
+    try:
+        daten["notfall"] = await asyncio.to_thread(notbetrieb_faktor.zugang, email)
+    except notbetrieb_schluessel.Gesperrt:
+        daten["notfall"] = None
+    except Exception as exc:                                       # noqa: BLE001
+        daten["notfall"] = None
+        log.warning("self_context: Notfall-Zugang für %s nicht lesbar: %s", email, exc)
     # Aktuellen OOF-Status aus Exchange lesen (nur Anzeige — kein Schreibzugriff).
     try:
         if not abw:
