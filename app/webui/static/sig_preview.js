@@ -85,7 +85,8 @@ function sigVorschau(box, html, einpassen) {
         const breit = doc.documentElement.scrollWidth, platz = doc.documentElement.clientWidth;
         if (platz && breit > platz) doc.body.style.zoom = Math.max(0.5, platz / breit);
       }
-      if (doc && doc.body) rahmen.style.height = (doc.body.getBoundingClientRect().height + 8) + 'px';
+      // Verkleinert zählt die gezeichnete Höhe samt Außenabständen, scrollHeight bliebe beim ungekürzten Maß.
+      if (doc && doc.body) rahmen.style.height = ((einpassen ? Math.ceil(doc.documentElement.getBoundingClientRect().height) : doc.body.scrollHeight) + 8) + 'px';
     } catch (e) {
       rahmen.style.height = '260px';   // Notmaß, falls der Zugriff scheitert
     }

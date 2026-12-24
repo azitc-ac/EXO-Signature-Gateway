@@ -178,7 +178,7 @@ def test_einwilligung_nennt_kurzen_anbieter_und_firma(client, werte, monkeypatch
     # Der Umfang der Zustimmung bleibt wörtlich, was er war.
     assert "Mein Postfach lesen" in html and "In meinem Namen antworten" in html
     werte(PORTAL_BRAND_NAME="")
-    assert "Server deiner Firma für dich" in " ".join(client.get(link).text.split())
+    assert "Der Server deiner Firma kann das für dich erledigen" in " ".join(client.get(link).text.split())
 
 
 def test_abwahl_nennt_den_kurzen_anbieter(client, werte, monkeypatch):
@@ -204,7 +204,7 @@ def test_hochladen_erklaert_wozu_und_woher(client, werte, monkeypatch):
     werte(PORTAL_BRAND_NAME="Muster GmbH")
     html = client.get("/smime/renew/x").text
     assert "digital unterschrieben" in html and "von deiner IT" in html
-    assert "Zertifikatsdatei (Endung .p12 oder .pfx)" in html and "PKCS12" not in html and "Muster GmbH" in html
+    assert "sie endet auf .p12 oder .pfx" in html and "PKCS12" not in html and "Muster GmbH" in html
 
 
 # ── Portal ───────────────────────────────────────────────────────────────────
@@ -215,7 +215,7 @@ def test_code_seite_nennt_die_firma_oder_den_gateway_namen(client, werte):
     assert "<strong>Muster GmbH</strong> hat Ihnen" in html and "Mailgateway Muster" not in html
     werte(PORTAL_BRAND_NAME="")
     html = client.get("/portal/gibtsnicht").text
-    assert "Mailgateway Muster — Verschlüsselte Nachricht" in html and "über <strong>Mailgateway Muster</strong>" in html
+    assert "Hier liegt eine geschützte Nachricht für Sie" in html and "Mailgateway Muster — " not in html
 
 
 def test_code_seite_verraet_nichts_ueber_die_nachricht(client, werte, monkeypatch):

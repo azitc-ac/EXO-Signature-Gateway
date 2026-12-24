@@ -23,7 +23,7 @@
     <summary style="cursor:pointer">Was die Gründe bedeuten</summary>
     <ul style="margin:8px 0 0 18px;padding:0;line-height:1.6">
       <li><strong>Zustellfehler:</strong> Das Gateway versucht es von selbst weiter, erst jede Minute, dann alle 5, dann alle 15 Minuten, und gibt nach 2 Tagen auf. „Zustellen“ versucht es sofort.</li>
-      <li><strong>Wartung:</strong> Im <a href="/settings/betrieb#maintenance">Wartungsmodus</a> zurückgehalten.</li>
+      <li><strong>Wartung:</strong> Im <a href="/settings/betrieb#maintenance">Wartungsmodus</a> zurückgehalten. Auch nach dem Ausschalten stellst du diese Mails von Hand zu.</li>
       <li><strong>Zustellstatus unklar, Schleife vermutet, Rücklauf, Bilanz: Lücke, Absender nicht bestätigt:</strong> Hier wiederholt das Gateway nichts von selbst, du entscheidest.</li>
       <li><strong>Neu verarbeiten</strong> statt „Zustellen“: Die Mail verlangt Verschlüsselung und darf nicht im Klartext hinaus. Sie läuft noch einmal durch die normale Verarbeitung.</li>
     </ul>
@@ -31,7 +31,7 @@
 </div>
 
 <!-- ── Vorschau ─────────────────────────────────────────────────────── -->
-<div id="held-preview-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:1000;align-items:center;justify-content:center">
+<div id="held-preview-modal" data-esc="[data-vorschau-zu]" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:1000;align-items:center;justify-content:center">
   <div style="background:#fff;border-radius:10px;width:90%;max-width:900px;max-height:90vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 8px 40px rgba(0,0,0,.25)">
     <div style="display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid #e7e5e4">
       <div>
@@ -41,7 +41,7 @@
       <div style="display:flex;gap:8px">
         <button class="btn secondary btn-sm" id="preview-release-btn" onclick="releaseHeld()">Zustellen</button>
         <button class="btn danger btn-sm" id="preview-delete-btn" onclick="deleteHeld()">Löschen</button>
-        <button class="btn secondary btn-sm" onclick="closePreview()">Schließen</button>
+        <button class="btn secondary btn-sm" data-vorschau-zu onclick="closePreview()">Schließen</button>
       </div>
     </div>
     <iframe id="preview-iframe" style="flex:1;border:none;width:100%;min-height:500px" sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox" onload="vorschauLinksNeuerTab(this.contentDocument)"></iframe>

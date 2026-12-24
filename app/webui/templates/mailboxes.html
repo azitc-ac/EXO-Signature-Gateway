@@ -424,6 +424,7 @@ async function ankerAnwenden() {
         <button type="button" class="btn secondary btn-sm" id="mb-massen-vorschau" onclick="mbMassenVorschau()" disabled>Vorschau</button>
       </div>
       <span id="mb-massen-status" hidden style="font-size:12px"></span>
+      <div id="mb-massen-dg" role="status" style="display:none;margin-top:8px;flex-basis:100%"></div>
       <div class="mb-aktion" data-adv="einstellungen" style="display:none"
            title="Je Postfach eine Prüfmail: Greift die Transportregel schon? Nur gespeichert aktivierte Postfächer. Hybrid-Nutzer senden über Exchange lokal an das Absender-Postfach der Benachrichtigungen.">
         <span>Leitet Exchange die Post dieser Seite schon über das Gateway?</span>
@@ -2188,9 +2189,10 @@ async function mbMassenAnwenden() {
                + ' gestartet — der Fortschritt steht auf der Seite S/MIME.' : ''), true);
     if (d.dg_running) {
       // Wie beim einzelnen Speichern: Ob Exchange die Verteilerliste übernommen hat, zeigt sich erst danach.
-      const kasten = document.getElementById('mb-result');
+      // An EINER Stelle: Der Kasten steht sonst unter der Tabelle, außerhalb des Bildes.
+      const kasten = document.getElementById('mb-massen-dg');
       kasten.className = 'alert';
-      kasten.textContent = 'Lokal gespeichert. Die Verteilerliste in Exchange wird im Hintergrund aktualisiert …';
+      kasten.textContent = 'Die Verteilerliste in Exchange wird im Hintergrund aktualisiert …';
       kasten.style.display = 'block';
       _pollDgStatus(kasten, d);
     }
@@ -2992,10 +2994,11 @@ function _dynStatusZeigen() {
   if (!(st.aenderungen || []).length) ul.innerHTML = '<li>Noch keine.</li>';
 }
 
+var SOFORT = '\n\nDas wird sofort gespeichert, zusammen mit allem, was du an den Gruppen sonst geändert hast.';
 async function zuDynamisch(name) {
   return knopfAktion(klickKnopf(), '', async () => {
     if (!confirm('„' + name + '“ in eine dynamische Gruppe umwandeln? Die bisherigen ' +
-                 'Mitglieder werden „immer dabei“; die Regel legst du danach fest.')) return;
+                 'Mitglieder werden „immer dabei“; die Regel legst du danach fest.' + SOFORT)) return;
     _dynGroups[name] = {regel: {verknuepfung: 'alle', bedingungen: []},
                         immer: (_groups[name] || []).slice(), nie: []};
     _renderGroupsTable();
@@ -3006,7 +3009,7 @@ async function zuDynamisch(name) {
 async function zuStatisch(name) {
   return knopfAktion(klickKnopf(), '', async () => {
     if (!confirm('„' + name + '“ in eine statische Gruppe umwandeln? Die aktuellen ' +
-                 (_groups[name] || []).length + ' Mitglieder werden festgeschrieben; die Regel entfällt.')) return;
+                 (_groups[name] || []).length + ' Mitglieder werden festgeschrieben; die Regel entfällt.' + SOFORT)) return;
     // _groups[name] trägt die zuletzt berechneten Mitglieder (nach jedem Speichern neu geholt).
     delete _dynGroups[name];
     _renderGroupsTable();

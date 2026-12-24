@@ -21,6 +21,16 @@ from webui.deps import templates, log, _gateway_name, _require_kampagnen
 router = APIRouter()
 
 
+def _beispieltext(name: str) -> bool:
+    """Trägt der Banner noch den Text der mitgelieferten Vorlage? Dann ginge „Hier steht Ihr Banner-Text“ hinaus."""
+    from pathlib import Path
+    import config
+    try:
+        return bool(name) and "Hier steht Ihr Banner-Text" in (Path(config.TEMPLATE_DIR) / f"{Path(name).name}.html").read_text(encoding="utf-8")
+    except OSError:
+        return False
+
+
 def _ansicht() -> dict:
     now = datetime.now(timezone.utc)
     # `fuer` immer ausgeschrieben — auch für Kampagnen, die es noch nicht
@@ -28,6 +38,7 @@ def _ansicht() -> dict:
     reichweite = banner_campaigns.reichweite(now)
     camps = [{**c, "status": banner_campaigns.status(c, now),
               "reichweite": reichweite.get(c.get("id") or ""),
+              "beispieltext": _beispieltext(c.get("banner") or ""),
               "fuer": banner_campaigns.fuer(c)}
              for c in banner_campaigns.liste()]
     return {

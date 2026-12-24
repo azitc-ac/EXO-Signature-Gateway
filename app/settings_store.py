@@ -1552,9 +1552,18 @@ class _Protokollstand(aenderungsprotokoll.Speicherstand):
                 if "@" not in k and isinstance(e, dict) and e.get("primary"):
                     namen[k] = str(e["primary"])
 
+        def name(kennung: str) -> str:
+            # Nicht mehr aktiviert: Die Adresse kennt noch die Postfachliste aus Exchange (nur der Zwischenspeicher).
+            if kennung not in namen:
+                try:
+                    import exo_mailboxes
+                    namen[kennung] = (exo_mailboxes.eintrag_per_guid(kennung) or {}).get("primary") or kennung
+                except Exception:                       # noqa: BLE001 — ein Name weniger, nie ein gescheitertes Speichern
+                    namen[kennung] = kennung
+            return namen[kennung]
+
         def lesbar(text: str | None):
-            return json.loads(_KENNUNG_RE.sub(lambda m: json.dumps(namen.get(m.group(), m.group()), ensure_ascii=False)[1:-1],
-                                              text or "null"))
+            return json.loads(_KENNUNG_RE.sub(lambda m: json.dumps(name(m.group()), ensure_ascii=False)[1:-1], text or "null"))
         for k in geaendert:
             aenderungsprotokoll.werte("Einstellungen", k, lesbar(alt.get(k)), lesbar(neu.get(k)), geheim=self._geheim(k))
 

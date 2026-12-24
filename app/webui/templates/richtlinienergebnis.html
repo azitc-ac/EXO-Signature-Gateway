@@ -34,13 +34,18 @@
       <option value="">— Inhaber selbst —</option>
     </select>
   </div>
+  <div class="rl-feld">
+    <label for="rl-am" style="display:block;font-size:13px;color:#555;margin-bottom:4px">Stand am</label>
+    <input type="date" id="rl-am" onchange="rlLaden()" style="height:35px;padding:6px 10px;border:1px solid #d1d5db;border-radius:6px;box-sizing:border-box">
+  </div>
   <span id="rl-laedt" class="hint" hidden>Lädt…</span>
 </div>
 
 <h2 style="font-size:16px;margin:0 0 6px">Richtlinienergebnis</h2>
 <p style="font-size:12px;color:#6b7280;margin:0 0 14px">
   Was das Gateway an die Post dieses Postfachs hängt und woher jeder Teil
-  kommt: Standardrichtlinie, Gruppen-Regel, eigene Wahl oder Kampagne. Nicht
+  kommt: Standardrichtlinie, Gruppen-Regel, eigene Wahl oder Kampagne. Mit „Stand am“
+  siehst du, was an einem anderen Tag gilt, etwa während einer geplanten Kampagne. Nicht
   berücksichtigt ist eine Signatur, die das Add-in schon in den Entwurf gesetzt
   hat. Frei zusammenstellen: <a href="/preview">Was-wäre-wenn-Vorschau</a>;
   zugeordnet wird unter <a href="/mailboxes">Postfächer</a>.
@@ -130,7 +135,7 @@
       // Leere Werte sind „Inhaber selbst“ bzw. „ohne Vorlage“ — der Server
       // behandelt sie wie fehlend.
       const d = await getJSON('/api/richtlinienergebnis?' + new URLSearchParams(
-        {email, bearbeiter: feldWert('rl-bearbeiter-sel'), vorlage: VORLAGE || ''}));
+        {email, bearbeiter: feldWert('rl-bearbeiter-sel'), vorlage: VORLAGE || '', am: feldWert('rl-am')}));
       if (!d.ok) throw new Error(errText(d));
       fehler(d.error ? 'Graph-Fehler: ' + d.error : '');
       const vh = document.getElementById('rl-vorlage');

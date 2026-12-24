@@ -361,6 +361,62 @@ northeurope, ~730 h/Monat):
 
 ---
 
+## Personalwechsel
+
+**Jemand fängt an.** Lege das Postfach in Microsoft 365 an, warte, bis es unter *Postfächer* erscheint (*Aktualisieren*), und kreuze
+*Aktiviert* an. Nimm es gleich in seine Gruppe auf, das geht schon vor der Signatur. Schalte die *Signatur* ein, sobald Exchange so
+weit ist; das kann bis zu drei Stunden dauern, die Zeile zeigt es. Mit *Richtlinienergebnis* siehst du, was die Person bekommt.
+
+**Jemand wechselt die Abteilung oder den Namen.** Name, Funktion und Telefon kommen aus Entra, ändere sie dort. Bei einer dynamischen
+Gruppe folgt die Mitgliedschaft der Abteilung in Entra, bei einer statischen änderst du sie unter *Postfächer → Gruppen und Regeln*.
+Ändert sich die Mailadresse, braucht das Postfach ein neues S/MIME-Zertifikat; das alte bleibt zum Öffnen älterer Mails.
+
+**Jemand geht.** Nimm *Aktiviert* heraus, dann verarbeitet das Gateway die Post nicht mehr. In statischen Gruppen steht die Person
+danach mit dem Vermerk „nicht mehr aktiviert“, bis du sie entfernst. Das S/MIME-Zertifikat behältst du, solange jemand verschlüsselte
+Mails aus dem Postfach lesen muss; löschst du es samt Schlüssel, sind sie nicht mehr zu öffnen. Ein gekauftes Zertifikat kannst du bei
+der Ausgabestelle sperren lassen. Mailprotokoll und Änderungsprotokoll laufen nach ihren Fristen von selbst aus.
+
+## Server verloren: so kommst du zurück
+
+1. Neuen Server aufsetzen wie bei der Installation (`docs/installation.md`), möglichst mit derselben Version wie im Backup.
+2. *Einstellungen → Betrieb → Backup wiederherstellen*, alles auswählen. Die Seite zeigt Herkunft und Version des Backups und warnt,
+   wenn etwas nicht passt. Danach neu starten.
+3. TLS-Zertifikat neu beziehen (*Einrichtung*), es ist nicht im Backup.
+4. Hat der Server eine neue öffentliche IP-Adresse, passe das DNS an und führe in der Einrichtung den Schritt für Connector und Regeln
+   erneut aus. Prüfe die *Abnahme*.
+
+Bis dahin stellt Exchange die Post zurück und versucht es weiter. Soll sie inzwischen ohne Signatur laufen, deaktiviere im Exchange
+Admin Center die Transportregel des Gateways und schalte sie danach wieder ein.
+
+## Umstieg von CodeTwo oder Exclaimer
+
+Übernimm das HTML unter *Signaturen → Vorlagen*. Unbekannte Platzhalter zählt die Seite einzeln auf. Die üblichen Entsprechungen:
+
+| Angabe | CodeTwo | Hier |
+|---|---|---|
+| Vorname | `{First name}` | `{{ user.givenName }}` |
+| Nachname | `{Last name}` | `{{ user.surname }}` |
+| Anzeigename | `{Display name}` | `{{ user.displayName }}` |
+| Funktion | `{Title}` | `{{ user.jobTitle }}` |
+| Abteilung | `{Department}` | `{{ user.department }}` |
+| Firma | `{Company}` | `{{ user.companyName }}` |
+| Telefon | `{Phone}` | `{{ user.phone }}` |
+| Mobil | `{Mobile}` | `{{ user.mobilePhone }}` |
+| E-Mail | `{E-mail}` | `{{ user.mail }}` |
+
+Schalte die alte Lösung für die Pilotpostfächer ab, bevor du hier die Signatur einschaltest, sonst stehen zwei darunter.
+
+## „Der Kunde kann unsere Mail nicht öffnen“
+
+Sieh unter *Protokolle → Mails* nach, was mit der Mail geschah:
+
+- **S/MIME verschlüsselt:** Der Kunde braucht sein eigenes Zertifikat samt Schlüssel auf genau dem Gerät, auf dem er liest. Oft hat er
+  es erneuert oder liest am Handy. Lösche sein hinterlegtes Zertifikat unter *S/MIME → Verschlüsselungs-Zertifikate (Empfänger)*, dann geht die nächste Mail
+  über das Nachrichtenportal, falls es eingeschaltet ist.
+- **Portal:** Er hat eine Mail mit einem Link bekommen. Der Link gilt so lange, wie unter *Einstellungen → S/MIME* (Aufbewahrung) eingestellt; der
+  Zugangscode kommt an dieselbe Adresse. Ist er abgelaufen, sendet der Absender die Mail noch einmal.
+- **S/MIME signiert:** Das ist keine Verschlüsselung. Zeigt sein Programm eine Warnung, vertraut es dem Aussteller nicht.
+
 ## Speicherplatz
 
 Das Gateway beobachtet die Belegung des Datenvolumens (`data/`) und meldet sich, **bevor** die Platte

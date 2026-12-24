@@ -42,6 +42,7 @@ from webui.deps import (
 )
 
 router = APIRouter()
+GRUPPENNAME_MAX = 80
 
 
 def _loop_header_konsequenzen(clean: dict) -> None:
@@ -96,6 +97,9 @@ async def api_save_internal_groups(request: Request, user=Depends(_require_admin
     # entstehen bei jedem Zugriff neu. Ihre Variablen dürfen aber gespeichert werden.
     alle_namen = set(groups) | {gruppen.ALLE}
     groups = gruppen.nur_gespeicherte(groups)
+    zu_lang = next((n for n in groups if len(n) > GRUPPENNAME_MAX), None)
+    if zu_lang:
+        raise HTTPException(400, f"Der Gruppenname „{zu_lang[:40]}…“ ist zu lang (höchstens {GRUPPENNAME_MAX} Zeichen).")
     # Dynamische Gruppen: Definition je Name prüfen (400 bei unbekanntem Feld/
     # Vergleich, Tiefe > 2 …). Fehlt „dynamic“ ganz, bleiben die bisherigen
     # Definitionen der weiter bestehenden Gruppen — ein älterer Aufrufer löscht

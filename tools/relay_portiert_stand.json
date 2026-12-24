@@ -2,7 +2,8 @@
  "app/ablehnung.py": {},
  "app/aenderungen_routen.py": {
   "<modul>": [
-   "einstellung"
+   "einstellung",
+   "anmeldung"
   ]
  },
  "app/config.py": {

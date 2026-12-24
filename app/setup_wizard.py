@@ -1132,7 +1132,7 @@ def run_smime_rules_setup(
     """
     script = Path("/app/scripts/setup_smime_rules.ps1")
     if not script.exists():
-        return {"ok": False, "output": "PowerShell script not found"}
+        return {"ok": False, "output": "Das Einrichtungsskript fehlt in dieser Installation. An Exchange wurde nichts geändert. Aktualisiere das Gateway oder starte den Container neu aus dem fertigen Abbild."}
 
     if not _AUTH_CERT_PATH.exists():
         return {
@@ -1196,7 +1196,7 @@ def run_exo_connector_setup(
     """
     script = Path("/app/scripts/setup_exo_connector.ps1")
     if not script.exists():
-        return {"ok": False, "output": "PowerShell script not found"}
+        return {"ok": False, "output": "Das Einrichtungsskript fehlt in dieser Installation. An Exchange wurde nichts geändert. Aktualisiere das Gateway oder starte den Container neu aus dem fertigen Abbild."}
 
     if not _AUTH_CERT_PATH.exists():
         return {
@@ -1381,7 +1381,7 @@ def run_mailbox_dg_update(app_id: str, tenant_domain: str, members: list[str]) -
 
     script = Path("/app/scripts/update_mailbox_dg.ps1")
     if not script.exists():
-        return {"ok": False, "output": "PowerShell script not found"}
+        return {"ok": False, "output": "Das Einrichtungsskript fehlt in dieser Installation. An Exchange wurde nichts geändert. Aktualisiere das Gateway oder starte den Container neu aus dem fertigen Abbild."}
     if not _AUTH_CERT_PATH.exists():
         return {"ok": False, "output": "Auth-Zertifikat nicht gefunden — bitte Einrichtung → Entra App-Registrierung → „Erneut anmelden“ ausführen."}
 

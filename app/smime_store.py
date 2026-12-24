@@ -531,6 +531,15 @@ def ketten_nachtragen(zeitlimit: float = 10.0, alle_tage: int = 7) -> int:
     return n
 
 
+class Abgelaufen(ValueError):
+    """Das Zertifikat ist schon abgelaufen: zum Öffnen alter Mails brauchbar, zum Unterschreiben nicht."""
+    adressen: list[str] = []
+
+    def __init__(self, bis):
+        super().__init__(f"Das Zertifikat ist am {bis.strftime('%d.%m.%Y')} abgelaufen. Zum Öffnen alter Mails taugt es noch, "
+                         "zum Unterschreiben nicht.")
+
+
 class AndereAdresse(ValueError):
     """Das Zertifikat lautet nicht auf das Postfach (`adressen`: worauf es lautet)."""
 
@@ -577,6 +586,9 @@ def store_p12_slot(email: str, p12_bytes: bytes, password: str = "", andere_adre
         lautet = trust_store.zertifikat_adressen(cert)
         if not _eigene_adressen(email) & set(lautet):
             raise AndereAdresse(email, lautet)
+        from datetime import datetime, timezone
+        if cert.not_valid_after_utc < datetime.now(timezone.utc):
+            raise Abgelaufen(cert.not_valid_after_utc)
     slot = _slot_id(cert)
     user_dir = eigener_ordner(email, schreiben=True)
     if (user_dir / "cert.pem").exists() and not (user_dir / "certs").exists():

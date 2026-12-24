@@ -294,7 +294,19 @@ ROUTEN: dict[str, R | str] = {
     "POST /api/watchdog/heartbeat": _MESSUNG,
 }
 
-TABELLE = Tabelle(ROUTEN)
+class _Tabelle(Tabelle):
+    """Wartende Mails nennt das Protokoll mit „von → an“ statt mit ihrer Kennung. Nachgesehen wird VOR dem Vorgang, danach
+    ist die Mail womöglich gelöscht."""
+
+    def eintrag(self, methode: str, pfad: str):
+        e, teile = super().eintrag(methode, pfad)
+        if "mail_id" in teile and isinstance(e, R):
+            import held_mails
+            teile = {**teile, "mail_id": held_mails.fuers_protokoll(teile["mail_id"])}
+        return e, teile
+
+
+TABELLE = _Tabelle(ROUTEN)
 
 
 # Lesbare Namen für Einstellungen, die oft geändert werden. Ohne Eintrag zeigt die Seite den Schlüssel.
@@ -317,11 +329,62 @@ NAMEN = {
     "LOG_TIMEZONE": "Log-Zeitzone", "HUB_API_KEY": "Zugang zum Hub", "HUB_BASE_URL": "Adresse des Hubs",
     "HUB_CUSTOMER_EMAIL": "Konto beim Hub", "LICENSE_KEY": "Lizenzschlüssel", "EWS_ORGANISATIONEN": "Lokale Exchange-Organisation",
     "SENDEN_PRUEFUNG_AKTIV": "Prüfung beim Senden", "ACME_HTTP_PROXY": "Proxy für CASTLE", "MAINTENANCE_MODE": "Wartungsmodus",
+    "ADDIN_ENABLED": "Outlook-Add-in", "TEAMS_APP_AKTIV": "App in Teams und Outlook", "CERT_WARN_DAYS": "Vorwarnzeit für Zertifikate (Tage)",
+    "CA_MAILS_ERSETZEN": "Mails der Ausgabestelle ersetzen", "DAILY_REPORT_ENABLED": "Tagesbericht", "DAILY_REPORT_TIME": "Uhrzeit des Tagesberichts",
+    "ENC_TRIGGER": "Kürzel zum Verschlüsseln", "NOSIG_TRIGGER": "Kürzel „ohne Signatur“", "NODIGSIG_TRIGGER": "Kürzel „nicht signieren“",
+    "NOGW_ERLAUBT": "Kürzel #nogw erlaubt", "EXO_SMARTHOST": "Smarthost", "EXO_PORT": "Port des Smarthosts",
+    "FALLBACK_ON_ERROR": "Bei Fehler Original zustellen", "GATEWAY_NAME": "Name des Gateways", "LE_DOMAIN": "Domäne des TLS-Zertifikats",
+    "LE_EMAIL": "Kontakt für Let's Encrypt", "LE_AUTO_RENEW": "TLS-Zertifikat selbst erneuern",
+    "LE_RENEW_DAYS": "TLS-Zertifikat erneuern vor Ablauf (Tage)", "NOSIG_BEHAELT": "Banner und Disclaimer bei „ohne Signatur“",
+    "KETTE_BEHAELT": "Banner und Disclaimer in Antworten", "NOTIFICATIONS_ENABLED": "Benachrichtigungen",
+    "NOTIFICATION_MAILBOX": "Absender der Benachrichtigungen", "NOTIFICATION_DG_ACCEPT_EXTERNAL": "Verteilerliste nimmt Mail von außen an",
+    "NOTIFY_CERT_RENEWAL": "Meldung: Zertifikat erneuert", "NOTIFY_RENEWAL_NOTICE": "Meldung: Verlängerung angekündigt",
+    "NOTIFY_CERT_WAITING": "Meldung: Zertifikate warten", "NOTIFY_LE_EVENTS": "Meldung: TLS-Zertifikat",
+    "NOTIFY_LOCAL_ADMIN_LOGIN": "Meldung: Anmeldung mit lokalem Konto", "NOTIFY_SMIME_EXPIRY": "Meldung: S/MIME-Zertifikat läuft ab",
+    "NOTIFY_STARTUP": "Meldung: Neustart", "NOTIFY_USER_CERT": "Mails an Postfachinhaber", "NOTIFY_DMARC": "Meldung: DMARC",
+    "PORTAL_BRAND_NAME": "Firmenname in Portal und Mails", "PER_RECIPIENT_ROUTING": "Routing je Empfänger",
+    "EXTERN_ROUTE": "Route für externe Empfänger", "DIREKT_ENABLED": "Direktversand", "DIREKT_MODUS": "Direktversand: Art",
+    "DIREKT_HELO": "Direktversand: Name (HELO)", "DIREKT_SMARTHOST": "Direktversand: Smarthost", "UPDATE_CHANNEL": "Update-Kanal",
+    "UPDATE_PRUEFUNG": "Nach Updates sehen", "ABWESENHEIT_AKTIV": "Zentrale Abwesenheit", "OOO_ENABLED": "Abwesenheit steuern",
+    "OOO_APPEND_SIGNATURE": "Signatur unter der Abwesenheit", "OOO_APPEND_BANNER": "Banner unter der Abwesenheit",
+    "OOO_APPEND_DISCLAIMER": "Disclaimer unter der Abwesenheit", "NOTBETRIEB_AKTIV": "Ausfallschutz", "NOTBETRIEB_NUR": "Nur Ausfallschutz",
+    "NOTBETRIEB_AUSGERUFEN": "Notbetrieb ausgerufen", "NOTBETRIEB_FENSTER": "Ausfallschutz: Zeitfenster",
+    "NOTBETRIEB_REGELN": "Ausfallschutz: Zeitfenster je Gruppe", "NOTBETRIEB_UMFANG": "Ausfallschutz: Umfang",
+    "NOTBETRIEB_PROBEGRUPPE": "Ausfallschutz: Probegruppe", "SELF_TEMPLATE_KATEGORIEN": "Self-Service: wählbare Vorlagen",
+    "HYBRID_POSTFAECHER": "Postfächer im lokalen Exchange", "BAUSTEIN_SIG_ADDIN": "Signatur vom Add-in",
+    "BAUSTEIN_SIG_GATEWAY": "Signatur vom Gateway", "BAUSTEIN_BANNER_ADDIN": "Banner vom Add-in", "BAUSTEIN_BANNER_GATEWAY": "Banner vom Gateway",
+    "BAUSTEIN_DISCLAIMER_ADDIN": "Disclaimer vom Add-in", "BAUSTEIN_DISCLAIMER_GATEWAY": "Disclaimer vom Gateway",
+    "BAUSTEIN_SIG_WIEDER_EINFUEGEN": "Gelöschte Signatur wieder einfügen", "BAUSTEIN_BANNER_WIEDER_EINFUEGEN": "Gelöschten Banner wieder einfügen",
+    "BAUSTEIN_DISCLAIMER_WIEDER_EINFUEGEN": "Gelöschten Disclaimer wieder einfügen", "SMIME_OPT_AKTIV": "S/MIME-Optionen für Mitarbeiter",
+    "SMIME_OPT_SIGNIEREN": "Vorgabe: alle Mails signieren", "SMIME_OPT_SIGNIEREN_AENDERN": "Mitarbeiter dürfen das Signieren ändern",
+    "SMIME_OPT_HINWEIS": "Vorgabe: Hinweis auf Zertifikate", "SMIME_OPT_HINWEIS_AENDERN": "Mitarbeiter dürfen den Hinweis ändern",
+    "SMTP_RELAY_ENABLED": "SMTP-Relay", "SUBMISSION_ENABLED": "Einlieferung über Port 587", "SMTP_RELAY_LERN_NETZE": "Relay: Bereiche des Lernmodus",
+    "SMTP_RELAY_EXTERN_VORGABE": "Relay: neue Geräte dürfen extern senden", "SMTP_SOURCE_ACL_ENABLED": "Port 25 nur für Exchange Online",
+    "SMTP_MAX_EMPFAENGER": "Höchstzahl Empfänger je Mail", "SMTP_MAX_VERBINDUNGEN": "Höchstzahl Verbindungen",
+    "SMTP_MAX_JE_ADRESSE": "Höchstzahl Verbindungen je Adresse", "SMTP_ARBEITER": "Mails gleichzeitig bearbeiten",
+    "RELAY_TENANT_CHECK": "Nur Post des eigenen Tenants", "RELAY_TENANT_STRENG": "Post ohne Tenant-Kennung abweisen",
+    "SECURE_PORTAL_ENABLED": "Nachrichtenportal", "SECURE_PORTAL_OTP": "Portal: Zugangscode", "SECURE_PORTAL_BASE_URL": "Portal: Adresse",
+    "SECURE_PORTAL_RETENTION_DAYS": "Portal: Aufbewahrung (Tage)", "ENC_INTERN_NORMAL": "Interne Mails trotz #enc normal zustellen",
+    "INTERN_VOR_ANTWORT": "Interne Signatur geht der Antwort-Signatur vor", "INTERN_OHNE_ADDIN": "Interne Signatur auch ohne Add-in",
+    "RICHTLINIE_STANDARD_FEST": "Vorgaben für alle sind fest", "RICHTLINIE_GRUPPE_FEST": "Gruppen-Regeln sind fest",
+    "SIG_IMAGE_MODE": "Bilder in Signaturen", "APP_ACCESS_POLICY_ENABLED": "Zugriff der App einschränken",
+    "SKIP_DUPLICATE_SIG": "Doppelte Signatur vermeiden", "SKIP_SIG_IN_THREAD": "Antwort-Signatur im Verlauf",
+    "STRIP_SUBJECT_TAGS": "Betreff-Vermerke entfernen", "SMIME_AUTO_ENROLL": "Zertifikate selbst bestellen",
+    "SMIME_AUTO_ENROLL_CA": "Aussteller für neue Zertifikate", "SMIME_SCHLUESSELTYP": "Schlüsseltyp",
+    "SMIME_HARVEST_RCPT": "Zertifikate aus Mails sammeln", "SMIME_KEY_ENCRYPT": "S/MIME-Schlüssel verschlüsselt ablegen",
+    "SMIME_SIGNING_ENABLED": "S/MIME-Signieren", "SMIME_STRIP_INBOUND": "Eingehende S/MIME-Mails öffnen",
+    "SMIME_TAG_ENCRYPTED": "Vermerk für verschlüsselte Mails", "SMIME_TAG_ENCRYPTED_ENABLED": "Vermerk „verschlüsselt“ im Betreff",
+    "SMIME_TAG_SIGNED": "Vermerk für signierte Mails", "SMIME_TAG_SIGNED_ENABLED": "Vermerk „signiert“ im Betreff",
+    "SMIME_TAG_UNBESTAETIGT": "Vermerk für unbestätigte Signaturen", "STRIP_CLIENT_SIGS_MOBILE": "Signaturen vom Handy entfernen",
+    "STRIP_CLIENT_SIGS_DESKTOP": "Signaturen des Mailprogramms entfernen", "TENANT_DOMAIN": "Tenant-Domäne",
+    "TRUST_AUTO_KNOWN": "Bekannten Ausstellern vertrauen", "TRUST_MS_ROOTS": "Microsofts Wurzelzertifikaten vertrauen",
+    "TRUST_UNKNOWN_MODE": "Umgang mit unbekannten Ausstellern", "WEBSITE_URL": "Webseite der Firma", "KV_KEY_MODE": "Key Vault: Betriebsart",
 }
 FELDER = {
     "addin": "Auswahl im Add-in", "sig": "Signatur", "smime": "S/MIME", "template": "Vorlage", "min_template": "Antwort-Signatur", "intern": "Interne Signatur",
     "min": "Antwort-Signatur", "banner": "Banner", "disclaimer": "Disclaimer", "oof": "Abwesenheit", "role": "Rolle",
     "addin_templates": "Vorlagen im Add-in", "announce": "Ankündigung", "dns": "Name", "kommentar": "Kommentar",
     "ansprechpartner": "Ansprechpartner", "extern": "Nach extern", "gesperrt": "Gesperrt", "kontingent": "Kontingent",
-    "aktiv": "Aktiv", "enabled": "Aktiv", "start": "Beginn", "end": "Ende", "name": "Name", "group": "Gruppe",
+    "aktiv": "Aktiv", "enabled": "Aktiv", "start": "Beginn", "end": "Ende", "name": "Name", "group": "Gruppe", "fuer": "Gilt für", "verarbeiten": "Aktiviert", "primary": "Adresse",
+    "banner_template": "Banner", "disclaimer_template": "Disclaimer", "oof_template": "Abwesenheit", "intern_template": "Interne Signatur",
 }

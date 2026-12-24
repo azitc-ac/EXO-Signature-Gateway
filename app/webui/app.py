@@ -1,3 +1,4 @@
+import re
 import asyncio
 import collections
 import hashlib
@@ -653,7 +654,7 @@ async def dashboard(request: Request, user: str = Depends(_check_auth)):
             "ooo_status": ooo_status,
             "active": "dashboard",
             "gateway_name": _gateway_name(),
-            "show_welcome_banner": not settings_store.get("WELCOME_DISMISSED"),
+            "show_welcome_banner": not settings_store.get("WELCOME_DISMISSED") and not settings_store.get("MAILBOX_CONFIG"),
             "klickbar": _klickbar,
         },
     )
@@ -970,6 +971,9 @@ def testmail_erwartung(absender: str, empfaenger: str) -> dict:
     return {"signatur": "", "hinweis": hinweis}
 
 
+_re_adresse = re.compile(r"[^@\s<>,;]+@[^@\s<>,;]+\.[^@\s<>,;.]+")
+
+
 @app.post("/api/test-mail")
 async def api_test_mail(request: Request, user: str = Depends(_require_admin)):
     data = await request.json()
@@ -981,7 +985,10 @@ async def api_test_mail(request: Request, user: str = Depends(_require_admin)):
     if mail_type not in _TESTMAIL_ARTEN:
         raise HTTPException(400, f"Unbekanntes Format: {mail_type}")
     if not from_email or not to_email:
-        raise HTTPException(400, "from_email und to_email sind erforderlich")
+        raise HTTPException(400, "Bitte Absender und Empfänger angeben.")
+    for a in (from_email, to_email):
+        if not _re_adresse.fullmatch(a):
+            raise HTTPException(400, f"„{a[:80]}“ ist keine Mailadresse.")
     hinderung = testmail_absender_hinderung(from_email)
     if hinderung:
         raise HTTPException(400, hinderung)
@@ -1025,7 +1032,8 @@ async def api_test_mail(request: Request, user: str = Depends(_require_admin)):
             erwartung = {"signatur": "", "hinweis": ""}
         return JSONResponse({"ok": True, **erwartung})
     except Exception as exc:
-        raise HTTPException(500, str(exc))
+        import netzfehler
+        raise HTTPException(500, netzfehler.text(exc, "Die Mailannahme dieses Gateways"))
 
 
 @app.post("/api/letsencrypt")

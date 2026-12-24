@@ -457,7 +457,37 @@ def inspect_backup(zip_bytes) -> dict:
             "eintraege": sorted(vorlagen.values(), key=lambda e: e["titel"].lower()),
         })
 
-    return {"ok": True, "error": "", "gruppen": gruppen}
+    return {"ok": True, "error": "", "gruppen": gruppen, "herkunft": _herkunft(zip_bytes)}
+
+
+def _herkunft(zip_bytes) -> dict:
+    """Woher das Backup stammt und was nicht zu diesem Gateway passt ({"zeilen": [...], "warnungen": [...]}). Wirft nie."""
+    import re
+    import settings_store
+    zeilen, warnungen = [], []
+    try:
+        with zipfile.ZipFile(_zip_quelle(zip_bytes)) as zf:
+            namen = set(zf.namelist())
+            kopf = zf.read("README.txt").decode("utf-8", "replace") if "README.txt" in namen else ""
+            werte = json.loads(zf.read("data/settings.json")) if "data/settings.json" in namen else {}
+        werte = werte if isinstance(werte, dict) else {}
+        feld = {m.group(1): m.group(2).strip() for m in re.finditer(r"^(Erstellt|Version):\s*(.+)$", kopf, re.M)}
+        if feld.get("Erstellt"):
+            zeilen.append("Erstellt: " + (settings_store.ortszeit(feld["Erstellt"]) or feld["Erstellt"]))
+        if feld.get("Version"):
+            zeilen.append(f"Version: {feld['Version'][:20]}")
+            def zahl(v): return tuple(int(x) for x in re.findall(r"\d+", v)[:3])
+            if zahl(feld["Version"]) > zahl(config.VERSION):
+                warnungen.append(f"Es stammt aus der neueren Version {feld['Version'][:20]}, hier läuft {config.VERSION}. Aktualisiere zuerst.")
+        for k, name in (("TENANT_DOMAIN", "Tenant"), ("PUBLIC_HOSTNAME", "Außenadresse")):
+            dort, hier = str(werte.get(k) or "").strip(), str(settings_store.get(k) or "").strip()
+            if dort:
+                zeilen.append(f"{name}: {dort[:100]}")
+            if dort and hier and dort.lower() != hier.lower():
+                warnungen.append(f"{name} im Backup: {dort[:100]}, hier: {hier}. Es gehört wohl zu einer anderen Installation.")
+    except Exception as exc:                                # noqa: BLE001
+        log.warning("Backup: Herkunft nicht lesbar: %s", exc)
+    return {"zeilen": zeilen, "warnungen": warnungen}
 
 
 def _verschieben(quelle: Path, ziel: Path) -> None:

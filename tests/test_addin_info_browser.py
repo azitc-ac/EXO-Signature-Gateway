@@ -109,8 +109,8 @@ def test_aktuell(werte, art):
         assert _kopf(seite) == "Info: aktuell"
         assert not seite.is_visible(".exo-info-inhalt"), "zugeklappt"
         t = _auf(seite)
-        assert f"Fassung {HEUTE}, zuletzt gemeldet am " in t and f"Gateway heute: {HEUTE}" in t
-        assert "Manifest laut Gateway: " + {"verfassen": "1.17.40", "senden": "1.17.41"}[art] in t
+        assert f"Fassung {HEUTE}, zuletzt gemeldet am " in t and f"Für die IT: Gateway {HEUTE}" in t
+        assert ", Manifest " + {"verfassen": "1.17.40", "senden": "1.17.41"}[art] in t
         assert "benutzt du gerade" in t
     _oeffnen(art, pruefen)
 
@@ -123,7 +123,7 @@ def test_veraltet_schon_zugeklappt_erkennbar(werte, art):
         assert _kopf(seite) == "Info: Outlook neu starten"
         t = _auf(seite)
         assert "das Gateway hatte da schon 1.17.60. Outlook ganz beenden und neu starten." in t
-        assert f"Gateway heute: {HEUTE}" in t
+        assert f"Für die IT: Gateway {HEUTE}" in t
     _oeffnen(art, pruefen)
 
 

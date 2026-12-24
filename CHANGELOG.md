@@ -5,6 +5,18 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.167 — 2026-12-24 — Verwaltung: klarere Meldungen, Herkunft von Backups, Vorschau auf einen anderen Tag
+
+- **Richtlinienergebnis:** „Stand am“ zeigt, was ein Postfach an einem anderen Tag bekommt, etwa während einer geplanten Kampagne.
+- **Backup wiederherstellen:** Vor dem Einspielen stehen Datum, Version, Tenant und Außenadresse des Backups da. Passt etwas nicht zu dieser Installation, warnt die Seite.
+- **Änderungsprotokoll:** Schalter stehen mit ihrem Namen statt mit einem Kürzel da, wartende Mails mit Absender und Empfänger, ausgetretene Postfächer mit ihrer Adresse. Neu festgehalten wird, wenn jemand eine wartende Mail ansieht. Zertifikate nennen, für wen und bis wann sie gelten.
+- **Fehlermeldungen:** Testmail und fehlende Skripte sagen in Worten, was los ist. Im Mailprotokoll erklärt eine Mail mit „Fehler“, was das heißt.
+- **Postfächer:** Nach einer Massenaktion steht das Ergebnis der Verteilerliste direkt darunter statt am Ende der Seite. Gruppennamen haben höchstens 80 Zeichen, und die Rückfrage beim Umwandeln sagt, dass sofort gespeichert wird.
+- **S/MIME:** Beim Import eines abgelaufenen Zertifikats fragt die Seite nach. „Zertifikat bestellen“ sagt, wenn der gewählte Bezugsweg nicht bestellt.
+- **Kampagnen** warnen, wenn der Banner noch den Beispieltext der Vorlage trägt. **SMTP-Relay** zeigt, was am Gerät einzutragen ist. Kürzere Aufbewahrungsfristen fragen nach.
+
+**Zu tun:** Nichts.
+
 ## v1.17.166 — 2026-12-24 — Mitarbeiter und Externe: verständlichere Mails und Seiten
 
 - **Zustimmung zur digitalen Unterschrift:** Mail und Seite erklären zuerst, was geschieht und warum, dann erst, wofür das Ja gilt. Was das Gateway mit der Zustimmung darf, bleibt unverändert.

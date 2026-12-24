@@ -205,7 +205,7 @@ def test_aufgabenbereich_hat_denselben_sammelschalter(seite):  # noqa: F811
     assert pg.evaluate("window.__koerper") == {"zertifikatshinweis": True, "hinweis_art": True, "hinweis_ohne": True}
     assert pg.evaluate(lage) == [True, False, False]
     text = pg.inner_text("body")
-    assert "Alle meine Mails signieren" in text and "standardmäßig" not in text
+    assert "Alle meine Mails digital unterschreiben" in text and "standardmäßig" not in text
     pg.context.close()
 
 

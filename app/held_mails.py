@@ -320,6 +320,15 @@ def _hold(sender: str, recipients: list[str], raw_bytes: bytes,
     return mail_id
 
 
+def fuers_protokoll(mail_id: str) -> str:
+    """„von → an“ einer wartenden Mail für das Änderungsprotokoll, sonst die Kennung."""
+    try:
+        d = json.loads((_HELD_DIR / f"{mail_id}.json").read_text(encoding="utf-8"))
+        return f"{d.get('from_addr') or '?'} → {', '.join((d.get('to_addrs') or [])[:5])}"
+    except Exception:                                       # noqa: BLE001
+        return mail_id
+
+
 def list_all() -> list[dict]:
     """Return metadata for all held mails, newest first."""
     _ensure_dir()

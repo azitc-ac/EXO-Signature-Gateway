@@ -79,9 +79,10 @@ async def api_smime_upload(
     try:
         info = smime_store.store_p12_slot(email.lower().strip(), p12_bytes, password, andere_adresse=trotzdem == "1")
         log.info("S/MIME cert uploaded for %s by %s (slot %s)", email, user, info.get("slot_id"))
-        aenderungsprotokoll.merke("Zertifikate", "S/MIME-Zertifikat hochgeladen", email.lower().strip())
+        aenderungsprotokoll.merke("Zertifikate", "S/MIME-Zertifikat hochgeladen", f"{email.lower().strip()} · ausgestellt für "
+                                  f"{info.get('subject') or '?'}, gültig bis {info.get('expiry') or '?'}")
         return JSONResponse({"ok": True, "info": info})
-    except smime_store.AndereAdresse as exc:
+    except (smime_store.AndereAdresse, smime_store.Abgelaufen) as exc:
         return JSONResponse({"ok": False, "andere_adresse": exc.adressen, "error": str(exc)}, status_code=409)
     except ValueError as exc:
         raise HTTPException(400, str(exc))

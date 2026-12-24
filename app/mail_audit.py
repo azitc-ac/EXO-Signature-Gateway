@@ -558,6 +558,10 @@ ERKLAERUNG: dict[str, str] = {
     "nogw_durchgereicht": "Das Gateway hat die Mail unverändert weitergegeben.",
     "held": "Die Mail wartet unter Protokolle → Warteschlange auf deine Freigabe.",
     "fallback": "Beim Bearbeiten trat ein Fehler auf. Zugestellt wurde das Original.",
+    "error": "Beim Bearbeiten trat ein Fehler auf, der Grund steht darunter. Steht dieselbe Mail auch mit „Fehler, Original "
+             "zugestellt“ in der Liste, kam sie unbearbeitet an. Sonst hat der Absender eine Meldung bekommen, oder Exchange "
+             "versucht es erneut. Beginnt der Grund mit 5, hat der Mailserver des Empfängers abgelehnt: Lass den Absender die "
+             "Adresse prüfen.",
     "ohne_zertifikat": "Verschlüsselung war verlangt, aber ein Empfänger hat kein Zertifikat. Die Mail wurde nicht gesendet, der Absender hat eine Meldung bekommen.",
     "smime_encrypt_fehler": "Die Mail wurde nicht gesendet, damit nichts unverschlüsselt hinausgeht.",
     "zustellfehler": "Die Mail ist bearbeitet, ließ sich aber nicht zustellen. Sie wartet unter Protokolle → Warteschlange.",

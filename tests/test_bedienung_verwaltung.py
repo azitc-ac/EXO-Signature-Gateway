@@ -93,6 +93,7 @@ def test_gruppe_nennt_nicht_mehr_aktivierte(klient, monkeypatch):
 def test_klick_nach_dem_umbenennen_geht_nicht_verloren(seite):  # noqa: F811
     pg = seite("/mailboxes", breite=1280)
     pg.wait_for_function("() => typeof _renderGroupsTable === 'function' && document.getElementById('mb-load-status')")
+    pg.wait_for_load_state("networkidle")               # sonst zeichnet das Laden der Seite die Tabelle noch einmal
     pg.evaluate("() => { _groups['Alt'] = []; _renderGroupsTable(); document.querySelectorAll('details').forEach(d => d.open = true); }")
     feld = pg.locator("input[data-orig='Alt']")
     feld.scroll_into_view_if_needed()
@@ -327,3 +328,145 @@ def test_schmale_vorschau_schneidet_nichts_ab(seite):  # noqa: F811
         return [await mess(true), await mess(undefined)]; }""")
     assert masse[0] <= 301 and masse[1] >= 600, masse
     pg.context.close()
+
+
+# ── Verwaltung: Meldungen, Herkunft, Protokoll ──
+
+@pytest.mark.parametrize("fehler, soll", [
+    (ConnectionRefusedError(61, "Connection refused"), "nimmt keine Verbindung an"), (TimeoutError("timed out"), "antwortet nicht"),
+    (__import__("socket").gaierror(8, "nodename nor servname"), "wurde nicht gefunden"), (ValueError("etwas anderes"), "etwas anderes")])
+def test_netzfehler_in_worten(fehler, soll):
+    import netzfehler
+    assert soll in netzfehler.text(fehler, "Der Server x")
+    try:
+        try:
+            raise fehler
+        except Exception as innen:
+            raise RuntimeError("Hülle") from innen
+    except RuntimeError as aussen:
+        text = netzfehler.text(aussen, "Der Server x")
+    assert (soll in text) is not isinstance(fehler, ValueError) and "Hülle" in text
+
+
+def test_testmail_prueft_die_adressen(klient):
+    r = klient.post("/api/test-mail", json={"from_email": "kein-at", "to_email": "a@firma.example"})
+    assert r.status_code == 400 and "kein-at" in r.json()["detail"]
+
+
+def _backup(tmp_path, einstellungen, version="1.0.0"):
+    import zipfile
+    p = tmp_path / "b.zip"
+    with zipfile.ZipFile(p, "w") as z:
+        z.writestr("README.txt", f"EXO\nErstellt: 2026-12-01T10:00:00Z\nVersion:  {version}\n")
+        z.writestr("data/settings.json", json.dumps(einstellungen))
+    return p.read_bytes()
+
+
+def test_backup_einer_anderen_installation_warnt(tmp_path, monkeypatch):
+    import backup_manager as bm
+    werte = {"TENANT_DOMAIN": "firma.onmicrosoft.com", "PUBLIC_HOSTNAME": "gw.firma.example"}
+    echt = settings_store.get
+    monkeypatch.setattr(settings_store, "get", lambda k, *a: werte[k] if k in werte else echt(k, *a))
+    monkeypatch.setattr(config, "VERSION", "1.17.0")
+    h = bm._herkunft(_backup(tmp_path, werte))
+    assert h["warnungen"] == [] and any("Version: 1.0.0" in z for z in h["zeilen"])
+    h = bm._herkunft(_backup(tmp_path, {**werte, "TENANT_DOMAIN": "andere.onmicrosoft.com"}, "1.99.0"))
+    assert len(h["warnungen"]) == 2 and "neueren Version 1.99.0" in h["warnungen"][0] and "andere.onmicrosoft.com" in h["warnungen"][1]
+    assert bm._herkunft(b"kaputt") == {"zeilen": [], "warnungen": []}
+    assert "herkunft" in bm.inspect_backup(_backup(tmp_path, werte))
+
+
+def test_wartende_mail_steht_lesbar_im_protokoll(tmp_path, monkeypatch, klient):
+    import aenderungen_routen
+    import aenderungsprotokoll
+    _wartend(tmp_path, monkeypatch, from_addr="a@firma.example", to_addrs=["b@x.example"])
+    e, teile = aenderungen_routen.TABELLE.eintrag("DELETE", "/api/maintenance/mails/m1")
+    assert teile["mail_id"] == "a@firma.example → b@x.example"
+    assert aenderungen_routen.TABELLE.eintrag("DELETE", "/api/maintenance/mails/weg")[1]["mail_id"] == "weg"
+    da = []
+    monkeypatch.setattr(aenderungsprotokoll, "merke", lambda *a, **k: da.append(a))
+    klient.get("/api/maintenance/mails/m1/preview")
+    assert da == [("Betrieb", "Mail in der Warteschlange angesehen", "a@firma.example → b@x.example")]
+
+
+def test_protokoll_nennt_auch_ausgetretene(monkeypatch):
+    import exo_mailboxes
+    zeilen = []
+    monkeypatch.setattr(exo_mailboxes, "_cache", [{"guid": GUID, "primary": "weg@firma.example", "addresses": []}])
+    monkeypatch.setattr(settings_store.aenderungsprotokoll, "werte", lambda b, k, alt, neu, geheim=False: zeilen.append((alt, neu)))
+    s = settings_store._Protokollstand(lambda k: False, lambda k: False)
+    s.merken({"INTERNAL_GROUPS": {"V": [GUID]}, "MAILBOX_CONFIG": {}})
+    s.gespeichert({"INTERNAL_GROUPS": {"V": []}, "MAILBOX_CONFIG": {}})
+    assert zeilen == [({"V": ["weg@firma.example"]}, {"V": []})]
+
+
+def test_schalter_heissen_im_protokoll_wie_in_worten():
+    import aenderungen_routen
+    import einstellungen_register as reg
+    assert not [k for k in aenderungen_routen.NAMEN if k not in reg.REGISTER], "Name ohne Einstellung"
+    assert {"INTERN_OHNE_ADDIN", "SECURE_PORTAL_ENABLED", "ENC_TRIGGER"} <= set(aenderungen_routen.NAMEN)
+
+
+def test_gruppenname_hat_eine_grenze(klient, speicher):
+    r = _gruppen_speichern(klient, {"x" * 81: []})
+    assert r.status_code == 400 and "zu lang" in r.json()["detail"] and speicher["INTERNAL_GROUPS"]
+    assert _gruppen_speichern(klient, {"x" * 80: []}).status_code == 200
+
+
+@pytest.mark.parametrize("am, banner", [("2027-01-12", True), ("2027-01-11", True), ("2027-01-15", True), ("2027-01-10", False), ("2027-01-16", False), ("", False)])
+def test_richtlinienergebnis_an_einem_anderen_tag(klient, monkeypatch, am, banner):
+    import vorschau
+    gesehen = []
+
+    async def zusammenstellen(email, fall, jetzt=None, **k):
+        gesehen.append(jetzt)
+        return {"error": None, "teile": []}
+    monkeypatch.setattr(vorschau, "zusammenstellen", zusammenstellen)
+    assert klient.get("/api/richtlinienergebnis", params={"email": "a@firma.example", "am": am}).status_code == 200
+    import banner_campaigns
+    c = {"id": "1", "name": "Messe", "banner": "B", "enabled": True, "start": "2027-01-11T08:00:00Z", "end": "2027-01-15T18:00:00Z"}
+    assert (gesehen[0] is None) is (am == "") and ((banner_campaigns.status(c, gesehen[0]) == "aktiv") if am else False) is banner
+    assert klient.get("/api/richtlinienergebnis", params={"email": "a@firma.example", "am": "quatsch"}).status_code == 400
+
+
+def test_abgelaufenes_zertifikat_fragt_nach(tmp_path, monkeypatch):
+    import datetime as dt
+    import smime_store
+    from cryptography import x509
+    from cryptography.hazmat.primitives import hashes, serialization
+    from cryptography.hazmat.primitives.asymmetric import rsa
+    from cryptography.hazmat.primitives.serialization import pkcs12
+    monkeypatch.setattr(smime_store, "_eigene_adressen", lambda e: {e})
+    monkeypatch.setattr(smime_store, "eigener_ordner", lambda e, schreiben=False: tmp_path)
+    k = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+    n = x509.Name([x509.NameAttribute(x509.NameOID.COMMON_NAME, "a@firma.example")])
+    jetzt = dt.datetime.now(dt.timezone.utc)
+    z = (x509.CertificateBuilder().subject_name(n).issuer_name(n).public_key(k.public_key()).serial_number(5)
+         .not_valid_before(jetzt - dt.timedelta(days=400)).not_valid_after(jetzt - dt.timedelta(days=5))
+         .add_extension(x509.SubjectAlternativeName([x509.RFC822Name("a@firma.example")]), False).sign(k, hashes.SHA256()))
+    datei = pkcs12.serialize_key_and_certificates(b"x", k, z, None, serialization.NoEncryption())
+    with pytest.raises(smime_store.Abgelaufen, match="Zum Öffnen alter Mails"):
+        smime_store.store_p12_slot("a@firma.example", datei)
+    assert smime_store.store_p12_slot("a@firma.example", datei, andere_adresse=True)["slot_id"]
+
+
+def test_vorschau_der_warteschlange_schliesst_mit_escape(seite):  # noqa: F811
+    pg = seite("/log/warteschlange", breite=1280)
+    pg.evaluate("() => { document.getElementById('held-preview-modal').style.display = 'flex'; }")
+    pg.keyboard.press("Escape")
+    assert not pg.is_visible("#held-preview-modal")
+    pg.context.close()
+
+
+@pytest.mark.parametrize("neu, fragt", [("10", True), ("400", False)])
+def test_kuerzere_aufbewahrung_fragt_nach(seite, neu, fragt):  # noqa: F811
+    pg = seite("/settings/betrieb", breite=1280)
+    da = []
+    pg.route("**/settings", lambda r: (da.append(1), r.fulfill(json={"ok": True})) if r.request.method == "POST" else r.continue_())
+    pg.evaluate("() => { window._f = []; window.confirm = t => { _f.push(t); return false; }; }")
+    pg.fill("#log-retention", neu)
+    pg.click("#logging-btn")
+    pg.wait_for_timeout(500)
+    assert len(pg.evaluate("() => _f")) == int(fragt) and len(da) == int(not fragt)
+    pg.context.close()
+

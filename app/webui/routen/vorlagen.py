@@ -992,7 +992,7 @@ async def richtlinienergebnis(request: Request, email: str = "", vorlage: str = 
 
 
 @router.get("/api/richtlinienergebnis")
-async def api_richtlinienergebnis(email: str = "", bearbeiter: str = "", vorlage: str = "",
+async def api_richtlinienergebnis(email: str = "", bearbeiter: str = "", vorlage: str = "", am: str = "",
                                   user: str = Depends(_check_auth)):
     """Richtlinienergebnis für `email` in ALLEN Fällen (neu / antwort / intern).
 
@@ -1004,6 +1004,14 @@ async def api_richtlinienergebnis(email: str = "", bearbeiter: str = "", vorlage
     import vorschau
     if not email:
         return JSONResponse({"error": "Kein Postfach gewählt", "faelle": []}, status_code=400)
+    jetzt = None
+    if am:
+        # Mittags in der Zeitzone des Gateways: Eine Kampagne, die an dem Tag beginnt oder endet, zählt mit.
+        from datetime import datetime, time, timezone
+        try:
+            jetzt = datetime.combine(datetime.strptime(am, "%Y-%m-%d").date(), time(12), settings_store.anzeige_zone()).astimezone(timezone.utc)
+        except ValueError:
+            return JSONResponse({"error": "Das Datum ist ungültig.", "faelle": []}, status_code=400)
     art = signature_engine.vorlagen_art(vorlage) if vorlage else ""
     slot = {"signatur": "signatur", "banner": "banner", "disclaimer": "disclaimer"}.get(art)
     trigger = (settings_store.get("NOSIG_TRIGGER") or "#nosig").strip() or "#nosig"
@@ -1018,7 +1026,7 @@ async def api_richtlinienergebnis(email: str = "", bearbeiter: str = "", vorlage
         assert fall in _pol.FAELLE
         erg = await vorschau.zusammenstellen(
             email, fall, vorlage_override=vorlage if slot else None,
-            slot_override=slot, bearbeiter=bearbeiter or None, per_nosig=per_nosig)
+            slot_override=slot, bearbeiter=bearbeiter or None, per_nosig=per_nosig, jetzt=jetzt)
         # Die Vorlage selbst nicht mitschicken — die Seite zeigt nur den Hinweis.
         if erg.get("override"):
             erg["override"] = {k: v for k, v in erg["override"].items() if k not in ("html", "txt")}

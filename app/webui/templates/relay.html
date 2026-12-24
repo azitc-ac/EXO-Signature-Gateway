@@ -57,6 +57,9 @@
       <button class="btn secondary" onclick="geraetHinzufuegen(this)">Hinzufügen</button>
     </div>
     <div id="neu-result" style="display:none;margin-top:10px"></div>
+    <p class="hint" style="margin:12px 0 0"><strong>Am Gerät eintragen:</strong> Postausgangsserver
+      <code>{{ aussenname or 'Name oder IP-Adresse dieses Gateways' }}</code> (im eigenen Netz auch seine interne Adresse), Port <code>25</code>,
+      keine Anmeldung, STARTTLS wenn möglich. Als Absender eine Adresse eurer eigenen Domäne, sonst wird die Mail abgelehnt.</p>
   </div>
   <div id="lern-bereich" class="relay-aufklapp" hidden>
     <h3 style="margin-top:0">Geräte automatisch erkennen (Lernmodus)

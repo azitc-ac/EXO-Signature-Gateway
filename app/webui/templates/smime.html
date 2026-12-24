@@ -1433,7 +1433,8 @@ function _onBackendChange(email, backend) {
       aeBtn.title = (info.auto && !info.ready)
         ? (info.not_ready_reason || 'Bezugsweg noch nicht vollständig eingerichtet')
         : `Erst einen Bezugsweg wählen — „${info.label || backend}“ bestellt nicht selbst`;
-      aeBtn.onclick = ev => _zeileMehr(ev, aeBtn);
+      // Aufklappen und sagen, warum: Der gewählte Weg bestellt nicht.
+      aeBtn.onclick = ev => { _zeileMehr(ev, aeBtn); alert(aeBtn.title + '.\n\nDie Auswahl „Bezugsweg“ steht jetzt unter der Zeile.'); };
     }
   }
   // Auto-renew section

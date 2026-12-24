@@ -301,7 +301,15 @@ async function _doSupportUpload() {
 </script>
 
 <script>
+// Weniger Tage löschen Älteres endgültig, beim nächsten nächtlichen Lauf.
+function _aufbewahrungOk() {
+  const kuerzer = [['log-retention', 'Log'], ['krypto-retention', 'S/MIME- und Fehlerzeilen'], ['aenderungen-retention', 'Änderungsprotokoll']]
+    .filter(([id]) => Number(feldWert(id)) > 0 && Number(feldWert(id)) < Number(document.getElementById(id).defaultValue));
+  return !kuerzer.length || confirm('Kürzer aufbewahren: ' + kuerzer.map(([id, n]) => n + ' ' + feldWert(id) + ' statt '
+    + document.getElementById(id).defaultValue + ' Tage').join(', ') + '.\n\nÄltere Einträge werden dann endgültig gelöscht. Fortfahren?');
+}
 async function saveLogging() {
+  if (!_aufbewahrungOk()) return;
   wacheFertig('logging-btn', await savePartial({
     LOG_LEVEL: document.getElementById('log-level').value,
     LOG_RETENTION_DAYS: feldWert('log-retention'),

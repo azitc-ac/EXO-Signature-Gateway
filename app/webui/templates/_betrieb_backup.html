@@ -108,6 +108,7 @@
 >Nichts</button>
       <span id="backup-auswahl-zahl" style="font-size:12px;color:#6b7280"></span>
     </div>
+    <div id="backup-herkunft" class="hint" role="status" style="display:none;white-space:pre-line;margin:0 0 10px"></div>
     <div id="backup-baum" style="border:1px solid #e2e8f0;border-radius:6px;padding:10px 12px;
          max-height:340px;overflow:auto;background:#fff;font-size:13px"></div>
   </div>
@@ -266,12 +267,18 @@ async function backupInhaltLaden() {
     return;
   }
   _backupGruppen = d.gruppen || [];
+  _backupHerkunft = d.herkunft || {};
+  const h = document.getElementById('backup-herkunft');
+  h.textContent = (_backupHerkunft.zeilen || []).join(' · ') + ((_backupHerkunft.warnungen || []).length ? '\n⚠ ' + _backupHerkunft.warnungen.join('\n⚠ ') : '');
+  h.className = (_backupHerkunft.warnungen || []).length ? 'alert warn' : 'hint';
+  h.style.display = h.textContent ? '' : 'none';
   backupBaumZeichnen();
   bereich.style.display = '';
   knopf.disabled = false;
 }
 
 
+let _backupHerkunft = {};
 function backupBaumZeichnen() {
   const baum = document.getElementById('backup-baum');
   baum.innerHTML = '';
@@ -376,6 +383,8 @@ function backupRestoreConfirm() {
   if (!confirm(
     `Aus "${input.files[0].name}" wiederherstellen:\n\n` +
     (alles ? liste : '• ' + liste) + `\n\n` +
+    ((_backupHerkunft.zeilen || []).join(', ') || 'Herkunft unbekannt') + `\n` +
+    (_backupHerkunft.warnungen || []).map(w => `\n⚠ ${w}\n`).join('') + `\n` +
     `Gleichnamige Elemente werden überschrieben.\n` +
     `Danach ist ein Container-Neustart erforderlich.\n\n` +
     `Fortfahren?`
