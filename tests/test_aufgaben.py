@@ -24,6 +24,7 @@ AB_VERSION = (1, 10, 80)
 
 # „Zu tun“ jenseits von „nichts“, das keine Aufgabe tragen KANN — mit Grund.
 OHNE_AUFGABE: dict[str, str] = {
+    "1.17.164": "wie 1.17.158: eigene Texte deckt die bestehende Aufgabe zur überarbeiteten Vorgabe ab",
     "1.17.158": "eigene Texte deckt die bestehende Aufgabe zur überarbeiteten Vorgabe ab; ob der Link verteilt ist, weiß das Gateway nicht",
     "1.17.154": "deckt die bestehende Aufgabe „notbetrieb-bereit“ ab: Konten ohne eingetragenes Verzeichnis und lokale Postfächer ohne Ziel sind dort offen",
     "1.17.150": "deckt die bestehende Aufgabe „update-dienst“ ab: Sie bleibt offen, solange ein älterer Dienst läuft",

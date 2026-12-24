@@ -22,6 +22,7 @@
 </style>
 </head>
 <body>
+{% set seite = "Meine Abwesenheit & Signatur" if abwesenheit_aktiv() else "Meine Signatur" %}
 <div class="wrap">
   <h1>Signatur und geschützte Mails</h1>
   <p class="sub">Kurz erklärt für alle, die hier Mails schreiben</p>
@@ -33,12 +34,12 @@
       Du musst sie nicht selbst einfügen.</p>
     <p>Telefonnummer oder Titel falsch? Die Angaben kommen aus dem Firmenverzeichnis. Sag deiner IT Bescheid,
       dann stimmen sie überall.</p>
-    <p>Welche Signatur du hast, siehst du unter <a href="/self">„Meine Signatur“</a>.</p>
+    <p>Welche Signatur du hast, siehst du unter <a href="/self">„{{ seite }}“</a>.</p>
   </div>
 {% if abwesenheit_aktiv() %}
   <div class="karte" id="abwesenheit">
     <h2>Du bist im Urlaub oder krank</h2>
-    <p>Schalte deine Abwesenheit unter <a href="/self">„Meine Signatur“</a> ein, mit Datum oder ohne Ende.
+    <p>Schalte deine Abwesenheit unter <a href="/self">„{{ seite }}“</a> ein, mit Datum oder ohne Ende.
       Dort siehst du auch, welchen Text andere bekommen.</p>
   </div>
 {% endif %}
@@ -57,6 +58,8 @@
       eine Nachricht. Frag dann deine IT, wie du ihm die Unterlagen sicher schicken kannst.</p>
     {% endif %}
     <p class="achtung"><b>Der Betreff ist nicht geschützt.</b> Schreib „Unterlagen“, nicht „Gehalt von Frau Muster“.</p>
+    <p class="achtung"><b>Auch Antworten sind nicht von selbst geschützt.</b> Antwortest du auf eine geschützte Mail, muss oben
+      wieder „Verschlüsseln“ gewählt sein. Siehst du das nicht, etwa am Handy, schreib <b>{{ enc }}</b> in den Betreff.</p>
     <p>Klappt das Verschlüsseln nicht, geht die Mail nicht ungeschützt hinaus. Du bekommst dann eine Nachricht mit dem
       Betreff „Nicht angekommen: …“.</p>
   </div>
@@ -79,6 +82,7 @@
       <li><b>„Deine Mails bekommen eine digitale Unterschrift“</b>: kündigt eine Mail der Ausgabestelle an, oft auf Englisch.
         In der musst du nichts anklicken.</li>
       <li><b>„Deine digitale Unterschrift läuft in … Tagen ab“</b>: sagt dir, was zu tun ist. Oft ist es nichts.</li>
+      <li><b>„Deine digitale Unterschrift wird verlängert“</b>: nur zur Information, du musst nichts tun.</li>
       <li><b>„Nicht angekommen: …“</b>: eine deiner Mails kam nicht an. Darin steht, welche und warum.</li>
       <li><b>„Gelesen: …“</b>: deine geschützte Nachricht wurde geöffnet.</li>
     </ul>

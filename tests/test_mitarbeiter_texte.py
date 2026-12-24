@@ -74,7 +74,7 @@ def test_infoseite_nennt_die_echten_betreffzeilen():
     """Wer eine Mail prüft, vergleicht den Betreff. Stimmt er dort nicht, hält man die echte für eine Fälschung."""
     seite = (APP / "webui/templates/self_hilfe.html").read_text(encoding="utf-8")
     genannt = [re.sub(r"\s*…\s*", "…", g) for g in re.findall(r"<li><b>„(.+?)“</b>", seite)]
-    assert len(genannt) == 5
+    assert len(genannt) == 6
     echt = [usermail.rendern(k, **usermail.beispielwerte(k))[0].lstrip("✓⚠ ") for k in INTERN] + ["Nicht angekommen: x"]
     for g in genannt:
         muster = re.compile(".*".join(map(re.escape, g.split("…"))))
@@ -86,3 +86,15 @@ def test_infoseite_ohne_anmeldung():
     import webui.app as wa
     r = TestClient(wa.app).get("/self/hilfe")
     assert r.status_code == 200 and "Der Betreff ist nicht geschützt" in r.text
+
+
+def test_antwort_aus_dem_portal_warnt_vor_ungeschuetzter_rueckantwort(monkeypatch):
+    import notification
+    import settings_store
+    echt = settings_store.get
+    monkeypatch.setattr(settings_store, "get", lambda k, *a: "#geheim" if k == "ENC_TRIGGER" else echt(k, *a))
+    da = []
+    monkeypatch.setattr(notification, "_graph_send", lambda to, subject, html, **k: da.append(html) or True)
+    assert notification.send_portal_reply({"sender_email": "a@firma.example", "recipient_email": "b@x.example", "subject": "Vertrag"}, "Danke")
+    assert "nur" in da[0] and "„Verschlüsseln“ gewählt" in da[0] and "#geheim" in da[0]
+

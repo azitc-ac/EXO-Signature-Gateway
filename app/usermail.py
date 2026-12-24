@@ -312,8 +312,8 @@ VORLAGEN: dict[str, dict] = {
                  _abs('[🔒 Nachricht öffnen]({{ link }})', bold=True),
              ]},
             {"type": "spacer", "height": 14},
-            _abs('{% if zugangscode %}Beim Öffnen schicken wir Ihnen einen Code an diese E-Mail-Adresse. Sie brauchen '
-                 'kein Passwort und müssen nichts installieren.{% else %}Bewahren Sie den Link vertraulich auf: Wer ihn '
+            _abs('{% if zugangscode %}Auf der Seite fordern Sie einen Code an, er kommt an diese E-Mail-Adresse. Sie '
+                 'brauchen kein Passwort und müssen nichts installieren.{% else %}Bewahren Sie den Link vertraulich auf: Wer ihn '
                  'hat, kann die Nachricht lesen.{% endif %} Der Link gilt {{ tage }} Tage.\n'
                  'Sind Sie unsicher, ob die Mail echt ist? Rufen Sie {{ absender_name }} an, unter einer Nummer, die Sie '
                  'schon kennen.',

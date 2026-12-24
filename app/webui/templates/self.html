@@ -174,7 +174,7 @@
         <h2>Abwesenheit</h2>
         <div class="radiozeile" id="status-wahl">
           <label><input type="radio" name="status" value="disabled"> Aus</label>
-          <label><input type="radio" name="status" value="alwaysEnabled"> Immer an</label>
+          <label><input type="radio" name="status" value="alwaysEnabled"> Ab sofort, bis ich sie ausschalte</label>
           <label><input type="radio" name="status" value="scheduled"> Zeitraum</label>
         </div>
         <div id="zeitraum-felder" hidden>
@@ -219,6 +219,7 @@
         <div class="vorschau" id="vorschau"></div>
       </div>
 
+      <div id="ohne-text-hinweis" class="hinweis warn" role="status" hidden></div>
       <div id="speicher-hinweis" class="hinweis ok" hidden></div>
       <button class="btn" id="speichern">Speichern</button>
     </section>
@@ -837,10 +838,12 @@ function keineSig(text) {
     return b <= a ? 'Das Ende der Abwesenheit liegt nicht nach ihrem Beginn.' : '';
   }
   function pruefeZeitraum() {
-    var f = zeitraumFehler();
+    var f = zeitraumFehler(), leer = ohneText && statusWert() !== 'disabled';
+    el('ohne-text-hinweis').textContent = leer ? OHNE_TEXT : '';
+    el('ohne-text-hinweis').hidden = !leer;
     el('zeitraum-hinweis').textContent = f;
     el('zeitraum-hinweis').hidden = !f;
-    if (ctx && ctx.freigeschaltet) el('speichern').disabled = !!f;
+    if (ctx && ctx.freigeschaltet) el('speichern').disabled = !!f || leer;
     // Die Vorschau zeigt den Text auch bei „Aus" — dann als „so sähe es aus".
     el('vorschau-hinweis').textContent = statusWert() === 'disabled'
       ? 'Deine Abwesenheit ist aus. So sähe die Antwort aus, wenn du sie einschaltest:'
@@ -848,6 +851,9 @@ function keineSig(text) {
     return f;
   }
 
+  var ohneText = false;
+  var OHNE_TEXT = 'Für dich ist noch kein Antworttext hinterlegt, Absender bekämen eine leere Antwort. Trag ihn in Outlook unter '
+    + '„Automatische Antworten“ ein und lade diese Seite neu, oder frag deine IT.';
   function vorschau() {
     pruefeZeitraum();
     clearTimeout(previewTimer);
@@ -866,7 +872,12 @@ function keineSig(text) {
           + (ctx.oof_mit_banner ? (d.banner_html || '') : '')
           + (ctx.oof_mit_disclaimer ? (d.disclaimer_html || '') : '');
         if (oofHtml) sigVorschau(el('vorschau'), oofHtml);
+        else if ((ctx.ooo || {}).text) sigVorschau(el('vorschau'), ctx.ooo.text);
+        else if ('text' in (ctx.ooo || {})) el('vorschau').replaceChildren(keineSig('Noch kein Antworttext hinterlegt.'));
         else el('vorschau').replaceChildren(keineSig('Es gilt der Text, der in Outlook unter „Automatische Antworten“ steht.'));
+        // Nichts zu senden: vorher sagen, nicht erst beim Speichern.
+        ohneText = !oofHtml && (ctx.ooo || {}).text === '';
+        pruefeZeitraum();
         // Neue Mail und Antwort: fertig vom Server, Banner und Disclaimer
         // schon dort angehängt, wo der Mailweg sie anhängt (bei Antworten nach
         // der Einstellung „Antworten in derselben Kette“).
@@ -914,6 +925,7 @@ function keineSig(text) {
       });
       var d = await r.json().catch(function () { return {}; });
       if (r.ok && d.ok) { ergebnis = d; }
+      else if (r.status === 401) { abgemeldet(hinweis); }
       else { meldung(hinweis, 'err', '✗ ' + (d.detail || ('Fehler ' + r.status))); }
     } catch (e) {
       meldung(hinweis, 'err', e.name === 'AbortError'
@@ -923,6 +935,14 @@ function keineSig(text) {
     clearTimeout(uhr);
     btn.disabled = false; btn.textContent = alt;
     return ergebnis;
+  }
+  // Im anderen Fenster abgemeldet oder zu lange gewartet: sagen, was mit der Eingabe ist, und den Weg zurück anbieten.
+  function abgemeldet(id) {
+    meldung(id, 'err', '✗ Du bist abgemeldet. Es wurde nichts gespeichert. ');
+    var b = document.createElement('button');
+    b.type = 'button'; b.textContent = 'Neu anmelden';
+    b.addEventListener('click', function () { anmelden(); });
+    el(id).appendChild(b);
   }
   function meldung(id, art, text) {
     el(id).className = 'hinweis ' + art; el(id).textContent = text; el(id).hidden = false;

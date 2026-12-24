@@ -1066,7 +1066,8 @@ def send_renewal_notification_to_user(
 
     instructions_html = backend.get_instructions_html(
         user_email, days, expiry, upload_url, user_config or {}
-    )
+    ) + ('<p style="font-size:13px;color:#6b7280">Führt ein Schritt auf eine Seite außerhalb der Firma, gehört sie der '
+         'Ausgabestelle deines Zertifikats. Kommt dir diese Mail komisch vor? Dann klick nichts an und frag kurz deine IT.</p>')
 
     # Die Anleitung ist fertiges HTML der CA-Anbindung und wird angefügt, nicht
     # als Platzhalter eingesetzt — beim manuellen Bezug trägt sie den
@@ -1476,6 +1477,10 @@ def send_portal_reply(msg: dict, reply_text: str, reply_name: str = "",
         'padding:12px 16px;border-radius:4px">'
         f'{_esc(reply_text).replace(chr(10), "<br>")}'
         '</div>'
+        # Kein Teil der Vorlage: Fehlt der Satz, geht die Rückantwort vom Handy unbemerkt ungeschützt hinaus.
+        '<p style="margin-top:14px;font-size:13px;color:#92400e"><b>Wenn du antwortest:</b> Geschützt ist deine Antwort nur, '
+        'wenn oben „Verschlüsseln“ gewählt ist. Siehst du das nicht, etwa am Handy, schreib '
+        f'<b>{_esc(settings_store.get("ENC_TRIGGER") or "#enc")}</b> in den Betreff. Sonst geht sie als normale Mail hinaus.</p>'
     )
     gerendert = _vorlage_rendern(
         "portal_reply", nachsatz=nachsatz, von=attribution, adresse=recipient_email,

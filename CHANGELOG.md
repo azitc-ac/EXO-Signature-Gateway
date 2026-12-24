@@ -5,6 +5,16 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.164 — 2026-12-24 — Mitarbeiter-Seiten sagen früher, was fehlt und was nicht geschützt ist
+
+- **Antworten auf geschützte Nachrichten:** Antwortet ein Empfänger im Nachrichtenportal, steht in der Mail an deinen Mitarbeiter jetzt, dass seine eigene Antwort nur geschützt ist, wenn „Verschlüsseln“ gewählt ist, am Handy mit `#enc` im Betreff. Dasselbe steht auf der Hilfeseite. Am Verhalten ändert sich nichts.
+- **Abwesenheit:** Fehlt der Antworttext, sagt es die Seite schon beim Auswählen und nicht erst beim Speichern. Kommt der Text aus Outlook, zeigt die Vorschau ihn. „Immer an“ heißt „Ab sofort, bis ich sie ausschalte“.
+- **Abgemeldet:** Wer im anderen Fenster abgemeldet wurde, liest beim Speichern, dass nichts gespeichert ist, und bekommt einen Knopf zum Anmelden.
+- **Nachrichtenportal:** Ein Code mit Leerzeichen gilt auch. Vor dem Neuladen fragt die Seite nach, wenn eine Antwort angefangen ist. Bei einem unvollständigen Link steht, was zu tun ist.
+- **Mails an Mitarbeiter:** Die Mail zum Ablauf der digitalen Unterschrift erklärt, warum sie auf eine fremde Seite führt, und was zu tun ist, wenn sie verdächtig wirkt.
+
+**Zu tun:** Hast du den Text der Portal-Benachrichtigung an Externe selbst angepasst, bleibt er unverändert. Eine Aufgabe weist dich auf den neuen mitgelieferten Text hin.
+
 ## v1.17.163 — 2026-12-24 — Umbenannte Gruppen behalten Regel und Kampagne
 
 - **Postfächer → Gruppen und Regeln:** Benanntest du eine Gruppe um und speichertest nur die Gruppen, verloren ihre Gruppen-Regel, ihre Kampagnen, die Zeitfenster des Ausfallschutzes und die Freigabe zur Selbstbedienung die Zuordnung. Für die Mitglieder galten dann die Vorgaben für alle. Alle vier folgen jetzt dem neuen Namen. Beim Löschen einer Gruppe steht dabei, welche Regel und welche Kampagnen dann nicht mehr wirken.

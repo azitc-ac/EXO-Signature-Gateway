@@ -263,3 +263,57 @@ def test_loeschen_einer_gruppe_nennt_die_folgen(seite):  # noqa: F811
     assert "Messe" in frage and "Andere" not in frage and "Gruppen-Regel" in frage
     assert pg.evaluate("() => 'Alt' in _groups") and pg.locator("#gruppen-karte button[data-group='Alt']", has_text="✕").is_enabled()
     pg.context.close()
+
+
+# ── Seiten für Mitarbeiter und Externe ──
+
+@pytest.mark.parametrize("outlook, vorlage, status, gesperrt", [
+    ("", "", "alwaysEnabled", True), ("", "", "disabled", False), ("<p>Bin weg</p>", "", "alwaysEnabled", False), ("", "<p>Vorlage</p>", "alwaysEnabled", False)])
+def test_abwesenheit_ohne_text_sagt_es_vor_dem_speichern(browser, server, outlook, vorlage, status, gesperrt):  # noqa: F811
+    from test_ui_browser import _self_kontext
+    k = _self_kontext(oof_template="", oof_mit_signatur=False)
+    k["ooo"] = {**k["ooo"], "text": outlook}
+    ctx = browser.new_context(viewport={"width": 393, "height": 850})
+    ctx.route("**/api/self/context", lambda r: r.fulfill(json=k))
+    ctx.route("**/api/self/preview*", lambda r: r.fulfill(json={"oof_html": vorlage, "sig_html": "", "banner_html": "", "disclaimer_html": ""}))
+    pg = ctx.new_page()
+    pg.goto(f"{server}/self", wait_until="domcontentloaded")
+    pg.wait_for_selector("#inhalt:not([hidden])", timeout=10000)
+    pg.check(f"input[name=status][value={status}]")
+    pg.wait_for_timeout(900)
+    assert pg.is_disabled("#speichern") is gesperrt
+    assert pg.is_visible("#ohne-text-hinweis") is gesperrt and ("kein Antworttext" in (pg.text_content("#ohne-text-hinweis") or "")) is gesperrt
+    ctx.close()
+
+
+def test_abgemeldet_beim_speichern_bietet_die_anmeldung_an(browser, server):  # noqa: F811
+    from test_ui_browser import _self_kontext
+    ctx = browser.new_context(viewport={"width": 393, "height": 850})
+    ctx.route("**/api/self/context", lambda r: r.fulfill(json=_self_kontext()))
+    ctx.route("**/api/self/preview*", lambda r: r.fulfill(json={"oof_html": "<p>x</p>"}))
+    ctx.route("**/api/self/save", lambda r: r.fulfill(status=401, json={"detail": "Anmeldung erforderlich"}))
+    pg = ctx.new_page()
+    pg.goto(f"{server}/self", wait_until="domcontentloaded")
+    pg.wait_for_selector("#inhalt:not([hidden])", timeout=10000)
+    pg.check("input[name=status][value=alwaysEnabled]")
+    pg.wait_for_timeout(600)
+    pg.click("#speichern")
+    pg.wait_for_selector("#speicher-hinweis button")
+    assert "nichts gespeichert" in pg.inner_text("#speicher-hinweis") and pg.inner_text("#speicher-hinweis button") == "Neu anmelden"
+    ctx.close()
+
+
+def test_portal_code_mit_leerzeichen_und_rueckfrage_beim_neuladen(browser):  # noqa: F811
+    vorlage = (VORLAGEN / "portal.html").read_text(encoding="utf-8")
+    zeile = next(z for z in vorlage.splitlines() if "getElementById('otp-code').value" in z and "var code" in z)
+    pg = browser.new_page()
+    pg.set_content('<input id="otp-code" maxlength="12"><textarea id="reply-text"></textarea>')
+    pg.fill("#otp-code", " 782 127")
+    assert pg.evaluate("() => { " + zeile + "\n return code; }") == "782127"
+    i = vorlage.index("window.addEventListener('beforeunload'")
+    pg.evaluate("() => { " + vorlage[i:vorlage.index("\n});", i) + 4] + " }")
+    pruef = "() => { const e = new Event('beforeunload', {cancelable: true}); window.dispatchEvent(e); return e.defaultPrevented; }"
+    assert pg.evaluate(pruef) is False
+    pg.fill("#reply-text", "Liebe Frau")
+    assert pg.evaluate(pruef) is True
+    pg.close()

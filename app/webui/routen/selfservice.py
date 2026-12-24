@@ -218,7 +218,8 @@ async def self_hilfe(request: Request):
     Ohne Anmeldung lesbar — wer eine Mail nicht einordnen kann, soll sich dafür nirgends anmelden müssen."""
     return templates.TemplateResponse(
         request=request, name="self_hilfe.html",
-        context={"gateway_name": _gateway_name(), "portal": bool(settings_store.get("SECURE_PORTAL_ENABLED"))})
+        context={"gateway_name": _gateway_name(), "portal": bool(settings_store.get("SECURE_PORTAL_ENABLED")),
+                 "enc": settings_store.get("ENC_TRIGGER") or "#enc"})
 
 
 # ── Daten ──────────────────────────────────────────────────────────────────────
@@ -302,6 +303,9 @@ async def self_context(email: str = Depends(_require_self)):
             status_lese, setting = await abwesenheit._get_setting(email, token)
             if status_lese == "ok" and setting:
                 daten["ooo"]["status"] = setting.get("status", "disabled")
+                # Ohne zugewiesene Vorlage gilt der Text aus Outlook: zeigen, was andere wirklich bekommen.
+                _intern, _extern = abwesenheit.bestehende_texte(setting)
+                daten["ooo"]["text"] = "" if abwesenheit.text_fehlt("alwaysEnabled", _extern) else _extern
                 sd, sz = _datum_zeit(setting.get("scheduledStartDateTime"))
                 ed, ez = _datum_zeit(setting.get("scheduledEndDateTime"))
                 daten["ooo"]["start"], daten["ooo"]["ende"] = sd, ed
