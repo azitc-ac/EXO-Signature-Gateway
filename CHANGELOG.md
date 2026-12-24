@@ -5,6 +5,18 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.138 — 2026-12-24 — Vertraulichkeit: interne Signatur geht nicht mehr nach außen
+
+Betrifft dich nur, wenn du für interne Mails eine eigene Signatur zugeordnet hast. Kommt zu so einer Mail ein externer Empfänger dazu, ersetzt das Gateway sie beim Versand, falls das Add-in es nicht schon getan hat. Das hatte Lücken:
+
+- **Bearbeitete Signatur:** Hatte jemand in der internen Signatur etwas geändert, etwa die Namenszeile ergänzt, erkannte das Gateway sie nicht mehr, und sie ging an den externen Empfänger. Jetzt richtet es sich danach, welche Vorlage das Add-in eingesetzt hat. Das stimmt auch nach jeder Änderung.
+- **Textteil:** Mails tragen neben der gestalteten Fassung meist eine reine Textfassung. Dort blieb die interne Signatur stehen. Jetzt wird auch die Textfassung ersetzt.
+- **Weitere Fälle:** Auch bei `#nosig`, bei zwei stehen gebliebenen Signaturen und wenn nur das Add-in die Signatur baut, kommt die interne heraus.
+- Eigene Absätze in der Signatur bleiben erhalten. Änderungen in ihren Zeilen gehen verloren, das Protokoll vermerkt es.
+- Lässt sich die interne Signatur nicht sicher entfernen, geht die Mail nicht hinaus, und der Absender bekommt eine Meldung.
+
+**Zu tun:** Mit eigener Signatur für interne Mails zeitnah aktualisieren. Sonst nichts.
+
 ## v1.17.137 — 2026-12-24 — Outlook classic: Handwahl und Absenderwechsel
 
 - **Von Hand gewählte Signatur:** Hattest du im klassischen Outlook eine Signatur von Hand gewählt und danach den Empfänger von extern auf intern geändert, blieb der Banner stehen, mit dem Hinweis „Signatur nicht gewechselt …“. Das Add-in hatte von der Wahl nichts erfahren. Jetzt bleibt deine Signatur, und Banner und Disclaimer passen sich an.

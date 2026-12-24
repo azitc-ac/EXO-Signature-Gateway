@@ -141,6 +141,13 @@ def addin_signatur_gesetzt(msg) -> bool:
     return bool((msg.get(VORLAGE_KOPF) or "").strip())
 
 
+def addin_vorlage(msg) -> str:
+    """Kennung (`vorlage_kennung`) der Vorlage, die das Add-in zuletzt eingesetzt hat; "" = unbekannt (Handy). Eine von
+    Hand gewählte geht vor. Anders als der Text im Entwurf stimmt sie auch, wenn jemand die Signatur bearbeitet hat."""
+    hand = (msg.get(HAND_KOPF) or "").strip()
+    return hand if hand and hand != "nein" else (msg.get(VORLAGE_KOPF) or "").strip()
+
+
 def addin_text(msg) -> bool:
     """Hat das Add-in den Text-Block in einen Nur-Text-Entwurf gesetzt?"""
     return (msg.get(TEXT_KOPF) or "").strip() == "1"

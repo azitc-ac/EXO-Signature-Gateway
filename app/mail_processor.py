@@ -246,17 +246,26 @@ def _addin_block_spanne(html: str) -> tuple[int, int] | None:
 def _fremde_zeilen(block_html: str, vorlage_html: str) -> str:
     """Zeilen in der Signatur, die nicht aus ihrer Vorlage stammen — jemand hat sie hineingeschrieben.
     Als schlichte Absätze ("" = keine). Verglichen werden nur Buchstaben und Ziffern gegen den ganzen Text
-    der Vorlage: Clients brechen anders um und ziehen Zellen zusammen. Steht die Vorlage nicht zu 80 % darin
-    (etwa inzwischen geändert), ist eigener Text nicht zu unterscheiden: dann ""."""
+    der Vorlage: Clients brechen anders um und ziehen Zellen zusammen. Steht die Vorlage nicht zur Hälfte darin
+    (etwa inzwischen geändert), ist eigener Text nicht zu unterscheiden: dann "". Eine Zeile, die etwas aus der Vorlage
+    enthält („Durchwahl 123, ab Mai 456“), entfällt ganz: Sie trüge deren Angaben sonst nach außen."""
     import html as _html
 
     def nur_zeichen(t: str) -> str:
         return "".join(z for z in t if z.isalnum()).casefold()
-    if not ist_vorlage(block_html, vorlage_html, ""):
+    if anteil_enthalten(block_html, vorlage_html) < 0.5:
         return ""
     bekannt = nur_zeichen(_klartext(vorlage_html))
+    vorlage_zeilen = [nur_zeichen(z) for z in text_zeilen(vorlage_html)]
+    worte = {nur_zeichen(w) for w in _klartext(vorlage_html).split()} - {""}
+
+    def eigen(zeile: str) -> bool:
+        z = nur_zeichen(zeile)
+        eigene_worte = [w for w in (nur_zeichen(w) for w in zeile.split()) if w]
+        return (bool(z) and z not in bekannt and not any(v and v in z for v in vorlage_zeilen)
+                and sum(w in worte for w in eigene_worte) * 2 < len(eigene_worte))
     zeilen = (_klartext(z) for z in _ZEILENENDE_RE.sub("\n", block_html).split("\n"))
-    return "".join(f"<p>{_html.escape(z)}</p>" for z in zeilen if nur_zeichen(z) and nur_zeichen(z) not in bekannt)
+    return "".join(f"<p>{_html.escape(z)}</p>" for z in zeilen if eigen(z))
 
 
 def _addin_block_entfernen(html: str, vorlage_html: str = "") -> str | None:
@@ -377,6 +386,34 @@ def zusatz_im_entwurf(msg: email.message.Message, teile: list[dict],
         elif _anteil_vorhanden(t["html"], bereich):
             gefunden[t["slot"]] = "text"
     return gefunden
+
+
+def anteil_enthalten(block_html: str, vorlage_html: str, ohne_html: str = "") -> float:
+    """Anteil der Textzeilen von `vorlage_html` (ohne die, die auch `ohne_html` hat), deren Buchstaben und Ziffern im
+    Block stehen. Anders als beim Vergleich ganzer Zeilen zählt auch eine, die jemand verlängert hat."""
+    def nur_zeichen(t: str) -> str:
+        return "".join(z for z in t if z.isalnum()).casefold()
+    gesucht = [z for z in map(nur_zeichen, set(text_zeilen(vorlage_html)) - set(text_zeilen(ohne_html))) if z]
+    block = nur_zeichen(_klartext(block_html))
+    return sum(z in block for z in gesucht) / len(gesucht) if gesucht else 0.0
+
+
+def interne_signatur_entfernen(msg: email.message.Message, vorlage_html: str) -> bool:
+    """Die interne Signatur aus einer Mail nach außen nehmen: jeden Block im HTML (ein Client kann einen alten stehen
+    lassen) und aus dem Textteil. Den gibt es nur als Abbild des HTML, deshalb entsteht er neu daraus. False = es steht
+    noch eine Signatur da; dann darf die Mail nicht hinaus."""
+    from signature_engine import html_zu_text
+    for _ in range(10):
+        if addin_signatur_entfernen(msg, vorlage_html) or not addin_signatur_html(msg):
+            break
+    if _has_own_sig_in_compose_area(msg):
+        return False
+    text = html_zu_text(extract_html(msg) or "")
+    for teil in msg.walk():
+        if teil.get_content_type() == "text/plain" and not teil.is_multipart() and not ist_anhang(teil):
+            _set_part_payload(teil, text, "utf-8")
+            teil.set_param("charset", "utf-8")
+    return True
 
 
 def ist_vorlage(block_html: str, gesucht_html: str, andere_html: str) -> bool:
