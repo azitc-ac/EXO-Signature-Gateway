@@ -58,3 +58,24 @@ def test_zwischenfassung_und_vorhandenes_tag_fragen_den_beleg_nicht(tmp_path):
     r = _push([("refs/tags/v1.18.1", SHA, "refs/tags/v1.18.1", NULL)], skript_rc=1, tmp=tmp_path)
     assert "Alle Stables heißen x.y.0" in r.stderr and "Echtlauf-Beleg" not in r.stderr
     assert _push([("refs/tags/v1.18.0", SHA, "refs/tags/v1.18.0", SHA)], skript_rc=1, tmp=tmp_path).returncode == 0
+
+
+@pytest.mark.parametrize("zweig, version, tag, erlaubt", [
+    ("stable-1.17", "1.17.1", "v1.17.1", True),
+    ("stable-1.17", "1.17.0", "v1.17.1", False),        # VERSION passt nicht
+    ("stable-1.16", "1.17.1", "v1.17.1", False),        # falscher Zweig
+    ("main", "1.17.1", "v1.17.1", False),
+])
+def test_patch_stable_nur_vom_eigenen_zweig(tmp_path, zweig, version, tag, erlaubt):
+    def git(*a):
+        return subprocess.run(["git", *a], cwd=tmp_path, check=True, capture_output=True, text=True).stdout.strip()
+    git("init", "-q")
+    (tmp_path / "VERSION").write_text(version + "\n")
+    git("add", "-A")
+    git("-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-qm", "x")
+    sha = git("rev-parse", "HEAD")
+    git("update-ref", f"refs/remotes/origin/{zweig}", sha)
+    git("-c", "user.name=t", "-c", "user.email=t@example.invalid", "tag", "-a", tag, "-m", tag)
+    r = subprocess.run(["sh", str(HOOK)], cwd=tmp_path, capture_output=True, text=True,
+                       input=f"refs/tags/{tag} {git('rev-parse', tag)} refs/tags/{tag} {NULL}\n")
+    assert (r.returncode == 0) is erlaubt, r.stderr
