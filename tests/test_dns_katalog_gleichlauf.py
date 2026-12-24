@@ -43,7 +43,7 @@ import pytest
 
 WURZEL = Path(__file__).resolve().parent.parent
 KATALOG = WURZEL / "app" / "dns_provider"
-RELAY_WURZEL = "https://raw.githubusercontent.com/azitc-ac/exo-smtp-relay/main/"
+RELAY_WURZEL = "https://raw.githubusercontent.com/azitc-ac/exo-smtp-relay/e6e09be1bccd64efaed71eb8891544fbce594fee/"   # Stable-Zweig: Relay-Stand der Stable
 RELAY_MANIFEST_URL = RELAY_WURZEL + "app/dns_provider/KATALOG_VERSION"
 
 # Zuletzt übernommener Stand (Katalog 1.1.0).
@@ -118,14 +118,6 @@ def _abrufen(url: str) -> bytes:
         pytest.skip(f"{url} nicht abrufbar (ohne Netz?): {exc}")
 
 
-def _eingefroren() -> bool:
-    """Zweig stable-X.Y: Der Katalog bleibt auf dem Stand der Stable, auch wenn das Relay weitergeht."""
-    zweig = os.environ.get("GITHUB_REF_NAME") or subprocess.run(
-        ["git", "branch", "--show-current"], cwd=KATALOG, capture_output=True, text=True).stdout.strip()
-    return zweig.startswith("stable-")
-
-
-@pytest.mark.skipif(_eingefroren(), reason="Stable-Zweig: Katalog eingefroren")
 def test_relay_hat_denselben_stand():
     fassung, summen = _manifest_parsen(_abrufen(RELAY_MANIFEST_URL).decode("utf-8"))
     assert (fassung, summen) == RELAY_STAND, (
