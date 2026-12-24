@@ -51,11 +51,12 @@ def release(tmp_path):
     d.write_text(f'#!/bin/sh\necho "$@" >> "{log}"\n[ -n "$DOCKER_FAIL" ] && [ "$1" = "$DOCKER_FAIL" ] && exit 1\nexit 0\n')
     d.chmod(d.stat().st_mode | stat.S_IEXEC)
 
-    def holen(version="1.2.3", **env):
+    def holen(version="1.2.3", *kanal, **env):
         e = {**os.environ, "ABBILD_BASIS": f"file://{tmp_path / 'rel'}", "ABBILD_SCHLUESSEL": str(pub),
              "DOCKER": str(d), "DOCKER_FAIL": ""}
         e.update(env)
-        return subprocess.run(["bash", str(HOLEN), version], env=e, capture_output=True, text=True)
+        return subprocess.run(["bash", str(HOLEN), version, *kanal], env=e, capture_output=True, text=True)
+    holen.priv = priv
     holen.ordner, holen.log, holen.pub, holen.tmp = ordner, log, pub, tmp_path
     return holen
 
@@ -130,17 +131,55 @@ def test_falsche_versionsangabe_im_aufruf(release):
 
 # ── Update-Dienst und Workflow ───────────────────────────────────────────────
 
-def test_update_dienst_nimmt_nur_im_kanal_stabil_das_abbild_und_baut_sonst_selbst():
+def test_beta_kommt_aus_dem_vorab_release_und_nur_fuer_den_eigenen_kanal(release):
+    """Beta 1.17.1 und Korrektur 1.17.1 der Stable sind verschiedene Stände mit gleicher Nummer."""
+    beta = release.ordner.parent / "beta-abbild"
+    assert release("1.2.3", "beta").returncode == 1, "ohne Vorab-Release: Selbstbau"
+    shutil.copytree(release.ordner, beta)
+    p = release("1.2.3", "beta")
+    assert p.returncode == 1 and "Kanal" in p.stderr and not _docker_aufrufe(release), "Liste der Stable gilt nicht für die Beta"
+    for ordner, ziel in ((beta, "beta"), (release.ordner, "stable")):
+        assert _archiv("bilder", str(ordner), "1.2.3", GW, MTA, "beta").returncode == 0
+        assert _archiv("signieren-bilder", str(ordner), env={"RELEASE_SIGNING_KEY": release.priv}).returncode == 0
+        assert release("1.2.3", ziel).returncode == (0 if ziel == "beta" else 1), ziel
+    assert release("1.2.4", "beta").returncode == 1, "main ist schon weiter als das Abbild"
+    assert release("1.2.3", "quatsch").returncode == 1
+
+
+def test_digestliste_ohne_kanal_gilt_als_stabil(release):
+    d = release.ordner / "IMAGE-DIGESTS"
+    d.write_text("".join(z for z in d.read_text().splitlines(True) if not z.startswith("kanal")))
+    assert _archiv("signieren-bilder", str(release.ordner), env={"RELEASE_SIGNING_KEY": release.priv}).returncode == 0
+    assert release().returncode == 0
+
+
+def test_beta_abbild_nur_nach_gruenem_push_im_eigenen_repository():
+    """Ein Lauf aus einem Fork darf weder den Signaturschlüssel noch die Registry erreichen."""
+    import yaml
+    w = yaml.safe_load(WF.read_text(encoding="utf-8"))
+    an = w[True]["workflow_run"]                             # „on“ liest YAML als True
+    assert an["workflows"] == ["CI"] and an["branches"] == ["main"]
+    wenn = w["jobs"]["pruefen"]["if"]
+    for teil in ("conclusion == 'success'", "event == 'push'", "head_repository.full_name == github.repository"):
+        assert teil in wenn, teil
+    assert w["jobs"]["image"]["needs"] == "pruefen" and "bauen == 'ja'" in w["jobs"]["image"]["if"]
+    assert "image" in w["jobs"]["manifest"]["needs"]
+    text = WF.read_text(encoding="utf-8")
+    assert "--prerelease --latest=false" in text, "die Beta wird nie das neueste Release"
+    assert "git tag" not in text and "refs/tags/beta" not in text, "das Tag bleibt stehen"
+
+
+def test_update_dienst_holt_das_abbild_je_kanal_und_baut_sonst_selbst():
     q = (REPO / "update-watcher.sh").read_text(encoding="utf-8")
     assert "container_aktualisieren()" in q
     fn = q[q.index("container_aktualisieren() {"):q.index("\n}\n", q.index("container_aktualisieren() {"))]
-    assert '"$CHANNEL" = "release"' in fn and "abbild_holen.sh" in fn
+    assert '[ "$CHANNEL" = "release" ] || kanal=beta' in fn and 'abbild_holen.sh" "$ver" "$kanal"' in fn
     assert "up -d --no-build" in fn and "up -d --build" in fn, "beide Wege: Abbild und Selbstbau als Rückfall"
     assert "aus=$(container_aktualisieren" in q, "der Aufruf im Update-Ablauf fehlt"
     assert q.count("up -d --build") == fn.count("up -d --build"), "Bauen nur an dieser einen Stelle"
 
 
-def test_workflow_baut_nativ_signiert_und_zieht_nur_stabil():
+def test_workflow_baut_nativ_und_signiert():
     w = WF.read_text(encoding="utf-8")
     assert "ubuntu-24.04-arm" in w and "linux/${{ matrix.arch }}" in w, "nativ je Architektur (QEMU stürzt ab)"
     assert "push-by-digest=true" in w

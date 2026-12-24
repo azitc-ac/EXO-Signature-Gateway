@@ -1,4 +1,6 @@
-# Fertiges Abbild auf ghcr.io (linux/amd64 + linux/arm64) zu jedem Stabil-Release, mit signierter Digest-Liste.
+# Fertiges Abbild auf ghcr.io (linux/amd64 + linux/arm64) mit signierter Digest-Liste: zu jedem Stabil-Release und,
+# für den Kanal Beta, zu jedem Stand von main, dessen CI grün ist. Die Beta hängt an EINEM Vorab-Release
+# „beta-abbild“, das jedes Mal ersetzt wird. Dessen Tag bleibt stehen: Ein verschobenes Tag bricht `git fetch --tags`.
 #
 # Der Update-Dienst (update-watcher.sh → tools/abbild_holen.sh) zieht das Abbild NUR nach dem Digest aus
 # IMAGE-DIGESTS, und nur, wenn dessen Signatur zum eingebauten Schlüssel (tools/release-schluessel.pem) passt.
@@ -11,6 +13,10 @@ name: Abbild
 on:
   release:
     types: [published]
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
   workflow_dispatch:
     inputs:
       tag:
@@ -21,33 +27,52 @@ permissions:
   contents: read
 
 concurrency:
-  group: abbild-${{ github.event.release.tag_name || inputs.tag }}
-  cancel-in-progress: false
+  group: abbild-${{ github.event.release.tag_name || inputs.tag || format('beta-{0}-{1}', github.event.workflow_run.head_repository.full_name, github.event.workflow_run.event) }}
+  cancel-in-progress: ${{ github.event_name == 'workflow_run' }}
 
 env:
-  TAG: ${{ github.event.release.tag_name || inputs.tag }}
+  TAG: ${{ github.event.release.tag_name || inputs.tag || 'beta-abbild' }}
+  STAND: ${{ github.event.workflow_run.head_sha || format('refs/tags/{0}', github.event.release.tag_name || inputs.tag) }}
+  KANAL: ${{ github.event_name == 'workflow_run' && 'beta' || 'stable' }}
   REGISTRY: ghcr.io/azitc-ac
 
 jobs:
   pruefen:
-    name: Tag und Fassung
+    name: Stand und Fassung
+    # Beta nur nach einem grünen Lauf für einen Push in DIESEM Repository: Auch der Lauf eines Pull Requests aus einem
+    # Fork trägt „main“, wenn dessen Zweig so heißt, und bekäme sonst Schlüssel und Schreibrecht.
+    if: >-
+      github.event_name != 'workflow_run' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.head_repository.full_name == github.repository)
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.v.outputs.version }}
+      bauen: ${{ steps.v.outputs.bauen }}
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: refs/tags/${{ github.event.release.tag_name || inputs.tag }}
+          ref: ${{ env.STAND }}
       - id: v
         run: |
-          case "$TAG" in v[0-9]*) ;; *) echo "::error::$TAG ist kein Stabil-Tag (v…)"; exit 1 ;; esac
           version=$(tr -d '[:space:]' < VERSION)
-          [ "v$version" = "$TAG" ] || { echo "::error::VERSION $version passt nicht zu $TAG"; exit 1; }
+          bauen=ja
+          if [ "$KANAL" = beta ]; then
+            # Ist main schon weiter, braucht dieses Abbild niemand mehr; der nächste grüne Lauf baut es.
+            if [ "$(git ls-remote origin refs/heads/main | cut -f1)" != "$STAND" ]; then
+              echo "main ist schon weiter, kein Abbild zu $version"; bauen=nein
+            fi
+          else
+            case "$TAG" in v[0-9]*) ;; *) echo "::error::$TAG ist kein Stabil-Tag (v…)"; exit 1 ;; esac
+            [ "v$version" = "$TAG" ] || { echo "::error::VERSION $version passt nicht zu $TAG"; exit 1; }
+          fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "bauen=$bauen" >> "$GITHUB_OUTPUT"
 
   image:
     name: Abbild ${{ matrix.bild }} ${{ matrix.arch }}
     needs: pruefen
+    if: needs.pruefen.outputs.bauen == 'ja'
     strategy:
       matrix:
         bild: [gateway, mta]
@@ -70,7 +95,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: refs/tags/${{ github.event.release.tag_name || inputs.tag }}
+          ref: ${{ env.STAND }}
       - uses: docker/setup-buildx-action@v3
       - uses: docker/login-action@v3
         with:
@@ -108,7 +133,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: refs/tags/${{ github.event.release.tag_name || inputs.tag }}
+          ref: ${{ env.STAND }}
       - uses: actions/download-artifact@v4
         with:
           pattern: digest-gateway-*
@@ -129,20 +154,23 @@ jobs:
         env:
           VERSION: ${{ needs.pruefen.outputs.version }}
         run: |
+          # Eine Beta kann heißen wie eine spätere Korrektur der Stable (1.17.1): Die Fassung als Marke gehört nur der Stable.
+          if [ "$KANAL" = beta ]; then marken="beta"; else marken="$VERSION stable"; fi
           for b in gateway mta; do
             name="$REGISTRY/exo-signature-gateway"; [ "$b" = mta ] && name="$name-mta"
-            (cd "digests-$b" && docker buildx imagetools create -t "$name:$VERSION" -t "$name:stable" \
+            (cd "digests-$b" && docker buildx imagetools create $(printf -- "-t $name:%s " $marken) \
               $(printf "$name@sha256:%s " *))
-            docker buildx imagetools inspect "$name:$VERSION"
+            docker buildx imagetools inspect "$name:${marken%% *}"
           done
       - name: IMAGE-DIGESTS und COMPOSE-DIGEST schreiben, signieren, prüfen
         env:
           RELEASE_SIGNING_KEY: ${{ secrets.RELEASE_SIGNING_KEY }}
           VERSION: ${{ needs.pruefen.outputs.version }}
         run: |
-          gw=$(docker buildx imagetools inspect "$REGISTRY/exo-signature-gateway:$VERSION" --format '{{.Manifest.Digest}}')
-          mta=$(docker buildx imagetools inspect "$REGISTRY/exo-signature-gateway-mta:$VERSION" --format '{{.Manifest.Digest}}')
-          sh tools/release_archiv.sh bilder dist-bilder "$VERSION" "$gw" "$mta"
+          if [ "$KANAL" = beta ]; then marke=beta; else marke=$VERSION; fi
+          gw=$(docker buildx imagetools inspect "$REGISTRY/exo-signature-gateway:$marke" --format '{{.Manifest.Digest}}')
+          mta=$(docker buildx imagetools inspect "$REGISTRY/exo-signature-gateway-mta:$marke" --format '{{.Manifest.Digest}}')
+          sh tools/release_archiv.sh bilder dist-bilder "$VERSION" "$gw" "$mta" "$KANAL"
           sh tools/release_archiv.sh signieren-bilder dist-bilder
           sh tools/release_archiv.sh pruefen-bilder dist-bilder tools/release-schluessel.pem "$VERSION"
           sh tools/release_archiv.sh compose dist-bilder "$VERSION"
@@ -151,4 +179,9 @@ jobs:
       - name: An das Release hängen
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload "$TAG" dist-bilder/IMAGE-DIGESTS dist-bilder/IMAGE-DIGESTS.sig dist-bilder/docker-compose.yml dist-bilder/COMPOSE-DIGEST dist-bilder/COMPOSE-DIGEST.sig --clobber
+        run: |
+          if [ "$KANAL" = beta ]; then
+            gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --target "$STAND" --prerelease --latest=false \
+              --title "Beta (fertige Abbilder)" --notes "Signierte Digests der fertigen Abbilder zum aktuellen Beta-Stand. Wird mit jedem Stand ersetzt."
+          fi
+          gh release upload "$TAG" dist-bilder/IMAGE-DIGESTS dist-bilder/IMAGE-DIGESTS.sig dist-bilder/docker-compose.yml dist-bilder/COMPOSE-DIGEST dist-bilder/COMPOSE-DIGEST.sig --clobber

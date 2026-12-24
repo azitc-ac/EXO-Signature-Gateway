@@ -83,13 +83,14 @@ do_git_update() {
   bash "$REPO/stand-auschecken.sh" "$CHANNEL" "${TARGET_VERSION:-}"
 }
 
-# Container nach dem Auschecken: im Kanal Stabil zuerst das fertige, signierte Abbild von ghcr.io (tools/abbild_holen.sh),
-# sonst — Kanal, fehlendes Abbild, Netz, Signatur — wie bisher lokal bauen. Der Selbstbau ist der Rückfall.
+# Container nach dem Auschecken: zuerst das fertige, signierte Abbild von ghcr.io (tools/abbild_holen.sh),
+# sonst — fehlendes Abbild (Beta: Tests laufen noch), Netz, Signatur — lokal bauen. Der Selbstbau ist der Rückfall.
 container_aktualisieren() {
-  local ver abbild_log
+  local ver abbild_log kanal=stable
+  [ "$CHANNEL" = "release" ] || kanal=beta
   ver=$(tr -d "[:space:]" < "$REPO/VERSION" 2>/dev/null || echo "")
-  if [ "$CHANNEL" = "release" ] && [ -n "$ver" ] && [ -x "$REPO/tools/abbild_holen.sh" ] \
-     && abbild_log=$(bash "$REPO/tools/abbild_holen.sh" "$ver" 2>&1); then
+  if [ -n "$ver" ] && [ -x "$REPO/tools/abbild_holen.sh" ] \
+     && abbild_log=$(bash "$REPO/tools/abbild_holen.sh" "$ver" "$kanal" 2>&1); then
     echo "$abbild_log"
     cd "$REPO" && "${DC[@]}" up -d --no-build --remove-orphans
   else

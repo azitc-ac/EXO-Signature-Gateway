@@ -5,6 +5,14 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.141 — 2026-12-24 — Kanal Beta: fertige Abbilder statt Bauen auf deinem Rechner
+
+- Im Kanal *Beta* lädt der Update-Dienst jetzt wie bei *Stabil* ein fertiges, signiertes Abbild. Das Update ist dadurch schneller und belastet deinen Rechner weniger.
+- Das Abbild entsteht erst, wenn alle automatischen Prüfungen bestanden sind, etwa eine Viertelstunde nach einem neuen Stand. Aktualisierst du früher, baut das Gateway wie bisher selbst.
+- Das Update auf diese Fassung baut noch einmal selbst, ab dem nächsten wird geladen.
+
+**Zu tun:** Nichts.
+
 ## v1.17.140 — 2026-12-24 — Outlook-Add-ins in einer Tabelle, S/MIME-Seite ohne Schalter
 
 **Outlook-Add-ins** (*Einstellungen → Einrichtung → Outlook Add-in*)

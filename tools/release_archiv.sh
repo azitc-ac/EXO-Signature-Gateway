@@ -11,8 +11,8 @@
 # coreutils, damit es auf einem Host ohne Python-Pakete läuft.
 #   tools/release_archiv.sh signieren <ordner>      (Schlüssel in RELEASE_SIGNING_KEY)
 #   tools/release_archiv.sh anstossen <kanal> <version>  (WEBSITE_DISPATCH_TOKEN)
-#   tools/release_archiv.sh bilder <ordner> <version> <digest-gateway> <digest-mta>
-#       schreibt IMAGE-DIGESTS (Zeilen „version“, „gateway“, „mta“) für .github/workflows/abbild.yml;
+#   tools/release_archiv.sh bilder <ordner> <version> <digest-gateway> <digest-mta> [stable|beta]
+#       schreibt IMAGE-DIGESTS (Zeilen „version“, „kanal“, „gateway“, „mta“) für .github/workflows/abbild.yml;
 #       signieren-bilder <ordner> signiert sie (IMAGE-DIGESTS.sig), pruefen-bilder <ordner> <pem> <version> prüft.
 #   tools/release_archiv.sh compose <ordner> <version>
 #       legt docker-compose.yml und COMPOSE-DIGEST ab: Zeilen „version“, „compose“ (Hash der Datei) und je früher
@@ -88,14 +88,15 @@ case "$befehl" in
     echo "Website angestoßen ($kanal $version)"
     ;;
   bilder)
-    ordner=$2; version=$3; gw=$4; mta=$5
+    ordner=$2; version=$3; gw=$4; mta=$5; kanal=${6:-stable}
+    case "$kanal" in stable|beta) ;; *) echo "FEHLER: Kanal '$kanal' ungültig" >&2; exit 1 ;; esac
     case "$version" in *[!0-9.]*|"") echo "FEHLER: Version '$version' ungültig" >&2; exit 1 ;; esac
     for d in "$gw" "$mta"; do
       case "$d" in sha256:????????????????????????????????????????????????????????????????) ;;
         *) echo "FEHLER: Digest '$d' ungültig" >&2; exit 1 ;; esac
     done
     mkdir -p "$ordner"
-    printf 'version %s\ngateway %s\nmta %s\n' "$version" "$gw" "$mta" > "$ordner/IMAGE-DIGESTS"
+    printf 'version %s\nkanal %s\ngateway %s\nmta %s\n' "$version" "$kanal" "$gw" "$mta" > "$ordner/IMAGE-DIGESTS"
     ;;
   compose)
     ordner=$2; version=$3

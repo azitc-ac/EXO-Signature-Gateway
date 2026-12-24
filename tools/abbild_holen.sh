@@ -1,8 +1,8 @@
 #!/bin/bash
-# Holt das fertige Abbild eines Releases von ghcr.io, prüft es gegen die signierte Digest-Liste und gibt ihm die
+# Holt das fertige Abbild eines Releases oder des Beta-Stands von ghcr.io, prüft es gegen die signierte Digest-Liste und gibt ihm die
 # lokalen Namen, die docker-compose.yml verwendet (exo-signature-gateway:latest, exo-signature-gateway-mta:latest).
 #
-#   tools/abbild_holen.sh <version>
+#   tools/abbild_holen.sh <version> [stable|beta]
 #
 # Exit 0: beide Abbilder liegen unter den lokalen Namen bereit → `docker compose up -d --no-build`.
 # Exit 1: nichts verändert oder unvollständig → der Aufrufer baut lokal (`docker compose up -d --build`).
@@ -12,11 +12,13 @@
 set -euo pipefail
 
 VERSION="${1:-}"
-[[ "$VERSION" =~ ^[0-9]+(\.[0-9]+)+$ ]] || { echo "Aufruf: $0 <version> (z. B. 1.17.10)" >&2; exit 1; }
+KANAL="${2:-stable}"
+[[ "$VERSION" =~ ^[0-9]+(\.[0-9]+)+$ && "$KANAL" =~ ^(stable|beta)$ ]] || { echo "Aufruf: $0 <version> [stable|beta] (z. B. 1.17.10)" >&2; exit 1; }
+if [ "$KANAL" = beta ]; then EINTRAG=beta-abbild; else EINTRAG="v$VERSION"; fi
 
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
 SCHLUESSEL="${ABBILD_SCHLUESSEL:-$REPO/tools/release-schluessel.pem}"
-BASIS="${ABBILD_BASIS:-https://github.com/azitc-ac/EXO-Signature-Gateway/releases/download}/v$VERSION"
+BASIS="${ABBILD_BASIS:-https://github.com/azitc-ac/EXO-Signature-Gateway/releases/download}/$EINTRAG"
 REGISTRY="${ABBILD_REGISTRY:-ghcr.io/azitc-ac}"
 DOCKER="${DOCKER:-docker}"
 
@@ -31,9 +33,13 @@ base64 -d "$tmp/IMAGE-DIGESTS.sig" > "$tmp/sig" 2>/dev/null || { echo "IMAGE-DIG
 openssl pkeyutl -verify -pubin -inkey "$SCHLUESSEL" -rawin -in "$tmp/IMAGE-DIGESTS" -sigfile "$tmp/sig" >/dev/null 2>&1 \
   || { echo "Signatur von IMAGE-DIGESTS ungültig — Abbild wird nicht verwendet" >&2; exit 1; }
 
-# Format: je Zeile "<schluessel> <wert>": version, gateway, mta (Digest sha256:<64 hex>)
+# Format: je Zeile "<schluessel> <wert>": version, kanal, gateway, mta (Digest sha256:<64 hex>)
 wert() { awk -v k="$1" '$1 == k { print $2; exit }' "$tmp/IMAGE-DIGESTS"; }
 [ "$(wert version)" = "$VERSION" ] || { echo "IMAGE-DIGESTS gehört zu Fassung '$(wert version)', nicht zu $VERSION" >&2; exit 1; }
+# Eine Beta kann heißen wie eine spätere Korrektur der Stable: Die Liste des einen Kanals gilt nicht für den anderen.
+# Listen ohne diese Zeile stammen von Stabil-Releases vor ihrer Einführung.
+k=$(wert kanal)
+[ "${k:-stable}" = "$KANAL" ] || { echo "IMAGE-DIGESTS gehört zum Kanal '$k', nicht zu '$KANAL'" >&2; exit 1; }
 gw=$(wert gateway); mta=$(wert mta)
 for d in "$gw" "$mta"; do
   [[ "$d" =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "Ungültiger Digest in IMAGE-DIGESTS: '$d'" >&2; exit 1; }

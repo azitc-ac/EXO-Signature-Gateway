@@ -102,7 +102,7 @@ Azure-Vorlage installiert ihn von selbst.
 
 `--build` baut das Image lokal und vermeidet die „pull access denied"-Warnung beim ersten Start.
 
-**Fertiges Abbild statt Selbstbau.** Zu jedem Stabil-Release gibt es das Abbild fertig auf ghcr.io
+**Fertiges Abbild statt Selbstbau.** Zu jedem Stabil-Release und zum aktuellen Beta-Stand gibt es das Abbild fertig auf ghcr.io
 (`linux/amd64` und `linux/arm64`, Gateway und Direktversand-Postfix). Es wird nur nach Digest gezogen, und der
 Digest steht in `IMAGE-DIGESTS`, signiert mit demselben Schlüssel wie das Download-Archiv. Statt des Baus:
 
@@ -110,8 +110,10 @@ Digest steht in `IMAGE-DIGESTS`, signiert mit demselben Schlüssel wie das Downl
 bash tools/abbild_holen.sh "$(cat VERSION)" && docker compose up -d --no-build || docker compose up -d --build
 ```
 
-Fehlt das Abbild (anderer Kanal, kein Netz, Signatur ungültig), baut der zweite Teil wie bisher lokal. Der
-Update-Dienst geht im Kanal *Stabil* genauso vor.
+Für den Beta-Stand (`main`) hängst du `beta` an: `bash tools/abbild_holen.sh "$(cat VERSION)" beta`.
+
+Fehlt das Abbild (kein Netz, Signatur ungültig, Beta noch in der Prüfung), baut der zweite Teil lokal. Der
+Update-Dienst geht genauso vor.
 
 ### 3. First-Run — TLS-Zertifikat einrichten
 
@@ -411,7 +413,7 @@ In der Weboberfläche wählst du unter *Einstellungen → Betrieb* den Kanal:
 | Kanal | Stand | Für |
 |---|---|---|
 | **Stabil** | freigegebene Versionen (Releases); gezielte Version wählbar | Betrieb (Vorgabe für neue Installationen) |
-| **Beta** | jeder Stand vor der Freigabe, oft mehrmals täglich | wer Neuerungen früher will |
+| **Beta** | jeder neue Stand vor der Freigabe, oft mehrmals täglich; ein fertiges Abbild gibt es, sobald die automatischen Prüfungen bestanden sind (nach etwa einer Viertelstunde), bis dahin baut das Gateway selbst | wer Neuerungen früher will |
 
 Von einer Beta kommst du zurück: Kanal auf *Stabil* stellen und unter *Ziel-Version* die letzte stabile Version wählen.
 
