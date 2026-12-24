@@ -362,7 +362,7 @@ def _client_wunsch_unerfuellbar(msg, sender, recipients, client_grund: str) -> b
 def _client_wunsch_melden(sender, recipients) -> None:
     kuerzel = (settings_store.get("ENC_TRIGGER") or "#enc").lower()
     _send_ndr(sender, recipients, override_body=(
-        "Ihre E-Mail wurde NICHT versandt: Sie haben Verschlüsselung verlangt, die Mail ist "
+        "Ihre E-Mail wurde NICHT zugestellt: Sie haben Verschlüsselung verlangt, die Mail ist "
         "aber bereits von Ihrem Mailprogramm S/MIME-signiert. Das Gateway kann sie nicht "
         "zusätzlich mit seiner eigenen Signatur verschlüsseln, ohne Ihre Signatur zu zerstören.\n\n"
         "Bitte verschlüsseln Sie die Mail in Ihrem Mailprogramm selbst oder senden Sie sie "
@@ -1597,7 +1597,7 @@ class SignatureHandler:
                 if (_wunsch_enc and not loop_detector.is_signed(msg)
                         and _ist_eigener_absender(sender)):
                     _send_ndr(sender, recipients, override_body=(
-                        "Ihre E-Mail wurde NICHT versandt: Sie haben Verschlüsselung "
+                        "Ihre E-Mail wurde NICHT zugestellt: Sie haben Verschlüsselung "
                         "verlangt, S/MIME ist für Ihr Postfach aber nicht freigegeben.\n\n"
                         "Bitte wenden Sie sich an Ihren Administrator oder entfernen Sie "
                         f"{_enc_kuerzel} aus dem Betreff, um die Mail unverschlüsselt zu senden.\n"))
@@ -2024,12 +2024,13 @@ class SignatureHandler:
                                 and _anteil > mail_processor.anteil_enthalten(_block, _s_html, _i_html))):
                         if not mail_processor.interne_signatur_entfernen(msg, _i_html):
                             _send_ndr(sender, recipients, override_body=(
-                                "Ihre E-Mail wurde NICHT versandt: Sie enthält die Signatur für interne Mails, hat aber "
+                                "Ihre E-Mail wurde NICHT zugestellt: Sie enthält die Signatur für interne Mails, hat aber "
                                 "externe Empfänger, und die Signatur ließ sich nicht sicher entfernen.\n\n"
                                 "Bitte löschen Sie die Signatur im Entwurf und senden Sie die Mail erneut.\n"))
                             log.error("INTERN-KORREKTUR: interne Signatur ließ sich nicht entfernen — Mail von %s an "
                                       "externe Empfänger nicht gesendet, Meldung an den Absender", sender)
                             bilanz.eintragen(recipients, bilanz.ABGEWIESEN, "interne Signatur nicht entfernbar, Meldung an den Absender")
+                            stats.increment("intern_nicht_entfernbar")
                             _audit("error", error="interne Signatur ließ sich nicht entfernen, nicht gesendet")
                             return "250 OK"
                         _im_entwurf = False
@@ -2292,12 +2293,12 @@ class SignatureHandler:
                 if _enc_ausdruecklich:
                     # Nie im Klartext hinaus.
                     _send_ndr(sender, recipients, override_body=(
-                        "Ihre E-Mail wurde NICHT versandt: Ihre S/MIME-Optionen verschlüsseln alle "
+                        "Ihre E-Mail wurde NICHT zugestellt: Ihre S/MIME-Optionen verschlüsseln alle "
                         "Mails, S/MIME ist für Ihr Postfach aber nicht freigegeben.\n\n"
                         "Bitte wenden Sie sich an Ihren Administrator oder schalten Sie in Ihren "
                         "S/MIME-Optionen „Alle meine Mails verschlüsseln“ aus.\n"
                         if _enc_standard else
-                        "Ihre E-Mail wurde NICHT versandt: Sie haben Verschlüsselung "
+                        "Ihre E-Mail wurde NICHT zugestellt: Sie haben Verschlüsselung "
                         "verlangt, S/MIME ist für Ihr Postfach aber nicht freigegeben.\n\n"
                         "Bitte wenden Sie sich an Ihren Administrator oder entfernen Sie "
                         f"{enc_trigger} aus dem Betreff, um die Mail unverschlüsselt zu senden.\n"))

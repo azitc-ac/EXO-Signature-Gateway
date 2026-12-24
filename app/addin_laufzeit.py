@@ -161,6 +161,11 @@ _SCHEMA = (
     # Erste Meldung je Generation des Verfassen-Manifests: Beginn der Frist in addin_umstieg
     """CREATE TABLE IF NOT EXISTS generation_erste (
            gen INTEGER PRIMARY KEY, erste TEXT NOT NULL)""",
+    # Zuletzt benutzt, je Postfach und Add-in (verfassen | knopf | senden). Ohne Verfall: „seit dem Hochladen benutzt“
+    # soll nicht sinken, nur weil jemand länger im Urlaub ist.
+    """CREATE TABLE IF NOT EXISTS benutzt (
+           postfach TEXT NOT NULL, art TEXT NOT NULL, zuletzt TEXT NOT NULL,
+           PRIMARY KEY (postfach, art)) WITHOUT ROWID""",
 )
 # Später dazugekommen. gen: Generation des Manifests im Postfach (ohne Angabe 1 — nur ältere Skripte melden
 # keine); start_ms: letzte gemessene Startzeit oder NULL.
@@ -294,6 +299,7 @@ def gesehen(adresse: str, client: str, js, jetzt: datetime | None = None,
     client = "".join(z for z in str(client or "unbekannt") if z.isascii() and (z.isalnum() or z in "._-"))[:30] \
         or "unbekannt"      # Platz für „OfficeOnline-test-senden“: gekürzt fehlte die Endung SENDEN
     jetzt = jetzt or _jetzt()
+    benutzt(adresse, "senden" if client.endswith(SENDEN) else "verfassen", jetzt)
     gw = gateway or _gateway()
     heute = jetzt.date().isoformat()
     gen = _zahl(gen, 99) or 1
@@ -340,6 +346,33 @@ def gesehen(adresse: str, client: str, js, jetzt: datetime | None = None,
                 pass
             raise
     return True
+
+
+def benutzt(adresse: str, art: str, jetzt: datetime | None = None) -> None:
+    """Outlook hat das Add-in `art` in diesem Postfach geladen. Geschrieben wird höchstens einmal am Tag, dazu beim ersten
+    Mal nach dem Hochladen einer Fassung — sonst fehlte ein Postfach, das am selben Tag schon vorher aktiv war."""
+    import addin_verteilung
+    pf = _schluessel(adresse)
+    if not pf:
+        return
+    zeit = (jetzt or _jetzt()).isoformat()
+    seit = str(addin_verteilung.katalog(art).get("gesehen") or "")[:19]
+    try:
+        with _verbinden() as con:
+            alt = con.execute("SELECT zuletzt FROM benutzt WHERE postfach=? AND art=?", (pf, art)).fetchone()
+            if alt and alt[0][:10] == zeit[:10] and alt[0][:19] >= seit:
+                return
+            con.execute("INSERT INTO benutzt (postfach, art, zuletzt) VALUES (?,?,?) "
+                        "ON CONFLICT (postfach, art) DO UPDATE SET zuletzt=excluded.zuletzt", (pf, art, zeit))
+    except sqlite3.Error as exc:
+        log.warning("Add-in-Laufzeit: Benutzung nicht vermerkt: %s", exc)
+
+
+def benutzt_seit(art: str, seit: str) -> set[str]:
+    """Postfächer (Schlüssel der Konfiguration), in denen Outlook das Add-in seit `seit` (ISO, UTC) geladen hat."""
+    with _verbinden() as con:
+        return {z[0] for z in con.execute("SELECT postfach FROM benutzt WHERE art=? AND substr(zuletzt,1,19) >= ?",
+                                          (art, str(seit)[:19]))}
 
 
 _gemeldet: set[str] = set()

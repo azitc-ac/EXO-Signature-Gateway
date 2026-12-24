@@ -639,6 +639,8 @@ def send_daily_report(daily: dict, total: dict) -> bool:
         (_row("Verschlüsselung fehlgeschlagen (nicht versandt)",
               str(dval("smime_encrypt_fehler")), "#e74c3c")
          if dval("smime_encrypt_fehler") else ""),
+        (_row("Nicht zugestellt: interne Signatur ließ sich nicht entfernen", str(dval("intern_nicht_entfernbar")), "#e74c3c")
+         if dval("intern_nicht_entfernbar") else ""),
         (_row("Entschlüsselung fehlgeschlagen (verschlüsselt zugestellt)",
               str(dval("smime_decrypt_fehler")), "#e74c3c")
          if dval("smime_decrypt_fehler") else ""),

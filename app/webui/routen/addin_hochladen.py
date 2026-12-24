@@ -1,6 +1,9 @@
 """Outlook-Add-ins aus der Einrichtung hochladen (addin_hochladen.py): Lauf anstoßen, Stand lesen, abbrechen."""
 from __future__ import annotations
 
+import asyncio
+import html
+
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import JSONResponse
 
@@ -36,6 +39,22 @@ async def api_hochladen(request: Request, user: str = Depends(_require_admin)):
         return JSONResponse({"ok": False, "error": str(exc)}, status_code=409)
     log.info("Add-ins hochladen durch %s angestoßen: %s", user, ", ".join(a["art"] for a in stand["addins"]))
     return JSONResponse({"ok": True, "lauf": stand})
+
+
+def uebersicht(base: str) -> dict:
+    import addin_verteilung
+    from webui.routen import addin
+    # In der Tabelle ohne den Namen des Gateways davor; der Dienst steht schon über der Seite.
+    vorsatz = html.unescape(addin._manifest_texte()["anzeige"]) + " – "
+    return addin_verteilung.uebersicht([{**a, "name": a["name"].removeprefix(vorsatz)}
+                                        for a in addin.zentral_bereitstellung(base)])
+
+
+@router.get("/api/setup/addin/uebersicht")
+async def api_uebersicht(request: Request, _: str = Depends(_require_admin)):
+    """Je Add-in: Fassung hier und im Admin Center, nötig oder nicht, benutzt in X von Y Postfächern."""
+    base = (aussenadresse.konfiguriert() or _addin_base_url(request)).rstrip("/")
+    return JSONResponse({"ok": True, **await asyncio.to_thread(uebersicht, base)})
 
 
 @router.get("/api/setup/addin/hochladen")

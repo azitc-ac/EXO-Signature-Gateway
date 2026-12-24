@@ -27,14 +27,14 @@
          gerade nicht wählbar ist: Sonst zeigte der Browser den ersten Weg der Liste an, womöglich einen
          kostenpflichtigen, und ein Speichern machte ihn still zur Vorgabe. #}
       {% set _bekannt = enroll_wege | map(attribute='name') | list %}
-      <select id="auto-enroll-weg" data-bezugswege style="font-size:13px;min-width:min(260px, 100%)">
+      <select id="auto-enroll-weg" style="font-size:13px;min-width:min(260px, 100%)">
         {% for g in weg_gruppen if g.wege or g.art == 'selbst' %}
         <optgroup label="{{ g.titel }}">
           {% if g.art == 'selbst' %}
           <option value="" {% if s.SMIME_AUTO_ENROLL_CA not in _bekannt %}selected{% endif %}>Selbst besorgen und hochladen</option>
           {% endif %}
           {% for b in g.wege %}
-          <option value="{{ b.name }}"{% if g.art == 'erweitert' %} data-erweitert{% endif %}
+          <option value="{{ b.name }}"
             data-terms="{{ b.terms_url or '' }}" data-label="{{ b.label }}"
             data-umgebung="{{ b.umgebung or '' }}" data-preis="{{ b.preis_text or '' }}"
             {% if s.SMIME_AUTO_ENROLL_CA == b.name %}selected{% endif %}>{{ b.label }}</option>
@@ -49,8 +49,8 @@
       {% if not (weg_gruppen | selectattr('art', 'equalto', 'kaufen') | first).wege %}Derzeit ist kein Anbieter bereit; du richtest ihn unten unter <a href="#zertifikatskatalog">Zertifikatsbezug</a> ein.{% endif %}</li>
     <li><strong>CASTLE</strong>: kostenlos und automatisch. Empfänger müssen dem Aussteller erst vertrauen, stimme dich vorher mit ihnen ab.</li>
     <li><strong>Selbst besorgen und hochladen</strong>: Du oder der Postfachinhaber lädt ein vorhandenes Zertifikat hoch.</li>
-    <li data-adv="einstellungen" style="display:none"><strong>Eigenes DigiCert-Konto</strong>: Das Gateway bestellt, abgerechnet wird direkt mit DigiCert. Den Schlüssel dafür trägst du unten unter <a href="#digicert">DigiCert-Direktanbindung</a> ein.</li>
-    <li data-adv="einstellungen" style="display:none"><strong>Testserver</strong>: nur zum Ausprobieren, die Zertifikate sind nicht vertrauenswürdig.</li>
+    <li><strong>Eigenes DigiCert-Konto</strong>: Das Gateway bestellt, abgerechnet wird direkt mit DigiCert. Den Schlüssel dafür trägst du unten unter <a href="#digicert">DigiCert-Direktanbindung</a> ein.</li>
+    <li><strong>Testserver</strong>: nur zum Ausprobieren, die Zertifikate sind nicht vertrauenswürdig.</li>
   </ul>
   <p class="hint" style="margin:0 0 10px">
     Gilt für Postfächer ohne eigene Auswahl. Für ein einzelnes Postfach änderst du den Weg auf der <a href="/smime">S/MIME-Seite</a> unter „…“.
@@ -680,7 +680,7 @@
 {% include "_karte_acme_versand.html" %}
 {% include "_karte_acme_proxy.html" %}
 
-{% include "_bezugswege.html" %}
+<script>document.addEventListener('DOMContentLoaded', function () { _initAdv('einstellungen'); });</script>
 <script>
 
 // Liefert true/false zurueck — wer eine Speicherwache benutzt, muss wissen, ob

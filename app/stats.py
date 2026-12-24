@@ -134,6 +134,7 @@ KEYS = (
     # #enc verlangt, Verschlüsselung gescheitert (handler) — die Mail ging ins
     # Portal oder als Unzustellbarkeit zurück, nie im Klartext. Tagesbericht.
     "smime_encrypt_fehler",
+    "intern_nicht_entfernbar",
     # Empfänger-Bilanz (bilanz.py): bilanz_luecke/bilanz_doppelt müssen immer 0 bleiben —
     # die Null ist die Meldung. rcpt_*: Teilablehnung beim Einliefern (smtp_senden.py).
     "bilanz_luecke", "bilanz_doppelt", "rcpt_abgelehnt", "rcpt_abgewiesen", "bilanz_geprueft",

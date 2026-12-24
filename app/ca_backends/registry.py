@@ -134,14 +134,14 @@ def list_backends() -> list[dict]:
     return out
 
 
-# Bezugswege, sortiert für die Auswahl: (Art, Überschrift). „erweitert“ steht nur mit „Erweiterte Einstellungen“ da.
+# Bezugswege, sortiert für die Auswahl: (Art, Überschrift).
 _GRUPPEN = (("kaufen", "Kaufen (empfohlen für Post nach außen)"), ("castle", "Kostenlos"),
-            ("selbst", "Ohne Bestellung"), ("erweitert", "Erweitert"))
+            ("selbst", "Ohne Bestellung"), ("selten", "Selten gebraucht"))
 
 
 def _art(b: dict) -> str:
     if b.get("name") in ("castle_acme_staging", "digicert_direct") or b.get("umgebung") == "test":
-        return "erweitert"
+        return "selten"
     if b.get("hub"):
         return "kaufen"
     return "selbst" if b.get("name") == "assisted_manual" else "castle"

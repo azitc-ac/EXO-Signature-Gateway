@@ -2049,21 +2049,29 @@ async function mbJeSeite() {
   _mbSeiteLaden(1);
 }
 // Sammelaktionen: Der Server wählt die Postfächer und entscheidet je Postfach (massenaktion.plane), hier nur die Namen.
-var MB_AKTIONEN = [
-  ['verarb_an', 'Aktivieren'], ['verarb_aus', 'Aktivierung entfernen'],
-  ['sig_an', 'Signatur einschalten'], ['sig_aus', 'Signatur ausschalten'],
-  ['smime_an', 'S/MIME einschalten'], ['smime_aus', 'S/MIME ausschalten'],
-  ['vorlage', 'Vorlage setzen'], ['auf_standard', 'Auf Vorgabe zurücksetzen'],
-  ['ruhend_verwerfen', 'Ruhende Wahl verwerfen']
-];
+var MB_AKTIONEN = {
+  verarb_an: 'Aktivieren',
+  verarb_aus: 'Aktivierung entfernen',
+  sig_an: 'Signatur einschalten',
+  sig_aus: 'Signatur ausschalten',
+  smime_an: 'S/MIME einschalten',
+  smime_aus: 'S/MIME ausschalten',
+  vorlage: 'Vorlage setzen',
+  auf_standard: 'Auf Vorgabe zurücksetzen',
+  erneuern_an: 'Zertifikat automatisch erneuern: an',
+  erneuern_aus: 'Zertifikat automatisch erneuern: aus',
+  melden_an: 'Postfachinhaber vor Ablauf benachrichtigen: an',
+  melden_aus: 'Postfachinhaber vor Ablauf benachrichtigen: aus',
+  ruhend_verwerfen: 'Ruhende Wahl verwerfen'
+};
 function _mbAktionName(aktion) {
-  return MB_AKTIONEN.filter(function(a) { return a[0] === aktion; })[0][1];
+  return MB_AKTIONEN[aktion];
 }
 function _mbAktionenListe(mitRuhend) {
   var sel = document.getElementById('mb-massen-aktion'), bisher = sel.value;
   sel.innerHTML = '';
   sel.appendChild(new Option('Aktion wählen …', ''));
-  MB_AKTIONEN.forEach(function(a) {
+  Object.entries(MB_AKTIONEN).forEach(function(a) {
     if (a[0] !== 'ruhend_verwerfen' || mitRuhend) sel.appendChild(new Option(a[1] + (a[0] === 'vorlage' ? ' …' : ''), a[0]));
   });
   sel.value = bisher;
@@ -2081,6 +2089,10 @@ function _mbMassenText(d) {
         + _mbZahl(d.treffer) + ').';
   var weg = Object.keys(d.uebersprungen || {}).map(function(g) { return d.uebersprungen[g] + ' × ' + g; });
   if (weg.length) t += '\nÜbersprungen: ' + weg.join(', ') + '.';
+  if (d.erneuerung) {
+    t += '\n\nJetzt wird nichts bestellt. Läuft ein Zertifikat ab, gilt:';
+    d.erneuerung.forEach(function(e) { t += '\n' + e.anzahl + ' × ' + e.label + (e.satz ? ': ' + e.satz : ''); });
+  }
   var z = d.zertifikate;
   if (z) {
     if (!z.aktiv) t += '\n\nEs werden keine Zertifikate bestellt: ' + (z.grund || '') + '.';

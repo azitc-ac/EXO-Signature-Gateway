@@ -182,7 +182,7 @@ def test_nur_ein_lauf_zur_zeit_und_abbrechen_beim_warten(ms):
 def test_routen_nur_fuer_die_verwaltung():
     from webui.deps import _require_admin
     from webui.routen import addin_hochladen as r
-    assert len(r.router.routes) == 3
+    assert len(r.router.routes) == 4
     for weg in r.router.routes:
         assert _require_admin in [d.call for d in weg.dependant.dependencies], weg.path
 
@@ -224,38 +224,139 @@ pytest.importorskip("uvicorn")
 from test_ui_browser import browser, seite, server  # noqa: E402,F401
 
 
-@pytest.mark.parametrize("breite", [1280, 393])
-def test_ablauf_in_der_einrichtung(seite, monkeypatch, tmp_path, breite):  # noqa: F811
+def _zeile(art, status, admin="1.17.0", **k):
+    return {"art": art, "name": art.title(), "gateway": "1.17.5", "admin": admin, "status": status, "hinweis": "",
+            "verteilt": 3, "gesamt": 30, **k}
+
+
+@pytest.fixture
+def einrichtung(seite, monkeypatch, tmp_path):  # noqa: F811
+    """Öffnet die Einrichtung mit nachgestellten Antworten. `lage`: {"stand": Übersicht, "lauf": Lauf}, änderbar."""
     monkeypatch.setattr(settings_store, "SETTINGS_FILE", tmp_path / "settings.json")   # parallele Läufe teilen sich die Datei
     for k, v in {"CLIENT_ID": "x", "TENANT_ID": TENANT, "TENANT_DOMAIN": "firma.example", "ADDIN_ENABLED": True,
                  "ADDIN_BASE_URL": "https://gateway.firma.at"}.items():
         monkeypatch.setitem(settings_store._data, k, v)
-    folge = [{"zustand": ""}]
-    gesendet = []
-
-    def stand(zustand, *addins, **k):
-        return {"zustand": zustand, "code": "", "adresse": "https://microsoft.com/devicelogin", "konto": "", "text": "",
-                "addins": [{"art": a, "name": a, "fassung": "1", "zustand": z, "text": t} for a, z, t in addins], **k}
+    lage = {"lauf": {"zustand": ""}, "gesendet": []}
 
     def antwort(r):
         if r.request.method == "POST":
-            gesendet.append(r.request.post_data_json)
-            folge[0] = stand("wartet", code="ABCD1234")
-        r.fulfill(json={"ok": True, "lauf": folge[0]})
+            lage["gesendet"].append(r.request.post_data_json["arten"])
+            lage["lauf"] = _laufstand("wartet", code="ABCD1234")
+        r.fulfill(json={"ok": True, "lauf": lage["lauf"]})
 
-    def vorher(pg):
-        pg.route("**/api/setup/addin/hochladen", antwort)
-        pg.route("**/api/setup/addin/stand", lambda r: r.fulfill(json={"ok": True, "farbe": "aus", "text": "–"}))
-    pg = seite("/setup#addin-hochladen", breite=breite, vorher=vorher)
-    pg.locator(".addin-hoch-art[value=knopf]").uncheck()
-    pg.locator("#addin-hoch-btn").click()
-    pg.locator("#addin-hoch-code").wait_for(state="visible")
-    assert gesendet == [{"arten": ["verfassen", "senden"]}] and pg.inner_text("#addin-hoch-wert") == "ABCD1234"
-    assert pg.is_disabled("#addin-hoch-btn")
-    folge[0] = stand("fehler", ("verfassen", "fertig", "aktualisiert"), ("senden", "fehler", "Microsoft lehnt das Manifest ab."), text="Nicht alles hat geklappt.")
-    pg.locator("#addin-hoch-stand", has_text="Nicht alles").wait_for(timeout=8000)
-    assert pg.locator("#addin-hoch-code").is_hidden() and pg.is_enabled("#addin-hoch-btn")
-    assert "✓ aktualisiert" in pg.inner_text(".addin-hoch-zeile[data-art=verfassen]")
-    assert "✗ Microsoft lehnt" in pg.inner_text(".addin-hoch-zeile[data-art=senden]")
+    def oeffnen(*zeilen, breite=1280):
+        lage["stand"] = _stand(*zeilen)
+
+        def vorher(pg):
+            pg.route("**/api/setup/addin/hochladen", antwort)
+            pg.route("**/api/setup/addin/stand", lambda r: r.fulfill(json={"ok": True, "farbe": "aus", "text": "–"}))
+            pg.route("**/api/setup/addin/uebersicht", lambda r: r.fulfill(json={"ok": True, **lage["stand"]}))
+        pg = seite("/setup#addin-hochladen", breite=breite, vorher=vorher)
+        pg.evaluate("_addinStandHolen()")
+        pg.locator("#addin-zeilen tr").nth(len(zeilen) - 1).wait_for()
+        return pg, lage
+    return oeffnen
+
+
+def _stand(*zeilen):
+    return {"zeilen": list(zeilen), "noetig": sum(z["status"] == "noetig" for z in zeilen),
+            "unbekannt": sum(z["status"] == "unbekannt" for z in zeilen), "gelesen": "24.12.2026 00:41"}
+
+
+def _laufstand(zustand, *addins, **k):
+    return {"zustand": zustand, "code": "", "adresse": "about:blank#anmeldung", "konto": "", "text": "",
+            "addins": [{"art": a, "name": a, "fassung": "1", "zustand": z, "text": t} for a, z, t in addins], **k}
+
+
+@pytest.mark.parametrize("breite", [1280, 393])
+def test_alle_mit_einer_anmeldung(einrichtung, breite):
+    pg, lage = einrichtung(_zeile("verfassen", "noetig"), _zeile("knopf", "aktuell", "1.17.5"), _zeile("senden", "noetig"), breite=breite)
+    assert "Ja, bei 2 von 3 Add-ins" in pg.inner_text("#addin-noetig")
+    assert pg.inner_text("#addin-hoch-alle") == "Alle aktualisieren (2)"
+    assert pg.locator("#addin-zeilen button").count() == 2, "je veraltetem Add-in bleibt der eigene Knopf"
     assert pg.evaluate("document.documentElement.scrollWidth") <= breite
+    pg.click("#addin-hoch-alle")
+    pg.locator("#addin-hoch-code").wait_for(state="visible")
+    assert lage["gesendet"] == [["verfassen", "senden"]] and pg.inner_text("#addin-hoch-wert") == "ABCD1234"
+    assert pg.is_disabled("#addin-hoch-alle") and pg.is_disabled("tr[data-art=verfassen] button")
+    vorher = pg.url
+    with pg.context.expect_page() as fenster:
+        pg.click("#addin-hoch-link")
+    assert fenster.value.url.endswith("#anmeldung") and pg.url == vorher, "die Anmeldung öffnet ein eigenes Fenster"
+    lage["stand"] = _stand(_zeile("verfassen", "aktuell", "1.17.5"), _zeile("knopf", "aktuell", "1.17.5"), _zeile("senden", "noetig"))
+    lage["lauf"] = _laufstand("fehler", ("verfassen", "fertig", "aktualisiert"), ("senden", "fehler", "Microsoft lehnt das Manifest ab."),
+                              text="Nicht alles hat geklappt.")
+    pg.locator("#addin-noetig", has_text="Ja, bei 1 von 3").wait_for(timeout=8000)
+    assert "Nicht alles" in pg.inner_text("#addin-hoch-stand") and pg.locator("#addin-hoch-code").is_hidden()
+    assert "✗ Microsoft lehnt" in pg.inner_text("tr[data-art=senden]") and "aktuell" in pg.inner_text("tr[data-art=verfassen]")
+    assert pg.locator("#addin-hoch-alle").is_hidden() and pg.is_enabled("tr[data-art=senden] button")
     pg.context.close()
+
+
+def test_ein_knopf_je_zeile_laedt_nur_dieses(einrichtung):
+    pg, lage = einrichtung(_zeile("verfassen", "noetig", ""), _zeile("senden", "aktuell", "1.17.5"))
+    assert pg.locator("#addin-hoch-alle").is_hidden() and pg.inner_text("#addin-zeilen button") == "Hochladen"
+    pg.click("#addin-zeilen button")
+    pg.locator("#addin-hoch-code").wait_for(state="visible")
+    assert lage["gesendet"] == [["verfassen"]]
+    pg.context.close()
+
+
+def test_nichts_zu_tun_und_erklaerung_zu_verteilt(einrichtung):
+    hinweis = "Im Admin Center liegt eine neuere Fassung (1.18.0)."
+    pg, _ = einrichtung(_zeile("verfassen", "aktuell", "1.18.0", hinweis=hinweis), _zeile("senden", "aktuell", "1.17.5"))
+    assert "Nein. Alle Add-ins" in pg.inner_text("#addin-noetig") and pg.locator("#addin-zeilen button").count() == 0
+    assert hinweis in pg.inner_text("tr[data-art=verfassen]") and "3 / 30" in pg.inner_text("tr[data-art=senden]")
+    assert pg.locator("#addin-verteilt-info").is_hidden()
+    pg.click(".addin-info")
+    assert "100 % sind selten" in pg.inner_text("#addin-verteilt-info")
+    pg.context.close()
+
+
+# ── Übersicht je Add-in ──────────────────────────────────────────────────────
+
+@pytest.fixture
+def messung(ms, monkeypatch, tmp_path):
+    import addin_laufzeit as al
+    monkeypatch.setattr(al, "_DB", tmp_path / "laufzeit.db")
+    monkeypatch.setitem(settings_store._data, "MAILBOX_CONFIG", {
+        "a@firma.at": {"sig": True}, "b@firma.at": {"sig": True}, "nur-durch@firma.at": {"verarbeiten": True}})
+    return al
+
+
+def _katalog(**k):
+    from datetime import datetime, timezone
+    jetzt = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    settings_store._data["_ADDIN_KATALOG"] = {art: {"version": v, "gesehen": jetzt, "gelesen": jetzt, "zuweisung": {"an": z}}
+                                              for art, (v, z) in k.items()}
+
+
+def test_uebersicht_je_lage(messung):
+    import addin_verteilung as av
+    _katalog(verfassen=("1.17.5.0", "Everyone"), knopf=("1.18.0", "Everyone"), senden=("1.17.4", "Everyone"))
+    addins = [{"art": a, "name": a, "fassung": "1.17.5", "grund": "neues Symbol"} for a in ("verfassen", "knopf", "senden")]
+    u = av.uebersicht(addins)
+    z = {x["art"]: x for x in u["zeilen"]}
+    assert [z[a]["status"] for a in ("verfassen", "knopf", "senden")] == ["aktuell", "aktuell", "noetig"] and u["noetig"] == 1
+    assert "neuere Fassung (1.18.0)" in z["knopf"]["hinweis"] and z["verfassen"]["hinweis"].startswith("wird verteilt seit")
+    assert z["senden"]["hinweis"] == "neues Symbol" and z["senden"]["gesamt"] == 2, "nur Postfächer mit Signatur oder S/MIME"
+    settings_store._data["_ADDIN_KATALOG"] = {}
+    assert av.uebersicht(addins)["unbekannt"] == 3
+
+
+def test_verteilt_zaehlt_benutzung_seit_dem_hochladen(messung):
+    """Wer das Add-in am selben Tag schon VOR dem Hochladen benutzt hat, zählt beim nächsten Öffnen danach."""
+    from datetime import datetime, timedelta, timezone
+
+    import addin_verteilung as av
+    jetzt = datetime.now(timezone.utc).replace(hour=12, minute=0, second=0, microsecond=0)
+    addins = [{"art": "knopf", "name": "k", "fassung": "1.17.5", "grund": ""}]
+    messung.benutzt("a@firma.at", "knopf", jetzt - timedelta(hours=2))
+    messung.benutzt("nur-durch@firma.at", "knopf", jetzt + timedelta(hours=1))
+    _katalog(knopf=("1.17.5", "Everyone"))
+    settings_store._data["_ADDIN_KATALOG"]["knopf"]["gesehen"] = jetzt.strftime("%Y-%m-%dT%H:%M:%SZ")
+    assert av.uebersicht(addins)["zeilen"][0]["verteilt"] == 0
+    messung.benutzt("a@firma.at", "knopf", jetzt + timedelta(hours=1))
+    assert av.uebersicht(addins)["zeilen"][0]["verteilt"] == 1
+    messung.gesehen("b@firma.at", "PC", "1.17.5", jetzt + timedelta(hours=1), gateway="1.17.5")
+    assert messung.benutzt_seit("verfassen", jetzt.isoformat()) == {"b@firma.at"}

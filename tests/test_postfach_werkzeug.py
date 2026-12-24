@@ -175,8 +175,8 @@ def test_klappbereiche_starten_zu_und_tragen_alle_funktionen():
     akt = kopf[kopf.index('id="mb-aktionen-feld"'):]
     # Welche Aktionen zur Wahl stehen, muss der Server kennen, und umgekehrt darf keine fehlen.
     import massenaktion
-    liste = re.search(r"^var MB_AKTIONEN = \[(.*?)^\];", _text(), re.M | re.S).group(1)
-    assert re.findall(r"\['(\w+)',", liste) == list(massenaktion.AKTIONEN)
+    liste = re.search(r"^var MB_AKTIONEN = \{(.*?)^\};", _text(), re.M | re.S).group(1)
+    assert re.findall(r"^  (\w+): '", liste, re.M) == list(massenaktion.AKTIONEN)
     for f in ('id="mb-massen-umfang"', 'id="mb-massen-aktion"', "mbMassenVorschau()", "regelPruefenSichtbare()", 'id="mb-massen-spalte"', 'id="mb-massen-vorlage"',
               'id="mb-massen-status"', 'id="regel-probe-alle-status"'):
         assert f in akt, f"{f} fehlt im Aktionsbereich"

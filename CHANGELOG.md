@@ -5,6 +5,27 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.140 — 2026-12-24 — Outlook-Add-ins in einer Tabelle, S/MIME-Seite ohne Schalter
+
+**Outlook-Add-ins** (*Einstellungen → Einrichtung → Outlook Add-in*)
+
+- Eine Tabelle zeigt je Add-in die Fassung im Gateway, die im Admin Center, den Status und den Knopf zum Hochladen. Darüber steht, ob du etwas hochladen musst: Ja oder Nein.
+- Müssen mehrere aktualisiert werden, erledigt „Alle aktualisieren“ das mit einer einzigen Anmeldung. Die Anmeldung öffnet ein eigenes Fenster, die Seite bleibt stehen.
+- „Verteilt“ zählt die Postfächer, in denen Outlook das Add-in seit dem Hochladen benutzt hat. Die Zählung beginnt mit diesem Update.
+- Der Weg von Hand steht eingeklappt darunter.
+
+**S/MIME**
+
+- Auf der S/MIME-Seite gibt es den Schalter „Erweiterte Einstellungen“ nicht mehr. Testserver und eigenes DigiCert-Konto stehen am Ende der Auswahl unter „Selten gebraucht“.
+- Auf der Seite Postfächer lassen sich „Zertifikat automatisch erneuern“ und „Postfachinhaber vor Ablauf benachrichtigen“ jetzt für viele Postfächer auf einmal schalten. Die Vorschau nennt, wie viele sich ändern, welche übersprungen werden und was eine Erneuerung kostet.
+
+**Interne Signatur**
+
+- Hält das Gateway eine Mail zurück, weil sich die interne Signatur nicht sicher entfernen ließ, steht die Zahl dieser Fälle im Tagesbericht.
+- Alle Meldungen an Absender sagen jetzt eindeutig, dass die Mail nicht zugestellt wurde.
+
+**Zu tun:** Nichts.
+
 ## v1.17.139 — 2026-12-24 — Outlook-Add-ins: die Aufgabe „aktualisieren“ erledigt sich
 
 - Ob du ein Add-in hochladen musst, entscheidet jetzt allein der Vergleich mit dem Admin Center. Liegt dort die Fassung des Gateways oder eine neuere, ist nichts zu tun. Bisher wartete die Aufgabe zusätzlich darauf, dass jedes Postfach die neue Fassung meldet. Für Add-ins aus „Integrierte Apps“ meldet Exchange das nie, deshalb blieb sie auch nach dem Hochladen stehen.

@@ -316,7 +316,7 @@ def test_ruhend_filter_und_knopf_stehen_auf_der_seite():
     zeile = t[t.index('id="mb-filter-feld"'):t.index('id="mb-aktionen-feld"')]
     assert 'id="mb-ruhend-filter" onchange="filterMailboxes()"' in zeile
     assert 'id="ruhend"' in zeile, "Sprungziel der Aufgabe richtlinien-ruhend"
-    assert "['ruhend_verwerfen', 'Ruhende Wahl verwerfen']" in t
+    assert "ruhend_verwerfen: 'Ruhende Wahl verwerfen'" in t
     # Speichern schickt die angehakten Felder mit.
     assert "ruhend_verwerfen: verwerfen," in _funktion(t, "_mbPayload")
 

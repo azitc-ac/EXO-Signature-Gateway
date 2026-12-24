@@ -979,9 +979,9 @@
     {{ schritt_knopf('step-addin') }}
   </div>
   <div class="step-body" id="step-addin-inhalt">
-    {# Stand der Bereitstellung ganz oben (Zustand steht dort, wo er geschaltet wird). #}
-    {% call statuszeile('addin-bereit-stand', addin_bereit.farbe) %}{{ addin_bereit.text }}{% endcall %}
-    {% if addin_bereit.dran %}<div style="margin-top:8px"><button class="btn secondary btn-sm" type="button" id="addin-stand-btn" onclick="addinStandPruefen(this)">Stand prüfen</button></div>{% endif %}
+    {# Mit Tabelle steht der Stand dort (#addin-noetig), sonst hier. #}
+    {% set addin_tab = addin_tabelle if addin_bereit.dran else none %}
+    {% if not addin_tab %}{% call statuszeile('addin-bereit-stand', addin_bereit.farbe) %}{{ addin_bereit.text }}{% endcall %}{% endif %}
     <p class="hint" style="margin:8px 0 8px">Starte die Bereitstellung früh: Microsoft verteilt ein Add-in bis zu
       {{ verteil_stunden }} Stunden lang, und diese Zeit läuft parallel zur übrigen Einrichtung.</p>
 
@@ -1030,21 +1030,52 @@
         </div>
       </div>
 
-      {% if addin_zentral and addin_bereit.dran %}
+      {% if addin_tab %}
+      <style>
+.addin-kopf { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 8px; }
+.addin-kopf .statuszeile { flex: 1 1 260px; }
+.addin-tabelle { font-size: 13px; }
+.addin-tabelle th { text-align: left; font-size: 12px; color: #64748b; padding: 6px 8px 6px 0; border-bottom: 1px solid #e2e8f0; }
+.addin-tabelle td { vertical-align: top; padding: 8px 8px 8px 0; border-bottom: 1px solid #f0f0f0; }
+.addin-grund { font-size: 12px; margin-top: 3px; }
+.addin-info { background: none; border: none; padding: 0 2px; cursor: pointer; color: #0078d4; font-size: 13px; }
+.addin-marke { display: inline-block; font-size: 12px; font-weight: 600; padding: 1px 9px; border-radius: 10px; }
+.addin-marke[data-status="aktuell"]   { background: #dcfce7; color: #166534; }
+.addin-marke[data-status="noetig"]    { background: #fef3c7; color: #92400e; }
+.addin-marke[data-status="zuweisung"] { background: #fef3c7; color: #92400e; }
+.addin-marke[data-status="unbekannt"] { background: #f1f5f9; color: #64748b; }
+@media (max-width: 700px) {
+  .addin-tabelle { min-width: 0 !important; }
+  .addin-tabelle thead { display: none; }
+  #addin-verteilt-info { display: block; }       /* ohne Tabellenkopf fehlt der Knopf ⓘ */
+  .addin-tabelle tr { display: block; padding: 8px 0; border-bottom: 1px solid #f0f0f0; }
+  .addin-tabelle td { display: block; padding: 2px 0; border: none; }
+  .addin-tabelle td:empty { display: none; }
+  .addin-tabelle td[data-kopf]::before { content: attr(data-kopf) ": "; color: #64748b; }
+}
+[data-theme="dark"] .addin-tabelle th { color: #94a3b8; border-color: #334155; }
+[data-theme="dark"] .addin-tabelle td, [data-theme="dark"] .addin-tabelle tr { border-color: #334155; }
+[data-theme="dark"] .addin-info { color: #60a5fa; }
+[data-theme="dark"] .addin-marke[data-status="aktuell"]   { background: #052e16; color: #4ade80; }
+[data-theme="dark"] .addin-marke[data-status="noetig"]    { background: #451a03; color: #fcd34d; }
+[data-theme="dark"] .addin-marke[data-status="zuweisung"] { background: #451a03; color: #fcd34d; }
+[data-theme="dark"] .addin-marke[data-status="unbekannt"] { background: #334155; color: #cbd5e1; }
+      </style>
       <div id="addin-hochladen" style="margin:0 0 16px">
-        <h3 style="margin:0 0 8px;font-size:13px;font-weight:600;color:#374151">Add-ins hochladen</h3>
-        <p class="hint" style="margin:0 0 8px">Das Gateway lädt die Add-ins für dich ins Admin Center und weist neue allen Benutzern zu.
-          Du meldest dich dafür jedes Mal mit einem Code an, gespeichert wird die Anmeldung nicht.
-          <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#add-ins-hochladen" target="_blank" rel="noopener">Mehr dazu</a></p>
-        {% for a in addin_zentral %}
-        <div style="margin:0 0 6px;font-size:13px">
-          <label class="checkbox-label"><input type="checkbox" class="addin-hoch-art" value="{{ a.art }}" checked> {{ a.name }}</label>
-          <div style="margin-left:24px"><span class="hint" style="margin:0">{% if a.fassung %}Fassung {{ a.fassung }}{% endif %}</span>
-            <span class="addin-hoch-zeile field-msg" data-art="{{ a.art }}" style="font-size:12px"></span></div>
+        <div class="addin-kopf">
+          {% call statuszeile('addin-noetig', 'laedt') %}Wird geladen …{% endcall %}
+          <button class="btn primary" type="button" id="addin-hoch-alle" onclick="addinHochladen(this)" hidden></button>
         </div>
-        {% endfor %}
-        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px">
-          <button class="btn {{ 'secondary' if addin_bereit.erledigt else 'primary' }}" type="button" id="addin-hoch-btn" onclick="addinHochladen(this)">Add-ins hochladen</button>
+        <div class="tabellen-rollbereich"><table class="addin-tabelle" style="width:100%;min-width:620px;border-collapse:collapse">
+          <thead><tr><th>Add-in</th><th>Im Gateway</th><th>Im Admin Center</th><th>Status</th>
+            <th>Verteilt <button type="button" class="addin-info" aria-expanded="false" aria-controls="addin-verteilt-info" aria-label="Was zählt „Verteilt“?" onclick="addinInfo(this)">ⓘ</button></th><th></th></tr></thead>
+          <tbody id="addin-zeilen"></tbody>
+        </table></div>
+        <p class="hint" id="addin-verteilt-info" style="margin:6px 0 0" hidden>Postfächer, in denen Outlook das Add-in seit dem Hochladen benutzt hat. 100 % sind selten: Wer Outlook nicht öffnet, fehlt in der Zahl, das ist kein Fehler.</p>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px;font-size:12.5px">
+          <span class="muted" id="addin-gelesen"></span>
+          <button class="btn secondary btn-sm" type="button" id="addin-stand-btn" onclick="addinStandPruefen(this)">Neu prüfen</button>
+          <span id="addin-pruef-ergebnis" class="fortschritt"></span>
           <span id="addin-hoch-stand" hidden></span>
         </div>
         <div id="addin-hoch-code" class="info-box" style="margin-top:10px" hidden>
@@ -1052,16 +1083,19 @@
             <li>Diesen Code kopieren: <code id="addin-hoch-wert" style="font-size:16px;font-weight:700;user-select:all"></code>
               <button class="btn secondary btn-sm" type="button" onclick="copyManifestUrl(document.getElementById('addin-hoch-wert').textContent, 'addin-hoch-kopiert')">Kopieren</button>
               <span id="addin-hoch-kopiert" style="font-size:11px;color:#15803d;display:none">Kopiert ✓</span></li>
-            <li><a id="addin-hoch-link" href="https://microsoft.com/devicelogin" target="_blank" rel="noopener">Anmeldeseite von Microsoft öffnen</a>, Code einfügen und als globaler Administrator anmelden.</li>
+            <li><button class="btn primary btn-sm" type="button" id="addin-hoch-link" onclick="addinAnmelden()">Anmeldefenster öffnen</button>
+              Code einfügen und als globaler Administrator anmelden.
+              <span id="addin-hoch-fenster" class="field-msg"></span></li>
           </ol>
-          <p class="hint" style="margin:0 0 8px">Microsoft zeigt dabei nicht das Gateway an, sondern sein eigenes Werkzeug für Add-ins. Danach geht es hier von selbst weiter.</p>
+          <p class="hint" style="margin:0 0 8px">Microsoft zeigt dabei nicht das Gateway an, sondern sein eigenes Werkzeug für Add-ins. Danach geht es hier von selbst weiter. Gespeichert wird die Anmeldung nicht.
+            <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#add-ins-hochladen" target="_blank" rel="noopener">Mehr dazu</a></p>
           <button class="btn secondary btn-sm" type="button" onclick="addinHochladenAbbrechen(this)">Abbrechen</button>
         </div>
       </div>
       {% endif %}
 
-      <details class="feld-gruppe" id="addin-handweg" style="margin:0 0 10px"{% if not (addin_zentral and addin_bereit.dran) %} open{% endif %}>
-        <summary>{% if addin_zentral and addin_bereit.dran %}Oder von Hand im Admin Center{% else %}So stellst du die Add-ins bereit{% endif %}</summary>
+      <details class="feld-gruppe" id="addin-handweg" style="margin:0 0 10px"{% if not addin_tab %} open{% endif %}>
+        <summary>{% if addin_tab %}Von Hand hochladen{% else %}So stellst du die Add-ins bereit{% endif %}</summary>
         <div style="margin-top:8px">
         <p class="hint" style="margin:0 0 6px">Für alle drei Add-ins gleich; die Manifest-Adresse steht unter dem jeweiligen Add-in.
           Vorher die Admin-Rolle aktivieren (bei PIM), sonst sind <em>Aktualisieren</em> und <em>Entfernen</em> ausgegraut.</p>
@@ -1069,7 +1103,7 @@
           <li>Im Admin Center <a href="https://admin.microsoft.com/Adminportal/Home#/Settings/IntegratedApps" target="_blank" rel="noopener">Integrierte Apps öffnen</a>
             → <strong>Apps hochladen</strong> → <em>Office-Add-In</em> → <strong>Link zur Manifestdatei</strong>, Adresse einfügen, <strong>Validieren</strong>.</li>
           <li>Bei den Benutzern <strong>Alle Benutzer</strong> wählen (Empfehlung) und bestätigen.</li>
-          <li>Warten (24 bis 72 Stunden, nichts entfernen oder neu hochladen). „Stand prüfen“ oben zeigt, wie weit es ist.</li>
+          <li>Warten (24 bis 72 Stunden, nichts entfernen oder neu hochladen). Die Tabelle oben zeigt, wie weit es ist.</li>
           <li>Neue Fassung: Add-in in <strong>Integrierte Apps</strong> wählen → <strong>Aktualisieren</strong>.
             <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#add-in-signatur-automatisch-einfügen" target="_blank" rel="noopener">Mehr dazu</a></li>
         </ol>
@@ -1126,8 +1160,7 @@
         {% endif %}
       </div>
       {% else %}
-      {% call manifest_zeile(addin_manifest_url, 'exo-signatur-addin.xml', 'addin-copy-ok', 'addin-validate-result') %}<span id="addin-knopf-fassung">{% if addin_knopf.version %}Fassung {{ addin_knopf.version }}{% if addin_knopf.seit %} · seit {{ addin_knopf.seit|ortsdatum }}{% endif %}{% if addin_knopf.grund %} · Grund: {{ addin_knopf.grund|join('; ') }}{% endif %}
-        — ob sie in den Postfächern angekommen ist, zeigt der Postfach-Status.{% else %}Noch nie abgerufen
+      {% call manifest_zeile(addin_manifest_url, 'exo-signatur-addin.xml', 'addin-copy-ok', 'addin-validate-result') %}<span id="addin-knopf-fassung">{% if addin_knopf.version %}Fassung {{ addin_knopf.version }}{% if addin_knopf.seit %} · seit {{ addin_knopf.seit|ortsdatum }}{% endif %}{% if addin_knopf.grund %} · Grund: {{ addin_knopf.grund|join('; ') }}{% endif %}{% else %}Noch nie abgerufen
         — die Fassung erscheint hier, sobald das Manifest einmal geladen wurde (etwa über <em>Erreichbarkeit prüfen</em>).{% endif %}</span>{% endcall %}
       {% endif %}
 
@@ -1137,8 +1170,7 @@
       <p class="hint" style="line-height:1.7;margin:0 0 8px">
       Fügt beim Verfassen die Signatur selbst ein und wechselt sie bei neuen Empfängern oder Absendern.{% if addin_neu %} Der Knopf im Menüband lässt eine andere wählen.{% endif %} Ohne dieses Add-in fügt beim Verfassen nichts ein. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#add-in-signatur-automatisch-einfügen" target="_blank" rel="noopener">Mehr dazu</a>
     </p>
-      {% call manifest_zeile(addin_verfassen.url, 'exo-signatur-verfassen.xml', 'addin-handweg-kopiert', 'addin-verfassen-validate-result') %}<span id="addin-verfassen-fassung">{% if av.version %}Fassung {{ av.version }}{% if av.seit %} · seit {{ av.seit|ortsdatum }}{% endif %}{% if av.grund %} · Grund: {{ av.grund|join('; ') }}{% endif %}
-        — ob sie in den Postfächern angekommen ist, zeigt die Spalte <em>Add-in Signatur</em> im Postfach-Status.{% else %}Noch nie abgerufen
+      {% call manifest_zeile(addin_verfassen.url, 'exo-signatur-verfassen.xml', 'addin-handweg-kopiert', 'addin-verfassen-validate-result') %}<span id="addin-verfassen-fassung">{% if av.version %}Fassung {{ av.version }}{% if av.seit %} · seit {{ av.seit|ortsdatum }}{% endif %}{% if av.grund %} · Grund: {{ av.grund|join('; ') }}{% endif %}{% else %}Noch nie abgerufen
         — die Fassung erscheint hier, sobald das Manifest einmal geladen wurde (etwa über <em>Erreichbarkeit prüfen</em>).{% endif %}</span>{% endcall %}
 
       <div style="border-top:1px solid #f0f0f0;margin:14px 0 12px"></div>
@@ -1146,8 +1178,7 @@
       <p class="hint" style="line-height:1.7;margin:0 0 8px">
       Knöpfe zum Verschlüsseln und Signieren je Mail und die persönlichen S/MIME-Optionen. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#add-in-senden-und-smime" target="_blank" rel="noopener">Mehr dazu</a>
       </p>
-      {% call manifest_zeile(addin_senden.url, 'exo-signatur-senden.xml', 'addin-senden-kopiert', 'addin-senden-validate-result') %}<span id="addin-senden-fassung">{% if addin_senden.fassung %}Fassung {{ addin_senden.fassung }}{% if addin_senden.seit %} · seit {{ addin_senden.seit|ortsdatum }}{% endif %}
-        — ob sie in den Postfächern angekommen ist, zeigt <em>Add-in Senden</em> im Postfach-Status.{% else %}Noch nie abgerufen
+      {% call manifest_zeile(addin_senden.url, 'exo-signatur-senden.xml', 'addin-senden-kopiert', 'addin-senden-validate-result') %}<span id="addin-senden-fassung">{% if addin_senden.fassung %}Fassung {{ addin_senden.fassung }}{% if addin_senden.seit %} · seit {{ addin_senden.seit|ortsdatum }}{% endif %}{% else %}Noch nie abgerufen
         — die Fassung erscheint hier, sobald das Manifest einmal geladen wurde (etwa über <em>Erreichbarkeit prüfen</em>).{% endif %}</span>{% endcall %}
       <p class="hint" style="margin:0 0 8px">Hauptschalter und Standardwerte für die Nutzer stehen unter <a href="/settings/smime#addin">Einstellungen → S/MIME → Add-in</a>, „Signatur beim Senden noch einmal prüfen“ unter <a href="/settings/signature#senden-pruefung">Einstellungen → Signatur → Erweiterte Einstellungen</a>.</p>
 
@@ -3306,37 +3337,70 @@ async function ssoPruefen() {
 
 // Reiner Schalter → speichert sofort; scheitert das
 // Speichern, gehen Haken und Sichtbarkeit zurück.
-// „Stand prüfen“ im Add-in-Schritt: liest den Katalog „Integrierte Apps“ (Exchange) und
-// zeigt den Stand oben in der Statuszeile. Scheitert die Abfrage, bleibt „unbekannt“.
+// ── Add-ins: eine Tabelle, Hochladen mit einer Anmeldung per Code ──────────────────────────────────
+let _addinStand = {{ (addin_tabelle or {})|tojson }}, _addinLauf = {zustand: ''}, _addinAdresse = '';
+const _ADDIN_STATUS = {aktuell: 'aktuell', noetig: 'Hochladen nötig', zuweisung: 'nicht für alle', unbekannt: 'unbekannt'};
+
+function addinInfo(knopf) {
+  const t = document.getElementById('addin-verteilt-info');
+  t.hidden = !t.hidden;
+  knopf.setAttribute('aria-expanded', String(!t.hidden));
+}
+function _addinZeichnen() {
+  const rumpf = document.getElementById('addin-zeilen'), zeilen = _addinStand.zeilen || [];
+  if (!rumpf) return;
+  const l = _addinLauf, aktiv = l.zustand === 'wartet' || l.zustand === 'laeuft';
+  // Ohne gelesenen Katalog bleibt das Hochladen möglich: Der Lauf sieht selbst nach, was fehlt.
+  const offen = zeilen.filter(function (z) { return z.status === 'noetig' || z.status === 'unbekannt'; });
+  rumpf.innerHTML = zeilen.map(function (z) {
+    const a = (l.addins || []).find(function (x) { return x.art === z.art; }) || {};
+    const farbe = offen.length === 1 && z.status === 'noetig' ? 'class="btn btn-sm primary"' : 'class="btn btn-sm secondary"';
+    const lauf = a.zustand === 'laeuft' ? 'wird hochgeladen …' : a.zustand === 'fehler' ? '✗ ' + a.text : '';
+    return '<tr data-art="' + escAttr(z.art) + '"><td><strong>' + esc(z.name) + '</strong></td>'
+      + '<td data-kopf="Im Gateway">' + esc(z.gateway || '–') + '</td>'
+      + '<td data-kopf="Im Admin Center">' + esc(z.admin || '–') + '</td>'
+      + '<td data-kopf="Status"><span class="addin-marke" data-status="' + escAttr(z.status) + '">' + esc(_ADDIN_STATUS[z.status]) + '</span>'
+      + (lauf || z.hinweis ? '<div class="muted addin-grund">' + esc(lauf || z.hinweis) + '</div>' : '') + '</td>'
+      + '<td data-kopf="Verteilt">' + (z.admin && z.gesamt ? z.verteilt + ' / ' + z.gesamt : '–') + '</td><td>'
+      + (offen.includes(z) ? '<button ' + farbe + ' type="button" data-arten="'
+         + escAttr(z.art) + '" onclick="addinHochladen(this)"' + (aktiv ? ' disabled' : '') + '>' + (z.admin ? 'Aktualisieren' : 'Hochladen') + '</button>' : '')
+      + '</td></tr>';
+  }).join('');
+  const n = _addinStand.noetig || 0, alle = document.getElementById('addin-hoch-alle');
+  const teil = zeilen.filter(function (z) { return z.status === 'zuweisung'; }).length;
+  if (_addinStand.unbekannt) statusZeigen('addin-noetig', 'aus', 'Hochladen nötig: noch unbekannt. Das Admin Center wurde noch nicht gelesen.');
+  else if (n) statusZeigen('addin-noetig', 'warnung', 'Hochladen nötig: Ja, bei ' + n + ' von ' + anzahlText(zeilen.length, 'Add-in', 'Add-ins') + '.');
+  else if (teil) statusZeigen('addin-noetig', 'warnung', 'Hochladen nötig: Nein, aber ' + anzahlText(teil, 'Add-in ist', 'Add-ins sind') + ' nicht allen Benutzern zugewiesen.');
+  else statusZeigen('addin-noetig', 'ok', 'Hochladen nötig: Nein. Alle Add-ins sind im Admin Center aktuell.');
+  alle.hidden = offen.length < 2;
+  alle.disabled = aktiv;
+  alle.dataset.arten = offen.map(function (z) { return z.art; }).join(',');
+  alle.textContent = (offen.some(function (z) { return z.admin; }) ? 'Alle aktualisieren (' : 'Alle hochladen (') + offen.length + ')';
+  document.getElementById('addin-gelesen').textContent = _addinStand.gelesen ? 'Stand des Admin Centers: ' + _addinStand.gelesen : '';
+}
+async function _addinStandHolen() {
+  const d = await getJSON('/api/setup/addin/uebersicht');
+  if (d.ok) _addinStand = d;
+  _addinZeichnen();
+}
 async function addinStandPruefen(btn) {
-  const d = await knopfAktion(btn, 'Exchange wird gefragt …', () => postJSON('/api/setup/addin/stand', {}),
-                              {anzeige: document.getElementById('addin-bereit-stand')});
-  if (!d.ok) {
-    statusZeigen('addin-bereit-stand', 'fehler', 'Stand unbekannt — ' + errText(d) + '. Der Handweg bleibt gültig.');
-    return;
-  }
-  statusZeigen('addin-bereit-stand', d.farbe || 'aus', d.text || '');
+  const anzeige = document.getElementById('addin-pruef-ergebnis');
+  const d = await knopfAktion(btn, 'Admin Center wird gelesen …', () => postJSON('/api/setup/addin/stand', {}), {anzeige: anzeige});
+  if (!d.ok || d.farbe === 'fehler') { showMsg(anzeige, d.ok ? d.text : 'Nicht gelesen: ' + errText(d), false); return; }
   const schritt = document.getElementById('step-addin');
   if (schritt) schritt.classList.toggle('done', !!d.erledigt);
+  await _addinStandHolen();
 }
 
-// ── Add-ins hochladen: ein Lauf mit Anmeldung per Code, Fortschritt je Add-in ──────────────────────
 function _addinHochZeigen(l) {
   const wartet = l.zustand === 'wartet', aktiv = wartet || l.zustand === 'laeuft';
+  _addinLauf = l;
   document.getElementById('addin-hoch-code').hidden = !wartet;
   if (wartet) {
     document.getElementById('addin-hoch-wert').textContent = l.code;
-    document.getElementById('addin-hoch-link').href = l.adresse;
+    _addinAdresse = l.adresse;
   }
-  const btn = document.getElementById('addin-hoch-btn');
-  btn.disabled = aktiv;
-  document.querySelectorAll('.addin-hoch-art').forEach(function (k) { k.disabled = aktiv; });
-  document.querySelectorAll('.addin-hoch-zeile').forEach(function (z) {
-    const a = (l.addins || []).find(function (x) { return x.art === z.dataset.art; });
-    if (!a || !a.zustand) { z.textContent = ''; return; }
-    if (a.zustand === 'laeuft') laeuftZeigen(z, 'wird hochgeladen …');
-    else { laeuftZeigen(z, null); showMsg(z, (a.zustand === 'fertig' ? '✓ ' : '✗ ') + a.text, a.zustand === 'fertig'); }
-  });
+  _addinZeichnen();
   if (aktiv) laeuftZeigen('addin-hoch-stand', wartet ? 'Wartet auf deine Anmeldung …' : 'Lädt hoch' + (l.konto ? ' als ' + l.konto : '') + ' …');
   else {
     laeuftZeigen('addin-hoch-stand', null);
@@ -3344,18 +3408,26 @@ function _addinHochZeigen(l) {
   }
   return aktiv;
 }
+function addinAnmelden() {
+  const fenster = fensterImKlick('addin-anmeldung', true);
+  if (fenster) fenster.location.href = _addinAdresse;
+  else showMsg('addin-hoch-fenster', FENSTER_BLOCKIERT, false);
+}
 async function _addinHochVerfolgen() {
   for (;;) {
     await new Promise(function (r) { setTimeout(r, 2500); });
     const d = await getJSON('/api/setup/addin/hochladen');
     if (d.abrufFehler) continue;                 // kurze Störung: Der Lauf im Gateway geht weiter
     if (!d.ok) { showMsg('addin-hoch-stand', errText(d), false); return; }
-    if (!_addinHochZeigen(d.lauf)) return;
+    if (_addinHochZeigen(d.lauf)) continue;
+    await _addinStandHolen();
+    // Die Aufgabe oben ist erledigt: Seite an derselben Stelle neu zeichnen.
+    if (d.lauf.zustand === 'fertig' && document.querySelector('#aufgaben-liste a[href*="addin"]')) neuLadenBei('addin-hochladen');
+    return;
   }
 }
 async function addinHochladen(btn) {
-  const arten = Array.from(document.querySelectorAll('.addin-hoch-art:checked')).map(function (k) { return k.value; });
-  if (!arten.length) { showMsg('addin-hoch-stand', 'Wähle mindestens ein Add-in.', false); return; }
+  const arten = btn.dataset.arten.split(',');
   const d = await knopfAktion(btn, 'Hole Code …', () => postJSON('/api/setup/addin/hochladen', {arten: arten}));
   if (!d.ok) { showMsg('addin-hoch-stand', errText(d), false); return; }
   if (_addinHochZeigen(d.lauf)) _addinHochVerfolgen();
@@ -3367,6 +3439,7 @@ async function addinHochladenAbbrechen(btn) {
 // Seite neu geladen, während ein Lauf wartet oder arbeitet: Anzeige wieder aufnehmen.
 document.addEventListener('DOMContentLoaded', async function () {
   if (!document.getElementById('addin-hochladen')) return;
+  _addinZeichnen();
   const d = await getJSON('/api/setup/addin/hochladen');
   if (d.ok && d.lauf.zustand && _addinHochZeigen(d.lauf)) _addinHochVerfolgen();
 });
@@ -3379,7 +3452,7 @@ async function addinKnopfFreigeben(btn) {
   showMsg('addin-umstieg-ergebnis', errText(d), false);
 }
 
-{% if addin_bereit.dran and addin_bereit.zustand == 'unbekannt' and (s.ADDIN_ENABLED or addin_modus) %}
+{% if addin_bereit.dran and addin_tabelle and addin_tabelle.unbekannt and (s.ADDIN_ENABLED or addin_modus) %}
 // Der Stand ist noch nie gelesen: einmal beim Öffnen abfragen (im Hintergrund).
 document.addEventListener('DOMContentLoaded', () => {
   const k = document.getElementById('addin-stand-btn');

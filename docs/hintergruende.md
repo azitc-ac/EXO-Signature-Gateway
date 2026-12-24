@@ -351,7 +351,7 @@ Ein eigenes App-Paket legt den Self-Service als App links unter **Apps** ab — 
 
 ## Add-ins hochladen
 
-*Einstellungen → Einrichtung → Outlook Add-in → Add-ins hochladen* stellt die Outlook-Add-ins bereit, ohne dass du das Admin Center öffnest. Fehlt ein Add-in, lädt das Gateway es hoch und weist es allen Benutzern zu; wer eine Signatur bekommt, entscheidest du weiter unter Postfächer. Ist es schon da, bringt das Gateway es auf die neue Fassung, die Zuweisung bleibt. Das gilt auch für Add-ins, die du früher von Hand hochgeladen hast.
+Die Tabelle unter *Einstellungen → Einrichtung → Outlook Add-in* zeigt je Add-in die Fassung im Gateway und im Admin Center und ob du etwas hochladen musst. Der Knopf in der Zeile oder „Alle aktualisieren“ stellt die Add-ins bereit, ohne dass du das Admin Center öffnest; du meldest dich dafür nur einmal an. Fehlt ein Add-in, lädt das Gateway es hoch und weist es allen Benutzern zu; wer eine Signatur bekommt, entscheidest du weiter unter Postfächer. Ist es schon da, bringt das Gateway es auf die neue Fassung, die Zuweisung bleibt. Das gilt auch für Add-ins, die du früher von Hand hochgeladen hast.
 
 Du meldest dich jedes Mal mit einem Code als globaler Administrator an. Das Gateway behält diese Anmeldung nur für die Dauer des Hochladens im Arbeitsspeicher und speichert sie nicht, denn mit ihr ließen sich beliebige Add-ins an alle verteilen.
 

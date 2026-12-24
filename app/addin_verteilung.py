@@ -243,6 +243,45 @@ def bereitstellung_erledigt(zustand: str) -> bool:
     return zustand in (BEREIT_VERTEILUNG, BEREIT_FERTIG)
 
 
+def uebersicht(addins: list[dict], jetzt: datetime | None = None) -> dict:
+    """Je Add-in eine Zeile für die Einrichtung: Fassung im Gateway und im Admin Center, ob Hochladen nötig ist, und in
+    wie vielen Postfächern Outlook es seit dem Hochladen benutzt hat. `addins`: [{art, name, fassung, grund}].
+
+    status: aktuell | noetig | zuweisung (nicht allen zugewiesen) | unbekannt (Katalog nie gelesen)."""
+    import addin_laufzeit
+    import verarbeitung
+    jetzt = jetzt or _jetzt()
+    aktive = {k for k, v in (settings_store.get("MAILBOX_CONFIG") or {}).items() if verarbeitung.aktiv(v)}
+    zeilen, gelesen = [], ""
+    for a in addins:
+        art, soll, k = a["art"], a["fassung"], katalog(a["art"])
+        dort = (k.get("version") or "").strip()
+        gelesen = max(gelesen, k.get("gelesen") or "")
+        z = {"art": art, "name": a["name"], "gateway": soll, "admin": dort, "hinweis": "", "verteilt": 0, "gesamt": len(aktive)}
+        an = zuweisung_text(art)
+        if not k or not soll:
+            z["status"] = "unbekannt"
+        elif not dort:
+            z.update(status="noetig", hinweis="noch nicht hochgeladen")
+        elif not ist_aktuell(dort, soll):
+            z.update(status="noetig", hinweis=a.get("grund") or "")
+        elif an and an != "alle":
+            z.update(status="zuweisung", hinweis=f"nicht allen zugewiesen, sondern: {an}")
+        else:
+            seit = _zeit(k.get("gesehen"))
+            z["status"] = "aktuell"
+            if _tupel(dort) > _tupel(soll + ".0" * (len(_tupel(dort)) - len(_tupel(soll)))):
+                z["hinweis"] = f"Im Admin Center liegt eine neuere Fassung ({dort})."
+            elif seit and jetzt - seit < FENSTER:
+                z["hinweis"] = f"wird verteilt seit {settings_store.ortszeit(k['gesehen'])}"
+        if z["status"] in ("aktuell", "zuweisung") and k.get("gesehen"):
+            z["verteilt"] = len(aktive & addin_laufzeit.benutzt_seit(art, k["gesehen"]))
+        zeilen.append(z)
+    return {"zeilen": zeilen, "noetig": sum(z["status"] == "noetig" for z in zeilen),
+            "unbekannt": sum(z["status"] == "unbekannt" for z in zeilen),
+            "gelesen": settings_store.ortszeit(gelesen) if gelesen else ""}
+
+
 ZUWEISUNG_WEG = ("Admin Center → Einstellungen → Integrierte Apps → Add-in → Benutzer: "
                  f"an alle (Jeder) zuweisen. Seit über {STUNDEN} Stunden hat Exchange die neue "
                  "Fassung diesem Postfach nicht ausgeliefert.")

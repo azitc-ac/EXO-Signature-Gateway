@@ -161,3 +161,56 @@ def test_speichern_baut_den_bestandsindex_einmal(speicher, monkeypatch):
     r = _run(mbroute.api_save_mailboxes({"mailboxes": [_zeile(i) for i in range(300)], "teil": True}))
     assert r["ok"] is True
     assert len(gebaut) <= 5, f"Index {len(gebaut)}× gebaut — je Zeile statt einmal"
+
+
+# ── Zertifikat erneuern, Inhaber benachrichtigen ─────────────────────────────
+
+@pytest.fixture
+def zertifikate(monkeypatch, tmp_path):
+    import ca_backends
+    import settings_store
+    zeilen = [{**_z(i), "email": f"{n}@firma.at", "smime": n != "ohne"} for i, n in enumerate(("kauf", "selbst", "alt", "ohne"))]
+    monkeypatch.setattr(settings_store, "SETTINGS_FILE", tmp_path / "settings.json")
+    monkeypatch.setattr(settings_store, "_data", {})
+    settings_store.init()
+    settings_store._data["CA_USER_CONFIG"] = {"kauf@firma.at": {"backend": "castle_acme", "portal_url": "x"},
+                                              "selbst@firma.at": {"backend": "assisted_manual"},
+                                              "alt@firma.at": {"notify_user": True}}
+
+    async def bauen(refresh=False):
+        return {"mailboxes": zeilen}
+
+    async def wege():
+        return ca_backends.list_backends()
+    monkeypatch.setattr(mbroute, "_zeilen_bauen", bauen)
+    monkeypatch.setattr(ca_backends, "list_backends_aktuell", wege)
+    return lambda: settings_store.get("CA_USER_CONFIG")
+
+
+def _massen(aktion, **k):
+    return _run(mbroute.api_massenaktion({"aktion": aktion, "filter": {}, **k}))
+
+
+def test_erneuern_an_nur_wo_das_gateway_bestellt(zertifikate):
+    vorher = zertifikate()
+    r = _massen("erneuern_an", vorschau=True)
+    assert r["aenderungen"] == 1 and zertifikate() == vorher, "die Vorschau schreibt nichts"
+    assert r["uebersprungen"] == {massenaktion.G_BESTELLT_NICHT: 2, massenaktion.G_OHNE_SMIME: 1}
+    assert r["erneuerung"][0]["anzahl"] == 1 and "Kostenlos" in r["erneuerung"][0]["satz"]
+    assert _massen("erneuern_an")["gespeichert"] is True
+    nachher = zertifikate()
+    assert nachher["kauf@firma.at"]["auto_renew"] is True and nachher["kauf@firma.at"]["portal_url"] == "x"
+    assert nachher["selbst@firma.at"] == {"backend": "assisted_manual"} and "ohne@firma.at" not in nachher
+    assert _massen("erneuern_an")["uebersprungen"][massenaktion.G_SCHON] == 1
+
+
+def test_benachrichtigen_schaltet_das_erneuern_nicht_mit(zertifikate, monkeypatch):
+    """Ohne `auto_renew` im Eintrag gilt im Scheduler `notify_user` auch fürs Erneuern."""
+    import settings_store
+    monkeypatch.setitem(settings_store._data, "SMIME_AUTO_ENROLL_CA", "castle_acme")
+    assert _massen("melden_an")["aenderungen"] == 2
+    c = zertifikate()
+    assert c["kauf@firma.at"]["notify_user"] is True and c["kauf@firma.at"]["auto_renew"] is False
+    assert _massen("melden_aus")["aenderungen"] == 3
+    c = zertifikate()
+    assert c["alt@firma.at"]["notify_user"] is False and c["alt@firma.at"]["auto_renew"] is False, "finge sonst an zu bestellen"

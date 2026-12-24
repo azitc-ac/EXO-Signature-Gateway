@@ -111,7 +111,7 @@ def test_jeder_bezugsweg_steht_in_genau_einer_gruppe():
     alle = ca_backends.list_backends() + _HUB
     gruppen = {g["art"]: [b["name"] for b in g["wege"]] for g in ca_backends.weg_gruppen(alle)}
     assert sorted(n for wege in gruppen.values() for n in wege) == sorted(b["name"] for b in alle)
-    assert set(gruppen["erweitert"]) == {"castle_acme_staging", "digicert_direct", "hub:a_test"}
+    assert set(gruppen["selten"]) == {"castle_acme_staging", "digicert_direct", "hub:a_test"}
     assert gruppen["selbst"] == ["assisted_manual"] and "hub:a" in gruppen["kaufen"] and "castle_acme" in gruppen["castle"]
 
 
@@ -134,8 +134,7 @@ def test_vorgabe_faellt_nie_still_auf_einen_kostenpflichtigen_weg(client, werte,
     liste = html[html.index('<select id="auto-enroll-weg"'):]
     optionen = re.findall(r"<option([^>]*)>", liste[:liste.index("</select>")])
     assert [re.search(r'value="([^"]*)"', o).group(1) for o in optionen if re.search(r"\bselected\b", o)] == [gewaehlt]
-    test_weg = next(o for o in optionen if "hub:a_test" in o)
-    assert "data-erweitert" in test_weg
+    assert liste.index('label="Selten gebraucht"') < liste.index('value="hub:a_test"'), "Testwege stehen am Ende"
 
 
 # ── Einwilligung je Postfach ─────────────────────────────────────────────────

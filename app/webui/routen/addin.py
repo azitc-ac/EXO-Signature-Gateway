@@ -12,6 +12,7 @@ Sitzung dagegen sehr wohl — dort geht es um die Zuordnung zum Postfach.
 """
 from __future__ import annotations
 
+import asyncio
 import json as _json_mod
 import re as _re
 import uuid as _uuid
@@ -1100,6 +1101,7 @@ def zentral_bereitstellung(base: str) -> list[dict]:
         aus.append({
             "art": art, "name": namen[art], "url": url, "kennung": kennung,
             "fassung": str(stand.get("version") or "") if isinstance(stand, dict) else "",
+            "grund": "; ".join(g for g in (stand.get("grund") or []) if isinstance(g, str)) if isinstance(stand, dict) else "",
             "befehl": (f"Invoke-WebRequest {ps_text.quoted(url)} -OutFile \"$env:TEMP\\{datei}\"\n"
                        f"Set-OrganizationAddIn -ProductId {ps_text.quoted(kennung)} "
                        f"-ManifestPath \"$env:TEMP\\{datei}\""),
@@ -1327,6 +1329,8 @@ async def api_addin_signature(request: Request, email: str, template: str = "",
     if not email:
         return JSONResponse({"marked_html": "", "preview_html": ""})
     _lokal_gesehen(email, "knopf")
+    import addin_laufzeit
+    await asyncio.to_thread(addin_laufzeit.benutzt, email, "knopf")
 
     import mail_processor
     import policies

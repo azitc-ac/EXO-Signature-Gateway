@@ -5,10 +5,6 @@
 
 <div id="page-alert" class="alert" style="display:none"></div>
 
-{# Derselbe Schalter wie unter Einstellungen → S/MIME: Er blendet hier Testserver und eigenes DigiCert-Konto in den
-   Auswahllisten der Bezugswege ein (_bezugswege.html). #}
-{% if smime_users %}{% with adv_id = "einstellungen" %}{% include "_erweitert_schalter.html" %}{% endwith %}{% endif %}
-{% set _erweiterte_wege = (weg_gruppen | selectattr('art', 'equalto', 'erweitert') | first).wege | map(attribute='name') | list %}
 
 <!-- ── Signaturzertifikate für S/MIME-aktivierte Benutzer ──────────────────── -->
 <div class="settings-card">
@@ -102,10 +98,10 @@
       </div>
       {% else %}
       <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:10px">
-        <select id="sammel-anbieter" data-bezugswege aria-label="Anbieter" style="font-size:13px;min-width:min(220px, 100%);max-width:100%">
-          {% for b in sammel_backends %}
-          <option value="{{ b.name }}"{% if b.name in _erweiterte_wege %} data-erweitert{% endif %}>{{ b.label }}</option>
-          {% endfor %}
+        <select id="sammel-anbieter" aria-label="Anbieter" style="font-size:13px;min-width:min(220px, 100%);max-width:100%">
+          {% set _selten = (weg_gruppen | selectattr('art', 'equalto', 'selten') | first).wege | map(attribute='name') | list %}
+          {% for b in sammel_backends if b.name not in _selten %}<option value="{{ b.name }}">{{ b.label }}</option>{% endfor %}
+          {% for b in sammel_backends if b.name in _selten %}{% if loop.first %}<optgroup label="Selten gebraucht">{% endif %}<option value="{{ b.name }}">{{ b.label }}</option>{% if loop.last %}</optgroup>{% endif %}{% endfor %}
         </select>
         <input readonly type="text" id="sammel-filter" aria-label="Postfächer filtern" placeholder="Postfächer filtern…"
                oninput="sammelFiltern()"
@@ -355,7 +351,7 @@
              einen Knopf: Halb Getipptes darf nicht gespeichert werden. #}
           <div class="lc-feld">
             <label class="lc-name" for="lc-weg-{{ loop.index }}">Bezugsweg</label>
-            <select class="lc-backend" aria-label="Bezugsweg für {{ u.email }}" id="lc-weg-{{ loop.index }}" data-bezugswege
+            <select class="lc-backend" aria-label="Bezugsweg für {{ u.email }}" id="lc-weg-{{ loop.index }}"
                     data-email="{{ u.email }}" data-gespeichert="{{ _weg }}"
                     onchange="_bezugswegGewaehlt({{ u.email|tojson|forceescape }},this)">
               {% for g in weg_gruppen if g.wege %}
@@ -365,7 +361,6 @@
               <option value="{{ b.name }}"
                       {% if is_selected %}selected{% endif %}
                       {% if not b.ready and not is_selected %}disabled{% endif %}
-                      {% if g.art == 'erweitert' %}data-erweitert{% endif %}
                       title="{% if not b.ready %}{{ b.not_ready_reason }}{% endif %}">
                 {{ b.label }}{% if not b.ready %} — nicht eingerichtet{% endif %}
               </option>
@@ -1938,8 +1933,6 @@ async function migrateSlotToKv(email, slotId, btn) {
   else alert(`Migration fehlgeschlagen: ${errText(data)}`);
 }
 </script>
-
-{% include "_bezugswege.html" %}
 
 <!-- Secure Message Portal — Verwaltung -->
 <style>

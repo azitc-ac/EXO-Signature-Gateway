@@ -11,7 +11,10 @@ from __future__ import annotations
 import policies as _pol
 
 AKTIONEN = ("verarb_an", "verarb_aus", "sig_an", "sig_aus", "smime_an", "smime_aus",
-            "vorlage", "auf_standard", "ruhend_verwerfen")
+            "vorlage", "auf_standard", "erneuern_an", "erneuern_aus", "melden_an", "melden_aus", "ruhend_verwerfen")
+
+# Zertifikats-Schalter: Aktion → Feld in CA_USER_CONFIG. Sie laufen nicht über den Speicherweg der Postfachliste.
+ZERT_FELD = {"erneuern": "auto_renew", "melden": "notify_user"}
 
 # Ab dieser Zahl NEU zu bestellender Zertifikate muss der Admin die Zahl eintippen.
 TIPPSCHUTZ_AB = 20
@@ -25,6 +28,8 @@ G_NICHT_AKTIV = "nicht aktiviert"
 G_NICHT_BEREIT = "Exchange hat das Postfach noch nicht erfasst"
 G_FEST = "durch eine Gruppe festgelegt"
 G_NICHTS = "nichts zu ändern"
+G_OHNE_SMIME = "S/MIME ist aus"
+G_BESTELLT_NICHT = "Zertifikat wird selbst besorgt, nichts zu erneuern"
 
 
 def _zeile(z: dict, **felder) -> dict:
@@ -116,3 +121,41 @@ def plane(zeilen: list[dict], aktion: str, spalte: str = "", wert=None) -> dict:
             else:
                 aus.append(_zeile(z, ruhend_verwerfen=ruhend))
     return {"zeilen": aus, "uebersprungen": weg, "smime_neu": smime_neu}
+
+
+def zert_eintrag(cfg: dict | None) -> dict:
+    """Der Eintrag mit beiden Schaltern ausdrücklich gesetzt, in seiner heutigen Wirkung.
+
+    Fehlt `auto_renew`, gilt im Scheduler der Wert von `notify_user` — „benachrichtigen“ allein umzulegen schaltete sonst
+    das Erneuern mit um. Ohne eigenen Bezugsweg bestellt ein solcher Eintrag nicht; er darf durch das Festschreiben nicht
+    anfangen, über die Vorgabe zu kaufen."""
+    cfg = dict(cfg or {})
+    melden = bool(cfg.get("notify_user"))
+    cfg["auto_renew"] = bool(cfg["auto_renew"]) if "auto_renew" in cfg else (melden and bool(cfg.get("backend")))
+    cfg["notify_user"] = melden
+    return cfg
+
+
+def plane_zertifikat(zeilen: list[dict], aktion: str, ca_cfg: dict, weg_von) -> dict:
+    """{'eintraege': {adresse: neuer Eintrag}, 'uebersprungen': {grund: anzahl}, 'wege': {bezugsweg: anzahl}}.
+
+    `weg_von(eintrag)` → (Name des Bezugswegs, bestellt er selbst?). `wege` nur beim Einschalten der Erneuerung."""
+    was, an = aktion.rsplit("_", 1)
+    feld, an = ZERT_FELD[was], an == "an"
+    neu: dict[str, dict] = {}
+    weg: dict[str, int] = {}
+    wege: dict[str, int] = {}
+    for z in zeilen:
+        adresse = z["email"].lower()
+        eintrag = zert_eintrag(ca_cfg.get(adresse))
+        name, bestellt = weg_von(eintrag)
+        grund = (G_OHNE_SMIME if not z.get("smime") else
+                 G_BESTELLT_NICHT if was == "erneuern" and an and not bestellt else
+                 G_SCHON if eintrag[feld] == an else "")
+        if grund:
+            weg[grund] = weg.get(grund, 0) + 1
+            continue
+        neu[adresse] = {**eintrag, feld: an}
+        if was == "erneuern" and an:
+            wege[name] = wege.get(name, 0) + 1
+    return {"eintraege": neu, "uebersprungen": weg, "wege": wege}

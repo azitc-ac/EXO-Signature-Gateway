@@ -547,6 +547,33 @@ async def api_save_mailboxes(body: dict, _=Depends(_require_admin)):
         return await _speichern(body)
 
 
+async def _massen_zertifikat(treffer: list[dict], aktion: str, vorschau: bool) -> dict:
+    """„Automatisch erneuern“ und „Inhaber benachrichtigen“ für viele Postfächer. Bestellt wird dabei nichts; die Vorschau
+    nennt je Bezugsweg, was eine Erneuerung später kostet."""
+    import ca_backends
+    import massenaktion
+
+    def weg_von(eintrag):
+        name = ca_backends.bezugsweg(eintrag)
+        return name, ca_backends.get_backend(name).can_auto_renew()
+
+    plan = massenaktion.plane_zertifikat(treffer, aktion, settings_store.get("CA_USER_CONFIG") or {}, weg_von)
+    antwort = {"ok": True, "treffer": len(treffer), "aenderungen": len(plan["eintraege"]),
+               "uebersprungen": plan["uebersprungen"], "zertifikate": None, "tippschutz": 0}
+    if plan["wege"]:
+        namen = {b["name"]: b for b in await ca_backends.list_backends_aktuell()}
+        antwort["erneuerung"] = [{"anzahl": n, "label": namen.get(w, {}).get("label") or w,
+                                  "satz": ca_backends.weg_satz(namen.get(w) or {"name": w})} for w, n in plan["wege"].items()]
+    if vorschau or not plan["eintraege"]:
+        return {**antwort, "gespeichert": False}
+
+    def setzen(cfg):
+        # Neu geplant auf dem Stand unter der Sperre: Was inzwischen jemand anders gespeichert hat, bleibt.
+        cfg.update(massenaktion.plane_zertifikat(treffer, aktion, cfg, weg_von)["eintraege"])
+    await asyncio.to_thread(settings_store.aendern, "CA_USER_CONFIG", setzen)
+    return {**antwort, "gespeichert": True}
+
+
 @router.post("/api/mailboxes/massen")
 async def api_massenaktion(body: dict, _=Depends(_require_admin)):
     """Massenaktion auf ALLE Treffer eines Filters oder, mit `adressen`, auf genau diese Postfächer (die gezeigte Seite).
@@ -570,6 +597,8 @@ async def api_massenaktion(body: dict, _=Depends(_require_admin)):
         treffer = [z for z in daten["mailboxes"] if z["email"].lower() in gewaehlt] if nur is not None else filter_zeilen(daten["mailboxes"], str(f.get("q") or ""), str(f.get("typ") or ""),
                                 str(f.get("sig") or ""), str(f.get("smime") or ""),
                                 bool(f.get("ausnahme")), bool(f.get("ruhend")), bool(f.get("aktiv")))
+        if aktion.rsplit("_", 1)[0] in massenaktion.ZERT_FELD and aktion in massenaktion.AKTIONEN:
+            return await _massen_zertifikat(treffer, aktion, body.get("vorschau") is True)
         plan = massenaktion.plane(treffer, aktion, str(body.get("spalte") or ""), body.get("wert"))
     except ValueError as exc:
         return JSONResponse({"ok": False, "error": str(exc)}, status_code=400)

@@ -194,6 +194,7 @@ def test_stand_wird_beim_oeffnen_einmal_abgefragt(client, monkeypatch, katalog):
     assert "addinStandPruefen(k)" in html and "DOMContentLoaded" in html
     # Schon gelesen → keine Abfrage beim Öffnen
     from webui.routen import setup as route
+    monkeypatch.setattr(route, "_addin_tabelle", lambda base: {"zeilen": [], "noetig": 0, "unbekannt": 0, "gelesen": "heute"})
     monkeypatch.setattr(route, "_addin_bereitstellung",
                         lambda: {"zustand": av.BEREIT_HOCHLADEN, "seit": "", "farbe": "warnung", "text": "T", "erledigt": False,
                                  "dran": True})

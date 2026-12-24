@@ -323,6 +323,7 @@ async def setup_wizard(
             "addin_lokal": _addin_lokal(addin_base_url),
             # Befehle zum Aktualisieren der zentral bereitgestellten Add-ins (nur zum Kopieren).
             "addin_zentral": _addin_zentral(addin_base_url),
+            "addin_tabelle": _addin_tabelle(addin_base_url),
             "addin_zentral_anmeldung": __import__("webui.routen.addin", fromlist=["x"]).ZENTRAL_ANMELDUNG,
             "webui_port": config.WEBUI_PORT,
             "auto_ausnahme": regel_auto_ausnahme.gemerkt(),
@@ -347,6 +348,18 @@ def _addin_zentral(base: str) -> list[dict]:
     except Exception as exc:                                # noqa: BLE001
         log.warning("Einrichtung: Befehle für Integrierte Apps nicht erzeugt: %s", exc)
         return []
+
+
+def _addin_tabelle(base: str) -> dict | None:
+    """Die Tabelle der Add-ins (addin_hochladen.uebersicht) — None ohne Außenadresse."""
+    if not _addin_zentral(base):
+        return None
+    try:
+        from webui.routen.addin_hochladen import uebersicht
+        return uebersicht(base)
+    except Exception as exc:                                # noqa: BLE001
+        log.warning("Einrichtung: Übersicht der Add-ins nicht erzeugt: %s", exc)
+        return None
 
 
 def _addin_lokal(base: str) -> list[dict]:

@@ -96,16 +96,13 @@ def test_automatisch_erneuern_mit_kosten_fragt_vorher(seite, postfach, monkeypat
 
 
 @pytest.mark.parametrize("pfad, feld", [("/smime", ".lc-backend"), ("/settings/smime", "#auto-enroll-weg")])
-def test_testserver_nur_mit_erweiterten_einstellungen(seite, postfach, pfad, feld):  # noqa: F811
+def test_seltene_wege_stehen_am_ende(seite, postfach, pfad, feld):  # noqa: F811
     pg = seite(pfad, breite=1280)
-    werte = lambda: pg.evaluate("f => [...document.querySelector(f).options].map(o => o.value)", feld)
-    vorher = pg.input_value(feld) if pfad != "/smime" else pg.evaluate("document.querySelector('.lc-backend').value")
-    assert "castle_acme_staging" not in werte() and "castle_acme" in werte()
-    pg.check("#adv-cb-einstellungen")
-    assert "castle_acme_staging" in werte()
-    pg.uncheck("#adv-cb-einstellungen")
-    assert "castle_acme_staging" not in werte()
-    assert pg.evaluate("f => document.querySelector(f).value", feld) == vorher
+    gruppen = pg.evaluate("""f => [...document.querySelector(f).querySelectorAll('optgroup')]
+        .map(g => [g.label, [...g.children].map(o => o.value)])""", feld)
+    assert gruppen[-1][0] == "Selten gebraucht" and "castle_acme_staging" in gruppen[-1][1]
+    if pfad == "/smime":
+        assert pg.locator("#adv-cb-einstellungen").count() == 0
 
 
 def test_gewaehlter_testserver_bleibt_sichtbar(seite, postfach, monkeypatch):  # noqa: F811
