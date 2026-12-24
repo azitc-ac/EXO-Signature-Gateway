@@ -5,6 +5,14 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.148 — 2026-12-24 — Kanal Beta nimmt nur noch geprüfte Stände
+
+- Im Kanal *Beta* holte ein Update immer den allerneuesten Stand, auch wenn dessen automatische Prüfungen noch liefen. Jetzt kommt der jüngste Stand, der alle Prüfungen bestanden hat. Zu ihm gibt es immer ein fertiges Abbild. „Auf Updates prüfen“ zeigt denselben.
+- War in einem Update-Auftrag für *Beta* eine bestimmte Version genannt, wurde sie übergangen. Jetzt bricht das Update ab, ohne etwas zu ändern, und nennt die verfügbare Version. In der Oberfläche lässt sich eine Version nur bei *Stabil* wählen.
+- **Outlook-Add-ins:** Nennt Exchange nicht, wem ein Add-in zugewiesen ist, steht das jetzt in der Tabelle. Bisher blieb die Annahme „alle“ stehen.
+
+**Zu tun:** Nichts.
+
 ## v1.17.147 — 2026-12-24 — Installieren und aktualisieren ohne Internet
 
 - Zu jedem Stabil-Release gibt es künftig ein Offline-Paket für `amd64` und `arm64` mit allem, was der Host braucht. Du lädst es auf einem anderen Rechner, kopierst es auf den Host und startest `offline-einspielen.sh`. Das geht für eine neue Installation und für ein Update.

@@ -170,7 +170,7 @@ jobs:
           if [ "$KANAL" = beta ]; then marke=beta; else marke=$VERSION; fi
           gw=$(docker buildx imagetools inspect "$REGISTRY/exo-signature-gateway:$marke" --format '{{.Manifest.Digest}}')
           mta=$(docker buildx imagetools inspect "$REGISTRY/exo-signature-gateway-mta:$marke" --format '{{.Manifest.Digest}}')
-          sh tools/release_archiv.sh bilder dist-bilder "$VERSION" "$gw" "$mta" "$KANAL"
+          sh tools/release_archiv.sh bilder dist-bilder "$VERSION" "$gw" "$mta" "$KANAL" "$STAND"
           sh tools/release_archiv.sh signieren-bilder dist-bilder
           sh tools/release_archiv.sh pruefen-bilder dist-bilder tools/release-schluessel.pem "$VERSION"
           sh tools/release_archiv.sh compose dist-bilder "$VERSION"

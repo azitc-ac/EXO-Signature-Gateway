@@ -4,6 +4,9 @@
 #
 #   tools/abbild_holen.sh <version> [stable|beta]
 #
+#   tools/abbild_holen.sh stand
+#       nur prüfen und „<version> <commit>“ des geprüften Beta-Stands ausgeben (stand-auschecken.sh), ohne docker
+#
 # Exit 0: beide Abbilder liegen unter den lokalen Namen bereit → `docker compose up -d --no-build`.
 # Exit 1: nichts verändert oder unvollständig → der Aufrufer baut lokal (`docker compose up -d --build`).
 #
@@ -13,6 +16,8 @@ set -euo pipefail
 
 VERSION="${1:-}"
 KANAL="${2:-stable}"
+NUR_STAND=""
+if [ "$VERSION" = stand ]; then NUR_STAND=ja; VERSION=0.0; KANAL=beta; fi
 [[ "$VERSION" =~ ^[0-9]+(\.[0-9]+)+(-beta\.[0-9]+)?$ && "$KANAL" =~ ^(stable|beta)$ ]] || { echo "Aufruf: $0 <version> [stable|beta] (z. B. 1.17.10)" >&2; exit 1; }
 if [ "$KANAL" = beta ]; then EINTRAG=beta-abbild; else EINTRAG="v$VERSION"; fi
 
@@ -35,11 +40,18 @@ openssl pkeyutl -verify -pubin -inkey "$SCHLUESSEL" -rawin -in "$tmp/IMAGE-DIGES
 
 # Format: je Zeile "<schluessel> <wert>": version, kanal, gateway, mta (Digest sha256:<64 hex>)
 wert() { awk -v k="$1" '$1 == k { print $2; exit }' "$tmp/IMAGE-DIGESTS"; }
+[ -z "$NUR_STAND" ] || VERSION=$(wert version)
 [ "$(wert version)" = "$VERSION" ] || { echo "IMAGE-DIGESTS gehört zu Fassung '$(wert version)', nicht zu $VERSION" >&2; exit 1; }
 # Eine Beta kann heißen wie eine spätere Korrektur der Stable: Die Liste des einen Kanals gilt nicht für den anderen.
 # Listen ohne diese Zeile stammen von Stabil-Releases vor ihrer Einführung.
 k=$(wert kanal)
 [ "${k:-stable}" = "$KANAL" ] || { echo "IMAGE-DIGESTS gehört zum Kanal '$k', nicht zu '$KANAL'" >&2; exit 1; }
+if [ -n "$NUR_STAND" ]; then
+  commit=$(wert commit)
+  [[ "$commit" =~ ^[0-9a-f]{40}$ ]] || { echo "IMAGE-DIGESTS nennt keinen Commit" >&2; exit 1; }
+  echo "$VERSION $commit"
+  exit 0
+fi
 gw=$(wert gateway); mta=$(wert mta)
 for d in "$gw" "$mta"; do
   [[ "$d" =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "Ungültiger Digest in IMAGE-DIGESTS: '$d'" >&2; exit 1; }

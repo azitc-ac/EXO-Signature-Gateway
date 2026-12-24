@@ -121,8 +121,10 @@ def katalog_gelesen(art: str, version: str, jetzt: datetime | None = None,
     zeit = _iso(jetzt or _jetzt())
     eintrag = {"version": version, "gelesen": zeit,
                "gesehen": alt.get("gesehen") if alt.get("version") == version and alt.get("gesehen") else zeit}
-    z = zuweisung if isinstance(zuweisung, dict) and zuweisung.get("an") else alt.get("zuweisung")
-    if z:
+    # None = nicht gefragt, der letzte Wert gilt weiter. Gefragt und keine Angabe erhalten ist etwas anderes: Der alte Wert
+    # kann unsere eigene Annahme nach dem Hochladen sein und darf dann nicht als gelesen weitergelten.
+    z = alt.get("zuweisung") if zuweisung is None else zuweisung
+    if isinstance(z, dict):
         eintrag["zuweisung"] = {"an": str(z.get("an", "")), "standard": str(z.get("standard", "")),
                                 "benutzer": int(z.get("benutzer") or 0)}
     if alt != eintrag:
@@ -269,7 +271,7 @@ def uebersicht(addins: list[dict], jetzt: datetime | None = None) -> dict:
         gelesen += [k["gelesen"]] if k.get("gelesen") else []
         fehler = str(((settings_store.get(KATALOG_KEY) or {}).get(art) or {}).get("fehler") or "")
         z = {"art": art, "name": a["name"], "gateway": soll, "admin": dort, "hinweis": "", "verteilt": 0, "gesamt": len(aktive)}
-        an = zuweisung_text(art)
+        an, ohne_angabe = zuweisung_text(art), k.get("zuweisung") is not None and not zuweisung_text(art)
         if fehler:
             z.update(status="unbekannt", hinweis=f"Abfrage gescheitert: {fehler}")
         elif not k or not soll:
@@ -287,6 +289,8 @@ def uebersicht(addins: list[dict], jetzt: datetime | None = None) -> dict:
                 z["hinweis"] = f"Im Admin Center liegt eine neuere Fassung ({dort})."
             elif seit and jetzt - seit < FENSTER:
                 z["hinweis"] = f"wird verteilt seit {settings_store.ortszeit(k['gesehen'])}"
+            if ohne_angabe:
+                z["hinweis"] = "Wem es zugewiesen ist, gibt Exchange nicht an. Sieh im Admin Center unter „Integrierte Apps“ nach."
         if z["status"] in ("aktuell", "zuweisung") and k.get("gesehen"):
             z["verteilt"] = len(aktive & addin_laufzeit.benutzt_seit(art, k["gesehen"]))
         zeilen.append(z)

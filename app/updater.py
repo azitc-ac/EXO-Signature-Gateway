@@ -11,6 +11,7 @@ Host-Seite: `exo-gateway-updater.service` liest `data/.update-trigger`, führt
 """
 
 import json
+import logging
 import re
 from pathlib import Path
 
@@ -24,7 +25,26 @@ from update_core import (              # noqa: F401  (Teil der Modul-API)
 
 GITHUB_REPO = "azitc-ac/EXO-Signature-Gateway"
 
-_updater = Updater(repo=GITHUB_REPO, user_agent="EXO-Gateway/1")
+
+class _GatewayUpdater(Updater):
+    """Kanal Beta: Neu ist erst, was die Prüfungen bestanden hat. Das steht in der Liste am Vorab-Release `beta-abbild`;
+    dieselbe nimmt der Update-Dienst (stand-auschecken.sh). Hier dient sie nur der Anzeige, geprüft wird sie dort."""
+
+    def check_update(self, channel: str, current_version: str) -> dict:
+        if channel == "main":
+            try:
+                liste = self._get(f"https://github.com/{self.repo}/releases/download/beta-abbild/IMAGE-DIGESTS")
+                if isinstance(liste, bytes):
+                    liste = liste.decode("utf-8", "replace")
+                werte = dict(z.split(" ", 1) for z in liste.splitlines() if " " in z)
+                if re.fullmatch(r"\d+(\.\d+)+(-beta\.\d+)?", werte.get("version", "")) and re.fullmatch(r"[0-9a-f]{40}", werte.get("commit", "")):
+                    return self._result(channel, current_version, werte["version"], ref=werte["commit"])
+            except Exception as exc:                            # noqa: BLE001 — dann wie bisher die Spitze von main
+                logging.getLogger(__name__).info("Geprüfter Beta-Stand nicht lesbar: %s", exc)
+        return super().check_update(channel, current_version)
+
+
+_updater = _GatewayUpdater(repo=GITHUB_REPO, user_agent="EXO-Gateway/1")
 
 # Pfade — nur zur Diagnose von außen; die Schreibvorgänge laufen über die
 # Methoden unten.

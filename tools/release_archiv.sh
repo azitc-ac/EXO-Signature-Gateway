@@ -11,8 +11,8 @@
 # coreutils, damit es auf einem Host ohne Python-Pakete läuft.
 #   tools/release_archiv.sh signieren <ordner>      (Schlüssel in RELEASE_SIGNING_KEY)
 #   tools/release_archiv.sh anstossen <kanal> <version>  (WEBSITE_DISPATCH_TOKEN)
-#   tools/release_archiv.sh bilder <ordner> <version> <digest-gateway> <digest-mta> [stable|beta]
-#       schreibt IMAGE-DIGESTS (Zeilen „version“, „kanal“, „gateway“, „mta“) für .github/workflows/abbild.yml;
+#   tools/release_archiv.sh bilder <ordner> <version> <digest-gateway> <digest-mta> [stable|beta] [commit]
+#       schreibt IMAGE-DIGESTS (Zeilen „version“, „kanal“, „gateway“, „mta“, bei einer Beta „commit“) für .github/workflows/abbild.yml;
 #       signieren-bilder <ordner> signiert sie (IMAGE-DIGESTS.sig), pruefen-bilder <ordner> <pem> <version> prüft.
 #   tools/release_archiv.sh compose <ordner> <version>
 #       legt docker-compose.yml und COMPOSE-DIGEST ab: Zeilen „version“, „compose“ (Hash der Datei) und je früher
@@ -93,7 +93,7 @@ case "$befehl" in
     echo "Website angestoßen ($kanal $version)"
     ;;
   bilder)
-    ordner=$2; version=$3; gw=$4; mta=$5; kanal=${6:-stable}
+    ordner=$2; version=$3; gw=$4; mta=$5; kanal=${6:-stable}; commit=${7:-}
     case "$kanal" in stable|beta) ;; *) echo "FEHLER: Kanal '$kanal' ungültig" >&2; exit 1 ;; esac
     fassung_pruefen "$version"
     for d in "$gw" "$mta"; do
@@ -102,6 +102,11 @@ case "$befehl" in
     done
     mkdir -p "$ordner"
     printf 'version %s\nkanal %s\ngateway %s\nmta %s\n' "$version" "$kanal" "$gw" "$mta" > "$ordner/IMAGE-DIGESTS"
+    if [ "$kanal" = beta ]; then
+      # Der Update-Dienst holt genau diesen Stand, nicht die Spitze von main (deren Prüfungen vielleicht noch laufen).
+      printf '%s\n' "$commit" | grep -Eqx '[0-9a-f]{40}' || { echo "FEHLER: Commit '$commit' ungültig" >&2; exit 1; }
+      printf 'commit %s\n' "$commit" >> "$ordner/IMAGE-DIGESTS"
+    fi
     ;;
   compose)
     ordner=$2; version=$3

@@ -75,7 +75,29 @@ elif [ "$KANAL" = "nightly" ]; then
   git reset --hard origin/nightly 2>&1
   echo "→ Nightly-Stand ausgecheckt"
 elif [ "$KANAL" = "main" ]; then
-  git fetch origin main 2>&1 && git reset --hard origin/main 2>&1
+  # Beta ist der jüngste Stand, dessen Prüfungen bestanden sind: Zu ihm gehört das signierte Abbild. Nur wenn sich
+  # dessen Liste nicht lesen lässt, gilt die Spitze von main.
+  git fetch origin main 2>&1 || { echo "FEHLER: main nicht abrufbar"; exit 1; }
+  stand=origin/main
+  if geprueft=$(bash "$REPO/tools/abbild_holen.sh" stand 2>&1); then
+    commit="${geprueft##* }"
+    if ! git merge-base --is-ancestor "$commit" origin/main 2>/dev/null; then
+      echo "WARNUNG: Der geprüfte Stand ${commit:0:8} liegt nicht auf main, es gilt die Spitze von main"
+    elif git merge-base --is-ancestor "$commit" HEAD; then
+      stand=HEAD                           # schon dort oder weiter; nie zurück
+    else
+      stand="$commit"
+    fi
+  else
+    echo "Der geprüfte Beta-Stand ist nicht abrufbar ($geprueft), es gilt die Spitze von main"
+  fi
+  neu=$(git show "$stand:VERSION" | tr -d '[:space:]')
+  if [ -n "$ZIEL" ] && [ "${ZIEL#v}" != "$neu" ]; then
+    echo "FEHLER: Im Kanal Beta gibt es nur den jüngsten geprüften Stand, das ist v$neu und nicht v${ZIEL#v}"
+    exit 1
+  fi
+  git reset --hard "$stand" 2>&1
+  echo "→ Beta v$neu ausgecheckt"
 else
   # Unbekannter Kanal: nicht still auf main ausweichen — das wäre der
   # experimentellste Stand, den niemand gewählt hat.

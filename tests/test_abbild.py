@@ -20,6 +20,7 @@ pytestmark = pytest.mark.skipif(not (shutil.which("openssl") and shutil.which("c
 
 GW = "sha256:" + "a" * 64
 MTA = "sha256:" + "b" * 64
+COMMIT = "c" * 40
 
 
 def _schluessel(d: Path):
@@ -139,7 +140,7 @@ def test_beta_kommt_aus_dem_vorab_release_und_nur_fuer_den_eigenen_kanal(release
     p = release("1.2.3", "beta")
     assert p.returncode == 1 and "Kanal" in p.stderr and not _docker_aufrufe(release), "Liste der Stable gilt nicht für die Beta"
     for ordner, ziel in ((beta, "beta"), (release.ordner, "stable")):
-        assert _archiv("bilder", str(ordner), "1.2.3", GW, MTA, "beta").returncode == 0
+        assert _archiv("bilder", str(ordner), "1.2.3", GW, MTA, "beta", COMMIT).returncode == 0
         assert _archiv("signieren-bilder", str(ordner), env={"RELEASE_SIGNING_KEY": release.priv}).returncode == 0
         assert release("1.2.3", ziel).returncode == (0 if ziel == "beta" else 1), ziel
     assert release("1.2.4", "beta").returncode == 1, "main ist schon weiter als das Abbild"
@@ -151,7 +152,7 @@ def test_beta_nummern_nach_einer_stable_sind_erlaubt(release):
     beta = release.ordner.parent / "beta-abbild"
     beta.mkdir()
     for fassung in ("1.19.0-beta.1", "1.19.0-beta.12"):
-        assert _archiv("bilder", str(beta), fassung, GW, MTA, "beta").returncode == 0
+        assert _archiv("bilder", str(beta), fassung, GW, MTA, "beta", COMMIT).returncode == 0
         assert _archiv("signieren-bilder", str(beta), env={"RELEASE_SIGNING_KEY": release.priv}).returncode == 0
         assert _archiv("pruefen-bilder", str(beta), str(release.pub), fassung).returncode == 0
         assert release(fassung, "beta").returncode == 0, fassung

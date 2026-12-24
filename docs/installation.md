@@ -112,7 +112,7 @@ bash tools/abbild_holen.sh "$(cat VERSION)" && docker compose up -d --no-build |
 
 Für den Beta-Stand (`main`) hängst du `beta` an: `bash tools/abbild_holen.sh "$(cat VERSION)" beta`.
 
-Fehlt das Abbild (kein Netz, Signatur ungültig, Beta noch in der Prüfung), baut der zweite Teil lokal. Der
+Fehlt das Abbild (kein Netz, Signatur ungültig, andere Version), baut der zweite Teil lokal. Der
 Update-Dienst geht genauso vor.
 
 ### 3. First-Run — TLS-Zertifikat einrichten
@@ -413,11 +413,11 @@ In der Weboberfläche wählst du unter *Einstellungen → Betrieb* den Kanal:
 | Kanal | Stand | Für |
 |---|---|---|
 | **Stabil** | freigegebene Versionen (Releases); gezielte Version wählbar | Betrieb (Vorgabe für neue Installationen) |
-| **Beta** | jeder neue Stand vor der Freigabe, oft mehrmals täglich; ein fertiges Abbild gibt es, sobald die automatischen Prüfungen bestanden sind (nach etwa einer Viertelstunde), bis dahin baut das Gateway selbst | wer Neuerungen früher will |
+| **Beta** | der jüngste Stand vor der Freigabe, der alle automatischen Prüfungen bestanden hat, oft mehrmals täglich | wer Neuerungen früher will |
 
 Von einer Beta kommst du zurück: Kanal auf *Stabil* stellen und unter *Ziel-Version* die letzte stabile Version wählen.
 
-Die Befehlszeile oben holt immer den Beta-Stand (`main`).
+Die Befehlszeile oben holt immer die Spitze von `main`, auch wenn deren Prüfungen noch laufen. Den geprüften Beta-Stand holt `bash stand-auschecken.sh main`.
 
 ### Ohne Internet: Offline-Paket
 

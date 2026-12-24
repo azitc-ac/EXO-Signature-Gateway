@@ -377,3 +377,19 @@ def test_gescheiterte_abfrage_zeigt_nicht_den_alten_stand(messung, monkeypatch):
     health_check._katalog_merken({"v": "", "s": "1.17.5"})
     z = av.uebersicht(addins)["zeilen"][0]
     assert z["status"] == "noetig" and z["hinweis"] == "noch nicht hochgeladen"
+
+
+def test_fehlende_angabe_zur_zuweisung_ist_nicht_alle(messung):
+    """Nach dem Hochladen steht dort unsere Annahme „alle“. Liest Exchange später nichts dazu, darf sie nicht als gelesen gelten."""
+    import addin_verteilung as av
+    addins = [{"art": "knopf", "name": "k", "fassung": "1.17.5", "grund": ""}]
+    av.katalog_gelesen("knopf", "1.17.5", zuweisung={"an": "Everyone", "standard": "AlwaysEnabled"})
+    assert av.zuweisung_text("knopf") == "alle"
+    av.katalog_gelesen("knopf", "1.17.5")
+    assert av.zuweisung_text("knopf") == "alle", "nicht gefragt: Der letzte Wert bleibt"
+    av.katalog_gelesen("knopf", "1.17.5", zuweisung={"an": "", "standard": "", "benutzer": 0})
+    z = av.uebersicht(addins)["zeilen"][0]
+    assert av.zuweisung_text("knopf") == "" and "gibt Exchange nicht an" in z["hinweis"]
+    av.katalog_gelesen("knopf", "1.17.5", zuweisung={"an": "SpecificUsers", "benutzer": 0})
+    z = av.uebersicht(addins)["zeilen"][0]
+    assert z["status"] == "zuweisung" and "bestimmte Benutzer (0)" in z["hinweis"]
