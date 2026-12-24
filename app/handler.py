@@ -1649,6 +1649,7 @@ class SignatureHandler:
                 _privat_kopf = (msg.get(sig_thread.PRIVAT_KOPF) or "").strip() == "1"
             if sig_thread.PRIVAT_KOPF in msg:
                 del msg[sig_thread.PRIVAT_KOPF]
+            _addin_vorlage = sig_thread.addin_vorlage(msg)
             while sig_thread.VORLAGE_KOPF in msg:       # nur für das Senden-Add-in, geht nicht hinaus
                 del msg[sig_thread.VORLAGE_KOPF]
             _privat_betreff = bool(_privat_kw and _privat_kw in subject.lower())
@@ -1830,25 +1831,49 @@ class SignatureHandler:
             # Interne Signatur des Add-ins, aber ein externer Empfänger (Kopf-
             # Empfänger zählen mit: bei einer aufgeteilten Mail ist der Umschlag
             # intern, die Kopfzeilen nicht). Sie darf NIE nach außen gehen —
-            # unabhängig von ANTWORT_LETZTES_WORT: ersetzen durch die Signatur,
-            # die das Gateway für externe Empfänger wählt. Erkannt am Text, weil
-            # das Add-in auf dem Handy keine Kopfzeile setzen kann.
+            # unabhängig von ANTWORT_LETZTES_WORT, #nosig und davon, wer die Signatur
+            # baut: ersetzen durch die Signatur, die das Gateway für externe Empfänger
+            # wählt, sonst nur entfernen. Erkannt am Kopf des Add-ins: Er nennt die
+            # eingesetzte Vorlage auch dann, wenn jemand die Signatur bearbeitet hat.
+            # Ohne Kopf (Handy) am Text.
             import reinject as _rj_w
             _empf_alle_intern = (_alle_intern
                                  and _intern.alle_intern(_rj_w._header_recipients(raw) or recipients))
-            if _sig_gw and _im_entwurf and not _empf_alle_intern and _vorlagen.get("intern"):
+            if (not _empf_alle_intern and _vorlagen.get("intern") and _vorlagen["intern"] != _vorlagen.get("sig")
+                    and mail_processor._has_own_sig_in_compose_area(msg)):
                 _block = mail_processor.addin_signatur_html(msg)
-                if _block:
+                _laut_kopf = _addin_vorlage == sig_thread.vorlage_kennung(_vorlagen["intern"])
+                if _block or _laut_kopf:
                     _i_html, _ = signature_engine.render(user_data, template_name=_vorlagen["intern"],
                                                          extra=_vorlage_extra)
                     _s_html, _ = signature_engine.render(user_data, template_name=_vorlagen["sig"],
                                                          extra=_vorlage_extra)
-                    if (mail_processor.ist_vorlage(_block, _i_html, _s_html)
-                            and mail_processor.addin_signatur_entfernen(msg)):
+                    # Der Knopf im Menüband setzt eine andere Signatur ein, ohne den Kopf zu ändern: Steht eine
+                    # andere Vorlage unverändert da, gilt der Text.
+                    if _laut_kopf and any(mail_processor.ist_vorlage(
+                            _block, signature_engine.render(user_data, template_name=_n, extra=_vorlage_extra)[0], _i_html)
+                            for _n in signature_engine.list_templates() if _n != _vorlagen["intern"]):
+                        _laut_kopf = False
+                    _anteil = mail_processor.anteil_enthalten(_block, _i_html, _s_html)
+                    if (_laut_kopf or mail_processor.ist_vorlage(_block, _i_html, _s_html)
+                            or (not _addin_vorlage and _anteil >= 0.5
+                                and _anteil > mail_processor.anteil_enthalten(_block, _s_html, _i_html))):
+                        if not mail_processor.interne_signatur_entfernen(msg):
+                            _send_ndr(sender, recipients, override_body=(
+                                "Ihre E-Mail wurde NICHT zugestellt: Sie enthält die Signatur für interne Mails, hat aber "
+                                "externe Empfänger, und die Signatur ließ sich nicht sicher entfernen.\n\n"
+                                "Bitte löschen Sie die Signatur im Entwurf und senden Sie die Mail erneut.\n"))
+                            log.error("INTERN-KORREKTUR: interne Signatur ließ sich nicht entfernen — Mail von %s an "
+                                      "externe Empfänger nicht gesendet, Meldung an den Absender", sender)
+                            bilanz.eintragen(recipients, bilanz.ABGEWIESEN, "interne Signatur nicht entfernbar, Meldung an den Absender")
+                            _audit("error", error="interne Signatur ließ sich nicht entfernen, nicht gesendet")
+                            return "250 OK"
                         _im_entwurf = False
                         stats.increment("intern_korrigiert")
-                        log.warning("INTERN-KORREKTUR: interne Signatur im Entwurf, aber externe "
-                                    "Empfänger — ersetzt für %s", _sig_absender)
+                        log.warning("INTERN-KORREKTUR: interne Signatur im Entwurf, aber externe Empfänger — %s für %s%s",
+                                    "ersetzt" if _sig_gw and not suppress_html_sig else "entfernt", _sig_absender,
+                                    "" if mail_processor.ist_vorlage(_block, _i_html, "") else
+                                    " (sie war bearbeitet; Änderungen darin gehen dabei verloren)")
             # Geteiltes Postfach („im Auftrag von“ oder „Senden als“): Das Add-in
             # setzt beim Öffnen die Signatur der PERSON; den Wechsel der
             # Von-Adresse bekommt es nur mit OnMessageFromChanged mit (neues

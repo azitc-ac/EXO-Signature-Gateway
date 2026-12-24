@@ -5,6 +5,15 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.1 — 2026-12-24 — Zwei Fehler behoben: interne Signatur nach außen, Backup einspielen
+
+Gegenüber v1.17.0 sind nur zwei Fehler behoben, sonst ist alles gleich.
+
+- **Interne Signatur ging nach außen:** Das betrifft dich nur, wenn du für interne Mails eine eigene Signatur eingerichtet hast. Schreibt jemand erst an Kollegen und nimmt dann einen Empfänger außerhalb dazu, tauscht das Gateway die interne Signatur gegen die normale. Das klappte nicht, wenn die interne Signatur vorher bearbeitet worden war. Außerdem blieb sie in der reinen Textfassung stehen, die viele Mails unsichtbar mitführen. Beides ist behoben. Text, den jemand in die interne Signatur geschrieben hat, geht beim Tausch verloren; das steht dann im Protokoll. Lässt sich die Signatur ausnahmsweise nicht sicher entfernen, wird die Mail nicht zugestellt, und der Absender erfährt es sofort.
+- **Backup ließ sich nicht einspielen:** Enthielt das Backup eine Signaturvorlage, die es auf dem Gateway schon gab, brach das Einspielen mit „Invalid cross-device link“ ab. Es ging nichts verloren, wiederhergestellt wurde aber auch nichts. Jetzt klappt es.
+
+**Zu tun:** Aktualisiere bald, wenn du eine eigene Signatur für interne Mails hast. Sonst nichts.
+
 ## v1.17.0 — 2026-12-15 — Stabil-Release: Zusammenfassung seit v1.16.0
 
 v1.17.0 ist das nächste Stabil-Release nach v1.16.0 und entspricht inhaltlich v1.16.37. Schwerpunkte:

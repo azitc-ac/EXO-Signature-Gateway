@@ -39,3 +39,24 @@ def test_ein_schlechtes_tag_unter_mehreren_haelt_den_ganzen_push_an():
 def test_installer_legt_den_hook_an():
     inst = (HOOK.parent / "installieren.sh").read_text(encoding="utf-8")
     assert "pre-commit commit-msg pre-push" in inst
+
+
+@pytest.mark.parametrize("zweig, version, tag, erlaubt", [
+    ("stable-1.17", "1.17.1", "v1.17.1", True),
+    ("stable-1.17", "1.17.0", "v1.17.1", False),        # VERSION passt nicht
+    ("stable-1.16", "1.17.1", "v1.17.1", False),        # falscher Zweig
+    ("main", "1.17.1", "v1.17.1", False),
+])
+def test_patch_stable_nur_vom_eigenen_zweig(tmp_path, zweig, version, tag, erlaubt):
+    def git(*a):
+        return subprocess.run(["git", *a], cwd=tmp_path, check=True, capture_output=True, text=True).stdout.strip()
+    git("init", "-q")
+    (tmp_path / "VERSION").write_text(version + "\n")
+    git("add", "-A")
+    git("-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-qm", "x")
+    sha = git("rev-parse", "HEAD")
+    git("update-ref", f"refs/remotes/origin/{zweig}", sha)
+    git("-c", "user.name=t", "-c", "user.email=t@example.invalid", "tag", "-a", tag, "-m", tag)
+    r = subprocess.run(["sh", str(HOOK)], cwd=tmp_path, capture_output=True, text=True,
+                       input=f"refs/tags/{tag} {git('rev-parse', tag)} refs/tags/{tag} {NULL}\n")
+    assert (r.returncode == 0) is erlaubt, r.stderr

@@ -5,6 +5,9 @@
 # gepusht — wer es von Hand setzt, umgeht sonst das Release-Werkzeug. Bereits vorhandene Tags und das Löschen
 # bleiben unberührt; andere Namen (z. B. nightly-archiv) auch.
 #
+# Ausnahme Patch-Stable: vX.Y.Z geht durch, wenn der Stand auf dem gepushten Zweig stable-X.Y liegt und seine
+# Datei VERSION X.Y.Z nennt. Von main aus gibt es weiterhin keine.
+#
 # Git übergibt je Referenz eine Zeile auf der Standardeingabe:
 #     <lokale Referenz> <lokaler Stand> <entfernte Referenz> <entfernter Stand>
 nichts=0000000000000000000000000000000000000000
@@ -18,7 +21,12 @@ while read -r lokal_ref lokal_sha remote_ref remote_sha; do
     tag=${remote_ref#refs/tags/}
     if printf '%s\n' "$tag" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$' \
         && ! printf '%s\n' "$tag" | grep -Eq '^v[0-9]+\.[0-9]+\.0$'; then
-        echo "Push abgelehnt: Alle Stables heißen x.y.0 — das Tag $tag hat einen Patch ungleich 0." >&2
+        nummer=${tag#v}
+        if git merge-base --is-ancestor "$lokal_sha^{commit}" "refs/remotes/origin/stable-${nummer%.*}" 2>/dev/null \
+            && [ "$(git show "$lokal_sha^{commit}:VERSION" 2>/dev/null | tr -d '[:space:]')" = "$nummer" ]; then
+            continue
+        fi
+        echo "Push abgelehnt: Alle Stables heißen x.y.0 — das Tag $tag hat einen Patch ungleich 0 und liegt nicht auf dem gepushten Zweig stable-X.Y." >&2
         echo "Stable-Tags setzt nur das Release-Werkzeug (VERSION von Hand auf X.Y.0, Release-Commit)." >&2
         exit 1
     fi
