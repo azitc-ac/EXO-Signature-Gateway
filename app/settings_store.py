@@ -395,6 +395,8 @@ DEFAULTS: dict = {
     "EWS_ORGANISATION_GEHEIMNISSE": {},      # Geheimnis (SECRET_KEYS)
     "EWS_ORGANISATION_NACHWEIS": False,      # je eine zweite mit EWS-Adresse: Zuordnung bleibt nachweispflichtig
     "EWS_ORGANISATION_ZAEHLER": 1,           # höchste vergebene Kennung, nie wiederverwendet
+    "ORGANISATION_DOMAENEN": "",     # Mail-Domänen dieser Firma, mit Komma; nur bei mehreren Organisationen von Bedeutung
+    "ORGANISATION_ANDERE": "intern",  # Post an die anderen Firmen des Tenants: intern | extern
     "EWS_ONPREM_NAME": "",       # Anzeigename der ersten Organisation, nur bei mehreren sichtbar
     "EWS_ONPREM_URL": "",        # https://exchange.firma.example/EWS/Exchange.asmx
     "EWS_ONPREM_KONTO": "",      # DOMÄNE\\konto oder UPN des Dienstkontos (NTLM)

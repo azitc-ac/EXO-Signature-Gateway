@@ -1,0 +1,49 @@
+{# Mehrere Firmen in einem Tenant: Mail-Domänen und wie Post an die anderen Firmen gilt (intern.alle_intern). Erwartet s, ews_org, ews_orgs. #}
+<div{% if not ews_orgs.mehrere %} data-adv="einstellungen" style="display:none"{% endif %}>
+<div class="settings-card" id="firmen">
+  <h2>Mehrere Firmen in einem Tenant{{ preview_marke('exchange-organisationen') }}</h2>
+  {{ preview_hinweis('exchange-organisationen') }}
+  <p class="hint" style="margin:0 0 10px">Teilen sich zwei Firmen einen Tenant, gelten Mails zwischen ihnen sonst als intern: mit interner Signatur oder ohne, und „Verschlüsseln“
+    wirkt nicht. Hier stellst du je Firma ein, dass Post an die anderen wie Post nach außen behandelt wird. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#mehrere-firmen-mails-untereinander" target="_blank" rel="noopener">Mehr dazu</a></p>
+  {% if ews_orgs.mehrere %}
+  {% call statuszeile('firmen-stand', 'warnung' if ews_orgs.ohne_firma else 'ok') %}{% if ews_orgs.ohne_firma %}Keiner Firma zugeordnet, gelten für alle als intern: {{ ews_orgs.ohne_firma | join(', ') }}{% else %}Alle bekannten Domänen des Tenants sind einer Firma zugeordnet.{% endif %}{% endcall %}
+  <div class="settings-row">
+    <label for="ews-org">Firma</label>
+    <div class="settings-control">
+      <select id="ews-org" onchange="ewsOrgWechseln(this)">
+        {% for o in ews_orgs.liste %}<option value="{{ o.id }}"{% if o.id == ews_org %} selected{% endif %}>{{ o.name }}</option>{% endfor %}
+      </select></div>
+  </div>
+  <div class="settings-row">
+    <label for="firma-domaenen">Mail-Domänen dieser Firma</label>
+    <div class="settings-control"><input type="text" id="firma-domaenen" autocapitalize="none" autocorrect="off" spellcheck="false"
+      value="{{ firma.domaenen }}" placeholder="nord.example, nord-shop.example">
+      <span class="hint">Mit Komma getrennt. Jede Domäne gehört zu höchstens einer Firma.</span></div>
+  </div>
+  <div class="settings-row">
+    <label for="firma-andere">Mails dieser Firma an die anderen gelten als</label>
+    <div class="settings-control">
+      <select id="firma-andere">
+        <option value="intern"{% if firma.andere != 'extern' %} selected{% endif %}>intern</option>
+        <option value="extern"{% if firma.andere == 'extern' %} selected{% endif %}>extern</option>
+      </select>
+      <span class="hint">Es zählt die Firma des Absenders. Die Gegenrichtung stellst du bei der anderen Firma ein.</span></div>
+  </div>
+  <div class="actions">
+    <button class="btn secondary" id="firma-btn" type="button" data-wache="firma-domaenen,firma-andere" data-wache-hinweis="firma-result" onclick="firmaSpeichern()">Speichern</button>
+    <span id="firma-result"></span>
+  </div>
+  {% endif %}
+  <details id="firmen-verwalten" style="margin-top:12px">
+    <summary style="cursor:pointer;font-size:13px">Firma anlegen oder entfernen</summary>
+    <p class="hint">Dieselben Organisationen gelten unter <a href="/settings/exchange-lokal">Einstellungen → Exchange lokal</a> und für die Anmeldung im Notbetrieb.</p>
+    {% include "_organisation_verwalten.html" %}
+  </details>
+</div>
+</div>
+{% with org_seite = "/settings/signature", org_anker = "firmen" %}{% include "_organisation_js.html" %}{% endwith %}
+<script>
+async function firmaSpeichern() {
+  wacheFertig('firma-btn', await savePartial(ewsFelder({ORGANISATION_DOMAENEN: feldWert('firma-domaenen'), ORGANISATION_ANDERE: feldWert('firma-andere')}), 'firma-result'));
+}
+</script>

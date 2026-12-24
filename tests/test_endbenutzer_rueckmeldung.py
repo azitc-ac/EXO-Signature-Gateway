@@ -94,7 +94,10 @@ def portal(monkeypatch, tmp_path):
 
 def test_nach_dem_neuladen_ist_das_feld_fuer_den_gueltigen_code_da(portal):
     c, t, codes = portal
+    stand = lambda: c.get(f"/api/portal/message/{t}").json()["detail"]
+    assert stand()["otp_required"] and stand()["eingabe"] is False
     assert c.post(f"/api/portal/otp/{t}").status_code == 200
+    assert stand()["eingabe"] is True, "gleich nach dem Neuladen, ohne noch einen Klick"
     r = c.post(f"/api/portal/otp/{t}")
     assert r.status_code == 429 and r.json()["detail"]["eingabe"] is True and "gilt noch" in r.json()["detail"]["text"]
     assert c.post(f"/api/portal/verify/{t}", json={"code": codes[0]}).status_code == 200

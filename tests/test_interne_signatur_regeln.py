@@ -53,13 +53,13 @@ def tenant(monkeypatch):
     (["kaputt"], False),
 ])
 def test_alle_intern(tenant, adressen, erwartet):
-    assert intern.alle_intern(adressen) is erwartet
+    assert intern.alle_intern(adressen, "max@firma.example") is erwartet
 
 
 def test_ohne_wissen_nie_intern(monkeypatch):
     monkeypatch.setattr(intern, "_postfaecher", lambda: set())
     monkeypatch.setattr(intern, "_domaenen", lambda: set())
-    assert intern.alle_intern(["max@firma-de.example"]) is False
+    assert intern.alle_intern(["max@firma-de.example"], "max@firma.example") is False
 
 
 # ── Erkennung der Add-in-Signatur am Text ──────────────────────────────────────

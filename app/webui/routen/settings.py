@@ -292,9 +292,19 @@ async def settings_signature_page(request: Request, user: str = Depends(_require
         sender_mailboxes = await asyncio.to_thread(exo_mailboxes.as_sender_list)
     except Exception:
         sender_mailboxes = []
+    import ews_organisation
+    import intern
+    org = str(request.query_params.get("org") or ews_organisation.ERSTE)
+    if org not in ews_organisation.alle():
+        org = ews_organisation.ERSTE            # veraltetes Lesezeichen
     return templates.TemplateResponse(
         request=request, name="settings_signature.html",
         context={
+            "ews_org": org,
+            "ews_orgs": {"mehrere": ews_organisation.mehrere(), "ohne_firma": intern.domaenen_ohne_firma(),
+                         "liste": [{"id": o, "name": ews_organisation.name(o)} for o in ews_organisation.alle()]},
+            "firma": {"domaenen": str(ews_organisation.wert("ORGANISATION_DOMAENEN", org) or ""),
+                      "andere": str(ews_organisation.wert("ORGANISATION_ANDERE", org) or "")},
             "s": settings_store.public_view(),
             "active": "settings-signature",
             "saved": request.query_params.get("saved"),
@@ -676,8 +686,9 @@ def _ews_onprem_pruefen(clean: dict, org: str = "1") -> str:
         f = ews_onprem.verbinden_pruefen(clean["EWS_ONPREM_VERBINDEN"])
         if f:
             return f
+    import intern
     import notbetrieb_anmeldung
-    f = notbetrieb_anmeldung.domaenen_pruefen(clean, org)
+    f = intern.firma_pruefen(clean, org) or notbetrieb_anmeldung.domaenen_pruefen(clean, org)
     if f:
         return f
     import ews_bereich

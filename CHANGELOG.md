@@ -5,6 +5,13 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.155 — 2026-12-24 — Mehrere Firmen in einem Tenant: Mails untereinander intern oder extern
+
+- **Signatur:** Teilen sich mehrere Firmen einen Tenant, galten Mails zwischen ihnen immer als intern. Unter *Einstellungen → Signatur → Mehrere Firmen in einem Tenant* legst du je Firma fest, ob ihre Post an die anderen als intern oder extern gilt. „Extern“ heißt: normale Signatur samt Banner und Disclaimer, und ein Wunsch nach Verschlüsselung wirkt wie bei Post nach außen. Add-in und Gateway entscheiden gleich. Vorgabe ist „intern“, ohne Einstellung ändert sich nichts.
+- **Portal:** Wartet ein Zugangscode auf die Eingabe, zeigt die Seite nach dem Neuladen gleich das Feld dafür. Bisher war dazu noch ein Klick auf „Code anfordern“ nötig.
+
+**Zu tun:** Nichts.
+
 ## v1.17.154 — 2026-12-24 — Ausfallschutz für zwei Firmen in einem Tenant
 
 - **EXO-Ausfallschutz:** Synchronisieren zwei getrennte Active Directorys in denselben Tenant, bekommt jede Firma eigene Domänencontroller und ein eigenes Ziel für Postfächer auf dem lokalen Exchange. Du legst sie unter *Notbetrieb → Anmeldung im Notbetrieb* an. Eine Vertrauensstellung ist nicht nötig.

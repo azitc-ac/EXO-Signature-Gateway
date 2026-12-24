@@ -110,6 +110,8 @@ def _portal_check_access(token: str, request: Request) -> None:
         raise HTTPException(
             status_code=401,
             detail={"otp_required": True,
+                    # Ein gesendeter Code wartet noch: Die Seite zeigt nach dem Neuladen gleich das Feld dafür.
+                    "eingabe": portal_store.otp_stand(token) == "gueltig",
                     "recipient_hint": _mask_email(msg["recipient_email"]) if msg else ""},
         )
 
@@ -156,7 +158,7 @@ async def portal_verify_otp(token: str, body: dict):
     portal_store.ereignis(token, "code_richtig" if access else "code_falsch")
     if not access:
         texte = {"verbraucht": "Zu viele falsche Eingaben. Dieser Code gilt nicht mehr, bitte fordern Sie einen neuen an.",
-                 "gueltig": "Der Code stimmt nicht. Bitte prüfen Sie die Ziffern."}
+                 "gueltig": "Der Code stimmt nicht. Es gilt nur der Code aus der neuesten E-Mail, bitte prüfen Sie die Ziffern."}
         raise HTTPException(status_code=403, detail=texte.get(portal_store.otp_stand(token),
                                                               "Dieser Code gilt nicht mehr, bitte fordern Sie einen neuen an."))
     return JSONResponse({"access": access})

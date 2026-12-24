@@ -748,7 +748,7 @@ async def zusatz_zum_einfuegen(email: str, request) -> tuple[str, object, list[d
     ident, _ = _absender_bestimmen(email, von, plattform)
     if not (policies.addin_baut("banner") or policies.addin_baut("disclaimer")):
         return ident, None, []
-    alle_intern, in_kette, user_data = _intern.alle_intern(empfaenger), False, None
+    alle_intern, in_kette, user_data = _intern.alle_intern(empfaenger, ident), False, None
     antwort = _antwort(request)
     if antwort is not None:
         in_kette, _, user_data = await _kette_ermitteln(email, ident, antwort, policies.aufloesen(ident), plattform)
@@ -843,7 +843,7 @@ async def verfassen_signatur(request: Request):
         log.info("Verfassen-Add-in: %s ist nur für S/MIME freigeschaltet — keine Signatur", ident)
         return JSONResponse({"html": ""}, headers=_CORS)
     _lokal_gesehen(email, "verfassen", _plattform(request))
-    alle_intern = _intern.alle_intern(empfaenger)
+    alle_intern = _intern.alle_intern(empfaenger, ident)
     vorlagen = policies.aufloesen(ident)
     vorlage, art = policies.vorlage_waehlen(vorlagen, None, alle_intern)
     # Banner und Disclaimer: DIESELBE Entscheidung wie im Mailweg

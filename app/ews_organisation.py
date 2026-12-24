@@ -61,7 +61,9 @@ FELDER = (KEY_NAME, "EWS_ONPREM_URL", "EWS_ONPREM_KONTO", "EWS_ONPREM_VERBINDEN"
           "EWS_BEREICH_NEU_KONTO", "_EWS_BEREICH_STAND",
           # Notbetrieb: Verzeichnis für die Anmeldung und Ziel für lokale Postfächer
           "NOTBETRIEB_LDAP_SERVER", "NOTBETRIEB_LDAP_BASIS", "NOTBETRIEB_LDAP_CA", "NOTBETRIEB_LDAP_DOMAENEN",
-          "NOTBETRIEB_ONPREM_ZIEL")
+          "NOTBETRIEB_ONPREM_ZIEL",
+          # Mail-Domänen der Firma und wie ihre Post an die anderen Firmen gilt (intern.alle_intern)
+          "ORGANISATION_DOMAENEN", "ORGANISATION_ANDERE")
 MAX_ORGANISATIONEN = 50
 
 _DB = Path(config.DATA_DIR) / "ews_zuordnung.db"

@@ -959,7 +959,7 @@ def testmail_erwartung(absender: str, empfaenger: str) -> dict:
     import policies
     import signature_engine
     import vorschau
-    fall = "intern" if intern.alle_intern([empfaenger]) else "neu"
+    fall = "intern" if intern.alle_intern([empfaenger], absender) else "neu"
     e = policies.entscheiden_fall(absender, fall)
     if e.get("signatur") and not e.get("signatur_unterdrueckt"):
         return {"signatur": signature_engine.anzeigename(e["signatur"]["vorlage"]), "hinweis": ""}

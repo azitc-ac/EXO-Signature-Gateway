@@ -290,11 +290,12 @@ function accessHeaders(){
   return a ? {'X-Portal-Access': a} : {};
 }
 
-function showOtpScreen(hint){
+function showOtpScreen(hint, eingabe){
   document.getElementById('loading').style.display='none';
   document.getElementById('msg').style.display='none';
   if(hint) document.getElementById('otp-hint').textContent = hint;
   document.getElementById('otp-screen').style.display='';
+  if(eingabe) otpEingabeZeigen();
 }
 
 function otpEingabeZeigen(){
@@ -351,11 +352,11 @@ async function loadMessage(){
     var resp = await fetch('/api/portal/message/'+encodeURIComponent(token), {headers: accessHeaders()});
     if(resp.status===404){ showErr('Nachricht nicht gefunden oder abgelaufen.'); return; }
     if(resp.status===401){
-      var hint = '';
-      try { var ed = await resp.json(); hint = (ed.detail && ed.detail.recipient_hint) || ''; } catch(e){ console.error('[portal:343]', e); }
+      var hint = '', eingabe = false;
+      try { var ed = await resp.json(); hint = (ed.detail && ed.detail.recipient_hint) || ''; eingabe = !!(ed.detail && ed.detail.eingabe); } catch(e){ console.error('[portal:343]', e); }
       // Abgelaufene Freischaltung entfernen, sonst klebt sie an weiteren Requests
       sessionStorage.removeItem(accessKey);
-      showOtpScreen(hint);
+      showOtpScreen(hint, eingabe);
       return;
     }
     if(!resp.ok){ showErr('Server-Fehler ('+resp.status+').'); return; }

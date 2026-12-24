@@ -163,8 +163,8 @@ def test_nach_migration_zaehlt_das_echte_postfach(speicher):
 def test_intern_erkennt_hybrid_nutzer(speicher, monkeypatch):
     import intern
     monkeypatch.setattr(intern, "_domaenen", lambda: set())
-    assert intern.alle_intern([CLOUD, "mm@firma.at"])
-    assert not intern.alle_intern([CLOUD, "kunde@extern.example"])
+    assert intern.alle_intern([CLOUD, "mm@firma.at"], "max@firma.example")
+    assert not intern.alle_intern([CLOUD, "kunde@extern.example"], "max@firma.example")
 
 
 # ── Rückweg: Hybrid-Absender nur über den Smarthost ─────────────────────────

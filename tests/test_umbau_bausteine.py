@@ -505,7 +505,7 @@ def lage(umgebung, rendern, monkeypatch):  # noqa: F811
     umgebung["MAILBOX_CONFIG"][ERIKA]["addin_templates"] = ["Kurz"]
     monkeypatch.setattr(signature_engine, "vorlage_da", lambda n: True)
     monkeypatch.setattr(signature_engine, "list_templates", lambda: ["default", "Kurz", "Logo", "Ban", "Dis"])
-    monkeypatch.setattr(intern, "alle_intern", lambda a: bool(a) and all("extern" not in x for x in a))
+    monkeypatch.setattr(intern, "alle_intern", lambda a, absender: bool(a) and all("extern" not in x for x in a))
     return umgebung
 
 

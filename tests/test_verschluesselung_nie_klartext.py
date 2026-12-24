@@ -269,7 +269,7 @@ def test_portal_bekommt_die_unsignierte_fassung(anlage):
 def _intern(anlage, alle):
     import intern
     gefragt = []
-    anlage["mp"].setattr(intern, "alle_intern", lambda adr: gefragt.append(list(adr)) or alle)
+    anlage["mp"].setattr(intern, "alle_intern", lambda adr, absender: gefragt.append(list(adr)) or alle)
     return gefragt
 
 
@@ -418,7 +418,7 @@ def _standard_verschluesseln(anlage):
         "signieren": True, "zertifikatshinweis": False, "hinweis_art": True, "hinweis_ohne": True,
         "verschluesseln": True})
     import intern
-    mp.setattr(intern, "alle_intern", lambda adressen: False)
+    mp.setattr(intern, "alle_intern", lambda adressen, absender: False)
 
 
 def test_standardwahl_verschluesseln_ohne_freigabe_ndr_statt_klartext(anlage):

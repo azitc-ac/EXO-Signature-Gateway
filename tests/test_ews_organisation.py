@@ -313,7 +313,7 @@ def test_kennwoerter_nie_in_ansicht_und_getrennt_abgelegt(zwei):
 
 def test_jeder_schluessel_der_anbindung_gilt_je_organisation():
     """Ein neuer EWS-Schlüssel, der in keiner Liste steht, gälte still für alle Organisationen."""
-    da = {k for k in settings_store.DEFAULTS if k.startswith(("EWS_ONPREM_", "EWS_BEREICH_", "EWS_LDAP_", "NOTBETRIEB_LDAP_"))}
+    da = {k for k in settings_store.DEFAULTS if k.startswith(("EWS_ONPREM_", "EWS_BEREICH_", "EWS_LDAP_", "NOTBETRIEB_LDAP_", "ORGANISATION_"))}
     assert da | {"_EWS_BEREICH_STAND", "NOTBETRIEB_ONPREM_ZIEL"} == set(eo.FELDER) | set(eo.GEHEIM)
 
 

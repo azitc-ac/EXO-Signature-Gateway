@@ -356,7 +356,7 @@ def _client_wunsch_unerfuellbar(msg, sender, recipients, client_grund: str) -> b
     unverschlüsselt hinaus. Nicht bei der Standardwahl allein, nicht bei vom Absender verschlüsselter Post, nicht
     bei fremden Absendern, nicht bei rein interner Post mit ENC_INTERN_NORMAL (dort gilt der Wunsch als normal)."""
     return (client_grund == client_smime.SIGNIERT and _client_enc_gewuenscht(msg)
-            and _ist_eigener_absender(sender) and not _enc_intern_normal(msg, recipients))
+            and _ist_eigener_absender(sender) and not _enc_intern_normal(msg, sender, recipients))
 
 
 def _client_wunsch_melden(sender, recipients) -> None:
@@ -374,14 +374,14 @@ def _client_wunsch_melden(sender, recipients) -> None:
                      "Client-Signatur, Verschlüsselung nicht möglich, Meldung an den Absender")
 
 
-def _enc_intern_normal(msg, recipients) -> bool:
+def _enc_intern_normal(msg, sender, recipients) -> bool:
     """ENC_INTERN_NORMAL an und Umschlag samt An/Cc ausschließlich intern: der Wunsch gilt dann als „normal“."""
     if settings_store.get("ENC_INTERN_NORMAL") is not True:
         return False
     import intern as _intern_enc
     kopf = [a for _n, a in email.utils.getaddresses(
         (msg.get_all("To") or []) + (msg.get_all("Cc") or [])) if a]
-    return bool(recipients) and bool(_intern_enc.alle_intern(list(recipients) + kopf))
+    return bool(recipients) and bool(_intern_enc.alle_intern(list(recipients) + kopf, sender))
 
 
 def _betreff_aus(roh) -> str:
@@ -1684,7 +1684,7 @@ class SignatureHandler:
             # interne Mail auch ohne SIGN_INTERNAL_ONLY_MAIL — mit dieser Vorlage.
             import intern as _intern
             import policies as _pol_frueh
-            _alle_intern = _intern.alle_intern(recipients)
+            _alle_intern = _intern.alle_intern(recipients, sender)
             # Vorlagen-Auflösung (sig/min/intern/banner/disclaimer/oof) — EINE
             # Quelle für Hot-Path, Abwesenheit, Self-Service, Add-in und Vorschau
             # (policies.aufloesen: je Slot Postfach-Wahl, außer die greifende
@@ -1707,7 +1707,7 @@ class SignatureHandler:
                     _fork_mode = (settings_store.get("GRAPH_MIXED_FORK_MODE") or "send_to_all").strip().lower()
                     _rmode = settings_store.reinject_mode()
                     _hdr_rcpts = _rj._header_recipients(raw)
-                    _hdr_all_internal = (not _hdr_rcpts) or _intern.alle_intern(_hdr_rcpts)
+                    _hdr_all_internal = (not _hdr_rcpts) or _intern.alle_intern(_hdr_rcpts, sender)
                     # A mixed fork is OUTBOUND from a tenant mailbox; an inbound
                     # external sender must never be treated as one (see the
                     # _sender_internal guard in reinject.send — otherwise duplicates).
@@ -1793,7 +1793,7 @@ class SignatureHandler:
                 import intern as _intern_std
                 _std_adressen = [a for _n, a in email.utils.getaddresses(
                     (msg.get_all("To") or []) + (msg.get_all("Cc") or [])) if a]
-                if not (recipients and _intern_std.alle_intern(list(recipients) + _std_adressen)):
+                if not (recipients and _intern_std.alle_intern(list(recipients) + _std_adressen, sender)):
                     wants_encryption = True
                     _enc_ausdruecklich = True
                     _enc_standard = True
@@ -1854,7 +1854,7 @@ class SignatureHandler:
                 import intern as _intern_enc
                 _kopf_adressen = [a for _n, a in email.utils.getaddresses(
                     (msg.get_all("To") or []) + (msg.get_all("Cc") or [])) if a]
-                if recipients and _intern_enc.alle_intern(list(recipients) + _kopf_adressen):
+                if recipients and _intern_enc.alle_intern(list(recipients) + _kopf_adressen, sender):
                     wants_encryption = False
                     subject = re.sub(r"\s*" + re.escape(enc_trigger) + r"#?\s*", " ",
                                      subject, flags=re.IGNORECASE).strip()
@@ -2025,7 +2025,7 @@ class SignatureHandler:
             # Ohne Kopf (Handy) am Text.
             import reinject as _rj_w
             _empf_alle_intern = (_alle_intern
-                                 and _intern.alle_intern(_rj_w._header_recipients(raw) or recipients))
+                                 and _intern.alle_intern(_rj_w._header_recipients(raw) or recipients, sender))
             if (not _empf_alle_intern and _vorlagen.get("intern") and _vorlagen["intern"] != _vorlagen.get("sig")
                     and mail_processor._has_own_sig_in_compose_area(msg)):
                 _block = mail_processor.addin_signatur_html(msg)

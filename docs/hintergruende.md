@@ -202,6 +202,17 @@ Welches Postfach wohin gehört, stellst du nicht ein. Exchange Online nennt für
 - Jede Organisation braucht einen eigenen Hostnamen in der EWS-Adresse.
 - Die Post selbst ist nicht betroffen: Sie geht immer über Exchange Online zurück.
 
+## Mehrere Firmen: Mails untereinander
+
+Teilen sich mehrere Firmen einen Tenant, gelten Mails zwischen ihnen zunächst als intern. Unter *Einstellungen → Signatur → Mehrere Firmen in einem Tenant* trägst du je Firma ihre Mail-Domänen ein und wählst, ob ihre Post an die anderen als intern oder extern gilt.
+
+„Extern“ heißt: Die Mail bekommt die normale Signatur samt Banner und Disclaimer statt der internen, und ein Wunsch nach Verschlüsselung wird wie bei Post nach außen behandelt, also mit dem Zertifikat des Empfängers, über das Portal oder mit einer Meldung an dich. Sobald ein Empfänger einer anderen Firma dabei ist, gilt das für die ganze Mail. Add-in und Gateway entscheiden gleich.
+
+- Es zählt die Firma des Absenders. Beide Richtungen stellst du getrennt ein.
+- Domänen ohne Firma gelten für alle als intern; die Karte nennt sie.
+- Der Abwesenheitstext für Kollegen bleibt derselbe: Exchange Online behandelt alle Absender eines Tenants als intern.
+- Am Zugang ändert sich nichts. Beide Firmen bleiben für das Gateway eigene Absender, Zustellung und Prüfungen sind unverändert.
+
 ## Anbindung an Exchange lokal: Einrichtung
 
 Das Gateway legt im AD an, was es kann: Dienstkonto (auf Wunsch), Gruppe und das Recht, deren Mitglieder zu ändern. Scope und Rollenzuweisung brauchen die Exchange-Verwaltungsshell — die Befehle stehen unten zum Kopieren, danach „Prüfen“. Wer alles selbst ausführen will, nimmt die ganze Befehlsliste.

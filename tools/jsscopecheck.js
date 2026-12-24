@@ -303,7 +303,7 @@ function versorgung(html, datei) {
                             + datei.replace(/\./g, '\\.') + '["\']');
   const arten = fs.readdirSync(dir).filter(x => x.endsWith('.html') && x !== datei)
     .map(x => [x, fs.readFileSync(path.join(dir, x), 'utf8')])
-    .filter(([, h]) => muster.test(h)).map(([x, h]) => versorgungDirekt(h, x));
+    .filter(([, h]) => muster.test(h)).map(([x, h]) => versorgung(h, x));      // auch Baustein im Baustein
   if (!arten.length || arten.includes(null)) return null;
   return arten.includes('common') ? 'common' : 'basis';
 }

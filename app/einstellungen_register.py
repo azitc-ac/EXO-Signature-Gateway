@@ -254,6 +254,8 @@ REGISTER: dict[str, E] = {
     "EWS_ORGANISATION_NACHWEIS": E(art=ZUSTAND),
     "EWS_ORGANISATION_ZAEHLER": E(art=ZUSTAND),
     "EWS_ONPREM_NAME": E(art=OPTION, ort="exchange_lokal.html"),       # Name der Organisation
+    "ORGANISATION_DOMAENEN": E(art=OPTION, ort="_karte_firmen.html"),  # Mail-Domänen der Firma
+    "ORGANISATION_ANDERE": E(art=OPTION, ort="_karte_firmen.html"),    # Post an die anderen Firmen: intern | extern
     "EWS_ONPREM_URL": E(art=OPTION, ort="exchange_lokal.html"),        # EWS der lokalen Exchange
     "EWS_ONPREM_KONTO": E(art=OPTION, ort="exchange_lokal.html"),      # Dienstkonto (NTLM)
     "EWS_ONPREM_KENNWORT": E(art=GEHEIMNIS, ort="exchange_lokal.html"),  # Kennwort des Dienstkontos

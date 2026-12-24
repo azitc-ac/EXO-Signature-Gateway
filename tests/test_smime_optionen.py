@@ -197,7 +197,7 @@ def test_handler_standard_verschluesseln_ohne_portal_wirkt_nicht(anlage, betreib
 def test_handler_standard_verschluesseln_laesst_interne_mails_in_ruhe(anlage, betreiber, monkeypatch):
     import intern
     _standard_verschluesseln(betreiber)
-    monkeypatch.setattr(intern, "alle_intern", lambda adressen: True)
+    monkeypatch.setattr(intern, "alle_intern", lambda adressen, absender: True)
     _signieren(anlage)
     aufrufe = _verschluesselung(anlage, (ENC, []))
     assert _lauf("Vertrag").startswith("250")
