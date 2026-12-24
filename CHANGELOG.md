@@ -5,6 +5,14 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.152 — 2026-12-24 — Zuweisung der Add-ins wird nach dem Hochladen nachgelesen
+
+- Nach dem ersten Hochladen eines Add-ins stand dort „allen Benutzern zugewiesen“, sobald Microsoft das Hochladen angenommen hatte. Jetzt liest das Gateway die Zuweisung aus Exchange nach und schreibt das erst, wenn sie belegt ist. Bis dahin heißt es „gesendet, aber noch nicht bestätigt“. Ist das Add-in nicht allen zugewiesen, steht das dort mit dem nächsten Schritt.
+- Nennt Exchange ein gerade hochgeladenes Add-in noch nicht, gilt es nicht mehr als „noch nicht hochgeladen“.
+- **Backup einspielen:** Die Zahl der wiederhergestellten Dateien war um eins zu klein, wenn das Änderungsprotokoll dabei war. Es wird ergänzt statt ersetzt und zählt jetzt mit.
+
+**Zu tun:** Nichts.
+
 ## v1.17.151 — 2026-12-24 — Veralteter Update-Dienst auch in Einrichtung und Betrieb sichtbar
 
 - Der Schritt „Update-Dienst“ in der Einrichtung und die Karte „Gateway aktualisieren“ zeigten einen älteren Update-Dienst als aktiv, während die Betriebsbereitschaft ihn bemängelte. Jetzt nennen ihn alle drei veraltet, und die Einrichtung zeigt den Befehl dazu.

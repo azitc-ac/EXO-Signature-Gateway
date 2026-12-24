@@ -639,6 +639,7 @@ def restore_backup(zip_bytes, auswahl: list[str] | None = None) -> dict:
             try:
                 import aenderungsprotokoll
                 log.info("Änderungsprotokoll: %d Einträge aus dem Backup ergänzt", aenderungsprotokoll.einspielen(protokoll_staged))
+                restored += 1                                 # zählt wie jede andere gewählte Datei
             except Exception as exc:                          # noqa: BLE001
                 warnings.append(f"Änderungsprotokoll aus dem Backup nicht übernommen: {exc}")
 

@@ -312,6 +312,9 @@ def test_backup_ohne_protokoll_und_zurueck_auf_ein_leeres_system(protokoll, tmp_
     monkeypatch.setattr(ap, "_offen_fuer", "")
     r = backup_manager.restore_backup(mit)
     assert r["ok"] and r["warnings"] == [] and [z["was"] for z in protokoll()] == ["erste Änderung"]
+    # Die Oberfläche nennt vorher die gewählten und danach die eingespielten Dateien: dieselbe Zahl.
+    gewaehlt = [d for g in backup_manager.inspect_backup(mit)["gruppen"] for e in g["eintraege"] for d in e["dateien"]]
+    assert "data/aenderungen.db" in gewaehlt and r["restored_files"] == len(gewaehlt)
 
 
 def test_blaettern_ohne_luecke(protokoll):

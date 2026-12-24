@@ -64,6 +64,24 @@ def ms(monkeypatch, tmp_path):
     monkeypatch.setattr(settings_store, "SETTINGS_FILE", tmp_path / "settings.json")
     monkeypatch.setattr(settings_store, "_data", {})
     settings_store.init()
+    # Nachlesen aus Exchange: `zugewiesen` = ProvidedTo je Art; fehlt die Art, nennt Exchange das Add-in noch nicht.
+    import health_check
+    m.zugewiesen, m.gelesen = {a["art"]: "Everyone" for a in AUSWAHL}, 0
+
+    def lesen():
+        import addin_verteilung as av
+        m.gelesen += 1
+        if isinstance(m.zugewiesen, Exception):
+            raise m.zugewiesen
+        if isinstance(m.zugewiesen, str):
+            return {"ok": False, "fehler": m.zugewiesen}
+        for a in AUSWAHL:
+            if not (av.katalog(a["art"]).get("zuweisung") or {}).get("gesendet"):
+                continue
+            an = m.zugewiesen.get(a["art"])
+            av.katalog_gelesen(a["art"], a["fassung"] if an is not None else "", zuweisung=None if an is None else {"an": an})
+        return {"ok": True, "fehler": ""}
+    monkeypatch.setattr(health_check, "katalog_lesen_sync", lesen)
     ah._lauf.clear()
     ah._aufgabe = None
     yield m
@@ -105,6 +123,40 @@ def test_neuere_fassung_im_admin_center_gilt_als_aktuell_und_wird_gemerkt(ms):
     for a in AUSWAHL[1:]:
         assert av.im_katalog_aktuell(a["art"], a["fassung"]) is True
     assert av.zuweisung_text(AUSWAHL[2]["art"]) == "alle"
+
+
+def test_allen_zugewiesen_steht_erst_da_wenn_exchange_es_bestaetigt(ms):
+    import addin_verteilung as av
+    _, stand = _lauf()
+    assert ms.gelesen == 1 and stand["zustand"] == ah.FERTIG
+    assert {a["text"] for a in stand["addins"]} == {"hochgeladen und allen Benutzern zugewiesen"}
+    assert "bestätigt" not in stand["text"] and av.zuweisung_text("knopf") == "alle"
+
+
+@pytest.mark.parametrize("antwort", ["Exchange nicht erreichbar", RuntimeError("weg"), {}, {a["art"]: "" for a in AUSWAHL}])
+def test_unbestaetigte_zuweisung_wird_so_genannt(ms, antwort):
+    """Abfrage scheitert, Exchange nennt das Add-in noch nicht oder nennt keine Zuweisung."""
+    import addin_verteilung as av
+    ms.zugewiesen = antwort
+    _, stand = _lauf()
+    assert stand["zustand"] == ah.FERTIG and "noch nicht bestätigt" in stand["text"]
+    for a in stand["addins"]:
+        assert "noch nicht bestätigt" in a["text"] and "allen Benutzern zugewiesen" not in a["text"]
+        assert av.zuweisung_text(a["art"]) == "" and av.katalog(a["art"])["version"] == "1.17.5", "hochgeladen ist es"
+
+
+def test_falsche_zuweisung_ist_ein_fehler_mit_naechstem_schritt(ms):
+    ms.zugewiesen["knopf"] = "SpecificUsers"
+    _, stand = _lauf()
+    assert _zustand(stand) == {"verfassen": ah.FERTIG, "knopf": ah.FEHLER, "senden": ah.FERTIG}
+    assert "bestimmte Benutzer (0)" in stand["addins"][1]["text"] and stand["zustand"] == ah.FEHLER
+    assert "Integrierte Apps" in stand["text"] and ah.HANDWEG not in stand["text"], "noch einmal hochladen hülfe nicht"
+
+
+def test_neue_fassung_liest_keine_zuweisung_nach(ms):
+    ms.katalog = {a["kennung"]: "1.17.4" for a in AUSWAHL}
+    _, stand = _lauf()
+    assert ms.gelesen == 0 and {a["text"] for a in stand["addins"]} == {"aktualisiert, die Zuweisung bleibt"}
 
 
 def test_gescheitertes_hochladen_merkt_nichts(ms):
@@ -393,3 +445,20 @@ def test_fehlende_angabe_zur_zuweisung_ist_nicht_alle(messung):
     av.katalog_gelesen("knopf", "1.17.5", zuweisung={"an": "SpecificUsers", "benutzer": 0})
     z = av.uebersicht(addins)["zeilen"][0]
     assert z["status"] == "zuweisung" and "bestimmte Benutzer (0)" in z["hinweis"]
+
+
+def test_gerade_hochgeladenes_gilt_nicht_als_fehlend(messung):
+    from datetime import datetime, timedelta, timezone
+
+    import addin_verteilung as av
+    addins = [{"art": "knopf", "name": "k", "fassung": "1.17.5", "grund": ""}]
+    t = datetime.now(timezone.utc)
+    av.katalog_gelesen("knopf", "1.17.5", jetzt=t, zuweisung={"gesendet": True})
+    av.katalog_gelesen("knopf", "", jetzt=t + timedelta(minutes=5))
+    z = av.uebersicht(addins)["zeilen"][0]
+    assert z["status"] == "aktuell" and "gesendet, noch nicht bestätigt" in z["hinweis"]
+    av.katalog_gelesen("knopf", "", jetzt=t + timedelta(hours=2))
+    assert av.uebersicht(addins)["zeilen"][0]["status"] == "noetig", "nach einer Stunde gilt, was Exchange sagt"
+    av.katalog_gelesen("knopf", "1.17.5", jetzt=t, zuweisung={"an": "Everyone"})
+    av.katalog_gelesen("knopf", "", jetzt=t + timedelta(minutes=5))
+    assert av.uebersicht(addins)["zeilen"][0]["status"] == "noetig", "einmal gelesen und dann weg heißt entfernt"

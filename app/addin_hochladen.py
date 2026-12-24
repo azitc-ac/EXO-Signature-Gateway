@@ -127,7 +127,9 @@ async def _ablauf(tenant: str, geraetecode: str, takt: int, auswahl: list[dict])
             if angaben.get("tid") and re.fullmatch(r"[0-9a-fA-F-]{36}", tenant) and angaben["tid"].lower() != tenant.lower():
                 raise Abbruch("Das Konto gehört zu einem anderen Tenant. Melde dich mit einem Administrator dieses Tenants an.")
             _lauf.update(zustand=LAEUFT, code="", konto=str(angaben.get("upn") or angaben.get("unique_name") or ""))
-            await _hochladen(c, zugang, auswahl)
+            neu, alle_gut = await _hochladen(c, zugang, auswahl)
+        del zugang                                          # zum Nachlesen genügt die App des Gateways
+        await _abschliessen(neu, alle_gut)
     except asyncio.CancelledError:
         raise
     except Abbruch as exc:
@@ -191,7 +193,54 @@ def _katalog_merken(art: str, fassung: str, zuweisung: dict | None = None) -> No
         log.warning("Add-ins hochladen: Stand von %s nicht gemerkt: %s", art, exc)
 
 
-async def _hochladen(c: httpx.AsyncClient, zugang: str, auswahl: list[dict]) -> None:
+GESENDET = "hochgeladen, die Zuweisung an alle ist gesendet, aber noch nicht bestätigt"
+
+
+async def _abschliessen(neu: list[tuple[str, dict]], alle_gut: bool) -> None:
+    """„Allen zugewiesen“ steht erst da, wenn Exchange es so zurückgibt: Der Erfolg des Hochladens belegt nur die Annahme.
+    `neu`: (Art, Zeile) der erstmals hochgeladenen Add-ins; bei neuen Fassungen bleibt die Zuweisung, wie sie war."""
+    import addin_verteilung as av
+    try:
+        from webui.routen import addin as _addin
+        _addin.manifest_staende_auffrischen()
+    except Exception as exc:                                # noqa: BLE001
+        log.warning("Add-in-Fassungen nicht aufgefrischt: %s", exc)
+    offen, falsch = [], []
+    if neu:
+        _lauf["text"] = "Die Zuweisung wird nachgelesen."
+        try:
+            import health_check
+            erg = await asyncio.to_thread(health_check.katalog_lesen_sync)
+            if not erg["ok"]:
+                log.warning("Add-ins hochladen: Zuweisung nicht nachgelesen: %s", erg["fehler"][:200])
+        except Exception as exc:                            # noqa: BLE001
+            log.warning("Add-ins hochladen: Zuweisung nicht nachgelesen: %s", exc)
+        for art, zeile in neu:
+            an = av.zuweisung_text(art)
+            if an == "alle":
+                zeile["text"] = "hochgeladen und allen Benutzern zugewiesen"
+            elif an:
+                falsch.append(art)
+                zeile.update(zustand=FEHLER, text=f"hochgeladen, aber nicht allen zugewiesen, sondern: {an}")
+            else:
+                offen.append(art)
+    if not alle_gut:
+        text = f"Nicht alles hat geklappt. {HANDWEG}"
+    elif falsch:
+        text = ("Hochgeladen, aber nicht allen Benutzern zugewiesen. Weise es im Admin Center unter „Integrierte Apps“ allen zu.")
+    else:
+        text = "Outlook übernimmt die Add-ins innerhalb von bis zu 3 Tagen."
+        if offen:
+            text += " Ob sie allen Benutzern zugewiesen sind, ist noch nicht bestätigt. „Neu prüfen“ liest es nach."
+    _lauf.update(zustand=FERTIG if alle_gut and not falsch else FEHLER, text=text)
+    log.info("Add-ins hochladen beendet durch %s: %s", _lauf["konto"] or "?",
+             ", ".join(f"{z['art']}={z['zustand']}" for z in _lauf["addins"])
+             + (f"; Zuweisung unbestätigt: {', '.join(offen)}" if offen else ""))
+
+
+async def _hochladen(c: httpx.AsyncClient, zugang: str, auswahl: list[dict]) -> tuple[list[tuple[str, dict]], bool]:
+    """Liefert (erstmals hochgeladene Add-ins als (Art, Zeile), alles geklappt)."""
+    neu: list[tuple[str, dict]] = []
     d = await _ruf(c, zugang, "GetAddInDetails", {"ProductIds": None, "GetFullDetails": False})
     if d["ResponseResult"] != "Success":
         raise Abbruch(_grund(d))
@@ -213,7 +262,7 @@ async def _hochladen(c: httpx.AsyncClient, zugang: str, auswahl: list[dict]) -> 
                 # An alle: Welche Postfächer eine Signatur bekommen, entscheidet das Gateway, nicht die Verteilung.
                 d = await _ruf(c, zugang, "UploadAddIn", {"AddInContents": inhalt, "LimitedAvailability": False, "Members": None,
                                                          "DefaultStateForUser": "Mandatory", "Locale": "de-DE"})
-                text = "hochgeladen und allen Benutzern zugewiesen"
+                text = GESENDET
             fehler = "" if d["ResponseResult"] == "Success" else _grund(d)
         except Abbruch as exc:
             fehler = str(exc)
@@ -224,9 +273,7 @@ async def _hochladen(c: httpx.AsyncClient, zugang: str, auswahl: list[dict]) -> 
             zeile.update(zustand=FEHLER, text=fehler)
         else:
             zeile.update(zustand=FERTIG, text=text)
-            _katalog_merken(a["art"], a["fassung"], None if vorhanden else {"an": "Everyone", "standard": "AlwaysEnabled"})
-    _lauf.update(zustand=FERTIG if alle_gut else FEHLER,
-                 text="Outlook übernimmt die Add-ins innerhalb von bis zu 3 Tagen." if alle_gut
-                 else f"Nicht alles hat geklappt. {HANDWEG}")
-    log.info("Add-ins hochladen beendet durch %s: %s", _lauf["konto"] or "?",
-             ", ".join(f"{z['art']}={z['zustand']}" for z in _lauf["addins"]))
+            _katalog_merken(a["art"], a["fassung"], None if vorhanden else {"gesendet": True})
+            if not vorhanden:
+                neu.append((a["art"], zeile))
+    return neu, alle_gut

@@ -109,16 +109,21 @@ def gesehen(art: str, soll: str, ist: str, jetzt: datetime | None = None) -> Non
 
 
 KATALOG_KEY = "_ADDIN_KATALOG"
+NACHLAUF = timedelta(hours=1)       # so lange gilt ein bestätigtes Hochladen, auch wenn Exchange das Add-in noch nicht nennt
 
 
 def katalog_gelesen(art: str, version: str, jetzt: datetime | None = None,
                     zuweisung: dict | None = None) -> None:
     """Ein Prüflauf las die Katalogfassung `version` ("" = nicht im Katalog).
-    `zuweisung`: {"an": ProvidedTo, "standard": DefaultStateForUser, "benutzer": Zahl der Einträge der
+    `zuweisung`: {"gesendet": True} direkt nach dem Hochladen (an alle verlangt, noch nicht gelesen), sonst {"an": ProvidedTo, "standard": DefaultStateForUser, "benutzer": Zahl der Einträge der
     UserList} — nur Kennzahlen, die Liste selbst wird nicht gespeichert (bei vielen Postfächern groß)."""
     stand = dict(settings_store.get(KATALOG_KEY) or {})
     alt = stand.get(art) or {}
-    zeit = _iso(jetzt or _jetzt())
+    jetzt = jetzt or _jetzt()
+    zeit = _iso(jetzt)
+    hochgeladen = _zeit(alt.get("gesehen")) if (alt.get("zuweisung") or {}).get("gesendet") else None
+    if not version and hochgeladen and jetzt - hochgeladen < NACHLAUF:
+        return                                       # Exchange kennt es noch nicht; „noch nicht hochgeladen“ wäre falsch
     eintrag = {"version": version, "gelesen": zeit,
                "gesehen": alt.get("gesehen") if alt.get("version") == version and alt.get("gesehen") else zeit}
     # None = nicht gefragt, der letzte Wert gilt weiter. Gefragt und keine Angabe erhalten ist etwas anderes: Der alte Wert
@@ -126,7 +131,7 @@ def katalog_gelesen(art: str, version: str, jetzt: datetime | None = None,
     z = alt.get("zuweisung") if zuweisung is None else zuweisung
     if isinstance(z, dict):
         eintrag["zuweisung"] = {"an": str(z.get("an", "")), "standard": str(z.get("standard", "")),
-                                "benutzer": int(z.get("benutzer") or 0)}
+                                "benutzer": int(z.get("benutzer") or 0), **({"gesendet": True} if z.get("gesendet") else {})}
     if alt != eintrag:
         stand[art] = eintrag
         settings_store.force_update({KATALOG_KEY: stand})
@@ -289,7 +294,9 @@ def uebersicht(addins: list[dict], jetzt: datetime | None = None) -> dict:
                 z["hinweis"] = f"Im Admin Center liegt eine neuere Fassung ({dort})."
             elif seit and jetzt - seit < FENSTER:
                 z["hinweis"] = f"wird verteilt seit {settings_store.ortszeit(k['gesehen'])}"
-            if ohne_angabe:
+            if (k.get("zuweisung") or {}).get("gesendet"):
+                z["hinweis"] = "Zuweisung an alle gesendet, noch nicht bestätigt. „Neu prüfen“ liest sie nach."
+            elif ohne_angabe:
                 z["hinweis"] = "Wem es zugewiesen ist, gibt Exchange nicht an. Sieh im Admin Center unter „Integrierte Apps“ nach."
         if z["status"] in ("aktuell", "zuweisung") and k.get("gesehen"):
             z["verteilt"] = len(aktive & addin_laufzeit.benutzt_seit(art, k["gesehen"]))

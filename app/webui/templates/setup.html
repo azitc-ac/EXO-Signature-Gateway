@@ -3407,7 +3407,7 @@ function _addinHochZeigen(l) {
     _addinAdresse = l.adresse;
   }
   _addinZeichnen();
-  if (aktiv) laeuftZeigen('addin-hoch-stand', wartet ? 'Wartet auf deine Anmeldung …' : 'Lädt hoch' + (l.konto ? ' als ' + l.konto : '') + ' …');
+  if (aktiv) laeuftZeigen('addin-hoch-stand', wartet ? 'Wartet auf deine Anmeldung …' : l.text || 'Lädt hoch' + (l.konto ? ' als ' + l.konto : '') + ' …');
   else {
     laeuftZeigen('addin-hoch-stand', null);
     if (l.zustand) showMsg('addin-hoch-stand', l.text, l.zustand === 'fertig');
