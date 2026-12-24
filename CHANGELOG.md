@@ -5,6 +5,13 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.151 — 2026-12-24 — Veralteter Update-Dienst auch in Einrichtung und Betrieb sichtbar
+
+- Der Schritt „Update-Dienst“ in der Einrichtung und die Karte „Gateway aktualisieren“ zeigten einen älteren Update-Dienst als aktiv, während die Betriebsbereitschaft ihn bemängelte. Jetzt nennen ihn alle drei veraltet, und die Einrichtung zeigt den Befehl dazu.
+- „Auf Updates prüfen“ erklärt verständlich, wenn GitHub nach vielen Abfragen eine Pause verlangt. Bisher stand dort nur „HTTP 403“.
+
+**Zu tun:** Nichts.
+
 ## v1.17.150 — 2026-12-24 — Veralteter Update-Dienst wird erkannt
 
 - Der Update-Dienst auf dem Host liest sein Skript nur beim Start. Wer den Stand von Hand gewechselt hat, statt über die Oberfläche zu aktualisieren, arbeitete mit dem alten Dienst weiter. Der meldet ein Update als gelungen, auch wenn die neue Fassung nicht startet. Das Gateway erkennt das jetzt und zeigt die Aufgabe „Update-Dienst auf dem Host einrichten“.

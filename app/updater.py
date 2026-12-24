@@ -41,7 +41,11 @@ class _GatewayUpdater(Updater):
                     return self._result(channel, current_version, werte["version"], ref=werte["commit"])
             except Exception as exc:                            # noqa: BLE001 — dann wie bisher die Spitze von main
                 logging.getLogger(__name__).info("Geprüfter Beta-Stand nicht lesbar: %s", exc)
-        return super().check_update(channel, current_version)
+        ergebnis = super().check_update(channel, current_version)
+        if "rate limit" in str(ergebnis.get("error", "")).lower():
+            ergebnis["error"] = ("GitHub beantwortet von deiner Internet-Adresse aus gerade keine weiteren Abfragen. "
+                                 "Versuch es in einer Stunde noch einmal.")
+        return ergebnis
 
 
 _updater = _GatewayUpdater(repo=GITHUB_REPO, user_agent="EXO-Gateway/1")

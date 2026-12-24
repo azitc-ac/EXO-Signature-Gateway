@@ -83,3 +83,37 @@ def test_aufgabe_und_abnahme_nutzen_dieselbe_pruefung():
     assert a.pruefung is abnahme._update_dienst
     assert a.seit == "1.14.5"
     assert abnahme._update_dienst in abnahme.PRUEFUNGEN
+
+
+@pytest.mark.parametrize("lage, dienst, schritt", [("heutiger", (True, False), "Aktiv"), ("alter", (True, True), "Veraltet"),
+                                                   ("keiner", (False, False), "Nicht erkannt")])
+def test_einrichtung_und_betrieb_sagen_dasselbe_wie_die_abnahme(tmp_path, monkeypatch, lage, dienst, schritt):
+    import sso
+    from starlette.testclient import TestClient
+    from webui import app as wa
+    monkeypatch.setattr(sso, "_get_secret", lambda: "testgeheimnis-update-dienst")
+    monkeypatch.setattr(sso, "_noch_gueltig", lambda p: True)
+    _heartbeat(tmp_path, monkeypatch, None if lage == "keiner" else 30)
+    if lage == "alter":
+        (tmp_path / ".update-helfer").unlink()
+    c = TestClient(wa.app, base_url="https://testserver", follow_redirects=False)
+    c.cookies.set(sso.SESSION_COOKIE, sso.create_session_cookie("x@example.org", role=sso.ROLE_ADMIN))
+    d = c.get("/api/system/update/watcher-status").json()
+    assert (d["ok"], d["veraltet"]) == dienst
+    seite = c.get("/setup").text
+    kopf = seite[seite.index('id="step-watcher"'):seite.index('id="step-watcher-inhalt"')]
+    assert re.search(r'class="step-status [a-z]+">([^<]+)<', kopf).group(1) == schritt
+    assert ('id="watcher-installer"' in seite) is (lage != "heutiger")
+    assert (abnahme._update_dienst()["zustand"] == abnahme.OK) is (lage == "heutiger")
+
+
+def test_abruflimit_von_github_ist_verstaendlich(monkeypatch):
+    import urllib.error
+
+    def limit(*a, **k):
+        raise urllib.error.HTTPError("https://api.github.com/x", 403, "rate limit exceeded", {}, None)
+    monkeypatch.setattr(updater._updater, "_get", limit)
+    monkeypatch.setattr(updater._updater, "read_remote_version", lambda: None)
+    for kanal in ("release", "main"):
+        d = updater.check_update(kanal, "1.17.0")
+        assert d["ok"] is False and "in einer Stunde" in d["error"] and "403" not in d["error"]

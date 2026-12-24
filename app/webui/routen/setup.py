@@ -48,6 +48,7 @@ import pkce as pkce_mod
 import regel_auto_ausnahme
 import settings_store
 import setup_schritte
+import updater
 
 from webui.deps import (
     client_ip,
@@ -218,7 +219,8 @@ async def setup_wizard(
         "password_change_needed": _password_change_required(),
         "cert_exists": Path(config.SMTP_TLS_CERT).exists(),
         "auth_cert_exists": Path("/app/data/auth.pfx").exists(),
-        "watcher_ok": __import__("updater").watcher_ok(),
+        "watcher_ok": updater.watcher_ok() and not updater.dienst_veraltet(),
+        "watcher_veraltet": updater.watcher_ok() and updater.dienst_veraltet(),
         "authed": authed,
         # Kernkonfiguration steht = das Gateway ist arbeitsfähig. Wird nur benutzt,
         # um im Wizard auf den fehlenden Abschluss-Klick hinzuweisen (siehe Banner

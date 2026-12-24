@@ -532,7 +532,9 @@ async function _updCheckWatcher() {
   const d = await getJSON('/api/system/update/watcher-status');
   if (d.abrufFehler) return;
   _watcherOk = d.ok;
-  badge.innerHTML = d.ok
+  badge.innerHTML = d.veraltet
+    ? '<span style="color:#b45309">● Älterer Update-Dienst: Startet eine neue Fassung nicht, nimmt er sie nicht zurück. <a href="/setup#step-watcher" style="color:#b45309">So erneuerst du ihn</a></span>'
+    : d.ok
     ? '<span style="color:#16a34a">● Update-Dienst aktiv</span>'
     : '<span style="color:#b45309">● Update-Dienst nicht erkannt — <a href="/setup#step-watcher" style="color:#b45309">Einstellungen → Einrichtung → Update-Dienst</a></span>';
   if (!d.ok) document.getElementById('upd-btn').disabled = true;

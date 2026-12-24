@@ -207,9 +207,10 @@ async def api_system_update_clear(user: str = Depends(_require_admin)):
 
 @router.get("/api/system/update/watcher-status")
 async def api_watcher_status(user: str = Depends(_require_admin)):
-    """Prüft ob der Host-Watcher-Service läuft (Heartbeat-Datei)."""
+    """Läuft der Update-Dienst des Hosts, und ist es der heutige? Auch der ältere nimmt Updates an."""
     import updater
-    return JSONResponse({"ok": updater.watcher_ok()})
+    lebt = updater.watcher_ok()
+    return JSONResponse({"ok": lebt, "veraltet": lebt and updater.dienst_veraltet()})
 
 
 @router.get("/api/system/os")
