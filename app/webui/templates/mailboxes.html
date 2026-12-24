@@ -2155,6 +2155,15 @@ async function mbMassenAnwenden() {
             + (zu ? ', ' + zu + ' mit Signatur/S/MIME zurückgestellt (Exchange hat sie noch nicht erfasst)' : '') + '.'
             + (ae.ausgeloest ? ' Zertifikatsbestellung für ' + anzahlText(ae.anzahl, 'Postfach', 'Postfächer')
                + ' gestartet — der Fortschritt steht auf der Seite S/MIME.' : ''), true);
+    if (d.dg_running) {
+      // Wie beim einzelnen Speichern: Ob Exchange die Verteilerliste übernommen hat, zeigt sich erst danach.
+      const kasten = document.getElementById('mb-result');
+      kasten.className = 'alert';
+      kasten.textContent = 'Lokal gespeichert. Die Verteilerliste in Exchange wird im Hintergrund aktualisiert …';
+      kasten.style.display = 'block';
+      _pollDgStatus(kasten, d);
+    }
+    refreshFairUse();
     await _mbSeiteLaden(m.body.adressen ? _mbSeite.nr : 1);
     ladeAktive();
   });

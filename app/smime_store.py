@@ -531,8 +531,28 @@ def ketten_nachtragen(zeitlimit: float = 10.0, alle_tage: int = 7) -> int:
     return n
 
 
-def store_p12_slot(email: str, p12_bytes: bytes, password: str = "") -> dict:
-    """Import a PKCS12 bundle as a new cert slot. Returns cert info dict with slot_id."""
+class AndereAdresse(ValueError):
+    """Das Zertifikat lautet nicht auf das Postfach (`adressen`: worauf es lautet)."""
+
+    def __init__(self, email: str, adressen: list[str]):
+        self.adressen = adressen
+        super().__init__(f"Das Zertifikat ist ausgestellt für {', '.join(adressen)}, nicht für {email}." if adressen else
+                         f"Im Zertifikat steht keine E-Mail-Adresse. Es müsste für {email} ausgestellt sein.")
+
+
+def _eigene_adressen(email: str) -> set[str]:
+    """Alle Adressen des Postfachs: Ein Zertifikat auf eine seiner Zweitadressen gehört ihm auch."""
+    import mailbox_match
+    import settings_store
+    eintrag = mailbox_match.match_sender(settings_store.get("MAILBOX_CONFIG") or {}, email) or {}
+    return {str(a).lower() for a in (email, eintrag.get("primary"), *(eintrag.get("known_addresses") or [])) if a}
+
+
+def store_p12_slot(email: str, p12_bytes: bytes, password: str = "", andere_adresse: bool = False) -> dict:
+    """Import a PKCS12 bundle as a new cert slot. Returns cert info dict with slot_id.
+
+    Lautet es auf eine fremde Adresse, hielten Empfänger jede Signatur damit für ungültig: AndereAdresse, außer mit
+    `andere_adresse=True` (ausdrücklich bestätigt)."""
     email = email.lower().strip()
     pw = password.encode() if password else None
     try:
@@ -541,6 +561,11 @@ def store_p12_slot(email: str, p12_bytes: bytes, password: str = "") -> dict:
         raise ValueError(f"Ungültiges PKCS12 oder falsches Passwort: {exc}") from exc
     if not private_key or not cert:
         raise ValueError("PKCS12 muss privaten Schlüssel und Zertifikat enthalten")
+    if not andere_adresse:
+        import trust_store
+        lautet = trust_store.zertifikat_adressen(cert)
+        if not _eigene_adressen(email) & set(lautet):
+            raise AndereAdresse(email, lautet)
     slot = _slot_id(cert)
     user_dir = eigener_ordner(email, schreiben=True)
     if (user_dir / "cert.pem").exists() and not (user_dir / "certs").exists():

@@ -71,13 +71,16 @@ async def api_smime_upload(
     email: str = Form(...),
     p12_file: UploadFile = File(...),
     password: str = Form(""),
+    trotzdem: str = Form(""),
 ):
     import smime_store
     p12_bytes = await p12_file.read()
     try:
-        info = smime_store.store_p12_slot(email.lower().strip(), p12_bytes, password)
+        info = smime_store.store_p12_slot(email.lower().strip(), p12_bytes, password, andere_adresse=trotzdem == "1")
         log.info("S/MIME cert uploaded for %s by %s (slot %s)", email, user, info.get("slot_id"))
         return JSONResponse({"ok": True, "info": info})
+    except smime_store.AndereAdresse as exc:
+        return JSONResponse({"ok": False, "andere_adresse": exc.adressen, "error": str(exc)}, status_code=409)
     except ValueError as exc:
         raise HTTPException(400, str(exc))
     except Exception as exc:
@@ -190,12 +193,15 @@ async def smime_page_v2(request: Request, user: str = Depends(_require_admin)):
     # Erste = größte: der Scheduler löst bei ≤30 Tagen aus, nicht bei 1 (mit
     # min() nennte die Anzeige den Tag vor dem Ablauf).
     from datetime import datetime as _dt, timedelta as _td
+    _heute = _dt.now().date()
     _first_threshold = max(settings_store.get("CERT_RENEWAL_THRESHOLDS") or [30, 14, 7, 1])
     for u in smime_users:
         for c in u["certs"]:
             if c.get("expiry") and not c.get("error"):
                 try:
-                    c["next_renewal"] = (_dt.strptime(c["expiry"], "%d.%m.%Y") - _td(days=_first_threshold)).strftime("%d.%m.%Y")
+                    _faellig = _dt.strptime(c["expiry"], "%d.%m.%Y") - _td(days=_first_threshold)
+                    c["next_renewal"] = _faellig.strftime("%d.%m.%Y")
+                    c["renewal_faellig"] = _faellig.date() <= _heute
                 except Exception:
                     c["next_renewal"] = None
             else:
@@ -354,9 +360,8 @@ async def api_smime_recipient_upload(
         import trust_store
         lautet = trust_store.zertifikat_adressen(x509.load_pem_x509_certificate(cert_bytes))
         if email.lower().strip() not in lautet and trotzdem != "1":
-            return JSONResponse({"ok": False, "andere_adresse": lautet, "error":
-                                 "Das Zertifikat ist ausgestellt für " + (", ".join(lautet) or "keine E-Mail-Adresse")
-                                 + f", nicht für {email.strip()}."}, status_code=409)
+            return JSONResponse({"ok": False, "andere_adresse": lautet,
+                                 "error": str(smime_store.AndereAdresse(email.strip(), lautet))}, status_code=409)
         info = smime_store.store_recipient_cert(email.lower().strip(), cert_bytes,
                                                  herkunft="hochgeladen")
         log.info("Recipient S/MIME cert uploaded for %s by %s", email, user)

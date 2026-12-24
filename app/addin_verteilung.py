@@ -130,6 +130,16 @@ def katalog_gelesen(art: str, version: str, jetzt: datetime | None = None,
         settings_store.force_update({KATALOG_KEY: stand})
 
 
+def katalog_gescheitert(art: str, grund: str) -> None:
+    """Die Abfrage für dieses Add-in scheiterte. Der letzte Stand bleibt für Prüfungen stehen (eine Drosselung ist kein
+    Befund), die Einrichtung zeigt ihn aber nicht mehr als heutigen. Die nächste gelungene Abfrage löscht den Vermerk."""
+    stand = dict(settings_store.get(KATALOG_KEY) or {})
+    eintrag = {**(stand.get(art) or {}), "fehler": grund[:200]}
+    if eintrag != stand.get(art):
+        stand[art] = eintrag
+        settings_store.force_update({KATALOG_KEY: stand})
+
+
 def zuweisung_text(art: str) -> str:
     """Wem der Katalog das Add-in zuweist — „alle“, „bestimmte Benutzer (n)“ oder der Rohwert; leer, wenn
     nie gelesen. Quelle: Get-App -OrganizationApp -PrivateCatalog (ProvidedTo, UserList)."""
@@ -252,14 +262,17 @@ def uebersicht(addins: list[dict], jetzt: datetime | None = None) -> dict:
     import verarbeitung
     jetzt = jetzt or _jetzt()
     aktive = {k for k, v in (settings_store.get("MAILBOX_CONFIG") or {}).items() if verarbeitung.aktiv(v)}
-    zeilen, gelesen = [], ""
+    zeilen, gelesen = [], []
     for a in addins:
         art, soll, k = a["art"], a["fassung"], katalog(a["art"])
         dort = (k.get("version") or "").strip()
-        gelesen = max(gelesen, k.get("gelesen") or "")
+        gelesen += [k["gelesen"]] if k.get("gelesen") else []
+        fehler = str(((settings_store.get(KATALOG_KEY) or {}).get(art) or {}).get("fehler") or "")
         z = {"art": art, "name": a["name"], "gateway": soll, "admin": dort, "hinweis": "", "verteilt": 0, "gesamt": len(aktive)}
         an = zuweisung_text(art)
-        if not k or not soll:
+        if fehler:
+            z.update(status="unbekannt", hinweis=f"Abfrage gescheitert: {fehler}")
+        elif not k or not soll:
             z["status"] = "unbekannt"
         elif not dort:
             z.update(status="noetig", hinweis="noch nicht hochgeladen")
@@ -279,7 +292,8 @@ def uebersicht(addins: list[dict], jetzt: datetime | None = None) -> dict:
         zeilen.append(z)
     return {"zeilen": zeilen, "noetig": sum(z["status"] == "noetig" for z in zeilen),
             "unbekannt": sum(z["status"] == "unbekannt" for z in zeilen),
-            "gelesen": settings_store.ortszeit(gelesen) if gelesen else ""}
+            # Der älteste Stand: Der neueste ließe eine Zeile frisch aussehen, die es nicht ist.
+            "gelesen": settings_store.ortszeit(min(gelesen)) if gelesen else ""}
 
 
 ZUWEISUNG_WEG = ("Admin Center → Einstellungen → Integrierte Apps → Add-in → Benutzer: "

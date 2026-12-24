@@ -159,3 +159,36 @@ def test_betreff_nennt_die_interne_signatur_nicht_verschluesselung(monkeypatch):
     quelle = Path(handler.__file__).read_text(encoding="utf-8")
     stelle = quelle.index("Sie enthält die Signatur für interne Mails")
     assert 'grund="interne Signatur' in quelle[stelle - 250:stelle]
+
+
+# ── Zertifikat eines eigenen Postfachs ───────────────────────────────────────
+
+def _p12(*adressen):
+    from cryptography import x509
+    from cryptography.hazmat.primitives import hashes, serialization
+    from cryptography.hazmat.primitives.asymmetric import ec
+    from cryptography.hazmat.primitives.serialization import pkcs12
+    k, n, t = ec.generate_private_key(ec.SECP256R1()), x509.Name([]), datetime.now(timezone.utc)
+    c = (x509.CertificateBuilder().subject_name(n).issuer_name(n).public_key(k.public_key()).serial_number(1)
+         .not_valid_before(t - timedelta(days=1)).not_valid_after(t + timedelta(days=30))
+         .add_extension(x509.SubjectAlternativeName([x509.RFC822Name(a) for a in adressen]), False).sign(k, hashes.SHA256()))
+    return pkcs12.serialize_key_and_certificates(b"x", k, c, None, serialization.NoEncryption())
+
+
+def test_eigenes_zertifikat_muss_auf_das_postfach_lauten(client, monkeypatch, tmp_path):
+    import selfservice
+    import smime_store
+    monkeypatch.setattr(smime_store, "SMIME_DIR", tmp_path / "smime", raising=False)
+    monkeypatch.setattr(selfservice, "validate_token", lambda t: "max@firma.at")
+    settings_store._data["NOTIFY_CERT_RENEWAL"] = False
+    settings_store._data["MAILBOX_CONFIG"] = {"g": {"primary": "max@firma.at", "known_addresses": ["max@firma.at", "m.muster@firma.at"], "smime": True}}
+
+    def senden(p12, weg="/api/smime/upload", **k):
+        return client.post(weg, data={"email": "max@firma.at", **k}, files={"p12_file": ("a.p12", p12)})
+    fremd = _p12("anna@firma.at")
+    r = senden(fremd)
+    assert r.status_code == 409 and r.json()["andere_adresse"] == ["anna@firma.at"] and not smime_store.list_user_certs("max@firma.at")
+    r = senden(fremd, "/api/smime/renew/t")
+    assert r.status_code == 400 and "anna@firma.at" in r.json()["detail"], "der Postfachinhaber kann es nicht erzwingen"
+    assert senden(_p12("M.Muster@firma.at")).status_code == 200, "Zweitadresse desselben Postfachs"
+    assert senden(fremd, trotzdem="1").status_code == 200

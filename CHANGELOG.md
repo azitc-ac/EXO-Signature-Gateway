@@ -5,6 +5,16 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.144 — 2026-12-24 — Rückmeldungen stimmen: Sammelaktion, Zertifikat-Import, Vorlagen-Editor
+
+- **Sammelaktion auf der Seite Postfächer:** Konnte Exchange die Verteilerliste danach nicht übernehmen, stand trotzdem nur „geändert“ da. Jetzt siehst du wie beim einzelnen Speichern, ob es geklappt hat. Auch der Zähler oben stimmt sofort.
+- **Zertifikat eines Postfachs importieren:** Lautet es auf eine fremde Adresse, fragt die Seite nach. Bisher wurde es ohne Hinweis übernommen, und Empfänger hielten die Signaturen für ungültig. Lädt der Postfachinhaber selbst ein falsches hoch, wird es abgewiesen.
+- **Vorlagen-Editor:** Eingefügtes HTML kommt beim Wechsel in den Baukasten jetzt auch ohne vorheriges Speichern an. Nach dem Speichern im Quelltext bleibt die Seite dort, statt zugleich „gespeichert“ und „nicht gespeichert“ zu melden.
+- **Outlook-Add-ins:** Lässt sich ein Add-in im Admin Center nicht abfragen, steht in der Tabelle der Grund. Bisher blieb der letzte Stand stehen, mit der Uhrzeit der anderen Add-ins.
+- **S/MIME-Seite:** Liegt der Zeitpunkt der nächsten Erneuerung schon zurück, steht dort „fällig seit“.
+
+**Zu tun:** Nichts.
+
 ## v1.17.143 — 2026-12-24 — Eingaben werden geprüft, statt still Schaden anzurichten
 
 - **Hostname:** Das Feld nahm jeden Text an, auch mit Leerzeichen. Jetzt muss es ein vollständiger Name sein. Aus `https://sig.example.com/` wird von selbst `sig.example.com`.

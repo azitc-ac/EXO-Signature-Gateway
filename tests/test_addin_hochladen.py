@@ -360,3 +360,20 @@ def test_verteilt_zaehlt_benutzung_seit_dem_hochladen(messung):
     assert av.uebersicht(addins)["zeilen"][0]["verteilt"] == 1
     messung.gesehen("b@firma.at", "PC", "1.17.5", jetzt + timedelta(hours=1), gateway="1.17.5")
     assert messung.benutzt_seit("verfassen", jetzt.isoformat()) == {"b@firma.at"}
+
+
+def test_gescheiterte_abfrage_zeigt_nicht_den_alten_stand(messung, monkeypatch):
+    """Ein Add-in ist im Admin Center gelöscht, die Abfrage scheitert: „aktuell“ wäre falsch, und die Uhrzeit der anderen täuscht."""
+    import addin_verteilung as av
+    import health_check
+    _katalog(verfassen=("1.17.56.1", "Everyone"), senden=("1.17.5", "Everyone"))
+    settings_store._data["_ADDIN_KATALOG"]["verfassen"]["gelesen"] = "2026-12-01T10:00:00Z"
+    monkeypatch.setattr(health_check, "_addin_soll", lambda: [{"id": "v", "art": "verfassen"}, {"id": "s", "art": "senden"}])
+    addins = [{"art": a, "name": a, "fassung": "1.17.5", "grund": ""} for a in ("verfassen", "senden")]
+    health_check._katalog_merken({"v": "!Zugriff verweigert", "s": "1.17.5"})
+    u = av.uebersicht(addins)
+    assert u["zeilen"][0]["status"] == "unbekannt" and "Zugriff verweigert" in u["zeilen"][0]["hinweis"] and u["unbekannt"] == 1
+    assert u["gelesen"].startswith("01.12.2026") and av.katalog("verfassen")["version"] == "1.17.56.1", "Prüfungen behalten den Stand"
+    health_check._katalog_merken({"v": "", "s": "1.17.5"})
+    z = av.uebersicht(addins)["zeilen"][0]
+    assert z["status"] == "noetig" and z["hinweis"] == "noch nicht hochgeladen"

@@ -3368,7 +3368,9 @@ function _addinZeichnen() {
   }).join('');
   const n = _addinStand.noetig || 0, alle = document.getElementById('addin-hoch-alle');
   const teil = zeilen.filter(function (z) { return z.status === 'zuweisung'; }).length;
-  if (_addinStand.unbekannt) statusZeigen('addin-noetig', 'aus', 'Hochladen nötig: noch unbekannt. Das Admin Center wurde noch nicht gelesen.');
+  if (_addinStand.unbekannt) statusZeigen('addin-noetig', 'aus', _addinStand.gelesen
+    ? 'Hochladen nötig: unbekannt bei ' + anzahlText(_addinStand.unbekannt, 'Add-in', 'Add-ins') + '. Der Grund steht in der Zeile.'
+    : 'Hochladen nötig: noch unbekannt. Das Admin Center wurde noch nicht gelesen.');
   else if (n) statusZeigen('addin-noetig', 'warnung', 'Hochladen nötig: Ja, bei ' + n + ' von ' + anzahlText(zeilen.length, 'Add-in', 'Add-ins') + '.');
   else if (teil) statusZeigen('addin-noetig', 'warnung', 'Hochladen nötig: Nein, aber ' + anzahlText(teil, 'Add-in ist', 'Add-ins sind') + ' nicht allen Benutzern zugewiesen.');
   else statusZeigen('addin-noetig', 'ok', 'Hochladen nötig: Nein. Alle Add-ins sind im Admin Center aktuell.');

@@ -1,0 +1,68 @@
+"""Rückmeldungen, die stimmen müssen: Sammelaktion mit gescheiterter Verteilerliste, Wechsel Quelltext → Baukasten."""
+import json
+
+import pytest
+
+import config
+import signature_engine
+
+pytest.importorskip("playwright")
+pytest.importorskip("uvicorn")
+from test_ui_browser import _mb_massen_seite, browser, seite, server  # noqa: E402,F401
+
+
+@pytest.mark.parametrize("ok, text", [(False, "konnte nicht aktualisiert werden: Rechte fehlen"), (True, "Verteilerliste aktualisiert")])
+def test_sammelaktion_meldet_die_verteilerliste(seite, ok, text):  # noqa: F811
+    pg = _mb_massen_seite(seite, {"ok": True, "treffer": 30, "aenderungen": 7, "uebersprungen": {}, "zertifikate": None,
+                                  "tippschutz": 0, "dg_running": True}, [])
+    pg.route("**/api/mailboxes/dg-status", lambda r: r.fulfill(json={"state": "done", "ok": ok, "output": "Rechte fehlen"}))
+    pg.select_option("#mb-massen-aktion", "sig_an")
+    pg.click("#mb-massen-vorschau")
+    pg.wait_for_selector("#mb-massen-dialog[open]")
+    pg.click("#mb-massen-ok")
+    pg.locator("#mb-result", has_text=text).wait_for(timeout=10000)
+    pg.context.close()
+
+
+@pytest.fixture
+def vorlage(monkeypatch, tmp_path):
+    monkeypatch.setattr(config, "TEMPLATE_DIR", str(tmp_path))
+    (tmp_path / "signature.html").write_text("<p>Standard</p>")
+    (tmp_path / "leer.html").write_text("")
+    (tmp_path / "leer.meta.json").write_text(json.dumps({"version": 1, "kind": "signatur", "blocks": []}))
+    signature_engine._reload_env()
+    yield tmp_path
+    signature_engine._reload_env()
+
+
+ALT = "<p style='font-family:Arial'><b>{{ user.displayName }}</b><br>Tel: {{ user.phone }}</p>"
+
+
+def test_eingefuegter_quelltext_kommt_ohne_speichern_im_baukasten_an(seite, vorlage):  # noqa: F811
+    pg = seite("/template?name=leer", breite=1280)
+    pg.click("#tab-raw-btn")
+    pg.fill("#html_content", ALT)
+    pg.click("#tab-builder-btn")
+    pg.locator("#umwandlung-hinweis").wait_for()
+    assert pg.locator("#umwandlung-hinweis[data-umwandlung=ok]").count() == 1
+    pg.click("#tab-raw-btn")
+    pg.evaluate("window.__abrufe = 0; const f = window.fetch; window.fetch = (...a) => { if (String(a[0]).includes('/parse')) window.__abrufe++; return f(...a); }")
+    pg.click("#tab-builder-btn")
+    pg.wait_for_timeout(300)
+    assert pg.evaluate("window.__abrufe") == 0, "unveränderter Quelltext überschreibt den Baukasten nicht noch einmal"
+    pg.context.close()
+
+
+def test_nach_dem_speichern_im_quelltext_steht_nichts_offen(seite, vorlage):  # noqa: F811
+    pg = seite("/template?name=leer", breite=1280)
+    pg.click("#tab-raw-btn")
+    pg.fill("#html_content", ALT)
+    pg.click("#raw-save-btn")
+    pg.wait_for_url("**saved=1**")
+    pg.wait_for_timeout(800)
+    assert pg.locator("#tab-raw").is_visible(), "bleibt im Quelltext"
+    assert pg.is_disabled("#save-builder-btn") and pg.locator("#umwandlung-hinweis").count() == 0
+    assert "nicht gespeichert" not in pg.inner_text("body")
+    pg.click("#tab-builder-btn")
+    pg.locator("#umwandlung-hinweis[data-umwandlung=ok]").wait_for()
+    pg.context.close()

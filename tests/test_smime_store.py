@@ -69,8 +69,8 @@ def test_p12_upload_wird_immer_neuer_default(store):
     """Der zweite Upload (Erneuerung) muss das servierte Zert werden."""
     pfxA, _ = _pfx("A")
     pfxB, certB = _pfx("B")
-    smime_store.store_p12_slot(EMAIL, pfxA, "")
-    smime_store.store_p12_slot(EMAIL, pfxB, "")
+    smime_store.store_p12_slot(EMAIL, pfxA, "", andere_adresse=True)
+    smime_store.store_p12_slot(EMAIL, pfxB, "", andere_adresse=True)
     served, _ = _served_cert(EMAIL)
     assert _fp(served) == _fp(certB), "die Erneuerung (B) muss der aktive Default sein"
 

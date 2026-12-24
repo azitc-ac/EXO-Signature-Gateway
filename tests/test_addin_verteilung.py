@@ -220,7 +220,7 @@ def test_katalog_aktuell_ohne_postfach_ist_verteilung_ohne_aufgabe(stand, monkey
     p = abnahme._addin_fassung()
     assert p["zustand"] == abnahme.OK and f"Im Admin Center liegt Fassung {SOLL}" in p["befund"], p
     assert not _aufgabe_da()
-    assert "knopf" not in stand["_ADDIN_KATALOG"]          # Fehler zählt nicht als Lesung
+    assert av.katalog("knopf") == {}, "gescheiterte Abfrage: Der Stand bleibt unbekannt"
 
 
 def test_katalog_aktuell_ist_auch_nach_72_stunden_nichts_hochzuladen(stand, monkeypatch):

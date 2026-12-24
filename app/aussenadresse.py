@@ -83,8 +83,8 @@ _NAMENSTEIL = re.compile(r"(?!-)[a-z0-9-]{1,63}(?<!-)")
 
 
 def hostname_lesen(text: str) -> str:
-    """Eingetippter öffentlicher Hostname → reiner Name („https://sig.example.com/“ → „sig.example.com“, Umlaute als Punycode).
-    ValueError mit Text für den Administrator, wenn daraus kein Name wird, für den es ein Zertifikat geben kann."""
+    """Den reinen Namen aus einem eingetippten öffentlichen Hostnamen: ohne Schema, Port und Pfad, klein, Umlaute als
+    Punycode. ValueError mit Text für den Administrator, wenn es dafür kein Zertifikat geben kann."""
     roh = (text or "").strip().lower().split("://", 1)[-1].split("/", 1)[0].split(":", 1)[0].rstrip(".")
     try:
         name = roh.encode("idna").decode("ascii")

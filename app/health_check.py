@@ -511,11 +511,14 @@ def _versionstupel(v: str) -> tuple[int, ...]:
 
 def _katalog_merken(katalog: dict, zuweisung: dict | None = None) -> None:
     """Katalogfassungen ({Add-in-Kennung: Version}) und Zuweisung je Art merken — siehe
-    addin_verteilung.katalog_gelesen. Gescheiterte Abfragen ("!…") zählen nicht."""
+    addin_verteilung.katalog_gelesen. Gescheiterte Abfragen ("!…") ändern den Stand nicht, werden aber vermerkt."""
     import addin_verteilung as av
     for a in _addin_soll():
         v = katalog.get(a["id"])
-        if isinstance(v, str) and not v.startswith("!"):
+        if isinstance(v, str) and v.startswith("!"):
+            log.warning("Add-in-Katalog: %s nicht lesbar: %s", a["art"], v[1:200])
+            av.katalog_gescheitert(a["art"], v[1:].strip() or "ohne Angabe")
+        elif isinstance(v, str):
             z = (zuweisung or {}).get(a["id"])
             av.katalog_gelesen(a["art"], v.strip(), zuweisung=z if isinstance(z, dict) else None)
 

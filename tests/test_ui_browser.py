@@ -4646,7 +4646,7 @@ def _mb_massen_seite(seite, vorschau_antwort, anfragen, breite=1280, thema="ligh
             route.fulfill(json=vorschau_antwort)
         else:
             route.fulfill(json={"ok": True, "saved": True, "gespeichert": True,
-                                "aenderungen": vorschau_antwort["aenderungen"],
+                                "aenderungen": vorschau_antwort["aenderungen"], "dg_running": bool(vorschau_antwort.get("dg_running")),
                                 "auto_enrollment": {"ausgeloest": bool(vorschau_antwort["zertifikate"]),
                                                     "anzahl": vorschau_antwort["aenderungen"]}})
     pg = seite("/mailboxes", breite=breite, thema=thema, vorher=lambda p: (

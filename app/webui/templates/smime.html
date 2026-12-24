@@ -407,7 +407,8 @@
             <div class="lc-next-renewal" data-email="{{ u.email }}"
                  style="font-size:12px;color:#6b7280;margin-top:5px;margin-left:22px;{% if not ca_cfg.get('auto_renew') %}display:none;{% endif %}">
               {% if _auto_cert and _auto_cert.get('next_renewal') %}
-              Nächste Erneuerung: <strong>{{ _auto_cert.next_renewal }}</strong>
+              {% if _auto_cert.renewal_faellig %}Erneuerung fällig seit <strong>{{ _auto_cert.next_renewal }}</strong>, der nächste Tageslauf versucht es
+              {% else %}Nächste Erneuerung: <strong>{{ _auto_cert.next_renewal }}</strong>{% endif %}
               <span style="color:#9ca3af">· Ablauf {{ _auto_cert.expiry }}</span>
               {% else %}
               Nächste Erneuerung: <span style="color:#9ca3af">–</span>
@@ -1670,6 +1671,15 @@ function closeImportModal() {
   document.getElementById('import-modal').style.display = 'none';
 }
 
+// Lautet das Zertifikat auf eine andere Adresse, fragt die Seite nach, statt es still zu übernehmen.
+async function _zertifikatSenden(btn, url, fd, folge) {
+  const senden = () => knopfAktion(btn, 'Importiere…', () => sendeFormular(url, fd));
+  const d = await senden();
+  if (!d.andere_adresse || !confirm(errText(d) + '\n\n' + folge + ' Trotzdem importieren?')) return d;
+  fd.append('trotzdem', '1');
+  return senden();
+}
+
 async function doImport() {
   fieldClear('import-file');
   const email    = document.getElementById('import-email').value;
@@ -1682,7 +1692,8 @@ async function doImport() {
   fd.append('email', email);
   fd.append('p12_file', file);
   fd.append('password', password);
-  const d = await knopfAktion(btn, 'Importiere…', () => sendeFormular('/api/smime/upload', fd));
+  const d = await _zertifikatSenden(btn, '/api/smime/upload', fd,
+    'Empfänger halten Signaturen mit diesem Zertifikat für ungültig.');
   if (!d.ok) { showAlert(result, 'error', 'Fehler: ' + esc(errText(d))); return; }
   const info = d.info || {};
   showAlert(result, 'success',
@@ -1820,16 +1831,8 @@ async function uploadRcptCert(btn) {
   const fd = new FormData();
   fd.append('email', email);
   fd.append('cert_file', file);
-  const senden = () => knopfAktion(btn, 'Importiere…', () => sendeFormular('/api/smime/recipient/upload', fd));
-  let d = await senden();
-  if (d.andere_adresse) {
-    if (!confirm(errText(d) + '\n\nMeist kann der Empfänger damit verschlüsselte Mails nicht öffnen. Trotzdem importieren?')) {
-      showAlert(result, 'error', esc(errText(d)) + ' Nichts importiert.');
-      return;
-    }
-    fd.append('trotzdem', '1');
-    d = await senden();
-  }
+  const d = await _zertifikatSenden(btn, '/api/smime/recipient/upload', fd,
+    'Meist kann der Empfänger damit verschlüsselte Mails nicht öffnen.');
   if (!d.ok) { showAlert(result, 'error', 'Fehler: ' + esc(errText(d))); return; }
   showAlert(result, 'success',
     `Empfänger-Zertifikat importiert für <strong>${esc(email)}</strong>.<br>` +
