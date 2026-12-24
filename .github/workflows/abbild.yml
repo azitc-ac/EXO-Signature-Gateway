@@ -135,7 +135,7 @@ jobs:
               $(printf "$name@sha256:%s " *))
             docker buildx imagetools inspect "$name:$VERSION"
           done
-      - name: IMAGE-DIGESTS schreiben, signieren, prüfen
+      - name: IMAGE-DIGESTS und COMPOSE-DIGEST schreiben, signieren, prüfen
         env:
           RELEASE_SIGNING_KEY: ${{ secrets.RELEASE_SIGNING_KEY }}
           VERSION: ${{ needs.pruefen.outputs.version }}
@@ -145,7 +145,10 @@ jobs:
           sh tools/release_archiv.sh bilder dist-bilder "$VERSION" "$gw" "$mta"
           sh tools/release_archiv.sh signieren-bilder dist-bilder
           sh tools/release_archiv.sh pruefen-bilder dist-bilder tools/release-schluessel.pem "$VERSION"
+          sh tools/release_archiv.sh compose dist-bilder "$VERSION"
+          sh tools/release_archiv.sh signieren-compose dist-bilder
+          sh tools/release_archiv.sh pruefen-compose dist-bilder tools/release-schluessel.pem "$VERSION"
       - name: An das Release hängen
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload "$TAG" dist-bilder/IMAGE-DIGESTS dist-bilder/IMAGE-DIGESTS.sig --clobber
+        run: gh release upload "$TAG" dist-bilder/IMAGE-DIGESTS dist-bilder/IMAGE-DIGESTS.sig dist-bilder/docker-compose.yml dist-bilder/COMPOSE-DIGEST dist-bilder/COMPOSE-DIGEST.sig --clobber

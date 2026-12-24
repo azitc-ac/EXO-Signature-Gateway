@@ -14,7 +14,11 @@
 #   tools/release_archiv.sh bilder <ordner> <version> <digest-gateway> <digest-mta>
 #       schreibt IMAGE-DIGESTS (Zeilen „version“, „gateway“, „mta“) für .github/workflows/abbild.yml;
 #       signieren-bilder <ordner> signiert sie (IMAGE-DIGESTS.sig), pruefen-bilder <ordner> <pem> <version> prüft.
-# Aufgerufen von .github/workflows/archiv.yml und nightly.yml.
+#   tools/release_archiv.sh compose <ordner> <version>
+#       legt docker-compose.yml und COMPOSE-DIGEST ab: Zeilen „version“, „compose“ (Hash der Datei) und je früher
+#       ausgelieferter Fassung „bekannt“ (tools/compose-hashen.txt); signieren-compose <ordner> signiert,
+#       pruefen-compose <ordner> <pem> <version> prüft Signatur, Fassung und Hash der Datei.
+# Aufgerufen von .github/workflows/archiv.yml, abbild.yml und nightly.yml.
 set -eu
 
 befehl=${1:-}
@@ -93,28 +97,47 @@ case "$befehl" in
     mkdir -p "$ordner"
     printf 'version %s\ngateway %s\nmta %s\n' "$version" "$gw" "$mta" > "$ordner/IMAGE-DIGESTS"
     ;;
-  signieren-bilder)
+  compose)
+    ordner=$2; version=$3
+    case "$version" in *[!0-9.]*|"") echo "FEHLER: Version '$version' ungültig" >&2; exit 1 ;; esac
+    wurzel=$(cd "$(dirname "$0")/.." && pwd)
+    mkdir -p "$ordner"
+    cp "$wurzel/docker-compose.yml" "$ordner/docker-compose.yml"
+    neu="sha256:$(sha256sum "$ordner/docker-compose.yml" | cut -d' ' -f1)"
+    # Fehlt der eigene Hash, hielte das NÄCHSTE Update diese Datei für angepasst.
+    grep -q "^$neu " "$wurzel/tools/compose-hashen.txt" \
+      || { echo "FEHLER: $neu fehlt in tools/compose-hashen.txt" >&2; exit 1; }
+    { printf 'version %s\ncompose %s\n' "$version" "$neu"
+      sed -n 's/^\(sha256:[0-9a-f]*\) .*/bekannt \1/p' "$wurzel/tools/compose-hashen.txt"; } > "$ordner/COMPOSE-DIGEST"
+    ;;
+  signieren-bilder|signieren-compose)
+    case "$befehl" in *-compose) datei=COMPOSE-DIGEST ;; *) datei=IMAGE-DIGESTS ;; esac
     ordner=$2
-    [ -n "${RELEASE_SIGNING_KEY:-}" ] || { echo "::error::RELEASE_SIGNING_KEY fehlt — ohne Signatur kein Abbild-Eintrag" >&2; exit 1; }
+    [ -n "${RELEASE_SIGNING_KEY:-}" ] || { echo "::error::RELEASE_SIGNING_KEY fehlt — ohne Signatur keine Veröffentlichung" >&2; exit 1; }
     k=$(mktemp)
     trap 'rm -f "$k"' EXIT
     chmod 600 "$k"
     printf '%s\n' "$RELEASE_SIGNING_KEY" > "$k"
-    openssl pkeyutl -sign -rawin -inkey "$k" -in "$ordner/IMAGE-DIGESTS" | base64 -w0 > "$ordner/IMAGE-DIGESTS.sig"
-    echo >> "$ordner/IMAGE-DIGESTS.sig"
+    openssl pkeyutl -sign -rawin -inkey "$k" -in "$ordner/$datei" | base64 -w0 > "$ordner/$datei.sig"
+    echo >> "$ordner/$datei.sig"
     ;;
-  pruefen-bilder)
+  pruefen-bilder|pruefen-compose)
     ordner=$2; schluessel=$3; version=$4
+    case "$befehl" in *-compose) datei=COMPOSE-DIGEST ;; *) datei=IMAGE-DIGESTS ;; esac
     sig=$(mktemp)
     trap 'rm -f "$sig"' EXIT
-    base64 -d "$ordner/IMAGE-DIGESTS.sig" > "$sig" 2>/dev/null || { echo "FEHLER: IMAGE-DIGESTS.sig ist kein base64" >&2; exit 1; }
-    openssl pkeyutl -verify -pubin -inkey "$schluessel" -rawin -in "$ordner/IMAGE-DIGESTS" -sigfile "$sig" >/dev/null 2>&1 \
+    base64 -d "$ordner/$datei.sig" > "$sig" 2>/dev/null || { echo "FEHLER: $datei.sig ist kein base64" >&2; exit 1; }
+    openssl pkeyutl -verify -pubin -inkey "$schluessel" -rawin -in "$ordner/$datei" -sigfile "$sig" >/dev/null 2>&1 \
       || { echo "FEHLER: Signatur ungültig" >&2; exit 1; }
-    grep -qx "version $version" "$ordner/IMAGE-DIGESTS" || { echo "FEHLER: Fassung passt nicht" >&2; exit 1; }
+    grep -qx "version $version" "$ordner/$datei" || { echo "FEHLER: Fassung passt nicht" >&2; exit 1; }
+    if [ "$datei" = COMPOSE-DIGEST ]; then
+      grep -qx "compose sha256:$(sha256sum "$ordner/docker-compose.yml" | cut -d' ' -f1)" "$ordner/$datei" \
+        || { echo "FEHLER: docker-compose.yml passt nicht zu COMPOSE-DIGEST" >&2; exit 1; }
+    fi
     echo "OK"
     ;;
   *)
-    echo "Aufruf: $0 bauen <ref> <ziel> | signieren <ordner> | pruefen <ordner> <schluessel.pem> | anstossen <kanal> <version> | bilder … | signieren-bilder <ordner> | pruefen-bilder <ordner> <schluessel.pem> <version>" >&2
+    echo "Aufruf: $0 bauen <ref> <ziel> | signieren <ordner> | pruefen <ordner> <schluessel.pem> | anstossen <kanal> <version> | bilder … | signieren-bilder <ordner> | pruefen-bilder <ordner> <schluessel.pem> <version> | compose <ordner> <version> | signieren-compose <ordner> | pruefen-compose <ordner> <schluessel.pem> <version>" >&2
     exit 2
     ;;
 esac

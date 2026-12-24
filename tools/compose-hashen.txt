@@ -1,0 +1,17 @@
+# Hashes (sha256) aller ausgelieferten Fassungen von docker-compose.yml, je Zeile: sha256:<hex> <erste Fassung>.
+# Der Update-Dienst erkennt daran eine unveränderte Datei; jede andere hat der Betreiber angepasst und wird gesichert.
+# Ändert sich docker-compose.yml, kommt der neue Hash dazu (tests/test_compose_digest.py).
+sha256:4b5d4b4086b72cdd4d7db73d9de4e0a633f20c4062c6b6ecdd50404b97fc8e1a vor 1.0.4
+sha256:b320697a39d179093856b94504e0038df30bd1e28e48c20e50c7152414577d85 1.0.4
+sha256:882a2827ee1d99632e02d0e6664fa17be954297c5d9d54004aabbf8ae19aa146 1.0.6
+sha256:a7610ca5cf37b64cab5d96a93f7944031cdf7f3c8391b9803980040a206a7fae 1.4.86
+sha256:c2b69bffdd10205bfd2ad1d4499a3b07709eca9c3df1bcfecdeb786ae5b07811 1.4.92
+sha256:3c3bfc3b9b54ed70a4e4d2c7e40792cf00de1a8e4b0dfd065b40face9a1fb5e7 1.7.55
+sha256:53906c0523e1505de9f64a218da57d9f0a34f611f2efedd6dc96ecaad1eb2a7b 1.8.42
+sha256:e31fd35fd396f6cff7fd9c4230e23f5f3097c9d437b6d33ed7e94bf73e13601e 1.9.2
+sha256:5e1df09e434867b41d6344b306ae07a4982e0cda1d298179042bbd091e0a12de 1.9.44
+sha256:3ee57705a628f376807b649f8a469270af34c5ccc1c63e8f2b673f967faba880 1.10.20
+sha256:f0908e2641dbccde1a571c8221e6967f778c07c86d2d34f50da10efa106d7ea4 1.10.77
+sha256:d16f0397df02cdce31290543c79591f863483b81d6be3ba8d9aaa4705e88b5a3 1.15.27
+sha256:77051bfb068c52644430ecad6217d55dec5699a237836877284ad1f91cef5f1e 1.15.61
+sha256:bf75aba7db5ad22c377266df92f9cac7e2cefe48cca76905d96b2f061066e8ba 1.17.13
