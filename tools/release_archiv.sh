@@ -21,6 +21,11 @@
 # Aufgerufen von .github/workflows/archiv.yml, abbild.yml und nightly.yml.
 set -eu
 
+# X.Y.Z oder X.Y.Z-beta.N (Stände von main nach einer Stable)
+fassung_pruefen() {
+  printf '%s\n' "$1" | grep -Eqx '[0-9]+(\.[0-9]+)+(-beta\.[0-9]+)?' || { echo "FEHLER: Version '$1' ungültig" >&2; exit 1; }
+}
+
 befehl=${1:-}
 case "$befehl" in
   bauen)
@@ -90,7 +95,7 @@ case "$befehl" in
   bilder)
     ordner=$2; version=$3; gw=$4; mta=$5; kanal=${6:-stable}
     case "$kanal" in stable|beta) ;; *) echo "FEHLER: Kanal '$kanal' ungültig" >&2; exit 1 ;; esac
-    case "$version" in *[!0-9.]*|"") echo "FEHLER: Version '$version' ungültig" >&2; exit 1 ;; esac
+    fassung_pruefen "$version"
     for d in "$gw" "$mta"; do
       case "$d" in sha256:????????????????????????????????????????????????????????????????) ;;
         *) echo "FEHLER: Digest '$d' ungültig" >&2; exit 1 ;; esac
@@ -100,7 +105,7 @@ case "$befehl" in
     ;;
   compose)
     ordner=$2; version=$3
-    case "$version" in *[!0-9.]*|"") echo "FEHLER: Version '$version' ungültig" >&2; exit 1 ;; esac
+    fassung_pruefen "$version"
     wurzel=$(cd "$(dirname "$0")/.." && pwd)
     mkdir -p "$ordner"
     cp "$wurzel/docker-compose.yml" "$ordner/docker-compose.yml"

@@ -146,6 +146,19 @@ def test_beta_kommt_aus_dem_vorab_release_und_nur_fuer_den_eigenen_kanal(release
     assert release("1.2.3", "quatsch").returncode == 1
 
 
+def test_beta_nummern_nach_einer_stable_sind_erlaubt(release):
+    """Nach 1.18.0 heißen die Stände von main 1.19.0-beta.N; abgelehnt, bauten alle Gateways im Kanal Beta wieder selbst."""
+    beta = release.ordner.parent / "beta-abbild"
+    beta.mkdir()
+    for fassung in ("1.19.0-beta.1", "1.19.0-beta.12"):
+        assert _archiv("bilder", str(beta), fassung, GW, MTA, "beta").returncode == 0
+        assert _archiv("signieren-bilder", str(beta), env={"RELEASE_SIGNING_KEY": release.priv}).returncode == 0
+        assert _archiv("pruefen-bilder", str(beta), str(release.pub), fassung).returncode == 0
+        assert release(fassung, "beta").returncode == 0, fassung
+    for falsch in ("1.19.0-beta", "1.19.0-beta.x", "1.19.0-rc.1", "1.19.0-beta.1; id", ""):
+        assert _archiv("bilder", str(beta), falsch, GW, MTA, "beta").returncode == 1 and release(falsch, "beta").returncode == 1, falsch
+
+
 def test_digestliste_ohne_kanal_gilt_als_stabil(release):
     d = release.ordner / "IMAGE-DIGESTS"
     d.write_text("".join(z for z in d.read_text().splitlines(True) if not z.startswith("kanal")))

@@ -13,7 +13,7 @@ set -euo pipefail
 
 VERSION="${1:-}"
 KANAL="${2:-stable}"
-[[ "$VERSION" =~ ^[0-9]+(\.[0-9]+)+$ && "$KANAL" =~ ^(stable|beta)$ ]] || { echo "Aufruf: $0 <version> [stable|beta] (z. B. 1.17.10)" >&2; exit 1; }
+[[ "$VERSION" =~ ^[0-9]+(\.[0-9]+)+(-beta\.[0-9]+)?$ && "$KANAL" =~ ^(stable|beta)$ ]] || { echo "Aufruf: $0 <version> [stable|beta] (z. B. 1.17.10)" >&2; exit 1; }
 if [ "$KANAL" = beta ]; then EINTRAG=beta-abbild; else EINTRAG="v$VERSION"; fi
 
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
