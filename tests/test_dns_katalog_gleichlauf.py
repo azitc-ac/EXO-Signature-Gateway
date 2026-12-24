@@ -35,6 +35,7 @@ import hashlib
 import os
 import subprocess
 import sys
+import time
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -108,14 +109,39 @@ def test_beilagen_gleich_dem_uebernommenen_relay_stand():
                      "unverändert aus dem Relay übernommen.")
 
 
-def _abrufen(url: str) -> bytes:
-    try:
-        with urllib.request.urlopen(url, timeout=15) as r:     # noqa: S310 (feste https-Adresse)
-            return r.read()
-    except (urllib.error.URLError, OSError) as exc:
-        if os.environ.get("CI"):
-            pytest.fail(f"{url} nicht abrufbar ({exc}) — in der CI muss der Abgleich laufen.")
-        pytest.skip(f"{url} nicht abrufbar (ohne Netz?): {exc}")
+def _abrufen(url: str, pausen=(5, 15, 30)) -> bytes:
+    """In der CI bei Überlastung (5xx, Verbindungsfehler) noch dreimal; ein 404 ist sofort ein Fehler."""
+    versuche = list(pausen) if os.environ.get("CI") else []
+    while True:
+        try:
+            with urllib.request.urlopen(url, timeout=15) as r:     # noqa: S310 (feste https-Adresse)
+                return r.read()
+        except (urllib.error.URLError, OSError) as exc:
+            if versuche and getattr(exc, "code", 503) >= 500:
+                time.sleep(versuche.pop(0))
+                continue
+            if os.environ.get("CI"):
+                pytest.fail(f"{url} nicht abrufbar ({exc}) — in der CI muss der Abgleich laufen.")
+            pytest.skip(f"{url} nicht abrufbar (ohne Netz?): {exc}")
+
+
+@pytest.mark.parametrize("codes, geht", [([503, 503], True), ([503] * 4, False), ([404], False)])
+def test_abruf_uebersteht_kurze_ueberlastung(monkeypatch, codes, geht):
+    import io
+    offen = list(codes)
+
+    def oeffnen(url, timeout):
+        if offen:
+            raise urllib.error.HTTPError(url, offen.pop(0), "x", {}, None)
+        return io.BytesIO(b"da")
+    monkeypatch.setenv("CI", "1")
+    monkeypatch.setattr(urllib.request, "urlopen", oeffnen)
+    if geht:
+        assert _abrufen("https://x.example/", pausen=(0, 0, 0)) == b"da"
+    else:
+        with pytest.raises(pytest.fail.Exception):
+            _abrufen("https://x.example/", pausen=(0, 0, 0))
+        assert not offen, "ein 404 wird nicht wiederholt, 503 höchstens dreimal"
 
 
 def test_relay_hat_denselben_stand():
