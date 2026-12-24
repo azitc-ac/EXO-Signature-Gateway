@@ -18,7 +18,7 @@
   <h1>Automatische Verlängerung abschalten?</h1>
   <p>Die digitale Unterschrift der Mails von <strong>{{ email }}</strong>
      gilt noch bis zum <strong>{{ ablauf }}</strong>.
-     {% if ab %}Ab dem <strong>{{ ab }}</strong> wird{% else %}Es wird{% endif %} automatisch ein neues bestellt{% if anbieter %},
+     {% if ab %}Ab dem <strong>{{ ab }}</strong> wird{% else %}Vorher wird{% endif %} automatisch eine neue bestellt{% if anbieter %},
      bei <strong>{{ anbieter }}</strong>{% endif %}.</p>
   <p>Schaltest du die Verlängerung ab, wird nichts bestellt. Die Mails kommen danach weiter an,
      aber ohne digitale Unterschrift.</p>
@@ -30,7 +30,7 @@
   <p class="leise">Soll verlängert werden, musst du nichts tun. Schließ einfach diese Seite.</p>
 {% elif zustand == "abgeschaltet" %}
   <h1>Abgeschaltet</h1>
-  <div class="ergebnis gut">Für <strong>{{ email }}</strong> wird kein neues Zertifikat
+  <div class="ergebnis gut">Für <strong>{{ email }}</strong> wird keine neue digitale Unterschrift
     automatisch bestellt. Deine IT kann die Verlängerung jederzeit wieder einschalten.</div>
 {% else %}
   <h1>Link nicht mehr gültig</h1>

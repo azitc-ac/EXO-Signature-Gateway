@@ -219,7 +219,8 @@ async def self_hilfe(request: Request):
     return templates.TemplateResponse(
         request=request, name="self_hilfe.html",
         context={"gateway_name": _gateway_name(), "portal": bool(settings_store.get("SECURE_PORTAL_ENABLED")),
-                 "enc": settings_store.get("ENC_TRIGGER") or "#enc"})
+                 "enc": settings_store.get("ENC_TRIGGER") or "#enc",
+                 "unbestaetigt": settings_store.get("SMIME_TAG_UNBESTAETIGT") or settings_store.DEFAULTS["SMIME_TAG_UNBESTAETIGT"]})
 
 
 # ── Daten ──────────────────────────────────────────────────────────────────────
@@ -302,19 +303,10 @@ async def self_context(email: str = Depends(_require_self)):
         if token:
             status_lese, setting = await abwesenheit._get_setting(email, token)
             if status_lese == "ok" and setting:
-                daten["ooo"]["status"] = setting.get("status", "disabled")
+                daten["ooo"].update(_ooo_stand(setting))
                 # Ohne zugewiesene Vorlage gilt der Text aus Outlook: zeigen, was andere wirklich bekommen.
                 _intern, _extern = abwesenheit.bestehende_texte(setting)
                 daten["ooo"]["text"] = "" if abwesenheit.text_fehlt("alwaysEnabled", _extern) else _extern
-                sd, sz = _datum_zeit(setting.get("scheduledStartDateTime"))
-                ed, ez = _datum_zeit(setting.get("scheduledEndDateTime"))
-                daten["ooo"]["start"], daten["ooo"]["ende"] = sd, ed
-                # Ganztägig, wenn lokal 00:00 bis 23:59 — sonst die echten Uhrzeiten.
-                ganz = sz in ("", "00:00") and ez in ("", "23:59")
-                daten["ooo"]["ganztaegig"] = ganz
-                if not ganz:
-                    daten["ooo"]["start_zeit"] = sz or "09:00"
-                    daten["ooo"]["ende_zeit"] = ez or "17:00"
             elif status_lese == "kein_zugriff":
                 daten["zugriff"] = False
     except Exception as exc:                                       # noqa: BLE001
@@ -323,6 +315,26 @@ async def self_context(email: str = Depends(_require_self)):
 
 
 _datum_zeit = abwesenheit.datum_zeit   # EINE Quelle in abwesenheit.py
+
+
+def _ooo_stand(setting: dict) -> dict:
+    """Status und Zeitraum aus den Postfacheinstellungen, so wie die Seite sie zeigt."""
+    sd, sz = _datum_zeit(setting.get("scheduledStartDateTime"))
+    ed, ez = _datum_zeit(setting.get("scheduledEndDateTime"))
+    # Ganztägig, wenn lokal 00:00 bis 23:59 — sonst die echten Uhrzeiten.
+    ganz = sz in ("", "00:00") and ez in ("", "23:59")
+    return {"status": setting.get("status", "disabled"), "start": sd, "ende": ed, "ganztaegig": ganz,
+            "start_zeit": "09:00" if ganz else sz or "09:00", "ende_zeit": "17:00" if ganz else ez or "17:00"}
+
+
+def _ooo_veraltet(gesehen, jetzt: dict) -> bool:
+    """Hat jemand die Abwesenheit geändert, seit die Seite sie geladen hat? Der Zeitraum zählt nur, wenn er gilt."""
+    if not isinstance(gesehen, dict) or "status" not in gesehen:
+        return False                                    # ältere Seite im Cache
+    if gesehen["status"] != jetzt["status"]:
+        return True
+    felder = ["start", "ende", "ganztaegig"] + ([] if jetzt["ganztaegig"] else ["start_zeit", "ende_zeit"])
+    return jetzt["status"] == "scheduled" and any(gesehen.get(f) != jetzt[f] for f in felder)
 
 
 @router.get("/api/self/portal")
@@ -512,6 +524,22 @@ async def self_save(request: Request, email: str = Depends(_require_self)):
     if _fehler:
         raise HTTPException(400, _fehler)
 
+    # Den Stand in Exchange zuerst lesen: Scheitert das oder hat ein anderes Fenster ihn geändert, wird nichts geschrieben.
+    mit_exchange = abwesenheit.fuer_postfach(email)
+    if mit_exchange:
+        token = await graph_client._acquire_token_async()
+        if not token:
+            raise HTTPException(503, "Kein Graph-Zugriff möglich.")
+        status_lese, setting = await abwesenheit._get_setting(email, token)
+        if status_lese == "kein_zugriff":
+            raise HTTPException(403, abwesenheit.zugriff_meldung(email))
+        if status_lese != "ok" or setting is None:
+            raise HTTPException(502, "Postfacheinstellungen nicht lesbar.")
+        if _ooo_veraltet(body.get("stand"), jetzt := _ooo_stand(setting)):
+            return JSONResponse({"ok": False, "ooo": jetzt, "detail":
+                                 "Deine Abwesenheit wurde inzwischen an anderer Stelle geändert, oben steht der neue Stand. "
+                                 "Es wurde nichts gespeichert. Soll deine Auswahl gelten, klick noch einmal auf „Speichern“."}, 409)
+
     # 1) Postfach-eigene Einstellungen schreiben — in EINEM Schreibvorgang:
     #    (a) Vorlagenwahl NUR, wenn für dieses Postfach freigeschaltet (Standard:
     #        nein; server-seitig durchgesetzt, egal was der Client schickt), und
@@ -535,22 +563,13 @@ async def self_save(request: Request, email: str = Depends(_require_self)):
 
     # Funktion „Zentrale Abwesenheiten" aus → Exchange nicht anfassen (die
     # Abwesenheit ist dann weder sichtbar noch Sache des Gateways).
-    if not abwesenheit.fuer_postfach(email):
+    if not mit_exchange:
         log.info("Self-Service: %s hat Vorlagen gesetzt (Abwesenheit ausgeschaltet oder "
                  "Hybrid-Nutzer ohne Anbindung an Exchange lokal)", email)
         return JSONResponse({"ok": True})
 
     # 2) Abwesenheit bei Exchange setzen (Status + Zeitraum + korrekt gerenderter
     #    Text), damit es sofort wirkt — nicht erst beim nächsten Poll.
-    token = await graph_client._acquire_token_async()
-    if not token:
-        raise HTTPException(503, "Kein Graph-Zugriff möglich.")
-    status_lese, setting = await abwesenheit._get_setting(email, token)
-    if status_lese == "kein_zugriff":
-        raise HTTPException(403, abwesenheit.zugriff_meldung(email))
-    if status_lese != "ok" or setting is None:
-        raise HTTPException(502, "Postfacheinstellungen nicht lesbar.")
-
     # On-demand: Kalender-Cache ZUERST auffrischen (nur wenn das Postfach überhaupt
     # Kalenderdaten braucht — Vorlagen-Nutzungs-Gate), damit die gleich gerenderte
     # Ankündigung schon die aktuellen Termine zeigt und der nächste Poll nichts

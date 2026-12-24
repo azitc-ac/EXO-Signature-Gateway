@@ -1037,6 +1037,8 @@ async def mailboxes_page(request: Request, user: str = Depends(_require_admin)):
                  # Die OOF-/Kalender-Betreiberschalter sind auf /abwesenheit umgezogen.
                  "self_service_enabled": settings_store.get("SELF_SERVICE_ENABLED") is True,
                  "self_template_groups": settings_store.get("SELF_TEMPLATE_GROUPS") or [],
+                 "zeitfenster_gruppen": [str(r["ziel"])[7:] for r in settings_store.get("NOTBETRIEB_REGELN") or []
+                                         if isinstance(r, dict) and str(r.get("ziel") or "").startswith("gruppe:")],
                  "self_template_kategorien": settings_store.get("SELF_TEMPLATE_KATEGORIEN") or [],
                  # Postfächer mit `self_templates: true` (selfservice._darf_vorlagen_waehlen)
                  # — die Zustandszeile darf sonst „niemand“ melden, obwohl jemand darf.

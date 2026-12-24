@@ -238,14 +238,14 @@ def test_waehlbar_je_kategorie(monkeypatch):
 
 
 def test_nicht_freigeschaltet_bleibt_durchspielbar():
-    """Der Hinweis verspricht „Du kannst alles durchspielen, aber nicht
+    """Der Hinweis verspricht „Du kannst alles ausprobieren, aber nicht
     speichern". Das Skript darf deshalb nicht jedes Feld sperren, sonst ginge
     durchspielen nicht. Gesperrt wird nur der Speichern-Knopf; das
     Speichern selbst verweigert der Server (siehe unten)."""
     import re
     from pathlib import Path
     quelle = (Path(__file__).parent.parent / "app/webui/templates/self.html").read_text()
-    assert "Du kannst alles durchspielen" in quelle
+    assert "Du kannst alles ausprobieren" in quelle
     zweige = re.findall(r"if \(!ctx\.freigeschaltet\)(.*?)\n\s*\n", quelle, re.S)
     assert zweige, "Zweig für „nicht freigeschaltet“ nicht gefunden"
     for z in zweige:

@@ -1113,6 +1113,7 @@ async function saveSelfTplKategorien() {
 }
 // Gespeicherte Freigabe (SELF_TEMPLATE_GROUPS), auch für Gruppen, die es gerade nicht gibt.
 var _selfTplFreigabe = {{ self_template_groups | tojson }};
+var _zeitfensterGruppen = {{ zeitfenster_gruppen | tojson }};      // eigenes Zeitfenster im Ausfallschutz
 async function saveSelfTplGroups() {
   selfTplStandZeigen();
   var namen = _angehakt(document.querySelectorAll('.self-tpl-gruppe:checked'));
@@ -2725,6 +2726,8 @@ async function removeGroup(name) {
   var kampagnen = (k.ok && k.campaigns || []).filter(function(c) { return c.group === name; }).map(function(c) { return c.name; });
   var folgen = (regeln ? '\n\nIhre Gruppen-Regel wirkt dann nicht mehr, für die Mitglieder gelten die Vorgaben für alle.' : '')
     + (kampagnen.length ? '\n\nDiese Kampagnen erreichen niemanden mehr: ' + kampagnen.join(', ') + '.' : '');
+  if (_zeitfensterGruppen.indexOf(name) !== -1) folgen += '\n\nIhr eigenes Zeitfenster im Ausfallschutz gilt dann nicht mehr, für die Mitglieder gilt das allgemeine.';
+  if (_selfTplFreigabe.indexOf(name) !== -1) folgen += '\n\nIhre Mitglieder dürfen ihre Vorlage im Self-Service dann nicht mehr selbst wählen.';
   if (!confirm('Gruppe „' + name + '“ löschen?' + folgen)) return;
   delete _groups[name];
   delete _groupVars[name];
@@ -2938,7 +2941,8 @@ async function saveGroups() {
       var d = await postJSON('/api/settings/internal-groups/save',
                              {groups: _groups, group_vars: _groupVars, dynamic: _dynGroups, umbenannt: _umbenannt});
       if (d.ok) {
-        _selfTplFreigabe = _selfTplFreigabe.map(function(n) { return _umbenannt[n] || n; });
+        _selfTplFreigabe = d.vorlagenwahl || [];
+        _zeitfensterGruppen = _zeitfensterGruppen.map(function(n) { return _umbenannt[n] || n; });
         _umbenannt = {};
         _gruppenStand = await _gruppenStandHolen();
         if (d.regeln_geaendert) _regelnStand = await _regelnStandHolen();

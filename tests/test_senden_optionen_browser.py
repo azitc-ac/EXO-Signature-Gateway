@@ -93,7 +93,8 @@ def test_mit_portal_ist_verschluesseln_waehlbar_und_warnt_gelb():
         assert seite.evaluate("getComputedStyle(document.getElementById('t-verschluesseln'), '::before').content").strip('"').startswith("\u26a0"), "Warnsymbol"
         aus = _zustand(seite, {**MIT_PORTAL, "optionen": {**MIT_PORTAL["optionen"], "verschluesseln": {
             "wert": False, "aenderbar": True, "hinweis": "Achtung: Beispieltext zum Portal."}}})
-        assert aus["verschluesseln"] == [False, False] and aus["warn"] == "", aus      # die Achtung erst beim Einschalten
+        assert aus["verschluesseln"] == [False, False] and "wirklich jede Mail" in aus["warn"], aus
+        assert seite.get_attribute("#t-verschluesseln", "class") == "erklaerung"      # die Achtung erst beim Einschalten
     _seite(pruefen)
 
 

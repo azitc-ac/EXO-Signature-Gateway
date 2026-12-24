@@ -83,9 +83,7 @@ def test_handler_zeigt_den_grund_und_setzt_nichts():
     p = _handler_lauf(_VOLL, plattform="PC",
                       antwort="{html: '', vorlage: 'Grossbild', zu_gross: 41234, max: 30000}")
     assert p["gesetzt"] is None and p["fertig"] == 1
-    assert p["hinweise"] == ["Signatur „Grossbild“ ist für Outlook zu groß "
-                             "(41.234 Zeichen, erlaubt 30.000) – das Gateway fügt sie "
-                             "beim Versand an."]
+    assert p["hinweise"] == ["Deine Signatur ist zu groß für die Vorschau in Outlook. Beim Senden kommt sie trotzdem darunter."]
 
 
 def test_handler_meldet_office_fehler_ans_gateway():
@@ -96,7 +94,7 @@ def test_handler_meldet_office_fehler_ans_gateway():
     assert item != _VOLL
     p = _handler_lauf(item, plattform="PC")
     assert p["fertig"] == 1
-    assert p["hinweise"][0].startswith("Gateway-Signatur nicht eingefügt: Specified argument")
+    assert p["hinweise"][0].startswith("Deine Signatur ließ sich hier nicht einfügen")
     assert p["abrufe"] == 2                                  # Signatur + Bericht
 
 
@@ -391,8 +389,7 @@ def test_hinweis_bei_nicht_gateway_baustein_sagt_nicht_eingefuegt():
     p = _handler_lauf(_VOLL, plattform="PC",
                       antwort="{html: '', vorlage: 'Gross', zu_gross: 41234, max: 30000, gateway: false}")
     assert p["gesetzt"] is None
-    assert p["hinweise"] == ["Signatur „Gross“ ist für Outlook zu groß "
-                             "(41.234 Zeichen, erlaubt 30.000) – sie wurde nicht eingefügt."]
+    assert p["hinweise"] == ["Deine Signatur ist zu groß für die Vorschau in Outlook. Sie wurde nicht eingefügt, sag bitte deiner IT Bescheid."]
 
 
 def test_hinweis_bei_bildlosem_ersatz():

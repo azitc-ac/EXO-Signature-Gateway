@@ -107,7 +107,7 @@ body { background: var(--bg); color: var(--text); font-family: -apple-system, Se
         <strong id="otp-hint" style="color:var(--text)">Ihre E-Mail-Adresse</strong>.
       </p>
       <div id="otp-step-request">
-        <button class="btn btn-reply" onclick="requestOtp()">Code anfordern</button>
+        <button class="btn btn-reply otp-neu" onclick="requestOtp()">Code anfordern</button>
       </div>
       <div id="otp-step-enter" style="display:none">
         <p style="font-size:13px;color:var(--muted);margin-bottom:12px">
@@ -121,7 +121,7 @@ body { background: var(--bg); color: var(--text); font-family: -apple-system, Se
           onkeydown="if(event.key==='Enter')verifyOtp()">
         <div style="display:flex;gap:8px;justify-content:center">
           <button class="btn btn-reply" onclick="verifyOtp()">Freischalten</button>
-          <button class="btn btn-sec" onclick="requestOtp()">Code erneut senden</button>
+          <button class="btn btn-sec otp-neu" onclick="requestOtp()">Neuen Code senden</button>
         </div>
       </div>
       <div id="otp-status" style="margin-top:12px;font-size:13px"></div>
@@ -140,15 +140,20 @@ body { background: var(--bg); color: var(--text); font-family: -apple-system, Se
     <div class="actions">
       <button class="btn btn-reply" onclick="showReply()">Antworten</button>
     </div>
+    <p id="reply-fertig" role="status" style="display:none;margin:12px 0"><span class="status-badge badge-enc">✓ Ihre Antwort ist unterwegs.</span>
+      Sie steht unten unter „Ihre bisherigen Antworten“.</p>
     <div class="reply-box" id="reply-box">
-      <h3>Antwort verfassen</h3>
+      <h3 id="reply-an">Antwort verfassen</h3>
+      <p style="font-size:13px;color:var(--muted);margin:0 0 10px">Ihre Antwort wird geschützt zugestellt. Sie bekommen keine Kopie per
+        E-Mail, können sie aber hier wieder lesen.</p>
       <textarea id="reply-text" aria-label="Antwort" placeholder="Ihre Antwort…"></textarea>
       <input type="text" id="reply-name" aria-label="Ihr Name" placeholder="Ihr Name (optional)">
       <div class="reply-files-row">
         <input type="file" id="reply-files" aria-label="Anhänge" multiple style="display:none" onchange="updateFileList()">
         <button class="btn btn-sec" type="button"
-          onclick="document.getElementById('reply-files').click()">📎 Anhang hinzufügen</button>
+          onclick="document.getElementById('reply-files').click()">📎 Dateien anhängen</button>
         <span class="reply-file-list" id="reply-file-list"></span>
+        <button class="btn btn-sec" type="button" id="reply-files-weg" onclick="dateienEntfernen()" style="display:none">Alle entfernen</button>
       </div>
       <div style="display:flex;gap:8px">
         <button class="btn btn-reply" onclick="sendReply()">Senden</button>
@@ -162,7 +167,6 @@ body { background: var(--bg); color: var(--text); font-family: -apple-system, Se
     </div>
     <div class="expiry-bar" id="expiry-bar"></div>
     <div class="footer">
-      Gesichert durch EXO Signature Gateway ·
       <span class="status-badge badge-enc">🔒 Verschlüsselt gespeichert</span>
     </div>
   </div>
@@ -278,7 +282,7 @@ async function renderReplies(replies, repliedAt){
     var when = isNaN(dt) ? '' : ' am ' + dt.toLocaleDateString('de-DE') + ' '
       + dt.toLocaleTimeString('de-DE', {hour:'2-digit',minute:'2-digit'});
     html = '<div class="reply-item"><div class="ri-head">✓ Antwort gesendet' + when + '</div>'
-         + '<div class="ri-att">Der Inhalt dieser früheren Antwort wurde nicht gespeichert.</div></div>';
+         + '<div class="ri-att">Den Text dieser früheren Antwort zeigt diese Seite nicht mehr an.</div></div>';
   }
   if(html){
     list.innerHTML = html;
@@ -304,6 +308,25 @@ function otpEingabeZeigen(){
   document.getElementById('otp-code').focus();
 }
 
+// Zwischen zwei Codes liegt eine Minute: Der Knopf zählt sie herunter, statt nach dem Klick abzulehnen.
+var warteUhr = null;
+function codeKnopfWarten(sek){
+  clearInterval(warteUhr);
+  var knoepfe = document.querySelectorAll('.otp-neu'), ende = Date.now() + (sek||0)*1000;
+  function zeichnen(){
+    var rest = Math.ceil((ende - Date.now())/1000);
+    for(var i=0;i<knoepfe.length;i++){
+      var k = knoepfe[i];
+      if(!k.dataset.text) k.dataset.text = k.textContent;
+      k.disabled = rest > 0;
+      k.textContent = k.dataset.text + (rest > 0 ? ' (in ' + rest + ' s)' : '');
+    }
+    if(rest <= 0) clearInterval(warteUhr);
+  }
+  warteUhr = setInterval(zeichnen, 500);
+  zeichnen();
+}
+
 window.requestOtp = async function(){
   var status = document.getElementById('otp-status');
   status.innerHTML='<span style="color:var(--muted)">Code wird gesendet…</span>';
@@ -312,15 +335,18 @@ window.requestOtp = async function(){
     if(resp.status===429){
       var warum = ((await resp.json().catch(function(){ return {}; })).detail) || {};
       if(warum.eingabe) otpEingabeZeigen();
+      codeKnopfWarten(warum.warten);
       status.textContent = warum.text || 'Bitte warten Sie eine Minute, bevor Sie einen neuen Code anfordern.';
       return;
     }
-    if(!resp.ok){ status.innerHTML='<span style="color:#dc2626">Code-Versand fehlgeschlagen.</span>'; return; }
+    if(resp.status===404){ document.getElementById('otp-screen').style.display='none'; showErr('Diese Nachricht ist nicht mehr abrufbar. Sie ist abgelaufen oder wurde zurückgezogen. Bitte wenden Sie sich an den Absender.'); return; }
+    if(!resp.ok){ status.innerHTML='<span style="color:#dc2626">Der Code ließ sich gerade nicht senden. Bitte versuchen Sie es in einer Minute noch einmal.</span>'; return; }
     var d = await resp.json();
     if(d.recipient_hint) document.getElementById('otp-hint').textContent = d.recipient_hint;
     otpEingabeZeigen();
+    codeKnopfWarten(d.warten);
     status.innerHTML='';
-  } catch(e){ console.error('[portal]', e); status.innerHTML='<span style="color:#dc2626">Netzwerkfehler.</span>'; }
+  } catch(e){ console.error('[portal]', e); status.innerHTML='<span style="color:#dc2626">Keine Verbindung. Bitte versuchen Sie es gleich noch einmal.</span>'; }
 };
 
 window.verifyOtp = async function(){
@@ -344,13 +370,13 @@ window.verifyOtp = async function(){
     document.getElementById('otp-screen').style.display='none';
     document.getElementById('loading').style.display='';
     loadMessage();
-  } catch(e){ console.error('[portal]', e); status.innerHTML='<span style="color:#dc2626">Netzwerkfehler.</span>'; }
+  } catch(e){ console.error('[portal]', e); status.innerHTML='<span style="color:#dc2626">Keine Verbindung. Bitte versuchen Sie es gleich noch einmal.</span>'; }
 };
 
 async function loadMessage(){
   try {
     var resp = await fetch('/api/portal/message/'+encodeURIComponent(token), {headers: accessHeaders()});
-    if(resp.status===404){ showErr('Nachricht nicht gefunden oder abgelaufen.'); return; }
+    if(resp.status===404){ showErr('Diese Nachricht ist nicht mehr abrufbar. Sie ist abgelaufen oder wurde zurückgezogen. Bitte wenden Sie sich an den Absender.'); return; }
     if(resp.status===401){
       var hint = '', eingabe = false;
       try { var ed = await resp.json(); hint = (ed.detail && ed.detail.recipient_hint) || ''; eingabe = !!(ed.detail && ed.detail.eingabe); } catch(e){ console.error('[portal:343]', e); }
@@ -359,7 +385,7 @@ async function loadMessage(){
       showOtpScreen(hint, eingabe);
       return;
     }
-    if(!resp.ok){ showErr('Server-Fehler ('+resp.status+').'); return; }
+    if(!resp.ok){ showErr('Die Nachricht lässt sich gerade nicht laden. Bitte versuchen Sie es in einigen Minuten noch einmal.'); return; }
     var meta = await resp.json();
 
     var keyBuf = b64uDecode(fragment);
@@ -370,7 +396,7 @@ async function loadMessage(){
     } catch(e){ console.error('[portal:357]', e); showErr('Der Link ist beschädigt. Bitte klicken Sie in der E-Mail auf „Nachricht öffnen“ oder kopieren Sie den ganzen Link.'); return; }
 
     var combined = new Uint8Array(b64Decode(meta.blob));
-    if(combined.length < 13){ showErr('Ungültige verschlüsselte Nachricht.'); return; }
+    if(combined.length < 13){ showErr('Die Nachricht ist beschädigt. Bitte lassen Sie sie sich noch einmal schicken.'); return; }
     var nonce = combined.slice(0,12);
     var ct    = combined.slice(12);
     var plain;
@@ -399,6 +425,7 @@ async function loadMessage(){
       + metaRow('Datum:', datumText(payload.date));
 
     document.getElementById('subject').textContent = payload.subject || meta.subject;
+    document.getElementById('reply-an').textContent = 'Antwort an ' + (payload.from || meta.sender_email || 'den Absender');
 
     var bodyEl = document.getElementById('body-content');
     if(payload.html){
@@ -446,7 +473,8 @@ async function loadMessage(){
           {method:'POST', headers: accessHeaders()}).catch(function(){});
 
   } catch(e){
-    showErr('Unerwarteter Fehler: '+e.message);
+    console.error('[portal]', e);
+    showErr('Die Nachricht lässt sich gerade nicht laden. Bitte prüfen Sie Ihre Verbindung und laden Sie die Seite neu.');
   }
 }
 loadMessage();
@@ -454,12 +482,25 @@ loadMessage();
 // 'block' zwingend — die Box ist per CSS-Klasse versteckt, ein leerer
 // Inline-Style fällt auf display:none aus der Klasse zurück (Knopf ohne Wirkung)
 window.showReply = function(){
+  document.getElementById('reply-fertig').style.display='none';
   document.getElementById('reply-box').style.display='block';
   document.getElementById('reply-text').focus();
 };
 window.hideReply = function(){ document.getElementById('reply-box').style.display='none'; };
-window.updateFileList = function(){
-  var files = document.getElementById('reply-files').files;
+// Der Browser ersetzt bei jeder Auswahl die vorige. Hier kommt die neue dazu; dieselbe Datei zählt einmal.
+var gewaehlt = [];
+window.dateienEntfernen = function(){ gewaehlt = []; updateFileList(true); };
+window.updateFileList = function(nurZeigen){
+  var feld = document.getElementById('reply-files');
+  if(!nurZeigen){
+    for(var j=0;j<feld.files.length;j++){
+      var neu = feld.files[j];
+      if(!gewaehlt.some(function(f){ return f.name===neu.name && f.size===neu.size && f.lastModified===neu.lastModified; })) gewaehlt.push(neu);
+    }
+  }
+  feld.value = '';                    // sonst löst dieselbe Datei nach dem Entfernen nichts mehr aus
+  var files = gewaehlt;
+  document.getElementById('reply-files-weg').style.display = files.length ? '' : 'none';
   var names = [];
   var total = 0;
   for(var i=0;i<files.length;i++){ names.push(files[i].name); total += files[i].size; }
@@ -484,8 +525,7 @@ window.sendReply = async function(){
   if(!text){ status.innerHTML='<span style="color:#dc2626">Bitte einen Antworttext eingeben.</span>'; return; }
 
   // Anhänge einlesen (max. 3 MB gesamt — Graph-sendMail-Limit)
-  var fileInput = document.getElementById('reply-files');
-  var files = fileInput.files;
+  var files = gewaehlt;
   var attachments = [];
   var total = 0;
   if(files.length > 5){
@@ -517,22 +557,26 @@ window.sendReply = async function(){
       body: JSON.stringify({text:text, name:name, attachments:attachments, cipher:cipher}),
     });
     if(resp.ok){
-      status.innerHTML='<span style="color:#16a34a">✓ Antwort gesendet.</span>';
+      hideReply();
+      document.getElementById('reply-fertig').style.display='';
       document.getElementById('reply-text').value='';
       document.getElementById('reply-name').value='';
-      fileInput.value='';
-      updateFileList();
+      status.innerHTML='';
+      dateienEntfernen();
       // Sofort in der Historie anzeigen
       var list = document.getElementById('replies-list');
       list.innerHTML += replyItemHtml(histEntry, new Date().toISOString());
       document.getElementById('replies-section').style.display='block';
     } else {
       var d = await resp.json().catch(function(){ return {}; });
-      status.innerHTML='<span style="color:#dc2626">'+esc(d.detail || 'Fehler beim Senden.')+'</span>';
+      // 401: Die Freischaltung gilt 24 Stunden. `detail` ist dann ein Objekt.
+      var warum = resp.status===401 ? 'Ihre Freischaltung ist abgelaufen. Kopieren Sie Ihren Text, laden Sie die Seite neu und fordern Sie einen neuen Code an.'
+        : (typeof d.detail === 'string' ? d.detail : 'Die Antwort ließ sich nicht senden. Ihr Text bleibt stehen, bitte versuchen Sie es gleich noch einmal.');
+      status.innerHTML='<span style="color:#dc2626">'+esc(warum)+'</span>';
     }
   } catch(e){
     console.error('[portal:506]', e);
-    status.innerHTML='<span style="color:#dc2626">Netzwerkfehler.</span>';
+    status.innerHTML='<span style="color:#dc2626">Keine Verbindung. Bitte versuchen Sie es gleich noch einmal.</span>';
   }
 };
 }());

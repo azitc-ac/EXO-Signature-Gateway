@@ -35,6 +35,8 @@ from webui.deps import (
 )
 
 router = APIRouter()
+NICHT_MEHR_DA = ("Diese Nachricht ist nicht mehr abrufbar. Sie ist abgelaufen oder wurde zurückgezogen. "
+                 "Bitte wenden Sie sich an den Absender.")
 
 
 # ── Secure Message Portal ────────────────────────────────────────────────────
@@ -123,7 +125,7 @@ async def portal_request_otp(token: str):
     import portal_store
     msg = portal_store.get_message(token)
     if not msg or portal_store.is_expired(msg):
-        raise HTTPException(status_code=404)
+        raise HTTPException(status_code=404, detail=NICHT_MEHR_DA)
     # `eingabe`: Der zuletzt gesendete Code gilt noch, die Seite zeigt also das Feld dafür (etwa nach dem Neuladen).
     eingabe = portal_store.otp_stand(token) == "gueltig"
     if portal_store.otp_grenze_erreicht(token):
@@ -133,10 +135,10 @@ async def portal_request_otp(token: str):
     if code:
         portal_store.ereignis(token, "code_angefordert")
     if not code:
-        raise HTTPException(status_code=429,
-                            detail={"eingabe": eingabe, "text": "Der zuletzt gesendete Code gilt noch, bitte geben Sie ihn hier ein. "
-                                    "Einen neuen können Sie in einer Minute anfordern." if eingabe else
-                                    "Bitte warten Sie eine Minute, bevor Sie einen neuen Code anfordern."})
+        raise HTTPException(status_code=429, detail={
+            "eingabe": eingabe, "warten": portal_store.otp_warten(token),
+            "text": "Der zuletzt gesendete Code gilt noch, bitte geben Sie ihn hier ein." if eingabe else
+                    "Gleich können Sie einen neuen Code anfordern, der Knopf zeigt die Sekunden."})
     import notification as _notif
     _msg_copy = dict(msg)
     ok = await _aio.get_event_loop().run_in_executor(
@@ -144,7 +146,7 @@ async def portal_request_otp(token: str):
     )
     if not ok:
         raise HTTPException(status_code=502, detail="Code-Versand fehlgeschlagen")
-    return JSONResponse({"ok": True, "recipient_hint": _mask_email(msg["recipient_email"])})
+    return JSONResponse({"ok": True, "recipient_hint": _mask_email(msg["recipient_email"]), "warten": portal_store.otp_warten(token)})
 
 
 @router.post("/api/portal/verify/{token}")
@@ -153,11 +155,11 @@ async def portal_verify_otp(token: str, body: dict):
     import portal_store
     msg = portal_store.get_message(token)
     if not msg or portal_store.is_expired(msg):
-        raise HTTPException(status_code=404)
+        raise HTTPException(status_code=404, detail=NICHT_MEHR_DA)
     access = portal_store.verify_otp(token, (body.get("code") or "").strip())
     portal_store.ereignis(token, "code_richtig" if access else "code_falsch")
     if not access:
-        texte = {"verbraucht": "Zu viele falsche Eingaben. Dieser Code gilt nicht mehr, bitte fordern Sie einen neuen an.",
+        texte = {"verbraucht": "Zu viele falsche Eingaben. Dieser Code gilt nicht mehr. Fordern Sie unten einen neuen an.",
                  "gueltig": "Der Code stimmt nicht. Es gilt nur der Code aus der neuesten E-Mail, bitte prüfen Sie die Ziffern."}
         raise HTTPException(status_code=403, detail=texte.get(portal_store.otp_stand(token),
                                                               "Dieser Code gilt nicht mehr, bitte fordern Sie einen neuen an."))
@@ -196,7 +198,7 @@ async def portal_mark_read(token: str, request: Request):
     import portal_store
     msg = portal_store.get_message(token)
     if not msg or portal_store.is_expired(msg):
-        raise HTTPException(status_code=404)
+        raise HTTPException(status_code=404, detail=NICHT_MEHR_DA)
     _portal_check_access(token, request)
     first_read = portal_store.mark_read(token)
     if first_read:
@@ -269,7 +271,7 @@ async def portal_reply(token: str, body: dict, request: Request):
     import portal_store
     msg = portal_store.get_message(token)
     if not msg or portal_store.is_expired(msg):
-        raise HTTPException(status_code=404)
+        raise HTTPException(status_code=404, detail=NICHT_MEHR_DA)
     _portal_check_access(token, request)
     reply_text = (body.get("text") or "").strip()
     reply_name = (body.get("name") or "").strip()[:200]

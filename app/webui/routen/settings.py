@@ -127,9 +127,8 @@ async def api_save_internal_groups(request: Request, user=Depends(_require_admin
     # Gruppen ewig liegen.
     group_vars = data.get("group_vars")
     if isinstance(group_vars, dict):
-        bereinigt = {g: v for g, v in group_vars.items()
-                     if g in alle_namen and isinstance(v, dict) and v}
-        aenderung["GROUP_VARS"] = bereinigt
+        aenderung["GROUP_VARS"] = {g: v for g, v in group_vars.items()
+                                   if g in alle_namen and isinstance(v, dict) and v}
     if dyn != vorher:
         wer = user if isinstance(user, str) else "Verwaltung"
         _dg.grund_vormerken(f"Regel gespeichert von {wer}")
@@ -140,11 +139,15 @@ async def api_save_internal_groups(request: Request, user=Depends(_require_admin
     if karte:
         aenderung.update(gruppen.umbenannt_nachziehen(karte))
         log.info("Gruppen umbenannt: %s", ", ".join(f"{a} → {n}" for a, n in karte.items()))
+    vorlagenwahl = gruppen.freigabe_bereinigt(groups, karte)
+    if vorlagenwahl != (settings_store.get("SELF_TEMPLATE_GROUPS") or []):
+        aenderung["SELF_TEMPLATE_GROUPS"] = vorlagenwahl
+        log.info("Self-Service: Freigabe der Vorlagenwahl gilt jetzt für: %s", ", ".join(vorlagenwahl) or "keine Gruppe")
     settings_store.update(aenderung)
     # Gleich neu rechnen: Änderungen der Mitglieder stehen sofort im Audit, mit
     # dem Grund von oben — nicht erst bei der nächsten Mail.
     gruppen.interne_gruppen()
-    return JSONResponse({"ok": True, "regeln_geaendert": "CUSTOM_POLICIES" in aenderung})
+    return JSONResponse({"ok": True, "regeln_geaendert": "CUSTOM_POLICIES" in aenderung, "vorlagenwahl": vorlagenwahl})
 
 
 @router.get("/api/gruppen/dynamisch")

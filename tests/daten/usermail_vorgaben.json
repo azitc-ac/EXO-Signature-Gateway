@@ -1,7 +1,8 @@
 {
  "cert_pending": [
   "057b88a19085",
-  "eb818346e663"
+  "eb818346e663",
+  "920a5172a281"
  ],
  "cert_ready": [
   "43a033bc09ac",
@@ -9,11 +10,13 @@
  ],
  "cert_mails_ersetzt": [
   "94d6d904e001",
-  "2e7acabf06ff"
+  "2e7acabf06ff",
+  "2e4eab4abae9"
  ],
  "cert_renewal": [
   "c6416bfb1117",
-  "bfb8a139b430"
+  "bfb8a139b430",
+  "6b404576cf73"
  ],
  "erneuerung_vorankuendigung": [
   "8fb71f1d3273",
@@ -39,7 +42,8 @@
  ],
  "portal_reply": [
   "7b44c7fca68a",
-  "d8bbba1f8280"
+  "d8bbba1f8280",
+  "262cdce49318"
  ],
  "portal_ablauf": [
   "6e88f6648c3d",

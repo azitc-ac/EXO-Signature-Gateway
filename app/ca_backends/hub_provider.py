@@ -97,10 +97,10 @@ class HubProviderBackend(CABackend):
 
     def get_instructions_html(self, email: str, days_left: int, expiry_str: str,
                               upload_url: str, user_config: dict) -> str:
-        label = self._p.get("label") or self._p.get("id", "")
-        return f"""
-<p><strong>Nichts.</strong> Die Verlängerung ist schon unterwegs, sie kommt von <strong>{_esc(label)}</strong>
-und wird automatisch eingerichtet. Klappt etwas nicht, erfährt es deine IT.</p>
+        # Diese Mail geht nur hinaus, wenn das Gateway nicht selbst bestellt hat (siehe castle_acme.py).
+        return """
+<p>Die Verlängerung ist noch <strong>nicht</strong> gestartet, und das kann nur deine IT.
+   Leite ihr bitte diese Mail weiter.</p>
 """
         # ⚠️ Kein Verweis auf den Selbstbedienungs-Upload: Die Bestellung läuft
         # über den Hub, der Postfachinhaber hat kein Zertifikat in der Hand; ein

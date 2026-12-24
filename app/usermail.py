@@ -112,7 +112,7 @@ VORLAGEN: dict[str, dict] = {
         "bloecke": [
             _abs('Deine Mails von **{{ empfaenger }}** bekommen eine digitale Unterschrift. Sie zeigt dem Empfänger, '
                  'dass die Mail wirklich von dir ist. Du hast dem zugestimmt.'),
-            _abs('Gleich bekommst du dazu eine Mail von **{{ ca }}**, oft auf Englisch. **Diese Mail ist echt.** '
+            _abs('Gleich bekommst du dazu eine Mail von **{{ ca }}**, oft auf Englisch. **Die Mail von {{ ca }} ist echt.** '
                  'Du musst darin **nichts anklicken**, das erledigt dein Firmenserver für dich.'),
             _abs('Du gibst **kein Passwort** ein und **installierst nichts**.'),
             _abs('Kommt dir diese Mail komisch vor? Dann klick nichts an und frag kurz deine IT.',
@@ -156,7 +156,7 @@ VORLAGEN: dict[str, dict] = {
         "bloecke": [
             _abs('**{{ ca }}** hat bestätigt, dass **{{ empfaenger }}** deine Adresse ist. Das hat dein Firmenserver '
                  'mit deiner Zustimmung erledigt. **Du musst nichts tun.**'),
-            _abs('Die Mails von {{ ca }} dazu liegen in „Gelöschte Elemente“ und hängen hier an, '
+            _abs('Die Mails von {{ ca }} brauchst du nicht mehr. Dein Firmenserver hat sie in „Gelöschte Elemente“ gelegt, sie hängen hier an, '
                  'falls du sie lesen möchtest.'),
         ],
     },
@@ -199,9 +199,6 @@ VORLAGEN: dict[str, dict] = {
                  '{% else %}Es gilt noch bis zum **{{ ablauf }}**.{% endif %}'),
             _abs('{% if abgelaufen %}Deine Mails kommen weiter an, aber ohne diese Unterschrift.'
                  '{% else %}Danach kommen deine Mails weiter an, aber ohne diese Unterschrift.{% endif %}'),
-            {"type": "spacer", "height": 8},
-            _abs('Hast du die neue Datei schon von deiner IT bekommen? Dann lade sie nur noch hoch, die Schritte davor '
-                 'kannst du auslassen.'),
             {"type": "spacer", "height": 8},
             _abs('Das ist zu tun:', bold=True, size="13pt", color="#1e293b"),
         ],
@@ -427,12 +424,13 @@ VORLAGEN: dict[str, dict] = {
         },
         "beispiel": {"von": "Max Mustermann", "adresse": "max.mustermann@partner.example",
                      "betreff": "Vertragsentwurf", "anhaenge": "angebot.pdf"},
-        "betreff": "Re: {{ betreff }} (Antwort von {{ von }})",
+        "betreff": "Antwort von {{ von }}: {{ betreff }}",
         "farbe": "#2563eb",
         "bloecke": [
             _abs('↩ {{ von }} hat geantwortet', bold=True, size="15pt", color="#2563eb"),
             {"type": "spacer", "height": 10},
-            _abs('Das ist die Antwort auf deine geschützte Nachricht.'),
+            _abs('Das ist die Antwort auf deine geschützte Nachricht. Als Absender stehst du selbst da, weil dein Firmenserver '
+                 'sie dir ins Postfach legt.'),
             {"type": "spacer", "height": 8},
             _abs('Von: **{{ von }}**\n'
                  'E-Mail: **{{ adresse }}**\n'

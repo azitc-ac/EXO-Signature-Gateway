@@ -182,7 +182,7 @@ def _gruppen_speichern(klient, gruppen_, **mehr):
 
 def test_umbenannte_gruppe_behaelt_regel_kampagne_und_freigabe(klient, speicher):
     r = _gruppen_speichern(klient, {"Vertrieb DACH": ["k1"], "Rat": ["k2"]}, umbenannt={"Vertrieb": "Vertrieb DACH"})
-    assert r.json() == {"ok": True, "regeln_geaendert": True}
+    assert r.json() == {"ok": True, "regeln_geaendert": True, "vorlagenwahl": ["Vertrieb DACH", "Rat"]}
     assert [p["group_name"] for p in speicher["CUSTOM_POLICIES"]] == ["Vertrieb DACH", "Rat"]
     assert [c["group"] for c in speicher["BANNER_CAMPAIGNS"]] == ["Vertrieb DACH", ""]
     assert [n["ziel"] for n in speicher["NOTBETRIEB_REGELN"]] == ["gruppe:Vertrieb DACH", "postfach:Vertrieb"]
@@ -193,7 +193,7 @@ def test_getauschte_namen_und_unfug(klient, speicher):
     _gruppen_speichern(klient, {"Rat": ["k1"], "Vertrieb": ["k2"]}, umbenannt={"Vertrieb": "Rat", "Rat": "Vertrieb"})
     assert [p["group_name"] for p in speicher["CUSTOM_POLICIES"]] == ["Rat", "Vertrieb"]
     for unfug in ({"Rat": "gibt es nicht"}, {"Rat": 7}, ["x"], None):
-        assert _gruppen_speichern(klient, {"Rat": ["k1"], "Vertrieb": ["k2"]}, umbenannt=unfug).json() == {"ok": True, "regeln_geaendert": False}
+        assert _gruppen_speichern(klient, {"Rat": ["k1"], "Vertrieb": ["k2"]}, umbenannt=unfug).json()["regeln_geaendert"] is False
 
 
 def test_seite_meldet_das_umbenennen(seite):  # noqa: F811
@@ -246,7 +246,7 @@ def test_verwaiste_bezuege_sind_eine_aufgabe(speicher):
     assert abnahme._gruppen_bezuege()["zustand"] == abnahme.OK
     speicher["INTERNAL_GROUPS"] = {"Rat": ["k2"]}
     p = abnahme._gruppen_bezuege()
-    assert p["zustand"] == abnahme.OFFEN and p["befund"].count("Vertrieb") == 3 and "Messe" in p["befund"] and "Rat" not in p["befund"]
+    assert p["zustand"] == abnahme.OFFEN and p["befund"].count("Vertrieb") == 4 and "Messe" in p["befund"] and "Rat" not in p["befund"]
     speicher["BANNER_CAMPAIGNS"][0]["end"] = "2020-01-01T00:00"
     assert "Messe" not in abnahme._gruppen_bezuege()["befund"]
 
@@ -470,3 +470,37 @@ def test_kuerzere_aufbewahrung_fragt_nach(seite, neu, fragt):  # noqa: F811
     assert len(pg.evaluate("() => _f")) == int(fragt) and len(da) == int(not fragt)
     pg.context.close()
 
+
+@pytest.mark.parametrize("neu, umbenannt, soll", [
+    ({"Einkauf": []}, {}, ["Einkauf"]),                                          # Vertrieb gelöscht
+    ({"Vertrieb": [], "Einkauf": []}, {}, ["Vertrieb", "Einkauf"]),              # nichts geändert
+    ({"Verkauf": [], "Einkauf": []}, {"Vertrieb": "Verkauf"}, ["Verkauf", "Einkauf"]),
+    ({"Vertrieb": [], "Einkauf": [], "Früher": []}, {}, ["Vertrieb", "Einkauf"]),  # neu, gleicher Name wie eine gelöschte
+    ({"Vertrieb": [], "Einkauf": [], "Früher": []}, {"Lager": "Früher"}, ["Vertrieb", "Einkauf"])])
+def test_vorlagenwahl_gilt_nur_der_gruppe_fuer_die_sie_gegeben_wurde(klient, speicher, neu, umbenannt, soll):
+    import gruppen
+    speicher.update(INTERNAL_GROUPS={"Vertrieb": [], "Einkauf": [], "Lager": []}, SELF_TEMPLATE_GROUPS=["Vertrieb", "Früher", "Einkauf"],
+                    DYNAMIC_GROUPS={}, CUSTOM_POLICIES=[], BANNER_CAMPAIGNS=[], NOTBETRIEB_REGELN=[])
+    assert gruppen.verwaiste_bezuege() == ["Freigabe der Vorlagenwahl im Self-Service für „Früher“"]
+    r = klient.post("/api/settings/internal-groups/save", json={"groups": neu, "umbenannt": umbenannt})
+    assert r.status_code == 200 and r.json()["vorlagenwahl"] == soll and speicher["SELF_TEMPLATE_GROUPS"] == soll
+    assert gruppen.verwaiste_bezuege() == []
+
+
+@pytest.mark.parametrize("ca", ["digicert_direct", "hub"])
+def test_ablaufmail_behauptet_keine_laufende_verlaengerung(ca):
+    from ca_backends import digicert_direct, hub_provider
+    b = digicert_direct.DigiCertDirectBackend() if ca == "digicert_direct" else hub_provider.HubProviderBackend({"id": "a", "label": "A"})
+    html = b.get_instructions_html("a@firma.example", 5, "01.02.2027", "https://x", {})
+    assert "unterwegs" not in html and "nicht</strong> gestartet" in html
+
+
+def test_loeschen_nennt_zeitfenster_und_vorlagenwahl(seite):  # noqa: F811
+    pg = seite("/mailboxes", breite=1280)
+    pg.wait_for_load_state("networkidle")
+    text = pg.evaluate("""async () => { let t = ''; window.confirm = x => { t = x; return false; };
+        _groups['Rat'] = []; _zeitfensterGruppen = ['Rat']; _selfTplFreigabe = ['Rat']; await removeGroup('Rat');
+        const mit = t; _zeitfensterGruppen = []; _selfTplFreigabe = []; await removeGroup('Rat'); return [mit, t]; }""")
+    assert "Zeitfenster im Ausfallschutz" in text[0] and "selbst wählen" in text[0]
+    assert "Zeitfenster" not in text[1] and "selbst wählen" not in text[1]
+    pg.context.close()

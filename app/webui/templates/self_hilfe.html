@@ -25,7 +25,7 @@
 {% set seite = "Meine Abwesenheit & Signatur" if abwesenheit_aktiv() else "Meine Signatur" %}
 <div class="wrap">
   <h1>Signatur und geschützte Mails</h1>
-  <p class="sub">Kurz erklärt für alle, die hier Mails schreiben</p>
+  <p class="sub">Kurz erklärt: deine Signatur, vertrauliche Mails und die Mails, die du von uns bekommst</p>
 
   {# Welche Teile eingeschaltet sind, steht hier bewusst nicht: Die Seite ist ohne Anmeldung lesbar. #}
   <div class="karte" id="signatur">
@@ -58,10 +58,10 @@
       eine Nachricht. Frag dann deine IT, wie du ihm die Unterlagen sicher schicken kannst.</p>
     {% endif %}
     <p class="achtung"><b>Der Betreff ist nicht geschützt.</b> Schreib „Unterlagen“, nicht „Gehalt von Frau Muster“.</p>
-    <p class="achtung"><b>Auch Antworten sind nicht von selbst geschützt.</b> Antwortest du auf eine geschützte Mail, muss oben
-      wieder „Verschlüsseln“ gewählt sein. Siehst du das nicht, etwa am Handy, schreib <b>{{ enc }}</b> in den Betreff.
-      {% if portal %}Nur wenn dir jemand über den Link mit dem Code geantwortet hat, schützt das Gateway deine Antwort
-      an ihn von selbst.{% endif %}</p>
+    {% if portal %}<p><b>Hat dir jemand über den Link geantwortet?</b> Der Betreff beginnt dann mit „Antwort von …“. Antworte
+      einfach, das bleibt geschützt.</p>{% endif %}
+    <p class="achtung"><b>Bei {% if portal %}allen anderen{% else %}deinen{% endif %} Antworten</b> klick wieder auf „Verschlüsseln“.
+      Siehst du den Knopf nicht, etwa am Handy, schreib <b>{{ enc }}</b> in den Betreff.</p>
     <p>Klappt das Verschlüsseln nicht, geht die Mail nicht ungeschützt hinaus. Du bekommst dann eine Nachricht mit dem
       Betreff „Nicht angekommen: …“.</p>
   </div>
@@ -80,16 +80,24 @@
       was die Mail von dir will:</p>
     <ul>
       <li><b>„Dein Ja wird gebraucht: digitale Unterschrift für deine Mails“</b>: führt zu einer Seite mit zwei Haken.
-        Du wirst dort nach keinem Passwort gefragt.</li>
+        Du wirst dort nach keinem Kennwort gefragt.</li>
       <li><b>„Deine Mails bekommen eine digitale Unterschrift“</b>: kündigt eine Mail der Ausgabestelle an, oft auf Englisch.
         In der musst du nichts anklicken.</li>
-      <li><b>„Deine digitale Unterschrift läuft in … Tagen ab“</b>: sagt dir, was zu tun ist. Oft ist es nichts.</li>
+      <li><b>„Deine digitale Unterschrift läuft in … Tagen ab“</b>: sagt dir, was zu tun ist. Manchmal musst du
+        eine Datei hochladen. Dort wirst du nur nach dem Kennwort dieser Datei gefragt, nie nach deinem Windows-Kennwort.</li>
+      <li><b>„Deine Mails sind jetzt digital unterschrieben“</b> und <b>„Deine Adresse ist bestätigt“</b>: nur zur Information.
+        Der zweiten hängen Mails der Ausgabestelle an, du musst sie nicht öffnen.</li>
       <li><b>„Deine digitale Unterschrift wird verlängert“</b>: nur zur Information, du musst nichts tun.</li>
       <li><b>„Nicht angekommen: …“</b>: eine deiner Mails kam nicht an. Darin steht, welche und warum.</li>
       <li><b>„Gelesen: …“</b>: deine geschützte Nachricht wurde geöffnet.</li>
+      <li><b>„Noch nicht gelesen, läuft bald ab: …“</b>: dein Empfänger hat den Link noch nicht geöffnet.</li>
+      <li><b>„Antwort von …“</b>: jemand hat auf deine geschützte Nachricht geantwortet. Als Absender stehst du selbst da.</li>
     </ul>
+    <p class="achtung"><b>„[{{ unbestaetigt }}]“</b> vor dem Betreff einer fremden Mail heißt: Es ließ sich nicht prüfen, ob sie
+      wirklich von diesem Absender ist. Sei vorsichtig mit Links und Anhängen.</p>
+    <p>Unsicher? Öffne diese Hilfe nicht über die Mail, sondern selbst: „{{ seite }}“, oben rechts.</p>
     <p class="achtung"><b>Im Zweifel nichts anklicken</b> und kurz die IT fragen, am besten am Telefon. Keine dieser Mails
-      fragt nach dem Passwort für deinen Computer oder deine Mails.</p>
+      fragt nach dem Kennwort für deinen Computer oder deine Mails. Nur der Notfall-Zugang fragt danach, und den öffnest du selbst, nicht über eine Mail.</p>
   </div>
 </div>
 </body>

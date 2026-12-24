@@ -38,7 +38,7 @@ def test_vorgabe_enthaelt_die_tragenden_aussagen():
     """Ohne sie ist die Ankündigung von einer Phishing-Mail nicht zu
     unterscheiden — und geschulte Empfänger klicken zu Recht nicht."""
     _, html = usermail.rendern("cert_pending", "erika@example.org", "SwissSign")
-    for satz in ("Diese Mail ist echt", "kein Passwort", "installierst nichts"):
+    for satz in ("ist echt.", "kein Passwort", "installierst nichts"):
         assert satz in html, satz
 
 
@@ -86,7 +86,7 @@ def test_gespeicherte_fassung_hat_vorrang(vorlagenverzeichnis):
     betreff, html = usermail.rendern("cert_pending", "erika@example.org", "SwissSign")
     assert betreff == "Kurz zur Info"
     assert "Eigener Text für erika@example.org." in html
-    assert "Diese Mail ist echt" not in html, \
+    assert "ist echt." not in html, \
         "die Vorgabe darf sich nicht in den eigenen Text drängen"
 
 
@@ -105,7 +105,7 @@ def test_kaputte_fassung_faellt_auf_die_vorgabe_zurueck(vorlagenverzeichnis):
     (vorlagenverzeichnis / f"{usermail.dateiname('cert_pending')}.meta.json").write_text(
         "{kein json", encoding="utf-8")
     _, html = usermail.rendern("cert_pending", "e@x.example", "CA")
-    assert "Diese Mail ist echt" in html
+    assert "ist echt." in html
 
 
 def test_unsinniger_jinja_ausdruck_verhindert_die_nachricht_nicht(vorlagenverzeichnis):
@@ -113,7 +113,7 @@ def test_unsinniger_jinja_ausdruck_verhindert_die_nachricht_nicht(vorlagenverzei
         "version": 1, "kind": usermail.KIND,
         "blocks": [{"type": "freetext", "html": "{{ kaputt( }}"}]})
     ergebnis = usermail.rendern("cert_pending", "e@x.example", "CA")
-    assert ergebnis is not None and "Diese Mail ist echt" in ergebnis[1]
+    assert ergebnis is not None and "ist echt." in ergebnis[1]
 
 
 def test_sandbox_wehrt_zugriff_auf_python_interna_ab(vorlagenverzeichnis):

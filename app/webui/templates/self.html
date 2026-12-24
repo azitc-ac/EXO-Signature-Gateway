@@ -128,6 +128,7 @@
 <div class="wrap">
   <div class="kopf">
     <h1>{% if abwesenheit_aktiv() %}Meine Abwesenheit &amp; Signatur{% else %}Meine Signatur{% endif %}</h1>
+    <a href="/self/hilfe" target="_blank" rel="noopener" class="link" id="hilfe-oben">Hilfe</a>
     <button type="button" class="thema-knopf" id="thema-knopf" aria-label="Hell/Dunkel umschalten"
             title="Hell/Dunkel umschalten">☾</button>
   </div>
@@ -147,8 +148,8 @@
     <div style="margin-top:8px"><button class="btn" id="tab-anmelden-btn" type="button">Anmelden</button></div>
   </div>
   <div id="nur-anzeige" class="hinweis warn" hidden>
-    Nur Anzeige — die Selbstverwaltung ist für dieses Gateway nicht freigeschaltet.
-    Du kannst alles durchspielen, aber nicht speichern.
+    Nur zum Ansehen: Deine IT hat das Ändern hier noch nicht freigeschaltet.
+    Du kannst alles ausprobieren, gespeichert wird nichts.
   </div>
 
   <div id="inhalt" hidden>
@@ -172,6 +173,8 @@
       <!-- Abwesenheit (nur bei eingeschalteter Funktion „Zentrale Abwesenheiten") -->
       <div class="karte" id="oof-karte">
         <h2>Abwesenheit</h2>
+        <p id="abw-stand" role="status" style="margin:0 0 10px"></p>
+        <div id="abw-geplant" class="hinweis warn" style="margin:0 0 10px" role="status" hidden></div>
         <div class="radiozeile" id="status-wahl">
           <label><input type="radio" name="status" value="disabled"> Aus</label>
           <label><input type="radio" name="status" value="alwaysEnabled"> Ab sofort, bis ich sie ausschalte</label>
@@ -204,7 +207,7 @@
           {{ ankuendigung_satz("ank-x", "ank-mode") }}
           <details class="mehr"><summary>Mehr</summary>
           <label style="display:inline-flex;align-items:center;gap:6px;margin:10px 0 0;cursor:pointer">
-            <input type="checkbox" id="ank-privat" checked> private Termine mitzählen
+            <input type="checkbox" id="ank-privat" checked> private Termine mitzählen (gezeigt wird nur das Datum, nie der Betreff)
           </label>
           <label style="display:inline-flex;align-items:center;gap:6px;margin:6px 0 0;cursor:pointer">
             <input type="checkbox" id="ank-extern"> auch externen Absendern zeigen
@@ -215,8 +218,10 @@
 
       <div class="karte">
         <h2>Vorschau</h2>
-        <p class="sub" id="vorschau-hinweis" style="margin-top:-6px">So sieht es beim Empfänger aus (Zeitraum-Angaben nach deiner Wahl).</p>
+        <p class="sub" id="vorschau-hinweis" style="margin-top:-6px">Diese Antwort bekommt, wer dir schreibt:</p>
         <div class="vorschau" id="vorschau"></div>
+        <p class="erklaer" id="abw-text-woher" style="margin:8px 0 0" hidden>Den Text gibt deine Firma vor. Soll etwas anderes
+          drinstehen, frag deine IT.</p>
       </div>
 
       <div id="ohne-text-hinweis" class="hinweis warn" role="status" hidden></div>
@@ -257,15 +262,15 @@
     <!-- ── Reiter S/MIME-Optionen: dieselben Endpunkte wie der Aufgabenbereich im Senden-Add-in ── -->
     <section id="p-smime" role="tabpanel" aria-labelledby="r-smime" hidden>
       <div class="karte">
-        <h2>Vertraulich senden</h2>
-        <p class="erklaer">Klick beim Schreiben in Outlook oben auf <b>„Verschlüsseln“</b>. Dann kann nur der Empfänger
+        <h2>Eine einzelne Mail geschützt senden</h2>
+        <p class="erklaer">Dafür brauchst du diese Seite nicht. Klick beim Schreiben in Outlook oben auf <b>„Verschlüsseln“</b>. Dann kann nur der Empfänger
           die Mail lesen. Kann er geschützte Mails nicht direkt öffnen, bekommt er stattdessen einen Link und einen Code.<br>
           <b>Der Betreff ist nicht geschützt.</b> Schreib dort nichts Vertrauliches hinein.
           <a href="/self/hilfe" target="_blank" rel="noopener" class="link">Ausführlich erklärt</a></p>
       </div>
       <div class="karte">
         <h2>Für alle meine Mails</h2>
-        <p class="erklaer">Jeder Schalter gilt sofort.</p>
+        <p class="erklaer">Jeder Schalter gilt sofort und für jede Mail, die du ab jetzt schreibst.</p>
         <div id="smime-laden" class="sub">Lädt…</div>
         <div id="smime-fehler" class="hinweis err" hidden></div>
         <div id="smime-rahmen" hidden>
@@ -378,7 +383,7 @@ function keineSig(text) {
   var IM_TEAMS = {{ 'true' if im_teams else 'false' }};
   var NAA = {{ naa|tojson }};
   var TAB_WARTEZEIT_MS = 10000;
-  var TAB_KEINE_ANTWORT = 'Outlook/Teams hat die Verbindung zum Tab nicht bestätigt (nach 10 s ohne Antwort).';
+  var TAB_KEINE_ANTWORT = 'Die Seite hat keine Verbindung zu Outlook oder Teams bekommen. Schließ sie und öffne sie noch einmal, oder öffne sie im Browser.';
   // Eingebettet (Aufgabenbereich des Add-ins, fremder Rahmen): Eine Weiterleitung
   // zur Anmeldeseite endet dort im gesperrten Rahmen (X-Frame-Options: DENY).
   // Office-Aufgabenbereich: im Web ein Rahmen, in Classic Outlook (Win32)
@@ -390,7 +395,7 @@ function keineSig(text) {
   var IM_OFFICE_HOST = /[?&]_host_info=/i.test(window.location.search);
   var IM_RAHMEN = IM_OFFICE_HOST
     || (function () { try { return window.self !== window.top; } catch (e) { return true; } }());
-  var ADDIN_KEINE_ANTWORT = 'Outlook hat das Add-in nicht initialisiert (nach 10 s ohne Antwort).';
+  var ADDIN_KEINE_ANTWORT = 'Outlook hat nicht geantwortet. Schließ diesen Bereich und öffne ihn noch einmal.';
   var ADDIN_OHNE_DIALOG = 'Anmeldung hier nicht möglich: Outlook stellt dem Add-in kein Anmeldefenster bereit.';
 
   function imOffice() {
@@ -494,7 +499,12 @@ function keineSig(text) {
     opts.credentials = 'include';
     opts.headers = opts.headers || {};
     if (TOKEN) opts.headers['X-Addin-Session'] = TOKEN;
-    return fetch(path, opts);
+    return fetch(path, opts).catch(function (e) {
+      if (e && e.name === 'AbortError') throw e;
+      throw new Error(opts.method === 'POST'
+        ? 'Keine Verbindung. Gespeichert ist erst, wenn hier ein ✓ steht. Versuch es gleich noch einmal.'
+        : 'Keine Verbindung. Prüf dein Internet und lade die Seite neu.');
+    });
   }
   function el(id) { return document.getElementById(id); }
   function zeigeFehler(t) { el('fehler').textContent = t; el('fehler').hidden = false; el('lade').hidden = true; }
@@ -514,16 +524,16 @@ function keineSig(text) {
     k.className = 'hinweis ' + (n.bereit ? 'ok' : 'warn');
     el('notfall-text').textContent = n.bereit
       ? 'Notfall-Zugang eingerichtet ✓' + (n.passkeys ? '' : ' — mit einem Passkey ginge die Anmeldung schneller.') + ' '
-      : (n.gesperrt ? 'Dein Notfall-Zugang ist gesperrt. ' : 'Richte deinen Notfall-Zugang ein — falls Exchange Online einmal ausfällt. ');
+      : (n.gesperrt ? 'Dein Notfall-Zugang ist gesperrt. ' : 'Richte deinen Notfall-Zugang ein: Fällt Outlook einmal aus, liest du deine Mails dann hier weiter. ');
     el('notfall-link').textContent = n.bereit ? 'Verwalten' : 'Jetzt einrichten';
   }
 
   async function laden() {
     var r;
     try { r = await api('/api/self/context'); }
-    catch (e) { zeigeFehler('Verbindungsfehler: ' + e.message); return; }
+    catch (e) { zeigeFehler(e.message); return; }
     if (r.status === 401) { anmelden(); return; }
-    if (r.status === 403) { zeigeFehler('Für dieses Postfach ist kein Self-Service verfügbar.'); return; }
+    if (r.status === 403) { zeigeFehler('Für dein Postfach ist diese Seite nicht freigeschaltet. Frag deine IT, wenn du sie brauchst.'); return; }
     if (!r.ok) { zeigeFehler('Fehler beim Laden (' + r.status + ').'); return; }
     ctx = await r.json();
     el('lade').hidden = true;
@@ -532,7 +542,7 @@ function keineSig(text) {
     if (!ctx.freigeschaltet) el('nur-anzeige').hidden = false;
     notfallZeigen(ctx.notfall);
     if (ctx.zugriff === false)
-      zeigeFehler('Kein Zugriff auf die Postfacheinstellungen — bitte den Betreiber informieren.');
+      zeigeFehler('Deine Einstellungen lassen sich gerade nicht lesen. Sag bitte deiner IT Bescheid.');
 
     var w = ctx.waehlbar || {};
     fuelleWahl('oof-sel', 'oof', '— keine —');
@@ -601,6 +611,8 @@ function keineSig(text) {
     }
     zeitraumSichtbarkeit();
     zeitSichtbarkeit();
+    standMerken(ctx.ooo);
+    el('abw-text-woher').hidden = !!w.oof || !ctx.oof_template;
 
     // Ankündigung: Karte nur zeigen, wenn die zugewiesene Vorlage die Variable nutzt.
     el('ank-karte').hidden = !ctx.announce_supported || ctx.abwesenheit_aktiv === false;
@@ -675,8 +687,8 @@ function keineSig(text) {
     smimeHinweiseZeigen();
     // Standardmäßig verschlüsseln: ohne Gateway-Portal ausgegraut mit Erklärung; mit Portal wählbar, eingeschaltet mit gelber Achtung-Zeile.
     var v = (d.optionen || {}).verschluesseln || {}, t = el('so-verschluesseln-t');
-    t.className = v.aenderbar ? 'opt-warn' : 'opt-erklaer';
-    t.textContent = (!v.aenderbar || v.wert) ? (v.hinweis || '') : '';
+    t.className = v.aenderbar && v.wert ? 'opt-warn' : 'opt-erklaer';
+    t.textContent = (!v.aenderbar || v.wert) ? (v.hinweis || '') : 'Nur einschalten, wenn wirklich jede Mail geschützt sein soll.';
   }
   async function smimeOptionenLaden() {
     try {
@@ -846,9 +858,73 @@ function keineSig(text) {
     if (ctx && ctx.freigeschaltet) el('speichern').disabled = !!f || leer;
     // Die Vorschau zeigt den Text auch bei „Aus" — dann als „so sähe es aus".
     el('vorschau-hinweis').textContent = statusWert() === 'disabled'
-      ? 'Deine Abwesenheit ist aus. So sähe die Antwort aus, wenn du sie einschaltest:'
-      : 'So sieht es beim Empfänger aus (Zeitraum-Angaben nach deiner Wahl).';
+      ? 'Diese Antwort bekäme, wer dir schreibt, wenn du die Abwesenheit einschaltest:'
+      : 'Diese Antwort bekommt, wer dir schreibt:';
+    planHinweis();
     return f;
+  }
+
+  // Was gerade GILT (in Exchange), im Unterschied zur Auswahl darunter.
+  var stand = null;
+  var PLAN = 'exo-abwesenheit-geplant';
+  function tagText(datum, zeit, ganz) {
+    var t = String(datum || '').split('-');
+    return t.length === 3 ? t[2] + '.' + t[1] + '.' + t[0] + (ganz ? '' : ', ' + zeit + ' Uhr') : '';
+  }
+  function planText(s) {
+    return tagText(s.start, s.start_zeit, s.ganztaegig) + ' bis ' + tagText(s.ende, s.ende_zeit, s.ganztaegig);
+  }
+  function planZeit(s, welche) {
+    var ganz = s.ganztaegig !== false;
+    return new Date(s[welche] + 'T' + (ganz ? (welche === 'start' ? '00:00' : '23:59') : s[welche + '_zeit']));
+  }
+  function planOffen(s) { return !!(s && s.start && s.ende && planZeit(s, 'ende') > new Date()); }
+  function standMerken(s) {
+    stand = s || null;
+    if (!stand) { el('abw-stand').textContent = ''; return; }
+    var t = 'Ausgeschaltet.';
+    if (stand.status === 'alwaysEnabled') t = 'Eingeschaltet, bis du sie ausschaltest.';
+    else if (stand.status === 'scheduled') {
+      t = !planOffen(stand) ? 'Ausgeschaltet. Der letzte Zeitraum endete am ' + tagText(stand.ende, stand.ende_zeit, stand.ganztaegig) + '.'
+        : planZeit(stand, 'start') > new Date() ? 'Eingeplant vom ' + planText(stand) + '.'
+        : 'Eingeschaltet bis ' + tagText(stand.ende, stand.ende_zeit, stand.ganztaegig) + '.';
+      planSetzen(null);
+    }
+    el('abw-stand').replaceChildren('Jetzt gilt: ');
+    var b = document.createElement('b'); b.textContent = t; el('abw-stand').appendChild(b);
+    planHinweis();
+  }
+  // Exchange kennt nur EINE Abwesenheit: „ab sofort“ oder „aus“ verdrängt einen geplanten Zeitraum. Vorher sagen, danach
+  // anbieten, ihn wieder einzuplanen. Gemerkt wird er in diesem Browser.
+  function planLesen() {
+    try { var p = JSON.parse(localStorage.getItem(PLAN) || 'null'); return p && p.wer === ctx.email && planOffen(p) ? p : null; }
+    catch (e) { return null; }
+  }
+  function planSetzen(p) {
+    try { if (p) localStorage.setItem(PLAN, JSON.stringify(Object.assign({ wer: ctx.email }, p))); else localStorage.removeItem(PLAN); }
+    catch (e) { /* dann ohne Angebot */ }
+  }
+  function planHinweis() {
+    var k = el('abw-geplant'), p = null;
+    k.replaceChildren();
+    if (stand && stand.status === 'scheduled' && planOffen(stand) && statusWert() !== 'scheduled') {
+      k.append('Dein Zeitraum ' + planText(stand) + ' gilt dann nicht mehr, denn es gibt immer nur eine Abwesenheit. Plane ihn danach wieder ein.');
+    } else if (stand && stand.status !== 'scheduled' && statusWert() !== 'scheduled' && (p = planLesen())) {
+      k.append('Dein Zeitraum ' + planText(p) + ' ist nicht mehr eingeplant. '
+        + (stand.status === 'disabled' ? '' : 'Bist du wieder da, plane ihn neu ein. '));
+      if (stand.status === 'disabled') {
+        var b = document.createElement('button');
+        b.type = 'button'; b.textContent = 'Wieder eintragen'; b.id = 'abw-wieder';
+        b.addEventListener('click', function () {
+          document.querySelector('input[name=status][value=scheduled]').checked = true;
+          el('von').value = p.start; el('bis').value = p.ende; el('ganztaegig').checked = p.ganztaegig !== false;
+          el('von-zeit').value = p.start_zeit; el('bis-zeit').value = p.ende_zeit;
+          zeitraumSichtbarkeit(); zeitSichtbarkeit(); abwGeaendert(); vorschau();
+        });
+        k.appendChild(b);
+      }
+    }
+    k.hidden = !k.childNodes.length;
   }
 
   var ohneText = false;
@@ -926,6 +1002,7 @@ function keineSig(text) {
       var d = await r.json().catch(function () { return {}; });
       if (r.ok && d.ok) { ergebnis = d; }
       else if (r.status === 401) { abgemeldet(hinweis); }
+      else if (r.status === 409 && d.ooo) { standMerken(d.ooo); meldung(hinweis, 'err', '✗ ' + d.detail); }
       else { meldung(hinweis, 'err', '✗ ' + (d.detail || ('Fehler ' + r.status))); }
     } catch (e) {
       meldung(hinweis, 'err', e.name === 'AbortError'
@@ -958,9 +1035,14 @@ function keineSig(text) {
       oof_status: status, oof_start: el('von').value, oof_ende: el('bis').value,
       ganztaegig: el('ganztaegig').checked,
       start_zeit: el('von-zeit').value, ende_zeit: el('bis-zeit').value,
-      announce: ankObj(),
+      announce: ankObj(), stand: stand,
     }, el('speichern'), 'speicher-hinweis');
-    if (d) meldung('speicher-hinweis', 'ok', gespeichertText(status));
+    if (!d) return;
+    if (stand && stand.status === 'scheduled' && status !== 'scheduled' && planOffen(stand)) planSetzen(stand);
+    standMerken({ status: status, start: el('von').value, ende: el('bis').value, ganztaegig: el('ganztaegig').checked,
+                  start_zeit: el('ganztaegig').checked ? '09:00' : el('von-zeit').value,
+                  ende_zeit: el('ganztaegig').checked ? '17:00' : el('bis-zeit').value });
+    meldung('speicher-hinweis', 'ok', gespeichertText(status));
   }
 
   // Signatur bzw. Antwort-Signatur: Der Knopf ist nur bedienbar, wenn die Wahl
@@ -1015,15 +1097,18 @@ function keineSig(text) {
     el('r-' + r).addEventListener('click', function () { zeigeReiter(r); });
   });
 
+  // „Zurück“ nach dem Abmelden holt die Seite samt Daten aus dem Speicher des Browsers: neu laden, dann greift die Anmeldung.
+  window.addEventListener('pageshow', function (e) { if (e.persisted) location.reload(); });
   // Abmelden: im Add-in Token vergessen und Keks löschen (das Merkmal ist
   // zustandslos signiert, der Server kann es nicht widerrufen); bewusst KEIN
   // sofortiges Neuladen — das würde gleich wieder den Anmeldedialog öffnen.
   // Im Browser der gewohnte Weg über /auth/logout.
   el('abmelden').addEventListener('click', function (ev) {
     ev.preventDefault();
-    if (!imOffice() && !IM_TEAMS && !IM_RAHMEN) { window.location = '/auth/logout'; return; }
+    // Zuerst das Merkmal: Bliebe es liegen, käme der Nächste an diesem Gerät ohne Anmeldung auf die Seite.
     TOKEN = null;
     try { localStorage.removeItem('exo_addin_session'); } catch (e) { /* egal */ }
+    if (!imOffice() && !IM_TEAMS && !IM_RAHMEN) { window.location = '/auth/logout'; return; }
     fetch('/auth/logout', { method: 'POST', credentials: 'include' }).catch(function () {});
     el('inhalt').hidden = true;
     if (IM_TEAMS) { el('tab-anmelden').hidden = false; return; }

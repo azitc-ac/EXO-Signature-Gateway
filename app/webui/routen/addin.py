@@ -1375,6 +1375,8 @@ async def api_addin_signature(request: Request, email: str, template: str = "",
                  template_name, email, signatur_laenge(marked))
     return JSONResponse({"marked_html": marked,
                          "preview_html": sig_html + "".join(t["html"] for t in zusatz),
+                         # Das Gateway setzt sie beim Senden selbst und lässt eine schon eingefügte stehen.
+                         "von_selbst": bool(settings_store.get("BAUSTEIN_SIG_GATEWAY") and settings_store.get("SKIP_DUPLICATE_SIG")),
                          "vorlage_kennung": sig_thread.vorlage_kennung(template_name),
                          "kennzeichen": addin_block.kennzeichen(_av.postfach_schluessel(ident), marked, zusatz),
                          "zu_gross": zu_gross, "max": OUTLOOK_SIGNATUR_MAX})

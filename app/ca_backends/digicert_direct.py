@@ -40,9 +40,10 @@ class DigiCertDirectBackend(CABackend):
 
     def get_instructions_html(self, email: str, days_left: int, expiry_str: str,
                               upload_url: str, user_config: dict) -> str:
+        # Diese Mail geht nur hinaus, wenn das Gateway nicht selbst bestellt hat (siehe castle_acme.py).
         return """
-<p><strong>Nichts.</strong> Die Verlängerung ist schon unterwegs, sie kommt von DigiCert und wird
-automatisch eingerichtet. Klappt etwas nicht, erfährt es deine IT.</p>
+<p>Die Verlängerung ist noch <strong>nicht</strong> gestartet, und das kann nur deine IT.
+   Leite ihr bitte diese Mail weiter.</p>
 """
         # ⚠️ Kein Verweis auf den Selbstbedienungs-Upload: Die Bestellung läuft
         # über das Gateway gegen das CertCentral-Konto, der Postfachinhaber hat

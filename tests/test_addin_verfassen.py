@@ -567,7 +567,7 @@ def test_kein_hinweis_ohne_eingefuegte_signatur():
     fehl = _VOLL.replace("cb({status: 'succeeded'}); }}}", "cb({status: 'failed', error: {message: 'X'}}); }}}")
     assert fehl != _VOLL
     p = _handler_lauf(fehl, "iOS", _MIT_VORLAGE)
-    assert len(p["hinweise"]) == 1 and "nicht eingef" in p["hinweise"][0]
+    assert len(p["hinweise"]) == 1 and "nicht einfügen" in p["hinweise"][0]
 
 
 def test_taskpane_knopf_prueft_nur_text_vor_dem_schreiben():

@@ -1405,7 +1405,7 @@ def test_aufgabenbereich_meldet_sich_wenn_office_nie_antwortet(browser, server):
     ctx, pg, rahmen = _im_rahmen(browser, server, verzoegerung=10 ** 9)
     try:
         rahmen.wait_for_selector("#fehler:not([hidden])", timeout=15000)
-        assert "nicht initialisiert" in rahmen.inner_text("#fehler")
+        assert "Outlook hat nicht geantwortet" in rahmen.inner_text("#fehler")
         assert "/auth/login" not in rahmen.url
     finally:
         ctx.close()

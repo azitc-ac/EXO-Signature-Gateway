@@ -83,6 +83,32 @@
      "size": "13pt"
     }
    ]
+  },
+  {
+   "ab": "",
+   "abgeloest_mit": "1.17.168",
+   "abgeloest_am": "2026-12-24",
+   "betreff": "Deine Mails bekommen eine digitale Unterschrift",
+   "blocks": [
+    {
+     "type": "text",
+     "text": "Deine Mails von **{{ empfaenger }}** bekommen eine digitale Unterschrift. Sie zeigt dem Empfänger, dass die Mail wirklich von dir ist. Du hast dem zugestimmt."
+    },
+    {
+     "type": "text",
+     "text": "Gleich bekommst du dazu eine Mail von **{{ ca }}**, oft auf Englisch. **Diese Mail ist echt.** Du musst darin **nichts anklicken**, das erledigt dein Firmenserver für dich."
+    },
+    {
+     "type": "text",
+     "text": "Du gibst **kein Passwort** ein und **installierst nichts**."
+    },
+    {
+     "type": "text",
+     "text": "Kommt dir diese Mail komisch vor? Dann klick nichts an und frag kurz deine IT.",
+     "color": "#6b7280",
+     "size": "10pt"
+    }
+   ]
   }
  ],
  "cert_ready": [
@@ -430,6 +456,52 @@
      "color": "#1e293b"
     }
    ]
+  },
+  {
+   "ab": "",
+   "abgeloest_mit": "1.17.168",
+   "abgeloest_am": "2026-12-24",
+   "betreff": "⚠ Deine digitale Unterschrift {% if abgelaufen %}ist abgelaufen{% else %}läuft in {{ tage }} Tagen ab{% endif %}",
+   "blocks": [
+    {
+     "type": "text",
+     "text": "{% if dringend %}{farbe=#e74c3c}⚠ Deine digitale Unterschrift {% if abgelaufen %}ist abgelaufen{% else %}läuft in {{ tage }} Tagen ab{% endif %}{/farbe}{% else %}⚠ Deine digitale Unterschrift läuft in {{ tage }} Tagen ab{% endif %}",
+     "bold": true,
+     "size": "15pt",
+     "color": "#e67e22"
+    },
+    {
+     "type": "spacer",
+     "height": 10
+    },
+    {
+     "type": "text",
+     "text": "Deine Mails von **{{ empfaenger }}** tragen eine digitale Unterschrift. Dafür gibt es eine Datei, das Zertifikat. {% if abgelaufen %}Es ist seit dem **{{ ablauf }}** abgelaufen.{% else %}Es gilt noch bis zum **{{ ablauf }}**.{% endif %}"
+    },
+    {
+     "type": "text",
+     "text": "{% if abgelaufen %}Deine Mails kommen weiter an, aber ohne diese Unterschrift.{% else %}Danach kommen deine Mails weiter an, aber ohne diese Unterschrift.{% endif %}"
+    },
+    {
+     "type": "spacer",
+     "height": 8
+    },
+    {
+     "type": "text",
+     "text": "Hast du die neue Datei schon von deiner IT bekommen? Dann lade sie nur noch hoch, die Schritte davor kannst du auslassen."
+    },
+    {
+     "type": "spacer",
+     "height": 8
+    },
+    {
+     "type": "text",
+     "text": "Das ist zu tun:",
+     "bold": true,
+     "size": "13pt",
+     "color": "#1e293b"
+    }
+   ]
   }
  ],
  "cert_mails_ersetzt": [
@@ -446,6 +518,22 @@
     {
      "type": "text",
      "text": "Die Mails von {{ ca }} zu dieser Bestätigung hat das Gateway aus dem Posteingang genommen. Sie hängen als Anhang an, falls du sie lesen möchtest; außerdem liegen sie in „Gelöschte Elemente“."
+    }
+   ]
+  },
+  {
+   "ab": "",
+   "abgeloest_mit": "1.17.168",
+   "abgeloest_am": "2026-12-24",
+   "betreff": "✓ Deine Adresse ist bestätigt",
+   "blocks": [
+    {
+     "type": "text",
+     "text": "**{{ ca }}** hat bestätigt, dass **{{ empfaenger }}** deine Adresse ist. Das hat dein Firmenserver mit deiner Zustimmung erledigt. **Du musst nichts tun.**"
+    },
+    {
+     "type": "text",
+     "text": "Die Mails von {{ ca }} dazu liegen in „Gelöschte Elemente“ und hängen hier an, falls du sie lesen möchtest."
     }
    ]
   }
@@ -668,6 +756,37 @@
     {
      "type": "text",
      "text": "Sie haben eine Antwort auf Ihre sichere Nachricht erhalten."
+    },
+    {
+     "type": "spacer",
+     "height": 8
+    },
+    {
+     "type": "text",
+     "text": "Von: **{{ von }}**\nE-Mail: **{{ adresse }}**\nBetreff: **{{ betreff }}**{% if anhaenge %}\nAnhänge: **📎 {{ anhaenge }}**{% endif %}"
+    }
+   ]
+  },
+  {
+   "ab": "",
+   "abgeloest_mit": "1.17.168",
+   "abgeloest_am": "2026-12-24",
+   "betreff": "Re: {{ betreff }} (Antwort von {{ von }})",
+   "blocks": [
+    {
+     "type": "text",
+     "text": "↩ {{ von }} hat geantwortet",
+     "bold": true,
+     "size": "15pt",
+     "color": "#2563eb"
+    },
+    {
+     "type": "spacer",
+     "height": 10
+    },
+    {
+     "type": "text",
+     "text": "Das ist die Antwort auf deine geschützte Nachricht."
     },
     {
      "type": "spacer",

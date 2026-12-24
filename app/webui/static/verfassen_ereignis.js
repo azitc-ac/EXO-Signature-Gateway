@@ -77,7 +77,6 @@
     melden(text, '', '', art, schritt);
   }
 
-  function tausender(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.'); }
 
   function plattform() {
     try { return String(Office.context.diagnostics.platform || ''); } catch (e) { return ''; }
@@ -422,10 +421,9 @@
           if (start && d && d.zu_gross) {
             // Das Gateway hat es protokolliert; hier nur der Hinweis an den Anwender.
             // Baut das Gateway die Signatur nicht, fügt sie niemand an.
-            hinweis('Signatur \u201e' + vorlage + '\u201c ist f\u00fcr Outlook zu gro\u00df (' +
-                    tausender(d.zu_gross) + ' Zeichen, erlaubt ' + tausender(d.max) + ') \u2013 ' +
-                    (d.gateway === false ? 'sie wurde nicht eingef\u00fcgt.'
-                                         : 'das Gateway f\u00fcgt sie beim Versand an.'));
+            hinweis('Deine Signatur ist zu gro\u00df f\u00fcr die Vorschau in Outlook. ' +
+                    (d.gateway === false ? 'Sie wurde nicht eingef\u00fcgt, sag bitte deiner IT Bescheid.'
+                                         : 'Beim Senden kommt sie trotzdem darunter.'));
           } else if (start && d && d.ohne_bilder) {
             hinweis('Signatur \u201e' + vorlage + '\u201c ist f\u00fcr Outlook zu gro\u00df \u2013 ' +
                     'eingef\u00fcgt ohne die eingebetteten Bilder.');
@@ -483,7 +481,7 @@
       .catch(function (e) {
         if (fertig) return;
         var text = 'Gateway-Signatur nicht eingefügt: ' + ((e && (e.errorCode || e.message)) || e);
-        hinweis(text);
+        hinweis('Deine Signatur lie\u00df sich hier nicht einf\u00fcgen. Versuch es \u00fcber \u201eSignatur einf\u00fcgen\u201c.');
         melden(text, zugriff, vorlage, routeDa ? 'fehler' : 'fehler_vor_abruf', schritt);
       })
       .then(beenden);

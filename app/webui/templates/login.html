@@ -11,6 +11,13 @@
   <div class="settings-card">
     <h2 style="margin-top:0;margin-bottom:20px;text-align:center">Anmelden</h2>
 
+    {% if hinweis in ("kennwort", "abgemeldet") %}
+    {# Das Merkmal der Outlook-Bereiche liegt im selben Browser. Bliebe es, wäre „Meine Abwesenheit & Signatur“ weiter offen. #}
+    <script>try { localStorage.removeItem('exo_addin_session'); } catch (e) { /* kein Speicher, kein Merkmal */ }</script>
+    {% endif %}
+    {% if hinweis == "abgemeldet" %}
+    <div class="alert success" id="login-abgemeldet" style="margin-bottom:16px">Du bist abgemeldet. Ist das nicht dein Gerät, schließ auch den Browser.</div>
+    {% endif %}
     {% if hinweis == "kennwort" %}
     <div class="alert success" id="login-hinweis" style="margin-bottom:16px">Kennwort geändert. Bitte mit dem neuen Kennwort anmelden.</div>
     {% endif %}

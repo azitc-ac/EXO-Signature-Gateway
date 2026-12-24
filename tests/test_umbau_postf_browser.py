@@ -155,7 +155,7 @@ _SAMMEL = "() => { const k = document.getElementById('so-hinweise'); return [k.c
 
 def test_ein_schalter_fuer_alle_hinweise(browser, server):  # noqa: F811
     pg, gesendet = _self_optionen(browser, server, _optionen())
-    assert pg.locator("#p-smime h2").all_inner_texts() == ["Vertraulich senden", "Für alle meine Mails"]
+    assert pg.locator("#p-smime h2").all_inner_texts() == ["Eine einzelne Mail geschützt senden", "Für alle meine Mails"]
     assert pg.evaluate(_SAMMEL) == [True, False, False]
     assert not pg.is_visible("#so-hinweis_art"), "die einzelnen Hinweise stehen unter „Mehr“"
     pg.click("#so-hinweise")

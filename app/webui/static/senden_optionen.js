@@ -105,8 +105,8 @@
     // Standardmäßig verschlüsseln: ohne Gateway-Portal ausgegraut mit Erklärung; mit Portal wählbar, und eingeschaltet
     // steht die gelbe Achtung-Zeile darunter.
     var v = d.optionen.verschluesseln || {}, t = el('t-verschluesseln');
-    t.className = v.aenderbar ? 'warnung' : 'erklaerung';
-    t.textContent = (!v.aenderbar || v.wert) ? (v.hinweis || '') : '';
+    t.className = v.aenderbar && v.wert ? 'warnung' : 'erklaerung';
+    t.textContent = (!v.aenderbar || v.wert) ? (v.hinweis || '') : 'Nur einschalten, wenn wirklich jede Mail geschützt sein soll.';
   }
 
   function hinweiseZeigen(aktiv) { hinweisSchalterZeigen(el('o-hinweise'), el('t-hinweise'), _optionen, aktiv); }

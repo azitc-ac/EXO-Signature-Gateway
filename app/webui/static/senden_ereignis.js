@@ -157,7 +157,7 @@
       var item = Office.context.mailbox.item;
       var meldung = meldenBegrenzt();      // Fassung melden — auch, wer nur klickt und nie sendet, wird gemessen
       if (!item || !item.internetHeaders) {
-        hinweis('Dieser Outlook-Client unterstützt das Setzen nicht', SMIME_ID);
+        hinweis('In dieser Outlook-Version geht der Knopf nicht. Schreib das Kürzel zum Verschlüsseln in den Betreff, siehe Hilfe.', SMIME_ID);
         meldung.then(beenden, beenden);
         return;
       }
@@ -167,7 +167,7 @@
         var neuWahl = jetzt !== ziel ? Promise.resolve(ziel)
           : (ziel === 'verschluesseln' ? standardModus() : Promise.resolve('keine'));
         return neuWahl.then(function (neu) { return setzen(item, neu).then(function (ok) {
-          if (!ok) { hinweis('Konnte nicht gesetzt werden', SMIME_ID); return; }
+          if (!ok) { hinweis('Das hat nicht geklappt. Klick noch einmal auf den Knopf.', SMIME_ID); return; }
           gewaehlt = neu;
           leisteZeigen(neu);                      // sofort die Art des Sendens …
           // … und danach mit dem Zustand der Zertifikate und den Hinweiswahlen des Nutzers: Der Knopf läuft in einer

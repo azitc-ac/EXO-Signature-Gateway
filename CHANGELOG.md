@@ -5,6 +5,17 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.168 — 2026-12-24 — Mitarbeiter und Externe: Abwesenheit ohne Überraschung, richtige Ablauf-Mail
+
+- **Mail „Deine digitale Unterschrift läuft ab“:** Bei DigiCert und Zertifikaten über den Hub stand darin „Die Verlängerung ist schon unterwegs“. Die Mail geht aber nur hinaus, wenn das Gateway nicht selbst bestellt hat. Jetzt bittet sie den Mitarbeiter, sie an die IT weiterzuleiten. Beim Hochladen von Hand steht der einfache Weg zuerst.
+- **Meine Abwesenheit:** Oben steht, was gerade gilt. Wer sich krankmeldet, während ein Urlaub geplant ist, erfährt vorher, dass der Zeitraum entfällt, und kann ihn danach mit einem Klick wieder eintragen. Hat ein anderes Fenster oder Outlook die Abwesenheit geändert, wird nichts still überschrieben.
+- **Abmelden** gilt im selben Browser jetzt auch für die Outlook-Bereiche. Bisher blieb „Meine Abwesenheit & Signatur“ dort nach dem Abmelden erreichbar.
+- **Gruppen:** Mit einer gelöschten Gruppe verschwindet auch ihre Freigabe der Vorlagenwahl im Self-Service. Bisher galt sie wieder, sobald eine neue Gruppe denselben Namen bekam.
+- **Nachrichtenportal:** Der Knopf für einen neuen Code zählt die Wartezeit herunter. Mehrere Dateien lassen sich nacheinander anhängen. Abgelaufene Nachrichten und fehlende Verbindung werden in Worten erklärt.
+- **Texte:** Hilfe, Datenschutzseite, Notfall-Anmeldung, Outlook-Bereiche und die Meldung über einen nicht zustellbaren Portal-Link sind verständlicher. Der Betreff einer Portal-Antwort beginnt mit „Antwort von …“.
+
+**Zu tun:** Hast du Mitarbeiter mit Zertifikaten von DigiCert oder über den Hub, sieh unter *S/MIME* nach, ob eines bald abläuft und keine Verlängerung läuft.
+
 ## v1.17.167 — 2026-12-24 — Verwaltung: klarere Meldungen, Herkunft von Backups, Vorschau auf einen anderen Tag
 
 - **Richtlinienergebnis:** „Stand am“ zeigt, was ein Postfach an einem anderen Tag bekommt, etwa während einer geplanten Kampagne.

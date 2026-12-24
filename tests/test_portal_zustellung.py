@@ -46,7 +46,7 @@ def portal(tmp_path, monkeypatch):
     monkeypatch.setattr(notification, "send_portal_notification", _benachrichtigen)
     monkeypatch.setattr(notification, "send_portal_reply", _antwort)
     monkeypatch.setattr(graph_client, "mail_mit_kopf", _lesen)
-    monkeypatch.setattr(handler, "_send_ndr", lambda von, an, override_body: w["ndr"].append((von, an, override_body)))
+    monkeypatch.setattr(handler, "_send_ndr", lambda von, an, override_body, grund: w["ndr"].append((von, an, override_body)))
     return w
 
 
@@ -101,7 +101,7 @@ def test_aufgegeben_absender_erfaehrt_es_genau_einmal(portal):
         _vor(portal, 61)
     assert len(portal["gesendet"]) == 1 + len(pz.ABSTAENDE_MIN)
     ((von, an, text),) = portal["ndr"]
-    assert (von, an) == (VON, [AN]) and "nichts erhalten" in text and "Vertrag" in text
+    assert (von, an) == (VON, [AN]) and "nichts erhalten" in text and "Ihre" not in text and "Vertrag" in text
     assert portal_store.get_message(t) is None and portal_store.get_blob(t) is None
     (p,) = pz.probleme()
     assert "schluessel" not in _auftraege()[0]["nutzlast"]

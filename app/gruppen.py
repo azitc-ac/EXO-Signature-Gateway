@@ -130,7 +130,15 @@ def verwaiste_bezuege() -> list[str]:
         z = str(r.get("ziel") or "") if isinstance(r, dict) else ""
         if z.startswith("gruppe:") and z[7:] not in da:
             aus.append(f"Zeitfenster des Ausfallschutzes für „{z[7:]}“")
+    aus += [f"Freigabe der Vorlagenwahl im Self-Service für „{n}“" for n in settings_store.get("SELF_TEMPLATE_GROUPS") or [] if n not in da]
     return aus
+
+
+def freigabe_bereinigt(neue_namen, karte: dict) -> list:
+    """Freigabe der Vorlagenwahl nach dem Speichern der Gruppen. Sie ist ein Recht und gilt nur der Gruppe, für die sie gegeben
+    wurde: Gelöschte Gruppen fallen heraus, und eine neu angelegte erbt nichts von einer früheren gleichen Namens."""
+    vorher, danach = set(settings_store.get("INTERNAL_GROUPS") or {}) | {ALLE}, set(neue_namen) | {ALLE}
+    return [karte.get(n, n) for n in settings_store.get("SELF_TEMPLATE_GROUPS") or [] if n in vorher and karte.get(n, n) in danach]
 
 
 def nur_gespeicherte(gruppen: dict) -> dict:

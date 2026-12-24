@@ -366,6 +366,17 @@ def generate_otp(token: str) -> str | None:
     return code
 
 
+def otp_warten(token: str) -> int:
+    """Sekunden, bis wieder ein Code angefordert werden kann (0 = sofort)."""
+    _init()
+    try:
+        prev = datetime.fromisoformat((get_message(token) or {}).get("otp_sent_at") or "")
+    except ValueError:
+        return 0
+    prev = prev if prev.tzinfo else prev.replace(tzinfo=timezone.utc)
+    return max(0, min(OTP_SEND_COOLDOWN, int(OTP_SEND_COOLDOWN - (datetime.now(timezone.utc) - prev).total_seconds() + 0.999)))
+
+
 def otp_stand(token: str) -> str:
     """„gueltig“ (ein gesendeter Code wartet auf Eingabe), „verbraucht“ (zu viele falsche Eingaben) oder „keiner“."""
     _init()

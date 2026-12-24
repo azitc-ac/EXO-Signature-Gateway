@@ -326,8 +326,8 @@ _OPTIONEN_SEITE = """
  :root[data-theme=dark] .meldung[data-zustand=fehler]{background:#3b1d1d;border-color:#7f1d1d}
  :root[data-theme=dark] h1{color:#60a5fa} :root[data-theme=dark] input:disabled+span{color:#94a3b8}
 </style>
-<h1>Vertraulich senden</h1>
-<div class="erklaerung" style="margin:0 0 12px">Klick beim Schreiben oben auf <b>„Verschlüsseln“</b>. Dann kann nur der Empfänger die
+<h1>Einstellungen für geschützte Mails</h1>
+<div class="erklaerung" style="margin:0 0 12px"><b>Nur diese eine Mail schützen?</b> Klick oben auf <b>„Verschlüsseln“</b>, nicht hier. Dann kann nur der Empfänger die
  Mail lesen. Kann er geschützte Mails nicht direkt öffnen, bekommt er einen Link und einen Code. <b>Der Betreff ist nicht geschützt.</b>
  <a href="/self/hilfe" target="_blank" rel="noopener">Mehr dazu</a></div>
 <div id="status" class="meldung" style="margin-left:0"></div>
@@ -337,6 +337,7 @@ _OPTIONEN_SEITE = """
  Deine Mails werden wie bisher behandelt.</div>
 <div id="rahmen" style="display:none">
 <div class="karte"><h2>Für alle meine Mails</h2>
+<div class="erklaerung" style="margin:0 0 8px">Jeder Schalter gilt sofort und für jede Mail, die du ab jetzt schreibst.</div>
 <div class="zeile"><label><input type="checkbox" id="o-signieren"><span>Alle meine Mails digital unterschreiben („Signieren“)</span></label>
  <div class="erklaerung">Jede Mail bekommt eine digitale Unterschrift. Mit deiner Grußformel hat sie nichts zu tun.</div>
  <div id="z-signieren" class="erklaerung" style="display:none">Das hat deine IT festgelegt.</div>

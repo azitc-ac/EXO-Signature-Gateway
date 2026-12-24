@@ -112,9 +112,9 @@
     <span class="value">{{ current_cert.get("subject", "–") }}</span><br>
     <span class="label">Gültig bis: </span>
     {% if current_cert.get("expired") %}
-      <span class="value expired">{{ current_cert.expiry }} (ABGELAUFEN)</span>
+      <span class="value expired">{{ current_cert.expiry }} (abgelaufen)</span>
     {% elif current_cert.get("warning") %}
-      <span class="value warning">{{ current_cert.expiry }} ({{ current_cert.days_left }} Tage)</span>
+      <span class="value warning">{{ current_cert.expiry }} (noch {{ current_cert.days_left }} Tage)</span>
     {% else %}
       <span class="value ok">{{ current_cert.expiry }}</span>
     {% endif %}
@@ -125,8 +125,9 @@
     <label for="p12-file">Die Datei, sie endet auf .p12 oder .pfx</label>
     <input type="file" id="p12-file" accept=".p12,.pfx">
 
-    <label for="p12-password">Passwort der Datei, falls sie eines hat</label>
+    <label for="p12-password">Kennwort der Datei, falls sie eines hat</label>
     <input type="password" id="p12-password" onkeydown="if(event.key==='Enter')doUpload()" placeholder="leer lassen, wenn es keines gibt">
+    <p class="erklaerung" style="margin-top:4px">Du bekommst es von dort, woher die Datei ist. Es ist nicht dein Windows-Kennwort.</p>
 
     <button class="btn" id="upload-btn" onclick="doUpload()">Datei hochladen</button>
   </div>
@@ -180,7 +181,7 @@ async function doUpload() {
     }
   } catch (e) {
     result.className = 'alert error';
-    result.textContent = 'Netzwerkfehler: ' + e.message;
+    result.textContent = 'Keine Verbindung. Es wurde nichts hochgeladen, versuch es gleich noch einmal.';
     btn.disabled = false;
     btn.textContent = 'Datei hochladen';
   }

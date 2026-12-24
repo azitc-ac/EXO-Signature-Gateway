@@ -114,6 +114,8 @@
     <button class="btn btn-secondary" id="btn-neu" onclick="erneutLaden()" hidden>Erneut versuchen</button>
   </div>
   <div class="status" id="status"></div>
+  <p class="hint" id="von-selbst" style="display:none">Du musst hier nichts einfügen. Beim Senden setzt deine Firma die Signatur
+    von selbst darunter, und eine schon eingefügte bleibt die einzige.</p>
   <p class="hint" id="abmelden-zeile" style="display:none">
     <a href="#" onclick="abmelden(); return false">Abmelden</a>
   </p>
@@ -326,6 +328,7 @@
           document.getElementById('login-required').style.display = 'none';
           _markedSig = d.marked_html || '';
           _zuGross = d.zu_gross || 0;
+          document.getElementById('von-selbst').style.display = d.von_selbst ? '' : 'none';
           _abrufZu = { email: email, vorlage: vorlage, entwurf: entwurf,
                        kennzeichen: d.kennzeichen || '', kennung: d.vorlage_kennung || '' };
           _sigTextProbe = _computeSigProbe(_markedSig);
@@ -339,7 +342,7 @@
             // den Signaturbereich. Hier wird nur auf Klick eingefügt.
           } else {
             document.getElementById('preview').innerHTML =
-              '<em style="color:#94a3b8">Keine Signatur für diesen Benutzer konfiguriert</em>';
+              '<em style="color:#94a3b8">Für dich ist noch keine Signatur eingerichtet. Frag deine IT.</em>';
           }
         })
         .catch(function(e) {
@@ -578,8 +581,8 @@
           if (tr.status === Office.AsyncResultStatus.Succeeded && tr.value === Office.CoercionType.Text) {
             _ersetztGerade = false;
             showStatus({{ gateway_signiert|tojson }}
-              ? 'Nur-Text-Mail: Die Signatur fügt das Gateway beim Versand ein.'
-              : 'Nur-Text-Mail: Die Signatur wurde nicht eingefügt.', 'ok');
+              ? 'Diese Mail hat das Format „Nur-Text“. Deine Signatur kommt beim Senden von selbst darunter.'
+              : 'Diese Mail hat das Format „Nur-Text“, dort lässt sich die Signatur nicht einfügen.', 'ok');
             return;
           }
           _aktuellSetzen(html, probe, zuGross, abruf);

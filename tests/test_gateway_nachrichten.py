@@ -287,7 +287,7 @@ def test_antwort_vorgabe(monkeypatch):
     m = g[0]
     assert m["to"] == "erika@example.org" and m["sender"] == "erika@example.org"
     assert m["reply_to"] == "max@partner.example"
-    assert m["subject"] == "[verschlüsselt] Re: Vertrag (Antwort von Max Muster)"
+    assert m["subject"] == "[verschlüsselt] Antwort von Max Muster: Vertrag"
     assert "Max Muster hat geantwortet" in m["html"]
     assert "max@partner.example" in m["html"]
     assert "a.pdf" in m["html"]
@@ -320,7 +320,7 @@ def test_antwort_kommt_aus_der_vorlage(monkeypatch, verz):
 def test_antwort_tag_folgt_der_einstellung(monkeypatch):
     g = _abfangen(monkeypatch, SMIME_TAG_ENCRYPTED_ENABLED=False)
     _antwort()
-    assert g[0]["subject"] == "Re: Vertrag (Antwort von Max Muster)"
+    assert g[0]["subject"] == "Antwort von Max Muster: Vertrag"
 
 
 def test_antworttext_wird_nicht_ausgewertet(monkeypatch):
@@ -378,13 +378,12 @@ def test_erneuerung_kommt_aus_der_vorlage(monkeypatch, verz):
 
 
 def test_anleitungen_der_anbindungen_maskieren(monkeypatch):
-    """Anbietername aus dem Hub-Katalog und Portal-Adresse aus der Konfiguration
-    gingen roh in die Anleitung."""
+    """Portal-Adresse aus der Konfiguration maskiert; der Anbietername aus dem Hub-Katalog steht nicht darin."""
     from ca_backends.assisted_manual import AssistedManualBackend
     from ca_backends.hub_provider import HubProviderBackend
     html = HubProviderBackend({"id": "x", "label": BOESE}).get_instructions_html(
         BOESE, 3, BOESE, "u", {})
-    assert "<script>" not in html and "&lt;script&gt;" in html
+    assert "script" not in html
     html = AssistedManualBackend().get_instructions_html(
         BOESE, 3, "d", 'https://u.example/"><script>', {"portal_url": BOESE})
     assert "<script>" not in html and '"><' not in html

@@ -16,6 +16,7 @@ import smime_store
 from webui.app import app
 from webui.deps import _require_self
 from webui.routen import selfservice as route
+from test_ui_browser import browser, seite, server  # noqa: E402,F401
 
 ICH = "erika@firma.at"
 
@@ -152,3 +153,116 @@ def test_meldung_nennt_betreff_und_empfaenger(monkeypatch):
     assert asyncio.run(H().handle_DATA(None, None, umschlag)).startswith("250")
     assert "„Rahmenvertrag für 2027“ an kunde@partner.example" in texte[0]
     assert handler._betreff_aus(b"\xff\xfe kaputt") == "" and handler._betreff_aus(None) == ""
+
+
+# ── Zwei Fenster, verdrängter Zeitraum, Abmelden ─────────────────────────────
+
+def _exchange_zeitraum(abw, start, ende):
+    abw["exchange"].update(status="scheduled", scheduledStartDateTime={"dateTime": f"{start}T08:00:00", "timeZone": "UTC"},
+                           scheduledEndDateTime={"dateTime": f"{ende}T16:00:00", "timeZone": "UTC"})
+
+
+def test_anderes_fenster_hat_die_abwesenheit_geaendert(abw):
+    alt = {"status": "disabled", "start": "", "ende": ""}
+    _exchange_zeitraum(abw, "2027-01-04", "2027-01-15")
+    vorher = dict(settings_store.get("MAILBOX_CONFIG"))
+    r = abw["senden"](oof_status="alwaysEnabled", stand=alt, announce={"an": False})
+    d = r.json()
+    assert r.status_code == 409 and not abw["geschrieben"] and settings_store.get("MAILBOX_CONFIG") == vorher
+    assert d["ooo"]["status"] == "scheduled" and d["ooo"]["start"] == "2027-01-04" and "nichts gespeichert" in d["detail"]
+    assert abw["senden"](oof_status="alwaysEnabled", stand=d["ooo"]).status_code == 200, "mit dem neuen Stand gilt die Auswahl"
+
+
+@pytest.mark.parametrize("stand", [None, {}, "quatsch"])
+def test_ohne_stand_wird_wie_bisher_gespeichert(abw, stand):
+    assert abw["senden"](oof_status="alwaysEnabled", stand=stand).status_code == 200
+
+
+def test_alter_zeitraum_zaehlt_nur_wenn_er_gilt(abw):
+    _exchange_zeitraum(abw, "2026-01-04", "2026-01-15")
+    abw["exchange"]["status"] = "disabled"
+    assert abw["senden"](oof_status="alwaysEnabled", stand={"status": "disabled", "start": "", "ende": ""}).status_code == 200
+
+
+def test_wartezeit_bis_zum_naechsten_code(portal):
+    c, t, _codes = portal
+    assert portal_store.otp_warten(t) == 0
+    assert 0 < c.post(f"/api/portal/otp/{t}").json()["warten"] <= portal_store.OTP_SEND_COOLDOWN
+    assert 0 < c.post(f"/api/portal/otp/{t}").json()["detail"]["warten"] <= portal_store.OTP_SEND_COOLDOWN
+
+
+def _self_kontext(**ooo):
+    return {"email": ICH, "freigeschaltet": True, "abwesenheit_aktiv": True, "waehlbar": {}, "fest": {}, "listen": {}, "wahl": {}, "standard": {},
+            "oof_template": "Abwesenheit", "sig_template": "", "min_template": "", "zugriff": True, "announce_supported": False,
+            "ooo": {"status": "disabled", "start": "", "ende": "", "ganztaegig": True, "start_zeit": "09:00", "ende_zeit": "17:00", **ooo}}
+
+
+def _self_seite(seite, **ooo):
+    pg = seite("/self/hilfe", breite=393)
+    gesendet = []
+    pg.context.route("**/api/self/context", lambda r: r.fulfill(json=_self_kontext(**ooo)))
+    pg.context.route("**/api/self/preview**", lambda r: r.fulfill(json={"oof_html": "<p>Text</p>"}))
+    pg.context.route("**/api/self/save", lambda r: (gesendet.append(r.request.post_data_json), r.fulfill(json={"ok": True})))
+    pg.goto(pg.url.replace("/self/hilfe", "/self"))
+    pg.wait_for_selector("#abw-stand b")
+    return pg, gesendet
+
+
+def test_krankmeldung_verdraengt_den_urlaub_nicht_still(seite):  # noqa: F811
+    jahr = datetime.now().year + 1
+    pg, gesendet = _self_seite(seite, status="scheduled", start=f"{jahr}-07-04", ende=f"{jahr}-07-15")
+    assert f"Eingeplant vom 04.07.{jahr} bis 15.07.{jahr}" in pg.inner_text("#abw-stand") and not pg.is_visible("#abw-geplant")
+    pg.check("input[value=alwaysEnabled]")
+    assert "gilt dann nicht mehr" in pg.inner_text("#abw-geplant")
+    assert "Eingeplant" in pg.inner_text("#abw-stand"), "gespeichert ist noch nichts"
+    pg.click("#speichern")
+    pg.wait_for_function("() => document.getElementById('abw-stand').textContent.includes('Eingeschaltet')")
+    assert gesendet[0]["stand"]["status"] == "scheduled"
+    pg.check("input[value=disabled]")
+    pg.click("#speichern")
+    pg.click("#abw-wieder")
+    assert pg.input_value("#von") == f"{jahr}-07-04" and pg.input_value("#bis") == f"{jahr}-07-15" and pg.is_checked("input[value=scheduled]")
+    pg.context.close()
+
+
+def test_ohne_netz_ein_deutscher_satz(seite):  # noqa: F811
+    pg, _g = _self_seite(seite)
+    pg.context.route("**/api/self/save", lambda r: r.abort())
+    pg.check("input[value=alwaysEnabled]")
+    pg.click("#speichern")
+    pg.wait_for_function("() => document.getElementById('speicher-hinweis').textContent.includes('Keine Verbindung')")
+    assert "Failed" not in pg.inner_text("#speicher-hinweis")
+    pg.context.close()
+
+
+def test_abmelden_vergisst_auch_das_merkmal_der_outlook_bereiche(seite):  # noqa: F811
+    pg, _g = _self_seite(seite)
+    pg.evaluate("() => localStorage.setItem('exo_addin_session', 'merkmal')")
+    pg.click("#abmelden")
+    pg.wait_for_selector("#login-abgemeldet")
+    assert pg.evaluate("() => localStorage.getItem('exo_addin_session')") is None
+    # Auch das Abmelden in der Verwaltung führt hierher.
+    pg.evaluate("() => localStorage.setItem('exo_addin_session', 'merkmal')")
+    pg.goto(pg.url.split("/auth/")[0] + "/auth/logout")
+    assert pg.evaluate("() => localStorage.getItem('exo_addin_session')") is None
+    pg.context.close()
+
+
+def test_portal_zaehlt_die_wartezeit_und_sammelt_dateien(seite):  # noqa: F811
+    pg = seite("/self/hilfe", breite=393)
+    pg.context.route("**/api/portal/message/**", lambda r: r.fulfill(status=401, json={"detail": {"otp_required": True, "recipient_hint": "g***"}}))
+    pg.context.route("**/api/portal/otp/**", lambda r: r.fulfill(json={"ok": True, "recipient_hint": "g***", "warten": 2}))
+    pg.goto(pg.url.split("/self")[0] + "/portal/abc#c2NobHVlc3NlbA")
+    pg.click("#otp-step-request .otp-neu")
+    knopf = pg.locator("#otp-step-enter .otp-neu")
+    pg.wait_for_function("() => document.querySelector('#otp-step-enter .otp-neu').disabled")
+    assert "(in " in knopf.text_content()
+    pg.wait_for_function("() => !document.querySelector('#otp-step-enter .otp-neu').disabled")
+    assert knopf.inner_text() == "Neuen Code senden"
+    datei = lambda n: {"name": n, "mimeType": "text/plain", "buffer": b"x"}
+    pg.set_input_files("#reply-files", datei("a.txt"))
+    pg.set_input_files("#reply-files", datei("b.txt"))
+    assert pg.locator("#reply-file-list").text_content().startswith("a.txt, b.txt")
+    pg.evaluate("() => dateienEntfernen()")
+    assert pg.locator("#reply-file-list").text_content() == ""
+    pg.context.close()

@@ -21,7 +21,7 @@
   <label for="{{ feld }}" style="margin:0">{{ text }}</label>
   <div style="display:flex;gap:8px;align-items:center;min-width:0">
     <input type="date" id="{{ feld }}" style="min-width:0">
-    <span id="{{ feld }}-zeit-box" hidden><select id="{{ feld }}-zeit" aria-label="Uhrzeit ({{ text|lower }})"></select></span>
+    <span id="{{ feld }}-zeit-box" hidden><select id="{{ feld }}-zeit" aria-label="Uhrzeit ({{ text|lower }})" style="min-width:92px;padding-right:26px"></select></span>
   </div>
   {%- endfor %}
 </div>
