@@ -7,7 +7,7 @@ import abnahme
 import aufgaben
 import settings_store
 
-PF = {"g1": {"email": "max@firma.at", "hybrid": True, "sig": True}}
+PF = {"0f0f0f0f-1111-4222-8333-444444444444": {"primary": "max@firma.at", "hybrid": True, "sig": True}}
 
 
 @pytest.fixture
@@ -28,7 +28,7 @@ def _offen():
 
 def test_hybrid_postfach_ohne_verbindung_ist_eine_dringende_aufgabe(werte):
     p = abnahme._ews_anbindung()
-    assert p["zustand"] == abnahme.OFFEN and "max@firma.at" in p["befund"]
+    assert p["zustand"] == abnahme.OFFEN and "max@firma.at" in p["befund"] and "0f0f0f0f" not in p["befund"]
     assert "Einstellungen → Exchange lokal" in p["zu_tun"]
     a = _offen()
     assert a and a[0]["dringend"] and a[0]["link"] == "/settings/exchange-lokal#exchange-lokal-ews"
@@ -51,7 +51,7 @@ def test_reiner_exo_mandant_ist_ok(werte):
 
 
 def test_nicht_verarbeitetes_hybrid_postfach_zaehlt_nicht(werte):
-    werte["MAILBOX_CONFIG"] = {"g1": {"email": "max@firma.at", "hybrid": True}}
+    werte["MAILBOX_CONFIG"] = {"g1": {"primary": "max@firma.at", "hybrid": True}}
     assert abnahme._ews_anbindung()["zustand"] == abnahme.OK
 
 

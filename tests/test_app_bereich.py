@@ -169,7 +169,7 @@ def tenant(tmp_path):
 
 def test_skript_an_erneut_aus(tenant):
     stand, _ = tenant("-Members", f"{A},{B.upper()}")
-    assert stand == {"policy": True, "fremd": 0, "rbac": sorted(ROLLEN), "mitglieder": [A, B]}
+    assert stand == {"policy": True, "fremd": 0, "rbac": sorted(ROLLEN), "rbac_grund": "", "mitglieder": [A, B]}
     stand, t = tenant("-Members", A)                            # erneut: nichts doppelt, Liste nachgezogen
     assert stand["mitglieder"] == [A] and len(t["policies"]) == 1 and len(t["rollen"]) == 2
     stand, t = tenant("-Entfernen")
@@ -195,3 +195,26 @@ def test_skript_erkennt_die_eigene_regel_an_der_kennung_der_gruppe(tenant):
 def test_skript_leere_liste_legt_keine_regel_an(tenant):
     stand, t = tenant()
     assert stand["policy"] is False and t["policies"] == []
+
+
+def test_dieselbe_rolle_mit_anderem_bereich_haelt_die_eigene_nicht_auf(tenant):
+    """Sonst bliebe die Aufgabe für immer offen: Angelegt wird nichts, gezählt wird nur der eigene Bereich."""
+    alt = [{"Name": f"alt-{r}", "Role": r, "CustomResourceScope": "Früheres Gateway - App Scope"} for r in ROLLEN]
+    stand, t = tenant("-Members", A, rollen=alt)
+    assert stand["rbac"] == sorted(ROLLEN) and len(t["rollen"]) == 4
+    stand, t = tenant("-Entfernen")
+    assert sorted(r["Name"] for r in t["rollen"]) == sorted(r["Name"] for r in alt), "fremde bleiben"
+
+
+@pytest.mark.parametrize("attrappe, grund", [
+    ("function Get-ServicePrincipal { [CmdletBinding()] param() }", "Dienstprinzipal"),
+    ("function New-ManagementRoleAssignment { param($App, $Role, $CustomResourceScope) throw 'Access denied for role' }", "Access denied for role")])
+def test_grund_der_fehlenden_freigabe_steht_in_der_aufgabe(tenant, tmp_path, welt, attrappe, grund):
+    datei = tmp_path / "attrappen.ps1"
+    datei.write_text(datei.read_text(encoding="utf-8-sig") + attrappe + "\n", encoding="utf-8-sig")
+    stand, _ = tenant("-Members", f"{A},{B}")
+    assert stand["policy"] and stand["rbac"] == [] and grund in stand["rbac_grund"]
+    ab.schalten(True)
+    ab.merken(True, "[STAND]" + json.dumps(stand), welt["soll"])
+    befund = abnahme._app_bereich()["befund"]
+    assert grund in befund and "Copilot" in befund

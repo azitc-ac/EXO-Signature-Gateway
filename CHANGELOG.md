@@ -5,6 +5,13 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.156 — 2026-12-24 — Zugriff der App: fehlende Freigabe wird angelegt und begründet
+
+- **Einrichtung → Zugriff der App:** Hatte die App eine der beiden Exchange-Rollen schon mit einem anderen Bereich, etwa von einem früheren Gateway, legte der Abgleich sie nicht mehr an, und die Aufgabe blieb für immer offen. Jetzt zählt nur die Rolle mit dem Bereich dieses Gateways. Scheitert das Anlegen, nennt die Aufgabe den Grund.
+- Die Aufgabe zur Verbindung mit dem lokalen Exchange nennt die Adresse des Postfachs statt seiner Kennung.
+
+**Zu tun:** Nichts. Der Abgleich läuft alle sechs Stunden von selbst.
+
 ## v1.17.155 — 2026-12-24 — Mehrere Firmen in einem Tenant: Mails untereinander intern oder extern
 
 - **Signatur:** Teilen sich mehrere Firmen einen Tenant, galten Mails zwischen ihnen immer als intern. Unter *Einstellungen → Signatur → Mehrere Firmen in einem Tenant* legst du je Firma fest, ob ihre Post an die anderen als intern oder extern gilt. „Extern“ heißt: normale Signatur samt Banner und Disclaimer, und ein Wunsch nach Verschlüsselung wirkt wie bei Post nach außen. Add-in und Gateway entscheiden gleich. Vorgabe ist „intern“, ohne Einstellung ändert sich nichts.

@@ -1396,7 +1396,7 @@ def hybrid_ohne_ews() -> list[str]:
     if not exo_mailboxes.hybrid_eingeschaltet() or ews_onprem.konfiguriert():
         return []
     mc = settings_store.get("MAILBOX_CONFIG") or {}
-    return sorted(str(c.get("email") or g) for g, c in mc.items()
+    return sorted(str(c.get("primary") or c.get("email") or g) for g, c in mc.items()
                   if isinstance(c, dict) and c.get("hybrid") and (c.get("sig") or c.get("smime")))
 
 

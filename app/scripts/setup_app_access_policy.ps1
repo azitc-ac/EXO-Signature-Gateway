@@ -70,6 +70,7 @@ function Get-AppRollen {
     @(Get-ManagementRoleAssignment -RoleAssignee $sp.ObjectId -ErrorAction SilentlyContinue |
         Where-Object { [string]$_.CustomResourceScope -eq $scopeName })
 }
+$script:rbacGrund = ""        # warum die Rollen nicht angelegt sind; steht in der Aufgabe
 # Zustand im Tenant als eine Zeile; app_bereich.lesen wertet nur sie aus.
 function Write-Stand {
     $g = Get-DistributionGroup -Identity $GroupName -ErrorAction SilentlyContinue
@@ -78,7 +79,8 @@ function Write-Stand {
     $mitglieder = @(if ($g) { Get-DistributionGroupMember -Identity $GroupName -ResultSize Unlimited |
         ForEach-Object { "$($_.PrimarySmtpAddress)".ToLower() } | Where-Object { $_ } })
     $stand = [ordered]@{ policy = ($eigen.Count -gt 0); fremd = ($alle.Count - $eigen.Count)
-                         rbac = @(Get-AppRollen | ForEach-Object { [string]$_.Role }); mitglieder = $mitglieder }
+                         rbac = @(Get-AppRollen | ForEach-Object { [string]$_.Role }); mitglieder = $mitglieder
+                         rbac_grund = [string]$script:rbacGrund }
     Write-Output ("[STAND]" + (ConvertTo-Json -InputObject $stand -Compress))
 }
 
@@ -163,6 +165,7 @@ try {
         try {
             $sp = Get-ServicePrincipal -ErrorAction SilentlyContinue | Where-Object { $_.AppId -eq $AppId } | Select-Object -First 1
             if (-not $sp) {
+                $script:rbacGrund = "Exchange kennt die App noch nicht als Dienstprinzipal"
                 Write-Warn "Kein EXO-ServicePrincipal fuer $AppId — RBAC uebersprungen."
             } else {
                 $grpDn = (Get-DistributionGroup -Identity $GroupName).DistinguishedName
@@ -171,13 +174,16 @@ try {
                     Write-OK "RBAC Management-Scope angelegt ($scopeName)"
                 }
                 foreach ($role in @("Application Mail.Send", "Application Mail.ReadWrite")) {
-                    $have = Get-ManagementRoleAssignment -RoleAssignee $sp.ObjectId -ErrorAction SilentlyContinue | Where-Object { $_.Role -eq $role }
+                    # Nur die Zuweisung mit UNSEREM Bereich zaehlt, wie in Get-AppRollen: Dieselbe Rolle mit einem anderen
+                    # Bereich gibt die Postfaecher dieses Gateways nicht frei.
+                    $have = Get-AppRollen | Where-Object { $_.Role -eq $role }
                     if ($have) { Write-OK "RBAC-Zuweisung vorhanden: $role"; continue }
                     New-ManagementRoleAssignment -App $sp.ObjectId -Role $role -CustomResourceScope $scopeName | Out-Null
                     Write-OK "RBAC-Zuweisung angelegt: $role"
                 }
             }
         } catch {
+            $script:rbacGrund = [string]$_.Exception.Message
             Write-Warn "RBAC-for-Apps uebersprungen: $($_.Exception.Message)"
         }
     }

@@ -54,6 +54,7 @@ def lesen(ausgabe: str) -> dict | None:
                 w = d.get(k) or []
                 return sorted({str(x).strip() for x in ([w] if isinstance(w, str) else w)})
             return {"policy": d.get("policy") is True, "fremd": int(d.get("fremd") or 0), "rbac": liste("rbac"),
+                    "rbac_grund": str(d.get("rbac_grund") or "")[:300],
                     "mitglieder": sorted({a.lower() for a in liste("mitglieder")})}
     return None
 
@@ -125,8 +126,9 @@ def bewerten() -> tuple[str, str, str]:
                 + ", ".join(fehlt[:5]) + (" …" if len(fehlt) > 5 else ""), weg)
     ohne = [r for r in ROLLEN if r not in (s.get("rbac") or [])]
     if ohne:
-        return ("offen", "Postfächer mit Copilot- oder Defender-Lizenz sind nicht freigegeben, es fehlt: "
-                + ", ".join(ohne), weg)
+        grund = f" Exchange meldet: {s['rbac_grund']}" if s.get("rbac_grund") else ""
+        return ("offen", "Hat eines deiner Postfächer eine Copilot- oder Defender-Lizenz, erreicht die App es nicht. Es fehlt: "
+                + ", ".join(ohne) + "." + grund, weg)
     return "ok", f"Eingeschränkt auf {_anzahl(s.get('mitglieder') or [])}.", ""
 
 
