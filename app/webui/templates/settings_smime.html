@@ -512,11 +512,11 @@
   </div>
 
   <div class="settings-row">
-    <label for="smime-tag-unbestaetigt">Vermerk: Signatur nicht bestätigt</label>
+    <label for="smime-tag-unbestaetigt">Vermerk: Absender nicht bestätigt</label>
     <div class="settings-control">
       <input type="text" id="smime-tag-unbestaetigt" value="{{ s.SMIME_TAG_UNBESTAETIGT }}"
-        placeholder="Signatur nicht bestätigt" style="width:260px;max-width:100%">
-      <span class="hint">Steht im Betreff, wenn sich eine Signatur nicht bestätigen ließ — das Gateway entfernt sie dann trotzdem und warnt hier</span>
+        placeholder="Absender nicht bestätigt" style="width:260px;max-width:100%">
+      <span class="hint">Warnt im Betreff, wenn sich die S/MIME-Signatur einer eingehenden Mail nicht bestätigen ließ. Protokoll und Tagesbericht nennen den Grund: „Signatur nicht bestätigt“.</span>
     </div>
   </div>
 
@@ -700,7 +700,7 @@ async function smime_betreffSpeichern() {
     SMIME_TAG_ENCRYPTED_ENABLED: document.getElementById('smime-tag-enc-enabled').checked,
     SMIME_TAG_SIGNED: feldWert('smime-tag-signed') || 'signiert von {signer}',
     SMIME_TAG_SIGNED_ENABLED: document.getElementById('smime-tag-sig-enabled').checked,
-    SMIME_TAG_UNBESTAETIGT: feldWert('smime-tag-unbestaetigt') || 'Signatur nicht bestätigt',
+    SMIME_TAG_UNBESTAETIGT: feldWert('smime-tag-unbestaetigt') || 'Absender nicht bestätigt',
     SMIME_TAG_POSITION: document.getElementById('smime-tag-position').value,
     STRIP_SUBJECT_TAGS: document.getElementById('strip-subject-tags').checked,
   }, 'smime-betreff-btn-result'));

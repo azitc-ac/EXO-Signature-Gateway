@@ -323,6 +323,12 @@ def _html_wrap(title: str, color: str, body: str, footer: str | None = None) -> 
 </body></html>"""
 
 
+def _it_kontakt() -> str:
+    """Freitext „Helpdesk, Durchwahl 100“ in einer Zeile, sonst "". Nur für Mails an Mitarbeiter: Externe
+    Portal-Empfänger (_portal_footer) sollen nicht beim Helpdesk des Absenders landen."""
+    return " ".join(str(settings_store.get("IT_KONTAKT") or "").split())[:200]
+
+
 def _portal_footer() -> str:
     """Footer für Mails an externe Portal-Empfänger — Firmenname statt 'Bericht'."""
     name = (settings_store.get("PORTAL_BRAND_NAME") or "").strip()
@@ -1248,6 +1254,10 @@ def _vorlage_rendern(schluessel: str, kopf: str = "", footer: str | None = None,
         import aussenadresse
         if aussenadresse.basis():
             footer += '. Unsicher, ob sie echt ist? Klick hier nichts an, ruf deine IT an oder öffne selbst „Meine Abwesenheit &amp; Signatur“ und dort „Hilfe“.'
+        # portal_reply beantworten Mitarbeiter nach außen: Zitiert stünde der Kontakt beim Externen.
+        kontakt = "" if schluessel == "portal_reply" else _it_kontakt()
+        if kontakt:
+            footer += ("" if footer.endswith(".") else ".") + f" So erreichst du deine IT: {_esc(kontakt)}"
     return betreff, _html_wrap(titel, v.get("farbe", "#1e40af"),
                                kopf + rumpf + nachsatz, footer=footer)
 

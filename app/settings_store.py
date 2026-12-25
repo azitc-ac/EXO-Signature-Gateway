@@ -162,7 +162,7 @@ DEFAULTS: dict = {
     # Vermerk, wenn die Signatur einer eingehenden Mail nicht bestätigt werden
     # konnte (Inhalt verändert, Zertifikat unbekannt oder passt nicht zum From).
     # Die Hülle wird dann trotzdem entfernt — der Vermerk übernimmt die Warnung.
-    "SMIME_TAG_UNBESTAETIGT": "Signatur nicht bestätigt",
+    "SMIME_TAG_UNBESTAETIGT": "Absender nicht bestätigt",
     "SMIME_TAG_POSITION": "prepend",  # "prepend" or "append"
     "SMIME_STRIP_INBOUND": True,      # Strip S/MIME signature wrapper from inbound signed mails
     "SMIME_KEY_ENCRYPT": True,        # Encrypt stored private keys with SMIME_KEY_PASSWORD
@@ -456,6 +456,7 @@ DEFAULTS: dict = {
     "BOOTSTRAP_REDIRECT_URIS": [],  # Tatsächlich in Azure registrierte Redirect-URIs (wird nach jedem Patch aktualisiert)
     # ── Notifications & scheduler ─────────────────────────────────────────────
     "NOTIFICATION_MAILBOX": "",      # Mailbox receiving alerts + reports (also used as FROM)
+    "IT_KONTAKT": "",                # So erreichen Mitarbeiter ihre IT; Fußzeile der Mails an sie (notification)
     "DAILY_REPORT_ENABLED": False,   # Send daily stats email
     "DAILY_REPORT_TIME": "08:00",    # HH:MM in LOG_TIMEZONE
     "CERT_WARN_DAYS": 14,            # Warn this many days before S/MIME cert expiry
@@ -824,7 +825,7 @@ def purge_obsolete() -> list:
 # new DEFAULTS key does NOT need a migration — that's handled automatically by
 # the dict-merge in init(). Migrations run once, in order, and are recorded via
 # the internal "_SCHEMA_VERSION" key so they never re-run on an already-migrated file.
-SETTINGS_SCHEMA_VERSION = 11
+SETTINGS_SCHEMA_VERSION = 12
 
 
 def _migrate_v0_to_v1(data: dict) -> dict:
@@ -1121,6 +1122,22 @@ def _migrate_v10_to_v11(data: dict) -> dict:
     return data
 
 
+# Vorgabe des Betreff-Vermerks bis v1.17.175. Mails mit ihm liegen weiter in Postfächern, deshalb entfernt
+# smime_kopf.vermerk_praefixe ihn auch künftig aus Antworten.
+VERMERK_UNBESTAETIGT_FRUEHER = "Signatur nicht bestätigt"
+
+
+def _migrate_v11_to_v12(data: dict) -> dict:
+    """Der Vermerk für eine unbestätigte Signatur nennt die Folge für den Leser: „Absender nicht bestätigt“.
+
+    Die S/MIME-Seite speichert die Vorgabe mit, deshalb steht sie in vielen settings.json. Nur dieser Wert wird
+    umgestellt, ein eigener Text bleibt."""
+    if data.get("SMIME_TAG_UNBESTAETIGT") == VERMERK_UNBESTAETIGT_FRUEHER:
+        data["SMIME_TAG_UNBESTAETIGT"] = DEFAULTS["SMIME_TAG_UNBESTAETIGT"]
+        log.info("settings_store: Betreff-Vermerk für unbestätigte Signaturen heißt jetzt „%s“", DEFAULTS["SMIME_TAG_UNBESTAETIGT"])
+    return data
+
+
 # Ordered list of (target_version, migration_fn). Each fn receives the full
 # settings dict and returns the migrated dict. Append new entries as the
 # schema evolves — never remove, reorder, or renumber existing ones, since a
@@ -1137,6 +1154,7 @@ _MIGRATIONS: list[tuple[int, Callable[[dict], dict]]] = [
     (9, _migrate_v8_to_v9),
     (10, _migrate_v9_to_v10),
     (11, _migrate_v10_to_v11),
+    (12, _migrate_v11_to_v12),
 ]
 
 

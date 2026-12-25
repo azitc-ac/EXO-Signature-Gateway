@@ -266,7 +266,7 @@ def _build_subject_tag(enc: bool, signer_name: str | None, unbestaetigt: bool = 
     if enc and settings_store.get("SMIME_TAG_ENCRYPTED_ENABLED") is not False:
         parts.append(settings_store.get("SMIME_TAG_ENCRYPTED") or "verschlüsselt")
     if unbestaetigt:
-        parts.append(settings_store.get("SMIME_TAG_UNBESTAETIGT") or "Signatur nicht bestätigt")
+        parts.append(settings_store.get("SMIME_TAG_UNBESTAETIGT") or settings_store.DEFAULTS["SMIME_TAG_UNBESTAETIGT"])
     elif signer_name and settings_store.get("SMIME_TAG_SIGNED_ENABLED") is not False:
         tmpl = settings_store.get("SMIME_TAG_SIGNED") or "signiert von {signer}"
         parts.append(tmpl.replace("{signer}", signer_name))
@@ -302,7 +302,7 @@ def _unbestaetigt_entfernen(msg: email.message.Message, sender: str,
 
 def _strip_subject_tags(subject: str) -> str:
     """Remove gateway-added [verschlüsselt …] / [signiert von …] /
-    [Signatur nicht bestätigt] blocks from subject."""
+    [Absender nicht bestätigt] blocks from subject."""
     pattern = r"\s*\[(?:" + "|".join(re.escape(p) for p in smime_kopf.vermerk_praefixe()) + r")[^\]]*\]"
     return re.sub(pattern, "", subject, flags=re.IGNORECASE).strip()
 

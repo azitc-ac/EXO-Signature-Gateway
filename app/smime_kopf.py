@@ -33,12 +33,15 @@ def betreff_ausloeser() -> dict:
 
 def vermerk_praefixe() -> list[str]:
     """Anfänge der Betreff-Vermerke des Gateways (`[verschlüsselt …]`, `[signiert von …]`,
-    `[Signatur nicht bestätigt]`) — EINE Quelle für das Entfernen im Gateway (handler._strip_subject_tags)
-    und im Add-in (Antworten und Weiterleitungen)."""
+    `[Absender nicht bestätigt]`) — EINE Quelle für das Entfernen im Gateway (handler._strip_subject_tags)
+    und im Add-in (Antworten und Weiterleitungen). Die frühere Vorgabe des letzten Vermerks bleibt dabei: Ältere Mails
+    tragen sie noch."""
     import settings_store
     signiert = (settings_store.get("SMIME_TAG_SIGNED") or "signiert von {signer}").split("{signer}")[0]
-    return [settings_store.get("SMIME_TAG_ENCRYPTED") or "verschlüsselt", signiert,
-            settings_store.get("SMIME_TAG_UNBESTAETIGT") or "Signatur nicht bestätigt"]
+    unbestaetigt = settings_store.get("SMIME_TAG_UNBESTAETIGT") or settings_store.DEFAULTS["SMIME_TAG_UNBESTAETIGT"]
+    frueher = settings_store.VERMERK_UNBESTAETIGT_FRUEHER
+    return [settings_store.get("SMIME_TAG_ENCRYPTED") or "verschlüsselt", signiert, unbestaetigt,
+            *([frueher] if frueher != unbestaetigt else [])]
 
 
 WERTE = ("verschluesseln", "signieren", "keine")

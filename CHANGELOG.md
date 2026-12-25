@@ -5,6 +5,13 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.176 — 2026-12-25 — IT-Kontakt in Mails an Mitarbeiter, Vermerk „Absender nicht bestätigt“
+
+- **Einstellungen → IT-Kontakt für Mitarbeiter (neu):** Trag ein, wie deine Mitarbeiter euch erreichen, etwa „Helpdesk, Durchwahl 100“. Der Kontakt steht dann unten in den Mails des Gateways an sie. Dort hieß es bisher nur „ruf deine IT an“. Externe Empfänger sehen ihn nicht. Leer bleibt alles wie bisher.
+- **Betreff-Vermerk:** Lässt sich die S/MIME-Signatur einer eingehenden Mail nicht bestätigen, steht im Betreff jetzt „[Absender nicht bestätigt]“ statt „[Signatur nicht bestätigt]“. „Signatur“ lasen viele als den Text unter der Mail. Protokoll und Tagesbericht nennen weiter die Signatur als Grund. Einen eigenen Text unter *Einstellungen → S/MIME* behält das Gateway.
+
+**Zu tun:** Hast du in Exchange oder Outlook eine Regel auf den Betreff „Signatur nicht bestätigt“, stell sie auf den neuen Vermerk um. Sonst nichts.
+
 ## v1.17.175 — 2026-12-25 — Rückfrage, bevor alle Mails verschlüsselt werden
 
 - **S/MIME-Optionen in Outlook und „Meine Abwesenheit & Signatur“:** Wer „Alle meine Mails verschlüsseln“ einschaltet, wird erst gefragt und liest dabei, was das für die Empfänger heißt. Bisher galt der Schalter mit dem ersten Klick, auch bei einem Versehen. Ausschalten geht weiter ohne Rückfrage.

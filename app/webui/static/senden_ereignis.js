@@ -335,7 +335,7 @@
       });
     }).catch(function () { return false; });
   }
-  // Vermerke des Gateways („[verschlüsselt …]“, „[signiert von …]“, „[Signatur nicht bestätigt]“) aus dem Betreff einer
+  // Vermerke des Gateways („[verschlüsselt …]“, „[signiert von …]“, „[Absender nicht bestätigt]“) aus dem Betreff einer
   // Antwort oder Weiterleitung nehmen — NACH dem Vorschalten, das sie als Erkennungszeichen braucht. Die Muster kommen vom
   // Gateway (der Betreiber kann die Vermerke umbenennen); leer, wenn er das Entfernen abgeschaltet hat. Beiwerk: Ein Fehler
   // lässt den Betreff, wie er ist (das Gateway entfernt die Vermerke beim Senden ohnehin).

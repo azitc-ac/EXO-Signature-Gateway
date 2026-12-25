@@ -491,7 +491,7 @@ def _manifest_texte(quelle: dict | None = None, gen: int | None = None) -> dict[
             "titel_verfassen": (knopf, _KURZ), "titel_lesen": (knopf, _KURZ),
             "info_verfassen": (info, _LANG), "info_lesen": (info, _LANG),
             "name_knopf": (knopf, _KURZ), "name_verfassen": ("Signatur einfügen", _KURZ),
-            "info_name_verfassen": ("Fügt beim Schreiben die passende Signatur ein und lässt eine andere wählen", _LANG),
+            "info_name_verfassen": ("Fügt beim Schreiben die Standardsignatur ein, und falls sie nicht passt, kannst du eine andere wählen", _LANG),
             "verf_rubrik": ("E-Mail-Signatur", _KURZ), "verf_knopf": ("Signatur einfügen", _KURZ),
             "verf_info": ("Andere Signatur wählen oder erneut einfügen", _LANG),
             "name_senden": ("S/MIME-Optionen", _KURZ), "senden_rubrik": ("Verschlüsseln & Signieren", _KURZ),

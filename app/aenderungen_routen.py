@@ -342,7 +342,7 @@ NAMEN = {
     "NOTIFY_CERT_WAITING": "Meldung: Zertifikate warten", "NOTIFY_LE_EVENTS": "Meldung: TLS-Zertifikat",
     "NOTIFY_LOCAL_ADMIN_LOGIN": "Meldung: Anmeldung mit lokalem Konto", "NOTIFY_SMIME_EXPIRY": "Meldung: S/MIME-Zertifikat läuft ab",
     "NOTIFY_STARTUP": "Meldung: Neustart", "NOTIFY_USER_CERT": "Mails an Postfachinhaber", "NOTIFY_DMARC": "Meldung: DMARC",
-    "PORTAL_BRAND_NAME": "Firmenname in Portal und Mails", "PER_RECIPIENT_ROUTING": "Routing je Empfänger",
+    "IT_KONTAKT": "IT-Kontakt in Mails an Mitarbeiter", "PORTAL_BRAND_NAME": "Firmenname in Portal und Mails", "PER_RECIPIENT_ROUTING": "Routing je Empfänger",
     "EXTERN_ROUTE": "Route für externe Empfänger", "DIREKT_ENABLED": "Direktversand", "DIREKT_MODUS": "Direktversand: Art",
     "DIREKT_HELO": "Direktversand: Name (HELO)", "DIREKT_SMARTHOST": "Direktversand: Smarthost", "UPDATE_CHANNEL": "Update-Kanal",
     "UPDATE_PRUEFUNG": "Nach Updates sehen", "ABWESENHEIT_AKTIV": "Zentrale Abwesenheit", "OOO_ENABLED": "Abwesenheit steuern",

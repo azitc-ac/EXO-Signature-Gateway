@@ -175,7 +175,9 @@ Bei der ersten Erneuerungsschwelle kündigt das Gateway die Bestellung an und be
 
 ## Nachrichten an Postfachinhaber
 
-Betrifft **nicht** die Verwaltung, sondern die Postfachinhaber selbst: „Bitte bestätigen: Zertifikat für Ihre E-Mail-Adresse" während einer Bestellung und „Digitale Signatur für Ihre E-Mails ist aktiv", sobald sie eingerichtet ist. Wortlaut beider Nachrichten unter Vorlagen anpassbar.
+Betrifft **nicht** die Verwaltung, sondern die Postfachinhaber selbst: „Dein Ja wird gebraucht: …“ während einer Bestellung und „✓ Deine Mails sind jetzt digital unterschrieben“, sobald die Signatur eingerichtet ist. Wortlaut beider Nachrichten unter Vorlagen anpassbar.
+
+Unter *Einstellungen → IT-Kontakt für Mitarbeiter* trägst du ein, wie deine Mitarbeiter euch erreichen, etwa „Helpdesk, Durchwahl 100“. Der Kontakt steht dann in der Fußzeile dieser und aller anderen Mails, die das Gateway aus Vorlagen an Mitarbeiter schickt. Mails an externe Portal-Empfänger enthalten ihn nicht, ebenso „Antwort von …“: Diese Mail beantworten Mitarbeiter nach außen, der Kontakt stünde sonst im Zitat.
 
 Ausschalten heißt: Wo eine Zertifizierungsstelle eine Bestätigung durch den Postfachinhaber verlangt, erfährt er davon nichts — die Bestellung bleibt liegen.
 

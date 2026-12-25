@@ -295,6 +295,24 @@
   </div>
 </div>
 
+<!-- IT-Kontakt -->
+<div class="settings-card" id="it-kontakt-karte">
+  <h2>IT-Kontakt für Mitarbeiter</h2>
+  <div class="settings-row">
+    <label for="it-kontakt">So erreichen Mitarbeiter ihre IT</label>
+    <div class="settings-control">
+      <input type="text" id="it-kontakt" value="{{ s.IT_KONTAKT or '' }}" maxlength="200" autocomplete="off"
+             placeholder="z.B. Helpdesk, Durchwahl 100" style="width:320px;max-width:100%">
+      <span class="hint">Steht unten in den Mails des Gateways an Mitarbeiter, etwa zu ihrem Zertifikat. Dort heißt es sonst nur „ruf deine IT an“. Leer: Die Zeile entfällt. Externe Empfänger sehen den Kontakt nicht.</span>
+    </div>
+  </div>
+  <div class="actions" style="margin-top:8px;flex-wrap:wrap;gap:8px">
+    <button class="btn secondary" id="it-kontakt-btn" data-wache="it-kontakt" data-wache-label="IT-Kontakt für Mitarbeiter"
+            data-wache-hinweis="it-kontakt-result" onclick="saveItKontakt()">Speichern</button>
+    <span id="it-kontakt-result" style="font-size:12px;align-self:center"></span>
+  </div>
+</div>
+
 <!-- Gateway-Name -->
 <div class="settings-card" id="gateway-name-karte">
   <h2>Gateway-Name</h2>
@@ -722,6 +740,10 @@ async function saveTagesbericht() {
     DAILY_REPORT_TIME: document.getElementById('daily-report-time').value,
     CERT_WARN_DAYS: feldWert('cert-warn-days'),
   }, 'tagesbericht-result'));
+}
+
+async function saveItKontakt() {
+  wacheFertig('it-kontakt-btn', await savePartial({IT_KONTAKT: feldWert('it-kontakt')}, 'it-kontakt-result'));
 }
 
 async function saveGatewayName() {

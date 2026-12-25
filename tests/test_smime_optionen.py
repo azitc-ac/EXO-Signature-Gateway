@@ -220,7 +220,8 @@ def _zugestellter_betreff(anlage):
 @pytest.mark.parametrize("betreff, erwartet", [
     ("AW: [verschlüsselt] Vertrag", "AW: Vertrag"),
     ("WG: [verschlüsselt, signiert von Max Mustermann] Vertrag", "WG: Vertrag"),
-    ("AW: Vertrag [Signatur nicht bestätigt]", "AW: Vertrag"),
+    ("AW: Vertrag [Absender nicht bestätigt]", "AW: Vertrag"),
+    ("AW: Vertrag [Signatur nicht bestätigt]", "AW: Vertrag"),          # Vorgabe bis v1.17.175, steht in älteren Mails
     ("Vertrag", "Vertrag"),
 ])
 def test_handler_nimmt_vermerke_aus_ausgehenden_betreffen(anlage, betreff, erwartet):

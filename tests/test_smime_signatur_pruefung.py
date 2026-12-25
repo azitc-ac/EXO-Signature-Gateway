@@ -327,7 +327,7 @@ def test_handler_entfernt_falsche_signatur_mit_warnvermerk(umgebung, handler_lau
     import email.header
     betreff = str(email.header.make_header(email.header.decode_header(raus["Subject"])))
     assert "signiert von" not in betreff
-    assert "[Signatur nicht bestätigt]" in betreff
+    assert "[Absender nicht bestätigt]" in betreff
     assert raus.get_content_type() == "text/plain", "Hülle muss weg sein"
     assert not _bestand("chef@partner.example"), "veränderter Inhalt darf nichts einsammeln"
 

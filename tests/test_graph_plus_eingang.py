@@ -149,15 +149,15 @@ def test_tagesbericht_nennt_unbestaetigte_signaturen(umgebung):
 def test_vermerk_unbestaetigt_behauptet_keine_pruefung(umgebung):
     import handler
     tag = handler._build_subject_tag(enc=True, signer_name="Erika", unbestaetigt=True)
-    assert "Signatur nicht bestätigt" in tag and "signiert von" not in tag
+    assert "Absender nicht bestätigt" in tag and "signiert von" not in tag
 
 
 def test_vermerk_unbestaetigt_auch_wenn_signiert_vermerk_aus(umgebung):
     import handler
     umgebung["werte"]["SMIME_TAG_SIGNED_ENABLED"] = False
-    assert "Signatur nicht bestätigt" in handler._build_subject_tag(False, None, unbestaetigt=True)
+    assert "Absender nicht bestätigt" in handler._build_subject_tag(False, None, unbestaetigt=True)
 
 
 def test_vermerk_unbestaetigt_wird_wieder_entfernt(umgebung):
     import handler
-    assert handler._strip_subject_tags("[Signatur nicht bestätigt] AW: Angebot") == "AW: Angebot"
+    assert handler._strip_subject_tags("[Absender nicht bestätigt] AW: Angebot") == "AW: Angebot"

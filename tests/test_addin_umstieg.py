@@ -169,7 +169,7 @@ def test_knopf_addin(abwesenheit_an):
 def test_verfassen_und_smime_addin(abwesenheit_an):
     w = _werte(av.verfassen_manifest_xml(BASE))
     assert (w["name"], w["verfKnopf"], w["verfRubrik"]) == ("Signatur einfügen", "Signatur einfügen", "E-Mail-Signatur")
-    assert w["beschreibung"] == "Fügt beim Schreiben die passende Signatur ein und lässt eine andere wählen"
+    assert w["beschreibung"] == "Fügt beim Schreiben die Standardsignatur ein, und falls sie nicht passt, kannst du eine andere wählen"
     assert w["verfInfo"] == "Andere Signatur wählen oder erneut einfügen"
     w = _werte(addin_senden.senden_manifest_xml(BASE))
     assert (w["name"], w["gruppeLabel"]) == ("S/MIME-Optionen", "Verschlüsseln & Signieren")
