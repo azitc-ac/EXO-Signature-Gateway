@@ -172,7 +172,7 @@
       </small>
     </details></li>
   <li>Klicke <strong>Registrieren</strong></li>
-  <li>Unter <strong>„Authentifizierung“</strong> (neuere Ansicht: <em>Authentication (Preview)</em> → Registerkarte <em>Einstellungen</em>) <strong>„Öffentliche Clientflows zulassen"</strong> einschalten (<em>Ja</em> bzw. <em>Aktiviert</em>) und speichern.
+  <li>Unter <strong>„Authentifizierung“</strong> (neuere Ansicht: <em>Authentication (Preview)</em> → Registerkarte <em>Einstellungen</em>) <strong>„Öffentliche Clientflows zulassen“</strong> einschalten (<em>Ja</em> bzw. <em>Aktiviert</em>) und speichern.
     <br><small style="color:#888">Muss explizit an sein — wird beim Anlegen der Plattform nicht zuverlässig automatisch gesetzt.</small></li>
   <li>Kopiere die <strong>Anwendungs-ID (Client-ID)</strong> und füge sie unten ein</li>
 </ol>
@@ -496,7 +496,7 @@
       <input type="text" id="le-domain" value="{{ s.LE_DOMAIN or e.public_hostname }}" placeholder="mail.contoso.com" style="width:280px" autocapitalize="off" autocorrect="off" spellcheck="false">
     </div>
     <div class="settings-row">
-      <label for="le-email">E-Mail (ACME)</label>
+      <label for="le-email">E-Mail für Let's Encrypt (Warnungen zum Ablauf)</label>
       <input type="email" id="le-email" value="{{ s.LE_EMAIL }}" placeholder="admin@example.com" style="width:280px">
     </div>
 
@@ -739,14 +739,14 @@
     {% if 'step-gateway-name' in plan.erledigt %}
     <span class="step-status done">{{ s.GATEWAY_NAME or 'EXO Signature Gateway' }}</span>
     {% else %}
-    <span class="step-status pending">Vor dem Anlegen setzen</span>
+    <span class="step-status pending">Vorgabe: EXO Signature Gateway</span>
     {% endif %}
     {{ schritt_knopf('step-gateway-name') }}
   </div>
   <div class="step-body" id="step-gateway-name-inhalt">
     <p class="hint" style="margin-bottom:12px">
       Präfix für alle in Exchange angelegten Objekte (Outbound Connector, Transportregeln,
-      Verteilerlisten) und den Namen der App-Registrierung. <strong>Jetzt setzen</strong> —
+      Verteilerlisten) und den Namen der App-Registrierung. Passt dir die Vorgabe, musst du nichts tun. Einen anderen Namen <strong>setz jetzt</strong> —
       vorhandene Objekte benennt das Gateway später nicht um.
     </p>
     {% if e.azure_app_created %}
@@ -776,7 +776,7 @@
     {% if e.azure_app_created %}
     <span class="step-status done">Abgeschlossen</span>
     {% elif e.bootstrap_client_id %}
-    <span class="step-status pending">App-Registrierung konfiguriert</span>
+    <span class="step-status pending">Anmelde-App eingetragen, Anmeldung steht aus</span>
     {% else %}
     <span class="step-status pending">Ausstehend</span>
     {% endif %}
@@ -791,7 +791,7 @@
       Redirect-URIs in Azure:
       {% for uri in e.bootstrap_redirect_uris %}<code>{{ uri }}</code><button class="copy-btn" data-copy="{{ uri }}" title="Kopieren" type="button"></button>{% if not loop.last %}, {% endif %}{% endfor %}<br>
       {% elif e.sso_redirect_uri %}
-      Redirect-URI: <code>{{ e.sso_redirect_uri }}</code><button class="copy-btn" data-copy="{{ e.sso_redirect_uri }}" title="Kopieren" type="button"></button> <span style="color:#f59e0b;font-size:12px">(noch nicht verifiziert — bitte „Erneut anmelden" ausführen)</span><br>
+      Redirect-URI: <code>{{ e.sso_redirect_uri }}</code><button class="copy-btn" data-copy="{{ e.sso_redirect_uri }}" title="Kopieren" type="button"></button> <span style="color:#f59e0b;font-size:12px">(noch nicht verifiziert — bitte „Erneut anmelden“ ausführen)</span><br>
       {% endif %}
       Tenant-Domain: <code>{{ e.tenant_domain }}</code><button class="copy-btn" data-copy="{{ e.tenant_domain }}" title="Kopieren" type="button"></button><br>
       EXO-Smarthost: <code>{{ e.exo_smarthost }}</code><button class="copy-btn" data-copy="{{ e.exo_smarthost }}" title="Kopieren" type="button"></button>
@@ -801,7 +801,7 @@
     {% endif %}
     {% if e.bootstrap_client_id %}
     <details id="retry-login-details" style="margin-top:12px">
-      <summary style="cursor:pointer;font-size:13px;color:#64748b">↩ Erneut anmelden (z.B. um Auth-Zertifikat neu zu generieren)</summary>
+      <summary style="cursor:pointer;font-size:13px;color:#64748b">↩ Erneut anmelden (z. B. um das Zertifikat für die Anmeldung neu zu erzeugen)</summary>
       <div style="margin-top:12px">
         {% include "_bootstrap_rechte.html" %}
         <ol style="margin:0 0 14px 16px;line-height:2;font-size:13px">
@@ -823,7 +823,7 @@
           </div>
           <div id="paste-result-retry" style="margin-top:8px;display:none"></div>
           <div class="actions" style="margin-top:10px">
-            <button class="btn primary" onclick="submitPastedUrl('auth-url-paste-retry','paste-result-retry')">Setup fortsetzen</button>
+            <button class="btn primary" onclick="submitPastedUrl('auth-url-paste-retry','paste-result-retry')">Einrichtung fortsetzen</button>
           </div>
         </div>
       </div>
@@ -861,14 +861,14 @@
       </div>
       {% else %}
       <p class="hint" style="margin-bottom:10px">
-        Melde dich einmal mit einem Konto an, das <strong>Globaler Administrator</strong> ist. Danach legt der Assistent die App des
+        Melde dich einmal mit einem Konto an, das gerade <strong>Globaler Administrator</strong> ist. Hast du die Rolle über PIM, aktiviere sie vorher, sonst bricht die Einrichtung ab. Danach legt der Assistent die App des
         Gateways selbst an; Connector und Regeln folgen in {{ siehe('step-7') }}. Redirect-URI der Anmelde-App:
       </p>
       <p style="margin:0 0 10px"><code style="font-size:12px;background:#f1f5f9;padding:3px 6px;border-radius:4px">{{ e.sso_redirect_uri }}</code></p>
       {% include "_bootstrap_rechte.html" %}
       <ol style="margin:0 0 14px 16px;line-height:2;font-size:13px">
         <li>Klicke auf <strong>„Jetzt anmelden“</strong> — Microsoft-Login öffnet sich in einem neuen Fenster.</li>
-        <li>Melde dich mit einem Konto an, das <strong>Globaler Administrator</strong> ist (MFA wird unterstützt).<br>
+        <li>Melde dich mit einem Konto an, das gerade <strong>Globaler Administrator</strong> ist (bei PIM vorher aktivieren, MFA wird unterstützt).<br>
             <small>Zeigt Microsoft eine Zustimmungsseite, stimmst du nur für dein Konto zu. Den Haken <em>„Im Namen Ihrer Organisation
             zustimmen“</em> lässt du leer.</small></li>
         <li>Das Fenster <strong>schließt sich automatisch</strong> und das Setup läuft weiter.</li>
@@ -890,7 +890,7 @@
         </div>
         <div id="paste-result" style="margin-top:8px;display:none"></div>
         <div class="actions" style="margin-top:10px">
-          <button class="btn primary" id="paste-btn" onclick="submitPastedUrl()">Setup fortsetzen</button>
+          <button class="btn primary" id="paste-btn" onclick="submitPastedUrl()">Einrichtung fortsetzen</button>
         </div>
       </div>
       {% endif %}
@@ -952,7 +952,7 @@
     {% endif %}
     {% if not e.auth_cert_exists %}
     <div class="alert error" style="margin-top:10px">
-      Auth-Zertifikat fehlt: Die Zertifikat-Erzeugung ist fehlgeschlagen (Graph-Timing). Ohne es geht die Exchange-Online-Anbindung in {{ siehe('step-7') }} nicht. Unten „Erneut anmelden“ — die App bleibt, nur das Zertifikat wird neu erzeugt. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#auth-zertifikat-fehlt" target="_blank" rel="noopener">Mehr dazu</a>
+      Auth-Zertifikat fehlt: Es ließ sich nicht erzeugen, meist weil Microsoft die neue App noch nicht überall kennt. Ohne es geht die Exchange-Online-Anbindung in {{ siehe('step-7') }} nicht. Unten „Erneut anmelden“ — die App bleibt, nur das Zertifikat wird neu erzeugt. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#auth-zertifikat-fehlt" target="_blank" rel="noopener">Mehr dazu</a>
     </div>
     {% endif %}
     {% else %}
@@ -1198,7 +1198,7 @@
       </div>
       <p class="hint" style="margin:0 0 8px">Auf dem Handy erscheint die Zeile immer; am PC nennt sie zusätzlich den Anlass.
         Meldet sich das Add-in nicht an oder fügt nicht ein: <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#add-in-signatur-automatisch-einfügen" target="_blank" rel="noopener">Fehlersuche</a>.
-        Die Anmeldung ohne Fenster braucht eine Adresse und einen Bereich in der Bootstrap-App (<a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#add-in-anmeldung-ohne-fenster-naa" target="_blank" rel="noopener">Mehr dazu</a>).</p>
+        Die Anmeldung ohne Fenster braucht eine Adresse und einen Bereich in der Anmelde-App (<a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#add-in-anmeldung-ohne-fenster-naa" target="_blank" rel="noopener">Mehr dazu</a>).</p>
         </div>
       </details>
 
@@ -1548,14 +1548,14 @@
     </ul>
 
     <div style="background:#f0f9ff;border:1px solid #bae6fd;border-radius:6px;padding:10px;margin-bottom:14px;font-size:13px">
-      <strong>Voraussetzung:</strong> Die App-Registrierung benötigt die Permission
+      <strong>Voraussetzung:</strong> Die App-Registrierung benötigt die Berechtigung
       <code>IMAP.AccessAsApp</code> (Exchange) mit Admin-Consent.<br>
       {% if e.azure_app_created %}
-      Diese Permission beantragt {{ siehe('step-3') }} automatisch, wenn dabei schon Graph++ gewählt ist. Wechselst du erst später zu Graph++, erteilst du sie in {{ siehe('step-4') }} unter „Anwendungsberechtigungen“ mit „Fehlende Berechtigungen erteilen“.<br>
+      Diese Berechtigung beantragt {{ siehe('step-3') }} automatisch, wenn dabei schon Graph++ gewählt ist. Wechselst du erst später zu Graph++, erteilst du sie in {{ siehe('step-4') }} unter „Anwendungsberechtigungen“ mit „Fehlende Berechtigungen erteilen“.<br>
       Falls noch nicht erteilt: <em>Entra Admin Center → App-Registrierungen →
       {{ s.GATEWAY_NAME or 'EXO Signature Gateway' }} → API-Berechtigungen → IMAP.AccessAsApp → Admin-Zustimmung erteilen.</em>
       {% else %}
-      Erst {{ siehe('step-3') }} abschließen, die Permission wird dann automatisch beantragt.
+      Erst {{ siehe('step-3') }} abschließen, die Berechtigung wird dann automatisch beantragt.
       {% endif %}
     </div>
 
@@ -2515,12 +2515,12 @@ async function _skriptSchritt(url, knopfId, arbeitsText, resultId, okText) {
   }
   const output = esc(d.output || '').replace(/\n/g, '<br>');   // erst maskieren, dann <br>
   showAlert(result, 'success', okText + '<br><br><code style="font-size:11px">' + output + '</code>');
-  setTimeout(() => location.reload(), 3000);
+  setTimeout(() => location.reload(), Math.max(3000, okText.length * 60));   // lange Meldungen lesbar lassen
 }
 
 function setupExoConnector() {
   return _skriptSchritt('/api/setup/exo-connector', 'exo-btn',
-    'Richtet Exchange ein… (kann 2 Min. dauern)', 'exo-result', 'EXO-Connector eingerichtet.');
+    'Richtet Exchange ein… (kann 2 Min. dauern)', 'exo-result', 'Exchange ist eingerichtet. Noch läuft keine Post durchs Gateway. Das beginnt erst, wenn du unter Postfächer die ersten aktivierst.');
 }
 
 async function saveWizardGatewayName() {
@@ -2571,7 +2571,7 @@ window.addEventListener('message', function(e) {
   if (e.data.type === 'setup-auth-done') {
     nachAnmeldungNeuLaden();
   } else if (e.data.type === 'setup-auth-fail') {
-    alert('Setup-Fehler nach Login: ' + (e.data.msg || 'Unbekannt'));
+    alert('Fehler bei der Einrichtung nach der Anmeldung: ' + (e.data.msg || 'Unbekannt'));
   }
 });
 

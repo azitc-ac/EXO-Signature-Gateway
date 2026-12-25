@@ -5,6 +5,13 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.172 — 2026-12-25 — Lernmodus des SMTP-Relays nimmt nur Geräte mit zulässigen Mails auf
+
+- **SMTP-Relay, Lernmodus:** Ein Gerät, dessen Mail abgelehnt wurde, etwa weil sie nach außen ging, stand danach trotzdem in der Geräteliste und durfte intern senden. Eingetragen wird jetzt nur, wessen Mail zulässig war. Ob früher ein falsches Gerät hineinkam, zeigt die Geräteliste unter *SMTP-Relay*.
+- **Einrichtung:** Klarere Beschriftungen und Meldungen. Der Assistent sagt, dass die Rolle „Globaler Administrator“ gerade aktiv sein muss, und nach dem Einrichten von Exchange, dass Post erst mit den ersten aktivierten Postfächern durchs Gateway läuft.
+
+**Zu tun:** Nichts.
+
 ## v1.17.171 — 2026-12-25 — Nachrichtenportal am Telefon, ehrlichere Zustände in der Verwaltung
 
 - **Portal:** Schrift, Eingabefelder und Knöpfe sind am Telefon groß genug. Passen die Anhänge einer Antwort nicht unter die Grenze von 3 MB, verkleinert die Seite Fotos und sagt es vor dem Senden; bisher scheiterte daran schon ein einzelnes Handyfoto. Andere Dateien bleiben unverändert. Die Grenze steht vor dem Hochladen da. Die Seite sagt, wo heruntergeladene Dateien liegen und bis wann die Nachricht abrufbar ist.
