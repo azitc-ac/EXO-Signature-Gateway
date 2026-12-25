@@ -50,7 +50,7 @@ def test_ohne_befund_kein_band(monkeypatch):
 
 
 def test_baender_erscheinen_mit_zahlen_und_ziel(monkeypatch):
-    html = _seite(monkeypatch, wartung={"zurueck": 3}, fehler=1,
+    html = _seite(monkeypatch, wartung={"aktiv": True, "zurueck": 3}, fehler=1,
                   waechter={"art": "still", "zuletzt": "noch nie", "fehler": ""})
     assert 'id="wartung-banner"' in html and "3 Mails zurückgehalten" in html
     assert 'id="warteschlange-banner"' in html and "1 Mail noch nicht zugestellt" in html
@@ -59,7 +59,7 @@ def test_baender_erscheinen_mit_zahlen_und_ziel(monkeypatch):
 
 
 def test_farben_zustellfehler_und_waechter_rot_wartung_gelb(monkeypatch):
-    html = _seite(monkeypatch, wartung={"zurueck": 0}, fehler=2,
+    html = _seite(monkeypatch, wartung={"aktiv": True, "zurueck": 0}, fehler=2,
                   waechter={"art": "exo", "zuletzt": "x", "fehler": "403"})
 
     def stil(kennung):
@@ -74,7 +74,7 @@ def test_waechter_fehlertext_maskiert(monkeypatch):
     assert "<img src=x>" not in html and "&lt;img" in html
 
 
-_ALLE = dict(wartung={"zurueck": 1}, fehler=1, lern=5, bypass={"seit": "x"},
+_ALLE = dict(wartung={"aktiv": True, "zurueck": 1}, fehler=1, lern=5, bypass={"seit": "x"},
              waechter={"art": "still", "zuletzt": "x", "fehler": ""},
              abbruch=[{"name": "owa_signatur", "seit": 0, "grund": "x"}],
              platz={"grund": "prognose", "pct": 40.0, "free_mb": 9000.0,
@@ -209,9 +209,18 @@ def test_wartung_zaehlt_zustellfehler_nicht_mit(monkeypatch):
     monkeypatch.setattr(held_mails, "count",
                         lambda reason=None: sum(je_grund.values()) if reason is None
                         else je_grund.get(reason, 0))
-    assert deps._wartung_gemeldet() == {"zurueck": 5}
+    assert deps._wartung_gemeldet() == {"aktiv": True, "zurueck": 5}
     monkeypatch.setattr(settings_store, "get", lambda k, d=None: d)
+    assert deps._wartung_gemeldet() == {"aktiv": False, "zurueck": 5}, "ausgeschaltet, aber es liegt noch Post"
+    je_grund["maintenance"] = 0
     assert deps._wartung_gemeldet() is None
+
+
+def test_nach_der_wartung_erinnert_das_band_an_liegende_mails(monkeypatch):
+    html = _seite(monkeypatch, wartung={"aktiv": False, "zurueck": 1})
+    text = " ".join(html[html.index('id="wartung-banner"'):][:900].split())
+    assert "Noch nicht zugestellt" in text and "1 Mail liegt noch aus dem Wartungsmodus" in text and "/log/warteschlange" in text
+    assert "Wartungsmodus aktiv" not in text
 
 
 

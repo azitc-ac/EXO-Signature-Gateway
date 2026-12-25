@@ -159,7 +159,7 @@ async def portal_verify_otp(token: str, body: dict):
     access = portal_store.verify_otp(token, (body.get("code") or "").strip())
     portal_store.ereignis(token, "code_richtig" if access else "code_falsch")
     if not access:
-        texte = {"verbraucht": "Zu viele falsche Eingaben. Dieser Code gilt nicht mehr. Fordern Sie unten einen neuen an.",
+        texte = {"verbraucht": "Zu viele falsche Eingaben. Dieser Code gilt nicht mehr. Tippen Sie auf „Neuen Code senden“, um einen neuen anzufordern.",
                  "gueltig": "Der Code stimmt nicht. Es gilt nur der Code aus der neuesten E-Mail, bitte prüfen Sie die Ziffern."}
         raise HTTPException(status_code=403, detail=texte.get(portal_store.otp_stand(token),
                                                               "Dieser Code gilt nicht mehr, bitte fordern Sie einen neuen an."))
@@ -294,7 +294,7 @@ async def portal_reply(token: str, body: dict, request: Request):
             raise HTTPException(status_code=400, detail=f"Anhang {name}: ungültige Daten")
         total += raw_len
         if total > 3 * 1024 * 1024:
-            raise HTTPException(status_code=400, detail="Anhänge zu groß (max. 3 MB gesamt)")
+            raise HTTPException(status_code=400, detail="Die Dateien sind zusammen größer als 3 MB. Bitte schicken Sie sie in mehreren Antworten.")
         attachments.append({"name": name, "type": (a.get("type") or "")[:100], "data": data})
 
     # Ab hier ist die Antwort gespeichert und wird zugestellt, notfalls mit Wiederholungen (portal_zustellung).

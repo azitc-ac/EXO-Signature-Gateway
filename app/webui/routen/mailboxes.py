@@ -169,7 +169,7 @@ def _verarbeitung_felder(cfg: dict, gesundheit: dict | None) -> dict:
 
 # Zwischenspeicher der abgeleiteten Zeilen für die seitenweise Liste: Jede Anfrage baute sonst alle
 # Zeilen neu (Indizes über alle Postfächer, Richtlinien, Gesundheit). Gültig, solange sich weder die
-# Einstellungen (settings_store._revision) noch die Zeit (TTL) geändert haben; `refresh=1` umgeht ihn.
+# Einstellungen (settings_store._revision), der Prüfstand (gesundheit_store.revision) noch die Zeit (TTL) geändert haben; `refresh=1` umgeht ihn.
 _ZEILEN_TTL_S = 30.0
 _zeilen_cache: dict = {"revision": None, "bis": 0.0, "daten": None}
 
@@ -244,7 +244,8 @@ async def api_get_mailboxes(refresh: bool = False, seite: int | None = None,
     import time
     if seite is None:
         return await _zeilen_bauen(refresh)
-    rev = getattr(settings_store, "_revision", None)
+    import gesundheit_store
+    rev = (getattr(settings_store, "_revision", None), gesundheit_store.revision())   # der Prüfstand liegt nicht in den Einstellungen
     jetzt = time.monotonic()
     c = _zeilen_cache
     if refresh or c["daten"] is None or c["revision"] != rev or jetzt >= c["bis"]:

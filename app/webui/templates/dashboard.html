@@ -719,7 +719,7 @@ function standZeigen(name, wert, text, stufe) {
       const avgMs = d.avg_ms_24h != null ? d.avg_ms_24h + ' ms' : '—';
       var subParts = [];
       if (d.in_flight > 0) subParts.push(d.in_flight + ' in Verarbeitung');
-      if (maintHeld > 0)   subParts.push(maintHeld + ' im Wartungsmodus');
+      if (maintHeld > 0)   subParts.push(maintHeld + ' aus dem Wartungsmodus');
       if (rueckHeld > 0)   subParts.push(rueckHeld + ' aus dem Graph-Rücklauf');
       if (unklarHeld > 0)  subParts.push(unklarHeld + ' warten auf deine Entscheidung');
       if (sonstHeld > 0)   subParts.push(sonstHeld + ' aus anderem Grund');

@@ -103,7 +103,8 @@ def _kennwort_kennung() -> str:
 def create_session_cookie(upn: str, local: bool = False, role: str = ROLE_ADMIN) -> str:
     """Return a signed cookie value for the given UPN."""
     s = URLSafeTimedSerializer(_get_secret())
-    payload = {"u": upn, "t": "local" if local else "sso", "ts": int(time.time()), "r": role}
+    payload = {"u": upn, "t": "local" if local else "sso", "ts": int(time.time()), "r": role,
+               "n": secrets.token_hex(4)}      # jede Sitzung eigen: Abmelden beendet nur diese (sitzung_ende.py)
     if local:
         payload["k"] = _kennwort_kennung()
     return s.dumps(payload)

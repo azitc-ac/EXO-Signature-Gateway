@@ -1678,9 +1678,15 @@ function closeImportModal() {
 async function _zertifikatSenden(btn, url, fd, folge) {
   const senden = () => knopfAktion(btn, 'Importiere…', () => sendeFormular(url, fd));
   const d = await senden();
-  if (!d.andere_adresse || !confirm(errText(d) + '\n\n' + folge + ' Trotzdem importieren?')) return d;
+  if (!d.andere_adresse) return d;
+  if (!confirm(errText(d) + '\n\n' + folge + ' Trotzdem importieren?')) return {ok: false, abgelehnt: true, error: 'Nicht importiert.'};
   fd.append('trotzdem', '1');
   return senden();
+}
+
+// „Trotzdem importieren?“ mit Nein beantwortet ist kein Fehler.
+function _importGescheitert(result, d) {
+  showAlert(result, d.abgelehnt ? 'warn' : 'error', (d.abgelehnt ? '' : 'Fehler: ') + esc(errText(d)));
 }
 
 async function doImport() {
@@ -1697,7 +1703,7 @@ async function doImport() {
   fd.append('password', password);
   const d = await _zertifikatSenden(btn, '/api/smime/upload', fd,
     'Empfänger halten Signaturen mit diesem Zertifikat für ungültig.');
-  if (!d.ok) { showAlert(result, 'error', 'Fehler: ' + esc(errText(d))); return; }
+  if (!d.ok) { _importGescheitert(result, d); return; }
   const info = d.info || {};
   showAlert(result, 'success',
     `Importiert: <strong>${esc(info.subject || '–')}</strong> · Gültig bis: ${esc(info.expiry || '–')}`);
@@ -1836,11 +1842,11 @@ async function uploadRcptCert(btn) {
   fd.append('cert_file', file);
   const d = await _zertifikatSenden(btn, '/api/smime/recipient/upload', fd,
     'Meist kann der Empfänger damit verschlüsselte Mails nicht öffnen.');
-  if (!d.ok) { showAlert(result, 'error', 'Fehler: ' + esc(errText(d))); return; }
+  if (!d.ok) { _importGescheitert(result, d); return; }
   showAlert(result, 'success',
     `Empfänger-Zertifikat importiert für <strong>${esc(email)}</strong>.<br>` +
     `Gültig bis: ${esc((d.info || {}).expiry || '–')}`);
-  setTimeout(() => location.reload(), 2000);
+  setTimeout(() => location.reload(), 1200);      // die Liste darunter kommt vom Server
 }
 
 async function deleteRcptCert(email) {

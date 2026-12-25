@@ -235,6 +235,7 @@ async def setup_wizard(
                  or config.CLIENT_SECRET or s.get("CLIENT_SECRET"))
         ),
         "bootstrap_client_id": s.get("BOOTSTRAP_CLIENT_ID", ""),
+        "smime_postfaecher": sum(1 for c in (s.get("MAILBOX_CONFIG") or {}).values() if isinstance(c, dict) and c.get("smime")),
         "bootstrap_redirect_uris": s.get("BOOTSTRAP_REDIRECT_URIS", []),
         "sso_redirect_uri": _build_redirect_uri(sso=True),
         "redirect_uri": _build_redirect_uri(),
@@ -660,6 +661,12 @@ async def api_setup_bootstrap_client(request: Request, user: str = Depends(_requ
     client_id = (data.get("client_id") or "").strip()
     if not client_id:
         raise HTTPException(400, "client_id darf nicht leer sein")
+    import uuid
+    try:
+        client_id = str(uuid.UUID(client_id))
+    except ValueError:
+        raise HTTPException(400, "Das ist keine Client-ID. Sie steht in Entra auf der Übersicht der App als „Anwendungs-ID (Client)“ und "
+                                 "sieht so aus: 00000000-0000-0000-0000-000000000000.")
     settings_store.update({"BOOTSTRAP_CLIENT_ID": client_id})
     # Feinschliff: HTTPS-Redirect optimistisch vormerken, damit bereits der ERSTE Login
     # das selbstschließende Popup nutzt statt Localhost-Paste. Greift nur, wenn diese URI

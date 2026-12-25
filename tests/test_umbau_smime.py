@@ -57,6 +57,9 @@ def _c(slot="s1", tage=200, standard=True, **mehr):
     ([_c(widerrufen={"am": "x"})], "fehler", "widerrufen"),
     ([{"slot_id": "s1", "is_default": True, "error": "kaputt", "expired": True, "expiry": "–"}], "fehler", "nicht lesbar"),
     ([_c("alt", tage=5, standard=False), _c("neu")], "ok", "gültig bis 11.07.2099"),
+    ([_c(fremde_adresse="fremd@andere.example")], "fehler", "lautet auf eine andere Adresse"),
+    ([_c(gilt_ab="14.01.2027")], "fehler", "gilt erst ab 14.01.2027, bis dahin wird nicht unterschrieben"),
+    ([_c(tage=-2), _c("neu", standard=False, gilt_ab="14.01.2027")], "fehler", "abgelaufen"),
 ])
 def test_zustand_nennt_den_ablauf(certs, art, text):
     from webui.routen.smime import _zertifikat_stand
@@ -181,6 +184,15 @@ def test_einwilligung_nennt_kurzen_anbieter_und_firma(client, werte, monkeypatch
     assert "Der Server deiner Firma kann das für dich erledigen" in " ".join(client.get(link).text.split())
 
 
+def test_nach_der_zustimmung_steht_da_von_wem_die_naechste_mail_kommt(client, monkeypatch, tmp_path):
+    import config
+    import einwilligung
+    monkeypatch.setattr(config, "DATA_DIR", str(tmp_path))
+    link = "/einwilligung/" + einwilligung.anfrage_erstellen("max@firma.at", "castle_acme")
+    text = " ".join(client.post(link, data={"antwort": "ja", "lesen": "1", "im_namen": "1"}).text.split())
+    assert "eine Mail von CASTLE, oft auf Englisch" in text
+
+
 def test_abwahl_nennt_den_kurzen_anbieter(client, werte, monkeypatch):
     import erneuerung_vorankuendigung as ev
     monkeypatch.setattr(ev, "abwahl_lesen", lambda t: {"email": "max@firma.at", "ablauf": "11.07.2099", "bestellung_ab": "",
@@ -241,3 +253,14 @@ def test_widerrufsdialog_klappt_den_hinweis_nicht_ein():
     t = (VORLAGEN / "smime.html").read_text(encoding="utf-8")
     absatz = re.search(r"<p ([^>]*)>\s*Das Gateway widerruft", t).group(1)
     assert 'data-clamp="nie"' in absatz
+
+
+def test_abmelden_beendet_nur_die_eigene_sitzung(monkeypatch, tmp_path):
+    import sitzung_ende
+    import sso
+    monkeypatch.setattr(sitzung_ende, "DATEI", tmp_path / "beendet.json")
+    monkeypatch.setattr(sitzung_ende, "_beendet", None)
+    monkeypatch.setattr(sso.time, "time", lambda jetzt=sso.time.time(): jetzt)      # beide in derselben Sekunde
+    a, b = (sso.create_session_cookie("erika@firma.at", role=sso.ROLE_SELF) for _ in range(2))
+    sitzung_ende.beenden(a, sso.SESSION_TTL)
+    assert sso.verify_session_cookie(a) is None and sso.verify_session_cookie(b)

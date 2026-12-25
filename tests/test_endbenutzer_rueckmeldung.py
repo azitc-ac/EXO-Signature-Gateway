@@ -264,7 +264,7 @@ def test_portal_zaehlt_die_wartezeit_und_sammelt_dateien(seite):  # noqa: F811
     datei = lambda n: {"name": n, "mimeType": "text/plain", "buffer": b"x"}
     pg.set_input_files("#reply-files", datei("a.txt"))
     pg.set_input_files("#reply-files", datei("b.txt"))
-    assert pg.locator("#reply-file-list").text_content().startswith("a.txt, b.txt")
+    assert pg.locator("#reply-file-list .reply-datei").all_text_contents() == ["a.txt✕", "b.txt✕"]
     pg.evaluate("() => dateienEntfernen()")
     assert pg.locator("#reply-file-list").text_content() == ""
     pg.context.close()

@@ -467,3 +467,20 @@ def test_aktiv_und_schlank_fuer_die_personenauswahlen():
     assert [z["email"] for z in mbroute.filter_zeilen(zeilen, aktiv=True)] == ["a@firma.example", "b@firma.example"]
     assert len(mbroute.filter_zeilen(zeilen)) == 3
     assert set(mbroute.SCHLANKE_FELDER) == {"email", "name", "config_key", "sig", "smime"}
+
+
+def test_neuer_pruefstand_erscheint_sofort(monkeypatch, tmp_path):
+    """Der Prüfstand liegt nicht in den Einstellungen: Ein eben gelaufener Lauf muss den Zwischenspeicher trotzdem entwerten."""
+    import gesundheit_store
+    monkeypatch.setattr(gesundheit_store, "_DB", tmp_path / "gesundheit.db")
+    aufrufe = _seitenroute(monkeypatch)
+    _get(seite=1)
+    _get(seite=1)
+    assert len(aufrufe) == 1
+    for tun in (lambda: gesundheit_store.schreiben({"a@firma.at": {"ok": True}}),
+                lambda: gesundheit_store.aendern(["a@firma.at"], lambda alt: {"a@firma.at": {"ok": False}}),
+                lambda: gesundheit_store.entfernen(["a@firma.at"]), lambda: gesundheit_store.ersetzen({})):
+        vorher = len(aufrufe)
+        tun()
+        _get(seite=1)
+        assert len(aufrufe) == vorher + 1

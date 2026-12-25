@@ -313,8 +313,7 @@ VORLAGEN: dict[str, dict] = {
                  'brauchen kein Passwort und müssen nichts installieren.{% else %}Bewahren Sie den Link vertraulich auf: Wer ihn '
                  'hat, kann die Nachricht lesen.{% endif %} Der Link gilt {{ tage }} Tage.\n'
                  'Sind Sie unsicher, ob die Mail echt ist? Rufen Sie {{ absender_name }} an, unter einer Nummer, die Sie '
-                 'schon kennen.',
-                 color="#6b7280", size="10pt"),
+                 'schon kennen.'),
         ],
     },
     "portal_otp": {
@@ -344,9 +343,10 @@ VORLAGEN: dict[str, dict] = {
                       align="center"),
              ]},
             {"type": "spacer", "height": 12},
-            _abs('Der Code ist {{ minuten }} Minuten gültig. Wenn Sie ihn nicht '
-                 'angefordert haben, können Sie diese E-Mail ignorieren — die '
-                 'Nachricht bleibt geschützt.', color="#6b7280", size="10pt"),
+            _abs('Gehen Sie zurück zu der Seite, auf der Sie den Code angefordert haben, und geben Sie ihn dort ein. Er ist '
+                 '{{ minuten }} Minuten gültig. Haben Sie mehrere Codes bekommen, gilt nur der neueste.'),
+            _abs('**Geben Sie den Code niemandem weiter, auch nicht am Telefon.** Niemand von uns fragt danach. Haben Sie ihn nicht '
+                 'angefordert, können Sie diese E-Mail ignorieren, die Nachricht bleibt geschützt.'),
         ],
     },
     "portal_read_receipt": {

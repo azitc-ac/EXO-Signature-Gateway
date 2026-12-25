@@ -91,7 +91,7 @@ Für Organisationen, in denen ein Teil der Postfächer noch in der lokalen Excha
 - **Alle gängigen Mailtypen** — HTML, Nur-Text und TNEF/winmail.dat (Outlook-RTF).
 
 ## S/MIME
-- **Signieren und/oder Verschlüsseln je Absender**, in jedem Reinject-Modus.
+- **Signieren und/oder Verschlüsseln je Absender**, in den Betriebsarten *SMTP Port 25* und *Graph++*. *Graph-only* und *Nur Add-in* können kein S/MIME.
 - **Eigene Zertifikate** — bestehende PFX-Zertifikate importieren (mehrere je Adresse möglich).
 - **Azure Key Vault** — private Schlüssel können im Key Vault liegen; signiert wird über die Key-Vault-Sign-API, auslesen lässt sich der Schlüssel dort nicht.
 - **Automatischer Zertifikats-Lebenszyklus** — vollautomatische Ausstellung und Erneuerung über CASTLE ACME (RFC 8823), ohne Nutzerinteraktion. Die CASTLE-PKI gilt bei Empfängern nicht von Haus aus als vertrauenswürdig: vorher mit ihnen abstimmen oder gleich kostenpflichtige Zertifikate nehmen. Mit eigenem DigiCert-CertCentral-Konto bestellt und erneuert das Gateway ebenfalls selbst (verfügbar, noch nicht im Betrieb erprobt). *Kostenpflichtige Zertifikate über den Signature Hub sind in Vorbereitung, Certum und SwissSign als Anbieter ebenso.*
@@ -138,7 +138,7 @@ Mails können pro Absender digital signiert und/oder verschlüsselt werden.
 
 1. PFX-Zertifikat über die Web-UI unter **S/MIME → Importieren** hochladen
 2. Zertifikat beim Postfach importieren (S/MIME muss dort eingeschaltet sein); mehrere Zertifikate pro Adresse möglich
-3. Funktioniert in allen Modi (Graph, IMAP, SMTP)
+3. Betriebsart *SMTP Port 25* oder *Graph++* wählen; *Graph-only* und *Nur Add-in* können kein S/MIME
 
 **Azure Key Vault Integration:**  
 Private Schlüssel können optional in Azure Key Vault gespeichert werden. Das Gateway signiert dann via Key Vault Sign API – auslesen lässt sich der private Schlüssel dort nicht. Im Modus „Mit Sicherung“ (`KV_KEY_MODE=fallback`) bleibt eine Kopie auf dem Gateway für den Ausfall, im Modus „Strikt“ nicht.
@@ -208,6 +208,7 @@ Postfach oder per **Richtlinie/Gruppe** (interne Postfach-Gruppen,
 | Variable | Quelle |
 |---|---|
 | `user.displayName` | Graph `displayName` |
+| `user.givenName`, `user.surname` | Graph `givenName`, `surname` |
 | `user.jobTitle` | Graph `jobTitle` |
 | `user.department` | Graph `department` |
 | `user.companyName` | Graph `companyName` |
@@ -215,6 +216,7 @@ Postfach oder per **Richtlinie/Gruppe** (interne Postfach-Gruppen,
 | `user.phone` | Graph `businessPhones[0]` |
 | `user.mobilePhone` | Graph `mobilePhone` |
 | `user.officeLocation` | Graph `officeLocation` |
+| `user.streetAddress`, `user.postalCode`, `user.city`, `user.state`, `user.country` | Graph, gleichnamig |
 | `user.website` | `USER_WEBSITES`-Override → `businessHomePage` → `extensionAttribute1` |
 | `user.bookingsUrl` | `USER_BOOKINGS`-Override → `extensionAttribute2` |
 

@@ -140,7 +140,7 @@ def test_fenster_schliesst_mit_escape(seite):  # noqa: F811
 def _stoerungen(monkeypatch, anzahl):
     g = deps.templates.env.globals
     if anzahl > 0:
-        monkeypatch.setitem(g, "wartung_gemeldet", lambda: {"zurueck": 3})
+        monkeypatch.setitem(g, "wartung_gemeldet", lambda: {"aktiv": True, "zurueck": 3})
     if anzahl > 1:
         monkeypatch.setitem(g, "zustellfehler_stand", lambda: {"wiederholt": 0, "aufgegeben": 2})
     if anzahl > 2:

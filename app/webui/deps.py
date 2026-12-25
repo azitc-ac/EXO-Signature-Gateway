@@ -237,13 +237,12 @@ templates.env.globals["gate_offen_gemeldet"] = _gate_offen_gemeldet
 # vergessener Wartungsmodus hält stillschweigend alle Post zurück.
 
 def _wartung_gemeldet() -> dict | None:
-    """Wartungsmodus an? Rückgabe {zurueck: Anzahl wegen Wartung gehaltener
-    Mails} oder None. Zustellfehler zählen nicht mit — sie haben ihr eigenes Band."""
+    """{aktiv, zurueck: Anzahl wegen Wartung gehaltener Mails} oder None. Auch nach dem Ausschalten, solange noch etwas liegt:
+    Von selbst geht es nicht hinaus. Zustellfehler zählen nicht mit — sie haben ihr eigenes Band."""
     try:
-        if not settings_store.get("MAINTENANCE_MODE"):
-            return None
         import held_mails
-        return {"zurueck": held_mails.count("maintenance")}
+        aktiv, zurueck = bool(settings_store.get("MAINTENANCE_MODE")), held_mails.count("maintenance")
+        return {"aktiv": aktiv, "zurueck": zurueck} if aktiv or zurueck else None
     except Exception:                                       # noqa: BLE001
         return None
 

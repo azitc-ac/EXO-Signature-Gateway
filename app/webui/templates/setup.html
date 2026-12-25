@@ -2756,6 +2756,12 @@ async function saveModeSelection() {
     const nurAn = !!(nurCb && nurCb.checked && mode !== 'addin');
     const nbAn = !!((nbCb && nbCb.checked || nurAn) && mode !== 'addin');
 
+    const mitSmime = {{ e.smime_postfaecher|int }};
+    if (mitSmime && (mode === 'graph' || mode === 'addin')
+        && !confirm('Bei ' + anzahlText(mitSmime, 'Postfach', 'Postfächern') + ' ist S/MIME eingeschaltet. „' + (mode === 'graph' ? 'Graph-only' : 'Nur Add-in')
+          + '“ kann kein S/MIME: Verlass dich dort nicht mehr auf Unterschrift und Verschlüsselung, und nimm den Haken unter „Postfächer“ heraus.\n\n'
+          + 'Für S/MIME ohne Port 25 gibt es „Graph++“. Trotzdem umstellen?')) return;
+
     const werte = {REINJECT_MODE: mode, SMTP_RELAY_ENABLED: relayAn, SMIME_ENABLED: smimeAn,
                    ABWESENHEIT_AKTIV: abwAn, NOTBETRIEB_AKTIV: nbAn, NOTBETRIEB_NUR: nurAn};
     // Ohne Add-in gibt es in dieser Betriebsart keine Signatur: es wird mit eingeschaltet.

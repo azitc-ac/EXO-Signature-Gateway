@@ -415,6 +415,7 @@ Admin Center die Transportregel des Gateways und schalte sie danach wieder ein.
 | Telefon | `{Phone}` | `{{ user.phone }}` |
 | Mobil | `{Mobile}` | `{{ user.mobilePhone }}` |
 | E-Mail | `{E-mail}` | `{{ user.mail }}` |
+| Straße, PLZ, Ort | `{Street}`, `{Postal code}`, `{City}` | `{{ user.streetAddress }}`, `{{ user.postalCode }}`, `{{ user.city }}` |
 
 Schalte die alte Lösung für die Pilotpostfächer ab, bevor du hier die Signatur einschaltest, sonst stehen zwei darunter.
 
@@ -425,7 +426,7 @@ Sieh unter *Protokolle → Mails* nach, was mit der Mail geschah:
 - **S/MIME verschlüsselt:** Der Kunde braucht sein eigenes Zertifikat samt Schlüssel auf genau dem Gerät, auf dem er liest. Oft hat er
   es erneuert oder liest am Handy. Lösche sein hinterlegtes Zertifikat unter *S/MIME → Verschlüsselungs-Zertifikate (Empfänger)*, dann geht die nächste Mail
   über das Nachrichtenportal, falls es eingeschaltet ist.
-- **Portal:** Er hat eine Mail mit einem Link bekommen. Der Link gilt so lange, wie unter *Einstellungen → S/MIME* (Aufbewahrung) eingestellt; der
+- **Portal:** Er hat eine Mail mit einem Link bekommen. Der Link gilt so lange, wie unter *Einstellungen → S/MIME* (Aufbewahrung, sichtbar bei eingeschaltetem Portal) eingestellt; der
   Zugangscode kommt an dieselbe Adresse. Ist er abgelaufen, sendet der Absender die Mail noch einmal.
 - **S/MIME signiert:** Das ist keine Verschlüsselung. Zeigt sein Programm eine Warnung, vertraut es dem Aussteller nicht.
 

@@ -63,3 +63,47 @@ def test_html_zeile_nicht_direkt_vor_markdown():
             if html.match(zeilen[i - 1]) and z.strip() and not z.lstrip().startswith("<"):
                 fehler.append(f"{p.relative_to(WURZEL)}:{i + 1}: {z[:60]}")
     assert not fehler, "Leerzeile zwischen HTML und Markdown fehlt:\n" + "\n".join(fehler)
+
+
+def test_zertifikate_ueber_den_hub_haben_ueberall_denselben_stand():
+    """README, Funktionsliste und Hintergründe sagen dasselbe: „in Vorbereitung“ überall oder nirgends."""
+    import re
+    from pathlib import Path
+    wurzel = Path(__file__).resolve().parent.parent
+    absaetze = {}
+    for datei, anfang in (("README.md", "**Kostenpflichtige Zertifikate über den Signature Hub:**"),
+                          ("docs/funktionen.md", "*Kostenpflichtige Zertifikate über den Signature Hub"),
+                          ("docs/hintergruende.md", "Der Bezug von Zertifikaten kommerzieller Anbieter über EXO Signature HUB"),
+                          ("docs/hintergruende.md", "## Zertifikatsbezug über den Hub"),
+                          ("docs/hintergruende.md", "Alternative zum Zertifikatsbezug über den HUB")):
+        text = (wurzel / datei).read_text(encoding="utf-8")
+        assert text.count(anfang) == 1, (datei, anfang)
+        absaetze[datei, anfang] = bool(re.search("in Vorbereitung", text[text.index(anfang):][:200], re.I))
+    assert len(set(absaetze.values())) == 1, absaetze
+
+
+def test_fristen_in_der_doku_sind_die_aus_dem_code():
+    """Jede Zahl steht nur in `fristen.WERTE`; die Doku nennt sie, also wird sie hier gegen den Code gehalten."""
+    import re
+    from pathlib import Path
+    import fristen
+    import settings_store
+    wurzel = Path(__file__).resolve().parent.parent
+    doku = {p.name: p.read_text(encoding="utf-8") for p in (*sorted((wurzel / "docs").glob("*.md")), wurzel / "README.md")}
+    genannt = {}
+    for name, text in doku.items():
+        for schluessel, zahl in re.findall(r"`([A-Z_]+_DAYS)` \(Vorgabe \*{0,2}(\d+) Tage", text):
+            genannt.setdefault(schluessel, []).append((name, int(zahl)))
+    assert {k for k in fristen.WERTE if k.endswith("RETENTION_DAYS")} <= set(genannt), "jede Aufbewahrung steht mit Vorgabe in der Doku"
+    # Stellen, die die Frist umschreiben, statt den Schlüssel zu nennen
+    for schluessel, name, muster in (
+            ("SECURE_PORTAL_RETENTION_DAYS", "funktionen.md", r"Portal-Kopie wird nach der Aufbewahrungsfrist gelöscht \(Vorgabe (\d+) Tage"),
+            ("AENDERUNGEN_RETENTION_DAYS", "funktionen.md", r"Aufbewahrung einstellbar \(Vorgabe (\d+) Tage"),
+            ("AENDERUNGEN_RETENTION_DAYS", "betrieb.md", r"Änderungsprotokoll aufbewahren \(Tage\), Vorgabe (\d+)"),
+            ("LE_RENEW_DAYS", "installation.md", r"\(Vorgabe (\d+) Tage, am HTTP-Weg")):
+        treffer = re.findall(muster, doku[name])
+        assert treffer, (name, muster)
+        genannt.setdefault(schluessel, []).extend((name, int(z)) for z in treffer)
+    falsch = [(k, stelle, fristen.WERTE[k][0]) for k, stellen in genannt.items() for stelle in stellen if stelle[1] != fristen.WERTE[k][0]]
+    assert not falsch, falsch
+    assert {k: settings_store.DEFAULTS[k] for k in fristen.WERTE} == {k: v[0] for k, v in fristen.WERTE.items()}

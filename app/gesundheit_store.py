@@ -45,6 +45,7 @@ _SCHEMA = (
 _sperre = threading.Lock()
 _bereit: set[str] = set()
 _init_sperre = threading.Lock()
+_aenderung = 0                         # zählt Schreibvorgänge; Zwischenspeicher vergleichen `revision()`
 _BLOCK = 500                           # Adressen je IN-Abfrage (sqlite-Grenze für Platzhalter)
 
 
@@ -140,6 +141,16 @@ def holen_viele(adressen) -> dict:
     return erg
 
 
+def revision() -> int:
+    """Ändert sich mit jedem Schreiben. Wer aus dem Prüfstand Berechnetes zwischenspeichert, vergleicht den Wert."""
+    return _aenderung
+
+
+def _geaendert() -> None:
+    global _aenderung
+    _aenderung += 1
+
+
 def _upsert(con, eintraege: dict) -> None:
     con.executemany(
         "INSERT INTO gesundheit (postfach, daten) VALUES (?,?) "
@@ -160,6 +171,7 @@ def schreiben(eintraege: dict) -> None:
         except Exception:
             con.execute("ROLLBACK")
             raise
+    _geaendert()
 
 
 def aendern(adressen, fn) -> dict:
@@ -184,6 +196,7 @@ def aendern(adressen, fn) -> dict:
         except Exception:
             con.execute("ROLLBACK")
             raise
+    _geaendert()
     return neu
 
 
@@ -202,6 +215,7 @@ def entfernen(adressen) -> int:
         except Exception:
             con.execute("ROLLBACK")
             raise
+    _geaendert()
     return n
 
 
@@ -232,6 +246,7 @@ def ersetzen(eintraege: dict) -> None:
         except Exception:
             con.execute("ROLLBACK")
             raise
+    _geaendert()
 
 
 def zusammenfassung(max_eintraege: int = 200) -> dict:

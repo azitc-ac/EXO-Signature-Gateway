@@ -1,0 +1,119 @@
+"""Portal am Telefon: große Schrift und Knöpfe, Fotos passen durch die Größengrenze, Hinweise vor dem Fehler."""
+import base64
+import json
+import os
+
+import pytest
+
+from test_ui_browser import browser, seite, server  # noqa: F401
+
+SCHLUESSEL = b"0123456789abcdef0123456789abcdef"
+
+
+def _blob(inhalt: dict) -> str:
+    from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+    nonce = os.urandom(12)
+    return base64.b64encode(nonce + AESGCM(SCHLUESSEL).encrypt(nonce, json.dumps(inhalt).encode(), None)).decode()
+
+
+@pytest.fixture
+def nachricht(seite):  # noqa: F811
+    offen = []
+
+    def oeffnen(breite=393, **inhalt):
+        pg = seite("/self/hilfe", breite=breite)
+        gesendet = []
+        d = {"from": "max@firma.example", "to": "gast@partner.example", "date": "Thu, 24 Dec 2026 10:00:00 +0100", "subject": "Vertrag",
+             "text": "Guten Tag", "attachments": [{"name": "Vertrag.pdf", "type": "application/pdf", "data": "YWJj"}], **inhalt}
+        meta = {"blob": _blob(d), "sender_email": "max@firma.example", "subject": "Vertrag", "expires_at": "2099-01-24T10:00:00+00:00", "replies": []}
+        pg.context.route("**/api/portal/message/**", lambda r: r.fulfill(json=meta))
+        pg.context.route("**/api/portal/read/**", lambda r: r.fulfill(json={"ok": True}))
+        pg.context.route("**/api/portal/reply/**", lambda r: (gesendet.append(r.request.post_data_json), r.fulfill(json={"ok": True}))[1])
+        pg.goto(pg.url.split("/self")[0] + "/portal/abc#" + base64.urlsafe_b64encode(SCHLUESSEL).decode().rstrip("="))
+        pg.wait_for_selector("#msg", state="visible")
+        offen.append(pg)
+        return pg, gesendet
+    yield oeffnen
+    for pg in offen:
+        pg.context.close()
+
+
+@pytest.mark.parametrize("breite", [320, 393])
+def test_schrift_und_knoepfe_sind_am_telefon_gross_genug(nachricht, breite):
+    pg, _g = nachricht(breite)
+    pg.evaluate("() => showReply()")
+    m = pg.evaluate("""() => {
+      const da = e => e.getClientRects().length > 0, px = e => parseFloat(getComputedStyle(e).fontSize);
+      const text = [...document.querySelectorAll('body *')].filter(e => da(e) && [...e.childNodes].some(n => n.nodeType === 3 && n.data.trim()));
+      return {klein: text.filter(e => px(e) < 15).map(e => e.className + ' ' + e.textContent.slice(0, 30)),
+              felder: [...document.querySelectorAll('input:not([type=file]),textarea')].filter(da).map(px),
+              knoepfe: [...document.querySelectorAll('button,.att-item .att-link')].filter(da).map(e => e.getBoundingClientRect().height),
+              breite: document.documentElement.scrollWidth}; }""")
+    assert m["klein"] == [] and min(m["felder"]) >= 16, "unter 16 px vergrößert das iPhone die Seite beim Antippen"
+    assert min(m["knoepfe"]) >= 47.5 and m["breite"] <= breite
+    assert "höchstens 3 MB" in pg.inner_text("#reply-box"), "die Grenze steht vor dem Hochladen da"
+    assert "24.1.2099" in pg.inner_text("#expiry-bar") and "gelöscht" in pg.inner_text("#expiry-bar")
+
+
+def _foto(pg, breite, hoehe):
+    """Rauschen lässt sich kaum packen: ein großes JPG wie aus der Kamera."""
+    b64 = pg.evaluate("""([b, h]) => { const c = document.createElement('canvas'); c.width = b; c.height = h; const k = c.getContext('2d');
+      const d = k.createImageData(b, h); for (let i = 0; i < d.data.length; i += 4) { const v = Math.random() * 90;
+        d.data[i] = i / d.data.length * 160 + v; d.data[i+1] = 80 + v; d.data[i+2] = 120 + v; d.data[i+3] = 255; }
+      k.putImageData(d, 0, 0); return c.toDataURL('image/jpeg', 0.92).split(',')[1]; }""", [breite, hoehe])
+    return base64.b64decode(b64)
+
+
+def test_handyfoto_passt_durch_die_grenze(nachricht):
+    pg, gesendet = nachricht()
+    pg.evaluate("() => showReply()")
+    foto = _foto(pg, 4000, 3000)
+    assert len(foto) > 3 * 1024 * 1024
+    pg.set_input_files("#reply-files", [{"name": "Unterschrift.jpeg", "mimeType": "image/jpeg", "buffer": foto},
+                                        {"name": "Notiz.txt", "mimeType": "text/plain", "buffer": b"x"}])
+    pg.wait_for_function("() => document.getElementById('reply-file-list').textContent.includes('Notiz.txt')", timeout=20000)
+    assert pg.get_attribute("#reply-file-list", "data-zu-gross") is None
+    pg.wait_for_function("() => document.getElementById('reply-foto-hinweis').textContent.includes('verkleinert')")
+    hinweis = pg.inner_text("#reply-foto-hinweis")
+    assert "Unterschrift.jpeg" in hinweis and "MB auf" in hinweis and not gesendet, "vor dem Senden gesagt"
+    pg.fill("#reply-text", "Anbei")
+    pg.click("#reply-box .btn-reply")
+    pg.wait_for_selector("#reply-fertig", state="visible", timeout=15000)
+    a, b = gesendet[0]["attachments"]
+    klein = base64.b64decode(a["data"])
+    assert a["name"] == "Unterschrift.jpg" and klein[:3] == b"\xff\xd8\xff" and len(klein) < 3 * 1024 * 1024
+    assert base64.b64decode(b["data"]) == b"x", "andere Dateien bleiben unverändert"
+
+
+def test_zu_grosse_dateien_sagen_es_vor_dem_senden(nachricht):
+    pg, gesendet = nachricht()
+    pg.evaluate("() => showReply()")
+    pg.set_input_files("#reply-files", {"name": "Plan.pdf", "mimeType": "application/pdf", "buffer": b"x" * (3 * 1024 * 1024 + 1)})
+    pg.wait_for_selector("#reply-file-list[data-zu-gross]")
+    assert "mehreren Antworten" in pg.inner_text("#reply-file-list") and not gesendet
+
+
+def test_foto_unter_der_grenze_bleibt_unveraendert(nachricht):
+    pg, gesendet = nachricht()
+    pg.evaluate("() => showReply()")
+    foto = _foto(pg, 1600, 1200)
+    assert 300 * 1024 < len(foto) < 3 * 1024 * 1024
+    pg.set_input_files("#reply-files", {"name": "Bild.jpeg", "mimeType": "image/jpeg", "buffer": foto})
+    pg.wait_for_function("() => document.getElementById('reply-file-list').textContent.includes('Bild.jpeg')")
+    pg.fill("#reply-text", "Anbei")
+    pg.click("#reply-box .btn-reply")
+    pg.wait_for_selector("#reply-fertig", state="visible", timeout=15000)
+    a, = gesendet[0]["attachments"]
+    assert a["name"] == "Bild.jpeg" and base64.b64decode(a["data"]) == foto and pg.locator("#reply-foto-hinweis").text_content() == ""
+
+
+def test_eine_falsche_datei_laesst_sich_einzeln_entfernen(nachricht):
+    pg, gesendet = nachricht()
+    pg.evaluate("() => showReply()")
+    pg.set_input_files("#reply-files", [{"name": n, "mimeType": "text/plain", "buffer": n.encode()} for n in ("a.txt", "b.txt", "c.txt")])
+    pg.get_by_role("button", name="b.txt entfernen").click()
+    pg.wait_for_function("() => !document.getElementById('reply-file-list').textContent.includes('b.txt')")
+    pg.fill("#reply-text", "Anbei")
+    pg.click("#reply-box .btn-reply")
+    pg.wait_for_selector("#reply-fertig", state="visible")
+    assert [a["name"] for a in gesendet[0]["attachments"]] == ["a.txt", "c.txt"]

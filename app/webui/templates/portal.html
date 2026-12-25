@@ -25,55 +25,59 @@
   }
 }
 * { box-sizing: border-box; margin: 0; padding: 0; }
-body { background: var(--bg); color: var(--text); font-family: -apple-system, Segoe UI, sans-serif; font-size: 15px; min-height: 100vh; }
+body { background: var(--bg); color: var(--text); font-family: -apple-system, Segoe UI, sans-serif; font-size: 17px; line-height: 1.45; min-height: 100vh; }
 .header { background: #111827; color: #fff; padding: 14px 20px; display: flex; align-items: center; gap: 10px; }
 .header .lock { font-size: 20px; }
-.header .title { font-weight: 700; font-size: 15px; }
-.header .subtitle { font-size: 12px; color: #9ca3af; margin-top: 1px; }
+.header .title { font-weight: 700; font-size: 17px; }
+.header .subtitle { font-size: 15px; color: #9ca3af; margin-top: 1px; }
 .wrap { max-width: 720px; margin: 28px auto; padding: 0 16px; }
 .card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
 .meta { padding: 16px 20px; border-bottom: 1px solid var(--border); }
-.meta-row { display: flex; gap: 8px; margin-bottom: 6px; font-size: 13px; }
+.meta-row { display: flex; gap: 8px; margin-bottom: 6px; font-size: 16px; }
 .meta-row:last-child { margin-bottom: 0; }
 .meta-label { color: var(--muted); min-width: 60px; flex-shrink: 0; }
 .meta-value { color: var(--text); font-weight: 500; word-break: break-all; }
-.subject-row { font-size: 17px; font-weight: 700; padding: 16px 20px; border-bottom: 1px solid var(--border); }
+.subject-row { font-size: 20px; font-weight: 700; padding: 16px 20px; border-bottom: 1px solid var(--border); }
 .body-wrap { padding: 20px; }
-.body-plain { white-space: pre-wrap; font-size: 14px; line-height: 1.6; color: var(--text); }
+.body-plain { white-space: pre-wrap; font-size: 17px; line-height: 1.6; color: var(--text); }
 .attachments { padding: 14px 20px; border-top: 1px solid var(--border); }
-.attachments h3 { font-size: 13px; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; margin-bottom: 10px; }
-.att-item { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
-.att-link { font-size: 13px; color: var(--accent); text-decoration: none; word-break: break-all; }
-.att-link:hover { text-decoration: underline; }
-.att-size { font-size: 12px; color: var(--muted); }
+.attachments h3 { font-size: 16px; color: var(--muted); margin-bottom: 10px; }
+.att-item { margin-bottom: 10px; }
+.att-link { font-size: 17px; color: var(--accent); word-break: break-word; }
+.att-item .att-link { display: flex; align-items: center; min-height: 48px; padding: 10px 14px; border: 1px solid var(--border); border-radius: 8px; text-decoration: none; }
+.att-size { font-size: 15px; color: var(--muted); }
 .actions { margin-top: 16px; display: flex; gap: 10px; flex-wrap: wrap; }
-.btn { padding: 9px 18px; border-radius: 7px; font-size: 14px; font-weight: 600; cursor: pointer; border: none; }
+.btn { min-height: 48px; padding: 12px 22px; border-radius: 8px; font-size: 17px; font-weight: 600; cursor: pointer; border: none; }
 .btn-reply { background: var(--accent); color: #fff; }
 .btn-reply:hover { opacity: .9; }
 .btn-sec { background: var(--border); color: var(--text); }
 .btn-sec:hover { opacity: .85; }
 .reply-box { margin-top: 16px; background: var(--reply-bg); border: 1px solid var(--border); border-radius: 10px; padding: 16px; display: none; }
-.reply-box h3 { font-size: 14px; font-weight: 600; margin-bottom: 12px; }
-.reply-box textarea { width: 100%; min-height: 120px; padding: 10px; border: 1px solid var(--border); border-radius: 6px; font-size: 14px; resize: vertical; background: var(--surface); color: var(--text); margin-bottom: 10px; }
-.reply-box input { width: 100%; padding: 8px 10px; border: 1px solid var(--border); border-radius: 6px; font-size: 14px; background: var(--surface); color: var(--text); margin-bottom: 10px; }
-.reply-status { margin-top: 8px; font-size: 13px; }
+.reply-box h3 { font-size: 18px; font-weight: 600; margin-bottom: 12px; }
+.reply-box textarea { width: 100%; min-height: 120px; padding: 10px; border: 1px solid var(--border); border-radius: 6px; font: inherit; resize: vertical; background: var(--surface); color: var(--text); margin-bottom: 10px; }
+.reply-box input { width: 100%; padding: 8px 10px; border: 1px solid var(--border); border-radius: 6px; font: inherit; background: var(--surface); color: var(--text); margin-bottom: 10px; }
+.reply-status { margin-top: 10px; font-size: 16px; }
 .reply-files-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
-.reply-file-list { font-size: 12px; color: var(--muted); }
+.reply-file-list { font-size: 15px; color: var(--muted); }
+.reply-datei { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; color: var(--text); word-break: break-word; }
+.reply-datei .btn { padding: 0; width: 48px; flex-shrink: 0; }
 .reply-file-list[data-zu-gross] { color: #dc2626; }
 .reply-item { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 12px 16px; margin-bottom: 10px; }
-.reply-item .ri-head { font-size: 12px; color: var(--muted); margin-bottom: 6px; }
-.reply-item .ri-text { font-size: 14px; white-space: pre-wrap; }
-.reply-item .ri-att { font-size: 12px; color: var(--muted); margin-top: 6px; }
-.replies-h { font-size: 13px; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; margin: 18px 0 10px; }
-.status-badge { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 20px; font-size: 12px; font-weight: 600; }
+.reply-item .ri-head { font-size: 15px; color: var(--muted); margin-bottom: 6px; }
+.reply-item .ri-text { font-size: 17px; white-space: pre-wrap; }
+.reply-item .ri-att { font-size: 15px; color: var(--muted); margin-top: 6px; }
+.replies-h { font-size: 16px; color: var(--muted); margin: 18px 0 10px; }
+.status-badge { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 20px; font-size: 15px; font-weight: 600; }
 .badge-enc { background: var(--badge-bg); color: var(--badge-color); }
 .badge-exp { background: var(--warn-bg); color: var(--warn-color); }
-.expiry-bar { margin-top: 12px; font-size: 12px; color: var(--muted); }
+.expiry-bar { padding: 14px 20px; border-bottom: 1px solid var(--border); font-size: 16px; }
+.knoepfe { display: flex; gap: 16px; flex-wrap: wrap; }
+@media (max-width: 480px) { .wrap { margin: 16px auto; padding: 0 12px; } .knoepfe { flex-direction: column; } .knoepfe .btn, .actions .btn { width: 100%; } }
 #loading, #err { text-align: center; padding: 60px 20px; }
 #err { color: #dc2626; }
 .spinner { display: inline-block; width: 28px; height: 28px; border: 3px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin .8s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
-.footer { text-align: center; font-size: 12px; color: var(--muted); margin: 24px 0 12px; }
+.footer { text-align: center; font-size: 15px; color: var(--muted); margin: 24px 0 12px; }
 </style>
 </head>
 <body>
@@ -86,7 +90,7 @@ body { background: var(--bg); color: var(--text); font-family: -apple-system, Se
   {% endif %}
   <div>
     <div class="title">{% if firma %}{{ firma }} — {% endif %}Geschützte Nachricht</div>
-    <div class="subtitle">Verschlüsselt gespeichert, wird erst in Ihrem Browser lesbar</div>
+    <div class="subtitle">Nur mit Ihrem persönlichen Link lesbar</div>
   </div>
 </div>
 <div class="wrap">
@@ -95,24 +99,25 @@ body { background: var(--bg); color: var(--text); font-family: -apple-system, Se
   <div id="otp-screen" style="display:none">
     <div class="card" style="padding:28px 24px;text-align:center">
       <div style="font-size:36px;margin-bottom:10px">🔑</div>
-      <h2 style="font-size:17px;margin-bottom:8px">Zugangscode erforderlich</h2>
+      <h2 style="font-size:20px;margin-bottom:8px">Zugangscode erforderlich</h2>
       {# Vor dem Code nur der Name aus den Einstellungen: Die Absenderadresse steht in der Nachricht, und die gibt der
          Server erst danach heraus. #}
-      <p id="otp-absender" style="font-size:14px;color:var(--text);margin-bottom:8px">
+      <p id="otp-absender" style="color:var(--text);margin-bottom:8px">
         {% if firma %}<strong>{{ firma }}</strong> hat Ihnen eine geschützte Nachricht geschickt. Von wem genau, steht in der E-Mail mit diesem Link.
         {% else %}Hier liegt eine geschützte Nachricht für Sie. Von wem sie ist, steht in der E-Mail mit diesem Link.{% endif %} Unsicher? Rufen Sie den Absender an, unter einer Nummer, die Sie schon kennen.
       </p>
-      <p style="font-size:14px;color:var(--muted);margin-bottom:18px">
-        Zum Schutz dieser Nachricht senden wir Ihnen einen Zugangscode an
-        <strong id="otp-hint" style="color:var(--text)">Ihre E-Mail-Adresse</strong>. Haben Sie die Nachricht schon einmal
-        geöffnet? In einem neuen Fenster brauchen Sie wieder einen Code.
+      <p style="margin-bottom:18px">
+        Tippen Sie auf „Code anfordern“. Wir schicken Ihnen dann eine E-Mail mit einem 6-stelligen Code an
+        <strong id="otp-hint">Ihre E-Mail-Adresse</strong> (ein Teil der Adresse ist zum Schutz verdeckt). Haben Sie die Nachricht
+        schon einmal geöffnet? In einem neuen Fenster brauchen Sie wieder einen Code. Der Absender sieht, wann Sie sie öffnen.
       </p>
       <div id="otp-step-request">
         <button class="btn btn-reply otp-neu" onclick="requestOtp()">Code anfordern</button>
       </div>
       <div id="otp-step-enter" style="display:none">
-        <p style="font-size:13px;color:var(--muted);margin-bottom:12px">
-          Der Code wurde gesendet — bitte prüfen Sie Ihren Posteingang (ggf. auch Spam).
+        <p style="margin-bottom:12px">
+          Wir haben Ihnen den Code geschickt. Öffnen Sie Ihre E-Mails und suchen Sie „Ihr Zugangscode“, auch im Spam-Ordner.
+          Kommen Sie dann hierher zurück und tippen Sie die 6 Ziffern ein.
         </p>
         <input type="text" id="otp-code" aria-label="Einmalcode" inputmode="numeric" autocomplete="one-time-code"
           maxlength="12" placeholder="······"
@@ -120,32 +125,36 @@ body { background: var(--bg); color: var(--text); font-family: -apple-system, Se
                  border:1px solid var(--border);border-radius:8px;background:var(--surface);
                  color:var(--text);margin-bottom:14px"
           onkeydown="if(event.key==='Enter')verifyOtp()">
-        <div style="display:flex;gap:8px;justify-content:center">
-          <button class="btn btn-reply" onclick="verifyOtp()">Freischalten</button>
+        <div class="knoepfe" style="justify-content:center">
+          <button class="btn btn-reply" onclick="verifyOtp()">Nachricht öffnen</button>
           <button class="btn btn-sec otp-neu" onclick="requestOtp()">Neuen Code senden</button>
         </div>
       </div>
-      <div id="otp-status" style="margin-top:12px;font-size:13px"></div>
+      <div id="otp-status" role="status" style="margin-top:12px"></div>
     </div>
   </div>
   <div id="msg" style="display:none">
     <div class="card">
       <div class="meta" id="meta"></div>
       <div class="subject-row" id="subject"></div>
+      <div class="expiry-bar" id="expiry-bar"></div>
       <div class="body-wrap"><div id="body-content"></div></div>
       <div class="attachments" id="att-section" style="display:none">
         <h3>Anhänge</h3>
         <div id="att-list"></div>
+        <p style="font-size:15px;color:var(--muted)">Die Dateien werden auf Ihrem Gerät gespeichert, meist unter „Downloads“
+          (auf dem iPhone in der App „Dateien“).</p>
       </div>
     </div>
     <div class="actions">
       <button class="btn btn-reply" onclick="showReply()">Antworten</button>
     </div>
-    <p id="reply-fertig" role="status" style="display:none;margin:12px 0"><span class="status-badge badge-enc">✓ Ihre Antwort ist unterwegs.</span>
-      Sie steht unten unter „Ihre bisherigen Antworten“.</p>
+    <p id="reply-fertig" role="status" style="display:none;margin:16px 0"><strong>✓ Ihre Antwort ist unterwegs.</strong>
+      Sie steht unten unter „Ihre bisherigen Antworten“. Schreibt man Ihnen zurück, bekommen Sie wieder eine E-Mail mit einem neuen
+      Link. Sie können diese Seite jetzt schließen.</p>
     <div class="reply-box" id="reply-box">
       <h3 id="reply-an">Antwort verfassen</h3>
-      <p style="font-size:13px;color:var(--muted);margin:0 0 10px">Ihre Antwort wird geschützt zugestellt. Sie bekommen keine Kopie per
+      <p style="margin:0 0 10px">Ihre Antwort wird geschützt zugestellt. Sie bekommen keine Kopie per
         E-Mail, können sie aber hier wieder lesen.</p>
       <textarea id="reply-text" aria-label="Antwort" placeholder="Ihre Antwort…" oninput="document.getElementById('reply-status').innerHTML=''"></textarea>
       <input type="text" id="reply-name" aria-label="Ihr Name" placeholder="Ihr Name (optional)">
@@ -156,7 +165,9 @@ body { background: var(--bg); color: var(--text); font-family: -apple-system, Se
         <span class="reply-file-list" id="reply-file-list"></span>
         <button class="btn btn-sec" type="button" id="reply-files-weg" onclick="dateienEntfernen()" style="display:none">Alle entfernen</button>
       </div>
-      <div style="display:flex;gap:8px">
+      <p style="font-size:15px;color:var(--muted);margin:0 0 12px">Bis zu 5 Dateien, zusammen höchstens 3 MB. Sind es mehr, verkleinert diese Seite Ihre Fotos und sagt es Ihnen.</p>
+      <p id="reply-foto-hinweis" role="status" style="margin:0 0 12px"></p>
+      <div class="knoepfe">
         <button class="btn btn-reply" onclick="sendReply()">Senden</button>
         <button class="btn btn-sec" onclick="hideReply()">Abbrechen</button>
       </div>
@@ -166,13 +177,13 @@ body { background: var(--bg); color: var(--text); font-family: -apple-system, Se
       <div class="replies-h">Ihre bisherigen Antworten</div>
       <div id="replies-list"></div>
     </div>
-    <div class="expiry-bar" id="expiry-bar"></div>
     <div class="footer">
       <span class="status-badge badge-enc">🔒 Verschlüsselt gespeichert</span>
     </div>
   </div>
 </div>
 <script src="/static/sig_preview.js?v={{ version }}"></script>
+<script src="/static/bild_optimieren.js?v={{ version }}"></script>
 <script>
 (function(){
 function b64uDecode(s) {
@@ -195,10 +206,10 @@ function esc(s){ return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').repla
 // Download-Link für Anhänge: KEIN data:-URI im href — iOS Safari (u.a.)
 // ignoriert große data-URLs mit download-Attribut stillschweigend.
 // Stattdessen Blob + Object-URL beim Klick (delegierter Handler unten).
-function attLinkHtml(name, type, dataB64){
+function attLinkHtml(name, type, dataB64, davor, danach){
   return '<a class="att-link att-dl" href="#" data-name="' + esc(name)
        + '" data-type="' + esc(type || 'application/octet-stream')
-       + '" data-b64="' + dataB64 + '">' + esc(name) + '</a>';
+       + '" data-b64="' + dataB64 + '">' + (davor||'') + esc(name) + (danach||'') + '</a>';
 }
 document.addEventListener('click', function(ev){
   var a = ev.target.closest ? ev.target.closest('.att-dl') : null;
@@ -218,7 +229,8 @@ document.addEventListener('click', function(ev){
     tmp.remove();
     setTimeout(function(){ URL.revokeObjectURL(url); }, 30000);
   } catch(e){
-    alert('Download fehlgeschlagen: ' + e.message);
+    console.error('[portal]', e);
+    alert('Die Datei ließ sich nicht öffnen. Bitte öffnen Sie den Link aus der E-Mail in Safari oder Chrome und versuchen Sie es dort noch einmal.');
   }
 });
 function showErr(msg){ document.getElementById('loading').style.display='none'; var e=document.getElementById('err'); e.innerHTML='<p>⚠️ '+esc(msg)+'</p>'; e.style.display=''; }
@@ -320,7 +332,7 @@ function codeKnopfWarten(sek){
       var k = knoepfe[i];
       if(!k.dataset.text) k.dataset.text = k.textContent;
       k.disabled = rest > 0;
-      k.textContent = k.dataset.text + (rest > 0 ? ' (in ' + rest + ' s)' : '');
+      k.textContent = k.dataset.text + (rest > 0 ? ' (in ' + rest + ' Sekunden)' : '');
     }
     if(rest <= 0) clearInterval(warteUhr);
   }
@@ -353,7 +365,7 @@ window.requestOtp = async function(){
 window.verifyOtp = async function(){
   var code = document.getElementById('otp-code').value.replace(/\D/g, '');      // „782 127“ zählt auch
   var status = document.getElementById('otp-status');
-  if(code.length !== 6){ status.innerHTML='<span style="color:#dc2626">Bitte den 6-stelligen Code eingeben.</span>'; return; }
+  if(code.length !== 6){ status.innerHTML='<span style="color:#dc2626">Bitte geben Sie die 6 Ziffern aus der E-Mail ein.</span>'; return; }
   status.innerHTML='<span style="color:var(--muted)">Wird geprüft…</span>';
   try {
     var resp = await fetch('/api/portal/verify/'+encodeURIComponent(token), {
@@ -437,6 +449,10 @@ async function loadMessage(){
       var doc = iframe.contentDocument || iframe.contentWindow.document;
       doc.open(); doc.write(payload.html); doc.close();
       vorschauLinksNeuerTab(doc);
+      var stil = doc.createElement('style');
+      stil.textContent = 'img,table{max-width:100%!important}img{height:auto!important}';
+      (doc.head || doc.documentElement).appendChild(stil);
+      if(window.ResizeObserver && doc.body) new ResizeObserver(function(){ resize(); }).observe(doc.body);
       var resize = function(){ iframe.style.height = (doc.documentElement.scrollHeight||doc.body.scrollHeight) + 8 + 'px'; };
       iframe.addEventListener('load', resize);
       setTimeout(resize, 200);
@@ -453,8 +469,8 @@ async function loadMessage(){
       payload.attachments.forEach(function(a){
         var bytes = atob(a.data).length;
         var sizeKB = bytes < 1024 ? '&lt;1' : Math.round(bytes/1024);
-        attList.innerHTML += '<div class="att-item">📎 ' + attLinkHtml(a.name, a.type, a.data)
-                           + '<span class="att-size">'+sizeKB+' KB</span></div>';
+        attList.innerHTML += '<div class="att-item">' + attLinkHtml(a.name, a.type, a.data, '📎 ', ' <span class="att-size">&nbsp;· '+sizeKB+' KB</span>')
+                           + '</div>';
       });
     }
 
@@ -462,7 +478,7 @@ async function loadMessage(){
     var diffDays = Math.ceil((exp-Date.now())/(1000*86400));
     var expBar = document.getElementById('expiry-bar');
     if(diffDays > 0){
-      expBar.textContent = 'Diese Nachricht ist noch '+diffDays+' Tag'+(diffDays===1?'':'e')+' verfügbar (bis '+exp.toLocaleDateString('de-DE')+').';
+      expBar.textContent = 'Abrufbar bis '+exp.toLocaleDateString('de-DE')+'. Danach wird sie samt Ihren Antworten gelöscht. Speichern Sie Dateien, die Sie behalten möchten, vorher auf Ihrem Gerät.';
     } else {
       expBar.innerHTML = '<span class="status-badge badge-exp">⚠ Abgelaufen</span>';
     }
@@ -491,27 +507,63 @@ window.hideReply = function(){ document.getElementById('reply-box').style.displa
 // Der Browser ersetzt bei jeder Auswahl die vorige. Hier kommt die neue dazu; dieselbe Datei zählt einmal.
 var gewaehlt = [];
 window.dateienEntfernen = function(){ gewaehlt = []; updateFileList(true); };
-window.updateFileList = function(nurZeigen){
+// `gewaehlt` sind die Dateien, wie sie der Absender ausgesucht hat, `zuSenden`, was hinausgeht. Beides ist gleich, solange
+// alles unter die Grenze passt. Sonst werden Fotos verkleinert, das größte zuerst und nur so viele wie nötig, und die Seite
+// sagt es vor dem Senden. Andere Dateien bleiben immer, wie sie sind.
+var GRENZE = 3*1024*1024, FOTO_KANTE = 2000, zuSenden = [], dateienLauf = 0, dateienBereit = true;
+function summe(liste){ return liste.reduce(function(n, f){ return n + f.size; }, 0); }
+async function fotoVerkleinern(datei){
+  if(!/^image\/(jpeg|png|webp)$/.test(datei.type)) return null;
+  var url = URL.createObjectURL(datei);
+  try {
+    var bild = await _bildLaden(url), kante = Math.max(bild.naturalWidth, bild.naturalHeight), f = Math.min(1, FOTO_KANTE/kante);
+    var flaeche = _skalieren(bild, Math.round(bild.naturalWidth*f), Math.round(bild.naturalHeight*f));
+    var klein = await new Promise(function(ok){ flaeche.toBlob(ok, 'image/jpeg', 0.85); });
+    if(!klein || klein.size >= datei.size) return null;
+    return new File([klein], datei.name.replace(/\.[^.]*$/, '') + '.jpg', {type:'image/jpeg', lastModified:datei.lastModified});
+  } catch(e){ console.error('[portal:foto]', e); return null; }
+  finally { URL.revokeObjectURL(url); }
+}
+window.updateFileList = async function(nurZeigen){
   var feld = document.getElementById('reply-files');
   if(!nurZeigen){
-    for(var j=0;j<feld.files.length;j++){
-      var neu = feld.files[j];
+    Array.prototype.forEach.call(feld.files, function(neu){
       if(!gewaehlt.some(function(f){ return f.name===neu.name && f.size===neu.size && f.lastModified===neu.lastModified; })) gewaehlt.push(neu);
-    }
+    });
   }
   feld.value = '';                    // sonst löst dieselbe Datei nach dem Entfernen nichts mehr aus
-  var files = gewaehlt;
-  document.getElementById('reply-files-weg').style.display = files.length ? '' : 'none';
-  var names = [];
-  var total = 0;
-  for(var i=0;i<files.length;i++){ names.push(files[i].name); total += files[i].size; }
-  var el = document.getElementById('reply-file-list');
-  el.textContent = names.length ? names.join(', ') + ' (' + Math.round(total/1024) + ' KB)' : '';
-  if(total > 3*1024*1024){
-    el.textContent += ' — zu groß, max. 3 MB gesamt';
-  }
-  if(files.length > 5){ el.textContent += ' — zu viele, höchstens 5 Dateien'; }
-  el.toggleAttribute('data-zu-gross', total > 3*1024*1024 || files.length > 5);   // Farbe im <style>, nicht inline (sonst greift der Dunkelmodus nicht)
+  var hinweise = [], liste = gewaehlt.slice();
+  var lauf = ++dateienLauf;
+  dateienBereit = false;
+  try {
+    var nachGroesse = liste.map(function(f, i){ return i; }).sort(function(a, b){ return liste[b].size - liste[a].size; });
+    for(var j=0; j<nachGroesse.length && summe(liste) > GRENZE; j++){
+      var n = nachGroesse[j], klein = await fotoVerkleinern(liste[n]);
+      if(!klein) continue;
+      hinweise.push('Foto „' + liste[n].name + '“ von ' + bildGroesseText(liste[n].size) + ' auf ' + bildGroesseText(klein.size) + ' verkleinert, damit es ankommt.');
+      liste[n] = klein;
+    }
+  } finally { if(lauf === dateienLauf) dateienBereit = true; }
+  if(lauf !== dateienLauf) return;     // inzwischen wurde etwas dazugelegt oder entfernt
+  zuSenden = liste;
+  var total = summe(liste), zuGross = total > GRENZE, el = document.getElementById('reply-file-list');
+  document.getElementById('reply-files-weg').style.display = liste.length ? '' : 'none';
+  el.textContent = '';
+  liste.forEach(function(f, n){
+    var z = document.createElement('span'), x = document.createElement('button');
+    z.className = 'reply-datei';
+    z.textContent = f.name;
+    x.type = 'button'; x.className = 'btn btn-sec'; x.textContent = '✕';
+    x.setAttribute('aria-label', f.name + ' entfernen');
+    x.addEventListener('click', function(){ gewaehlt.splice(n, 1); updateFileList(true); });
+    z.appendChild(x);
+    el.appendChild(z);
+  });
+  if(liste.length) el.append('zusammen ' + bildGroesseText(total));
+  if(zuGross) el.append('. Das ist zusammen zu groß, erlaubt sind höchstens 3 MB. Schicken Sie die Dateien in mehreren Antworten.');
+  if(liste.length > 5) el.append('. Das sind zu viele, höchstens 5 Dateien.');
+  el.toggleAttribute('data-zu-gross', zuGross || liste.length > 5);   // Farbe im <style>, nicht inline (sonst greift der Dunkelmodus nicht)
+  document.getElementById('reply-foto-hinweis').textContent = hinweise.join(' ');
 };
 
 // Eine angefangene Antwort geht beim Neuladen verloren: vorher fragen.
@@ -523,10 +575,12 @@ window.sendReply = async function(){
   var text = document.getElementById('reply-text').value.trim();
   var name = document.getElementById('reply-name').value.trim();
   var status = document.getElementById('reply-status');
-  if(!text){ status.innerHTML='<span style="color:#dc2626">Bitte einen Antworttext eingeben.</span>'; return; }
+  if(!text){ status.innerHTML='<span style="color:#dc2626">Bitte schreiben Sie zuerst Ihre Antwort in das Feld.</span>'; return; }
+
+  if(!dateienBereit){ status.textContent = 'Ihre Fotos werden noch verkleinert. Tippen Sie gleich noch einmal auf „Senden“.'; return; }
 
   // Anhänge einlesen (max. 3 MB gesamt — Graph-sendMail-Limit)
-  var files = gewaehlt;
+  var files = zuSenden;
   var attachments = [];
   var total = 0;
   if(files.length > 5){
@@ -534,7 +588,7 @@ window.sendReply = async function(){
   }
   for(var i=0;i<files.length;i++){ total += files[i].size; }
   if(total > 3*1024*1024){
-    status.innerHTML='<span style="color:#dc2626">Anhänge zu groß (max. 3 MB gesamt).</span>'; return;
+    status.innerHTML='<span style="color:#dc2626">Die Dateien sind zusammen größer als 3 MB. Bitte schicken Sie sie in mehreren Antworten. Ihr Text bleibt stehen.</span>'; return;
   }
   status.innerHTML='<span style="color:var(--muted)">Wird gesendet…</span>';
   try {
@@ -559,7 +613,9 @@ window.sendReply = async function(){
     });
     if(resp.ok){
       hideReply();
-      document.getElementById('reply-fertig').style.display='';
+      var fertig = document.getElementById('reply-fertig');
+      fertig.style.display='';
+      fertig.scrollIntoView({block:'center'});
       document.getElementById('reply-text').value='';
       document.getElementById('reply-name').value='';
       status.innerHTML='';

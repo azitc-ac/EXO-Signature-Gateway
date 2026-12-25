@@ -152,7 +152,7 @@ def _zertifikat_stand(email: str, certs: list[dict]) -> dict:
     if not certs:
         return {"art": "kein", "text": "kein Zertifikat", "rang": 2}
     c = next((x for x in certs if x.get("is_default")), certs[0])
-    if len(certs) > 1 and (c.get("error") or c.get("widerrufen") or c.get("expired")):
+    if len(certs) > 1 and (c.get("error") or c.get("widerrufen") or c.get("expired") or c.get("gilt_ab")):
         pfade = smime_store.get_signing_paths(email, allow_backup=True, nur_unwiderrufen=True, nur_gueltig=True)
         c = next((x for x in certs if pfade and x.get("slot_id") == pfade[0].parent.name), c)
     if c.get("error"):
@@ -161,6 +161,10 @@ def _zertifikat_stand(email: str, certs: list[dict]) -> dict:
         return {"art": "fehler", "text": "widerrufen", "rang": 0}
     if c.get("expired"):
         return {"art": "fehler", "text": "abgelaufen", "rang": 0}
+    if c.get("fremde_adresse"):
+        return {"art": "fehler", "text": "lautet auf eine andere Adresse", "rang": 0}
+    if c.get("gilt_ab"):
+        return {"art": "fehler", "text": f"gilt erst ab {c['gilt_ab']}, bis dahin wird nicht unterschrieben", "rang": 0}
     if c.get("warning"):
         tage = c.get("days_left") or 0
         wann = f"in {texte.zahl(tage, 'Tag', 'Tagen')}" if tage else "in weniger als einem Tag"
@@ -733,12 +737,12 @@ async def einwilligung_antwort(request: Request, token: str):
     vorab = einwilligung.anfrage_lesen(token)
     if not vorab:
         return _einwilligung_seite(request, "ungueltig")
+    try:
+        ca = _ca.get_backend(vorab.get("anbieter", "")).get_kurzname()
+    except Exception:                                     # noqa: BLE001
+        ca = vorab.get("anbieter", "")
     if antwort == "ja" and not beide:
         # Link NICHT verbrauchen — Formular erneut, mit Hinweis.
-        try:
-            ca = _ca.get_backend(vorab.get("anbieter", "")).get_kurzname()
-        except Exception:                                 # noqa: BLE001
-            ca = vorab.get("anbieter", "")
         return _einwilligung_seite(request, "frage", token=token, email=vorab["email"], ca=ca,
                                    fehler="Bitte beiden Punkten zustimmen — sonst wird nichts beantragt.")
     a = einwilligung.anfrage_beantworten(token, zustimmung=(antwort == "ja"))
@@ -766,7 +770,7 @@ async def einwilligung_antwort(request: Request, token: str):
         except Exception as exc:                          # noqa: BLE001
             log.error("Bestellung nach Zustimmung für %s gescheitert: %s", email, exc)
     asyncio.create_task(_bestellen())
-    return _einwilligung_seite(request, "zugestimmt", email=a["email"])
+    return _einwilligung_seite(request, "zugestimmt", email=a["email"], ca=ca)
 
 
 @router.get("/erneuerung/abwahl/{token}", response_class=HTMLResponse)

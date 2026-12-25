@@ -265,6 +265,7 @@
         <h2>Eine einzelne Mail geschützt senden</h2>
         <p class="erklaer">Dafür brauchst du diese Seite nicht. Klick beim Schreiben in Outlook oben auf <b>„Verschlüsseln“</b>. Dann kann nur der Empfänger
           die Mail lesen. Kann er geschützte Mails nicht direkt öffnen, bekommt er stattdessen einen Link und einen Code.<br>
+          Siehst du den Knopf nicht, etwa am Handy? Dann schreib <b>{{ enc }}</b> in den Betreff.<br>
           <b>Der Betreff ist nicht geschützt.</b> Schreib dort nichts Vertrauliches hinein.
           <a href="/self/hilfe" target="_blank" rel="noopener" class="link">Ausführlich erklärt</a></p>
       </div>
@@ -861,7 +862,7 @@ function keineSig(text) {
     el('vorschau-hinweis').textContent = statusWert() === 'disabled'
       ? 'Diese Antwort bekäme, wer dir schreibt, wenn du die Abwesenheit einschaltest:'
       : statusWert() === 'scheduled' && el('von').value && el('bis').value
-      ? 'Diese Antwort bekommt, wer dir vom ' + tagText(el('von').value, '', true) + ' bis ' + tagText(el('bis').value, '', true) + ' schreibt:'
+      ? f ? 'So sähe die Antwort aus:' : 'Diese Antwort bekommt, wer dir vom ' + tagText(el('von').value, '', true) + ' bis ' + tagText(el('bis').value, '', true) + ' schreibt:'
       : 'Diese Antwort bekommt, wer dir schreibt:';
     planHinweis();
     return f;

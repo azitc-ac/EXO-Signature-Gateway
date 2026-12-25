@@ -192,6 +192,7 @@ async def self_page(request: Request):
         request=request, name="self.html",
         context={"gateway_name": _gateway_name(),
                  "im_teams": request.query_params.get("host") == "teams",
+                 "enc": settings_store.get("ENC_TRIGGER") or "#enc",
                  "teamsjs_url": TEAMSJS_URL, "teamsjs_sri": TEAMSJS_SRI,
                  **naa_seitenangaben()},
     )

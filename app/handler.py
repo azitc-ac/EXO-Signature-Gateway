@@ -2120,7 +2120,7 @@ class SignatureHandler:
                             _send_ndr(sender, recipients, grund="Signatur für Kollegen in einer Mail nach außen", override_body=(
                                 "Deine Mail ist NICHT angekommen. Unter ihr steht die Signatur für Kollegen, sie geht aber "
                                 "auch an jemanden außerhalb der Firma, und die Signatur ließ sich nicht sicher austauschen.\n\n"
-                                "Das kannst du tun: Lösche die Signatur im Entwurf und sende die Mail noch einmal. Die "
+                                "Das kannst du tun: Öffne die Mail unter „Gesendete Elemente“, wähle „Erneut senden“, lösche die Signatur und sende sie. Die "
                                 "richtige kommt dann von selbst darunter.\n"))
                             log.error("INTERN-KORREKTUR: interne Signatur ließ sich nicht entfernen — Mail von %s an "
                                       "externe Empfänger nicht gesendet, Meldung an den Absender", sender)

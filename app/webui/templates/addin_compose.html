@@ -238,19 +238,19 @@
         .then(function() { _abmeldenZeigen(); if (_info) _info.laden(); _loadTemplateList(_email).then(function() { loadSig(); }); });
     });
 
-    // Abmelden: Das Sitzungsmerkmal ist signiert und zustandslos — der Server kann
-    // es nicht widerrufen. Die Taskpane vergisst es, /auth/logout löscht den Keks
-    // des Anmeldedialogs. Danach verlangt der nächste Aufruf eine neue Anmeldung.
+    // Abmelden: Die Taskpane vergisst das Sitzungsmerkmal, /auth/logout beendet es auf dem Server
+    // und löscht den Keks des Anmeldedialogs. Danach verlangt der nächste Aufruf eine neue Anmeldung.
     function _abmeldenZeigen() {
       document.getElementById('abmelden-zeile').style.display = _addinSession ? '' : 'none';
     }
     function abmelden() {
+      var merkmal = _addinSession;
       _addinSession = '';
       // Bewusst abgemeldet: kein stiller Versuch mehr in diesem Seitenaufruf,
       // der die Abmeldung beim nächsten 401 gleich wieder aufhöbe.
       _stillFertig = true;
       try { localStorage.removeItem('exo_addin_session'); } catch(_) { console.error('[addin_compose:abmelden]', _); }
-      fetch('/auth/logout', { method: 'POST', credentials: 'include' })
+      fetch('/auth/logout', { method: 'POST', credentials: 'include', headers: merkmal ? { 'X-Addin-Session': merkmal } : {} })
         .catch(function(e) { console.error('[addin_compose:logout]', e); });
       _abmeldenZeigen();
       showLoginRequired();
@@ -686,6 +686,7 @@
     function showLoginRequired() {
       document.getElementById('preview').innerHTML = '';
       document.getElementById('login-required').style.display = '';
+      document.getElementById('abmelden-zeile').style.display = 'none';
       document.getElementById('btn-insert').disabled = true;
     }
 

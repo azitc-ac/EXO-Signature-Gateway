@@ -223,7 +223,7 @@ Das Gateway schreibt die Signatur jedes aktivierten Hybrid-Nutzers in seine OWA 
 
 ## EXO Signature HUB
 
-EXO Signature HUB ist ein Dienst von Alexander Zarenko - IT Consulting und autorisierten Partnerunternehmen. Du kannst dein Gateway mit EXO Signature HUB verbinden und mit einem API-Key registrieren. Solltest du Support benötigen, kannst du darüber Diagnose Log-Bundles direkt (kostenlos) hochladen; der Bezug von Zertifikaten kommerzieller Anbieter ist über EXO Signature HUB ebenso möglich — dieser ist eine **kostenpflichtige** Zusatzfähigkeit.
+EXO Signature HUB ist ein Dienst von Alexander Zarenko - IT Consulting und autorisierten Partnerunternehmen. Du kannst dein Gateway mit EXO Signature HUB verbinden und mit einem API-Key registrieren. Solltest du Support benötigen, kannst du darüber Diagnose Log-Bundles direkt (kostenlos) hochladen. Der Bezug von Zertifikaten kommerzieller Anbieter über EXO Signature HUB ist **in Vorbereitung**; er wird eine **kostenpflichtige** Zusatzfähigkeit.
 
 ## Guthaben für den Zertifikatsbezug
 
@@ -233,11 +233,13 @@ Die **Lizenz** wird **nicht** hierüber bezahlt, sondern als Abo direkt per Kart
 
 ## Zertifikatsbezug über den Hub
 
-S/MIME-Zertifikate über EXO Signature HUB beziehen — nutzt die **Anbindung oben** (keine zweite Registrierung). Der private Schlüssel wird immer lokal erzeugt und verlässt das Gateway nie. Die verfügbaren Zertifizierungsstellen samt Preis kommen dynamisch vom HUB und werden **pro Postfach im S/MIME-Tab** gewählt (dort erst, sobald hier eingerichtet).
+**In Vorbereitung, noch nicht allgemein verfügbar.** Bis dahin beziehst du Zertifikate über CASTLE oder dein eigenes DigiCert-Konto oder importierst vorhandene.
+
+So ist es vorgesehen: S/MIME-Zertifikate über EXO Signature HUB beziehen — nutzt die **Anbindung oben** (keine zweite Registrierung). Der private Schlüssel wird immer lokal erzeugt und verlässt das Gateway nie. Die verfügbaren Zertifizierungsstellen samt Preis kommen dynamisch vom HUB und werden **pro Postfach im S/MIME-Tab** gewählt (dort erst, sobald hier eingerichtet).
 
 ## DigiCert mit eigenem CertCentral-Konto
 
-Eingefroren: Es kommen keine neuen Funktionen dazu; Fehler- und Sicherheitskorrekturen bleiben. Alternative zum Zertifikatsbezug über den HUB: Nutzt du dein **eigenes DigiCert-CertCentral-Konto**, hinterlege hier den API-Key — Bestellung, Abholung und Einspielen laufen trotzdem vollautomatisch über das Gateway, abgerechnet wird direkt zwischen dir und DigiCert. Der private Schlüssel bleibt immer lokal. Die CA-Auswahl triffst du danach pro Postfach im S/MIME-Tab („DigiCert — eigenes CertCentral-Konto").
+Eingefroren: Es kommen keine neuen Funktionen dazu; Fehler- und Sicherheitskorrekturen bleiben. Alternative zum Zertifikatsbezug über den HUB (in Vorbereitung): Nutzt du dein **eigenes DigiCert-CertCentral-Konto**, hinterlege hier den API-Key — Bestellung, Abholung und Einspielen laufen trotzdem vollautomatisch über das Gateway, abgerechnet wird direkt zwischen dir und DigiCert. Der private Schlüssel bleibt immer lokal. Die CA-Auswahl triffst du danach pro Postfach im S/MIME-Tab („DigiCert — eigenes CertCentral-Konto").
 
 ## Hub-Mails an die Verteilerliste
 
