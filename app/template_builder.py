@@ -574,7 +574,9 @@ def _text(b, g, pad, _ind):
         zeilen.pop()
     text = "<br>".join(_auszeichnen(_htmllib.escape(z), g, str(b.get("link_padding") or "")) for z in zeilen)
 
-    parts = ["padding:0"]
+    # `absatz_abstand` setzt nur usermail (Mails an Mitarbeiter); Signaturen bleiben, wie sie sind.
+    abstand = int(g.get("absatz_abstand") or 0)
+    parts = [f"padding:0 0 {abstand}px" if abstand else "padding:0"]
     color = _farbe(b.get("color") or "base", g["base_color"], g)
     if color != g["base_color"]:
         parts.append(f"color:{color}")

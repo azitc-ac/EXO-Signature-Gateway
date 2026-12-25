@@ -63,6 +63,17 @@ def data_dir(tmp_path):
 
 
 @pytest.fixture(autouse=True)
+def _protokollstufe_je_test():
+    """Wer LOG_LEVEL über die Oberfläche speichert, stellt den Wurzel-Logger des ganzen Prozesses um
+    (log_manager.stufe_anwenden): Nach „ERROR“ fehlten jedem späteren Test die Warnungen in `caplog`."""
+    import logging
+    wurzel = logging.getLogger()
+    vorher = wurzel.level
+    yield
+    wurzel.setLevel(vorher)
+
+
+@pytest.fixture(autouse=True)
 def _ews_ausfallsperre_leeren():
     """Die Ausfallsperre der EWS-Anbindung (ews_onprem._ausfall) ist Prozesszustand.
     Ein Test, der eine gestörte Verbindung nachstellt, darf den nächsten nicht

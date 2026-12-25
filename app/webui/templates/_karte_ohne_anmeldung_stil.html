@@ -24,6 +24,8 @@
              background: var(--karte); color: var(--text); cursor: pointer; }
     button.ja { background: var(--blau); border-color: var(--blau); color: #fff; }
     button:disabled { opacity: .5; cursor: not-allowed; }
+    @media (max-width: 480px) { body { padding: 12px 8px; } .karte { padding: 16px; } .knoepfe button { width: 100%; } }
+    [hidden] { display: none !important; }
     .ergebnis { padding: 12px 14px; border-radius: 8px; margin-top: 8px; }
     .ergebnis.gut { background: var(--gutbg); color: var(--gut); }
     .ergebnis.schlecht { background: var(--schlechtbg); color: var(--schlecht); }

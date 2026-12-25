@@ -34,9 +34,17 @@
     <p class="leise">Ohne beide Haken wird nichts beantragt, und deine Mails funktionieren weiter wie bisher. Dein Ja gilt für dieses Postfach, auch für
       spätere Verlängerungen. Zurücknehmen kann es deine IT für dich.</p>
     <p class="leise" id="beide">Setz beide Haken, dann kannst du zustimmen.</p>
-    <div class="knoepfe">
+    <div class="knoepfe" id="wahl">
       <button type="submit" name="antwort" value="ja" class="ja" id="ja" disabled>Zustimmen</button>
-      <button type="submit" name="antwort" value="nein" onclick="return confirm('Wirklich ablehnen? Dann wird nichts beantragt, und der Link in der Mail gilt nicht mehr.')">Ablehnen</button>
+      <button type="button" id="nein">Ablehnen</button>
+    </div>
+    {# Rückfrage auf der Seite: Eingebaute Browser von Mail-Apps können ein Dialogfenster unterdrücken. #}
+    <div id="nein-frage" role="group" aria-labelledby="nein-text" hidden>
+      <p id="nein-text"><strong>Wirklich ablehnen?</strong> Dann wird nichts beantragt, und der Link in der Mail gilt nicht mehr.</p>
+      <div class="knoepfe">
+        <button type="submit" name="antwort" value="nein" id="nein-ja">Ja, ablehnen</button>
+        <button type="button" id="nein-zurueck">Nein, zurück</button>
+      </div>
     </div>
   </form>
   <script>
@@ -47,6 +55,14 @@
                         && document.getElementById('im_namen').checked);
         document.getElementById('beide').hidden = !ja.disabled;
       }
+      function frage(an) {
+        document.getElementById('nein-frage').hidden = !an;
+        document.getElementById('wahl').hidden = an;
+        if (an) document.getElementById('beide').hidden = true; else pruefen();
+        document.getElementById(an ? 'nein-zurueck' : 'nein').focus();
+      }
+      document.getElementById('nein').addEventListener('click', function () { frage(true); });
+      document.getElementById('nein-zurueck').addEventListener('click', function () { frage(false); });
       document.getElementById('lesen').addEventListener('change', pruefen);
       document.getElementById('im_namen').addEventListener('change', pruefen);
     })();

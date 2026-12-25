@@ -2,7 +2,8 @@
  "cert_pending": [
   "057b88a19085",
   "eb818346e663",
-  "920a5172a281"
+  "920a5172a281",
+  "9f92ac935e0c"
  ],
  "cert_ready": [
   "43a033bc09ac",
@@ -20,13 +21,15 @@
  ],
  "erneuerung_vorankuendigung": [
   "8fb71f1d3273",
-  "e8e681bcd49e"
+  "e8e681bcd49e",
+  "5c62602e8848"
  ],
  "einwilligung": [
   "6d9c337c67f3",
   "0b4455f9fc0f",
   "537d7c3a1881",
-  "eeaf84644f59"
+  "eeaf84644f59",
+  "374925699ddc"
  ],
  "portal_notification": [
   "9a55a43dd6bf",

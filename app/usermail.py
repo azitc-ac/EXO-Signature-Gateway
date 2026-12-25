@@ -116,7 +116,7 @@ VORLAGEN: dict[str, dict] = {
                  'Du musst darin **nichts anklicken**, das erledigt dein Firmenserver für dich.'),
             _abs('Du gibst **kein Passwort** ein und **installierst nichts**.'),
             _abs('Kommt dir diese Mail komisch vor? Dann klick nichts an und frag kurz deine IT.',
-                 color="#6b7280", size="10pt"),
+                 color="#4b5563", size="11pt"),
         ],
     },
     "cert_ready": {
@@ -227,7 +227,7 @@ VORLAGEN: dict[str, dict] = {
             _abs('Möchtest du das nicht, schalte die Verlängerung mit dem Knopf unten ab. Deine Mails kommen dann '
                  'weiter an, aber ohne digitale Unterschrift.'),
             _abs('Kommt dir diese Mail komisch vor? Dann klick nichts an und frag kurz deine IT.',
-                 color="#6b7280", size="10pt"),
+                 color="#4b5563", size="11pt"),
         ],
     },
     "einwilligung": {
@@ -255,7 +255,7 @@ VORLAGEN: dict[str, dict] = {
             _abs('Der Knopf unten führt zu einer Seite, auf der du zustimmst oder ablehnst. Sagst du Nein, passiert '
                  'nichts, deine Mails funktionieren weiter wie bisher. Der Link gilt 7 Tage.'),
             _abs('Kommt dir diese Mail komisch vor? Dann klick nichts an und frag kurz deine IT.',
-                 color="#6b7280", size="10pt"),
+                 color="#4b5563", size="11pt"),
         ],
     },
     "portal_notification": {
@@ -672,6 +672,9 @@ def _einsetzen(schluessel: str, m: dict, werte: dict) -> tuple[str, str]:
     # ⚠️ Nicht zusätzlich beim Aufrufer maskieren: `select_autoescape` maskiert
     # auch bei `from_string` (`default_for_string=True`), und doppelt ergibt
     # `&amp;lt;` — sichtbarer Unsinn statt Schutz.
+    if VORLAGEN[schluessel]["gruppe"] == "intern":
+        # Luft zwischen den Absätzen, auch bei eigenen Fassungen: Am Handy steht der Text sonst als ein Block da.
+        m = {**m, "global": {"absatz_abstand": 12, **(m.get("global") or {})}}
     html = signature_engine._get_env().from_string(template_builder.render_html(m)).render(**werte)
     return _text_env().from_string(_betreff_quelle(schluessel, m)).render(**werte), html
 

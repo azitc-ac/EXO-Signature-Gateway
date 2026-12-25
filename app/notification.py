@@ -1011,10 +1011,7 @@ def send_le_renewed(domain: str, new_expiry: str) -> bool:
     # direkten Auslösen: Ein GET-Link, der eine Aktion triggert, würde von
     # Mail-Safe-Links vorab „detoniert" → ungewollter Neustart. Der Nutzer klickt
     # den Knopf im Erweitert-Bereich bewusst selbst.
-    knopf = (f'<p style="margin-top:14px"><a href="{base}/settings/betrieb#neustart" '
-             f'style="display:inline-block;background:#0078d4;color:#fff;text-decoration:none;'
-             f'padding:9px 18px;border-radius:6px;font-size:14px">Zum Neustart-Bereich →</a></p>'
-             if base else '')
+    knopf = _knopf(f"{base}/settings/betrieb#neustart", "Zum Neustart-Bereich →") if base else ""
     body = (f'<table>'
             f'{_row("Domain", domain)}'
             f'{_row("Neues Ablaufdatum", new_expiry)}'
@@ -1080,7 +1077,7 @@ def send_renewal_notification_to_user(
 
     instructions_html = backend.get_instructions_html(
         user_email, days, expiry, upload_url, user_config or {}
-    ) + ('<p style="font-size:13px;color:#6b7280">Führt ein Schritt auf eine Seite außerhalb der Firma, gehört sie der '
+    ) + ('<p style="font-size:14px;color:#4b5563">Führt ein Schritt auf eine Seite außerhalb der Firma, gehört sie der '
          'Ausgabestelle deines Zertifikats. Kommt dir diese Mail komisch vor? Dann klick nichts an und frag kurz deine IT.</p>')
 
     # Die Anleitung ist fertiges HTML der CA-Anbindung und wird angefügt, nicht
@@ -1253,7 +1250,7 @@ def _vorlage_rendern(schluessel: str, kopf: str = "", footer: str | None = None,
         footer = "Automatische Nachricht" + (f" von {_esc(firma)}" if firma else " deiner IT")
         import aussenadresse
         if aussenadresse.basis():
-            footer += '. Unsicher, ob sie echt ist? Klick hier nichts an, ruf deine IT an oder öffne selbst „Meine Abwesenheit &amp; Signatur“ und dort „Hilfe“.'
+            footer += '. Unsicher, ob sie echt ist? Klick hier nichts an und ruf deine IT an. Am Computer kannst du auch selbst „Meine Abwesenheit &amp; Signatur“ öffnen, dort steht unter „Hilfe“, welche Mails echt sind.'
         # portal_reply beantworten Mitarbeiter nach außen: Zitiert stünde der Kontakt beim Externen.
         kontakt = "" if schluessel == "portal_reply" else _it_kontakt()
         if kontakt:
@@ -1262,16 +1259,26 @@ def _vorlage_rendern(schluessel: str, kopf: str = "", footer: str | None = None,
                                kopf + rumpf + nachsatz, footer=footer)
 
 
+def _knopf(link: str, text: str) -> str:
+    """Der EINE Knopf in Mails des Gateways (tests/test_mail_knopf.py): ganze Fläche antippbar, bricht am Handy als
+    Block um. Die Tabellenzelle trägt die Farbe, weil das klassische Outlook den Innenabstand eines Links nicht kennt."""
+    import html as _html
+    return ('<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:18px 0"><tr>'
+            '<td bgcolor="#0078d4" style="background:#0078d4;border-radius:8px;mso-padding-alt:14px 24px">'
+            '<a href="' + _html.escape(link, quote=True) + '" style="display:inline-block;box-sizing:border-box;'
+            'max-width:100%;padding:14px 24px;font-size:17px;line-height:1.3;color:#ffffff;font-weight:600;'
+            'text-decoration:none">' + _html.escape(text) + '</a></td></tr></table>')
+
+
 def _link_knopf(link: str, text: str) -> str:
     """Knopf mit Link unter einer Nachricht, dazu der Link als Text (manche
     Mailprogramme zeigen Knöpfe nicht). Fertiges HTML für `nachsatz` — kein
     Platzhalter, damit er sich aus einer angepassten Vorlage nicht löschen lässt."""
     import html as _html
-    return ('<p style="margin:18px 0"><a href="' + _html.escape(link, quote=True) + '" '
-            'style="background:#0078d4;color:#fff;padding:10px 18px;border-radius:6px;'
-            'text-decoration:none;font-weight:600">' + _html.escape(text) + '</a></p>'
-            '<p style="color:#6b7280;font-size:12px">Falls der Knopf nicht funktioniert: '
-            + _html.escape(link) + '</p>')
+    ziel = _html.escape(link, quote=True)
+    return (_knopf(link, text) +
+            '<p style="color:#4b5563;font-size:14px;line-height:1.5">'
+            f'Geht der Knopf nicht? Kopiere diese Adresse in deinen Browser: <a href="{ziel}" style="word-break:break-all;overflow-wrap:anywhere">{ziel}</a></p>')
 
 
 def send_renewal_notice_admin(email: str, ablauf: str, anbieter: str, ab: str, link: str) -> bool:
@@ -1499,7 +1506,7 @@ def send_portal_reply(msg: dict, reply_text: str, reply_name: str = "",
         f'{_esc(reply_text).replace(chr(10), "<br>")}'
         '</div>'
         # Kein Teil der Vorlage: Der Satz sagt, wie sich das Gateway verhält (portal_bezug).
-        '<p style="margin-top:14px;font-size:13px;color:#374151"><b>Du kannst einfach antworten.</b> Deine Antwort an '
+        '<p style="margin-top:14px;font-size:14px;color:#374151"><b>Du kannst einfach antworten.</b> Deine Antwort an '
         f'{_esc(attribution)} wird wieder geschützt zugestellt, auch vom Handy. Leitest du die Mail an jemand anderen weiter, '
         'ist sie nicht geschützt. Der Betreff ist es nie.</p>'
     )

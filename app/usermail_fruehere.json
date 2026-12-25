@@ -109,6 +109,32 @@
      "size": "10pt"
     }
    ]
+  },
+  {
+   "ab": "",
+   "abgeloest_mit": "1.17.176",
+   "abgeloest_am": "2026-12-25",
+   "betreff": "Deine Mails bekommen eine digitale Unterschrift",
+   "blocks": [
+    {
+     "type": "text",
+     "text": "Deine Mails von **{{ empfaenger }}** bekommen eine digitale Unterschrift. Sie zeigt dem Empfänger, dass die Mail wirklich von dir ist. Du hast dem zugestimmt."
+    },
+    {
+     "type": "text",
+     "text": "Gleich bekommst du dazu eine Mail von **{{ ca }}**, oft auf Englisch. **Die Mail von {{ ca }} ist echt.** Du musst darin **nichts anklicken**, das erledigt dein Firmenserver für dich."
+    },
+    {
+     "type": "text",
+     "text": "Du gibst **kein Passwort** ein und **installierst nichts**."
+    },
+    {
+     "type": "text",
+     "text": "Kommt dir diese Mail komisch vor? Dann klick nichts an und frag kurz deine IT.",
+     "color": "#6b7280",
+     "size": "10pt"
+    }
+   ]
   }
  ],
  "cert_ready": [
@@ -682,6 +708,32 @@
      "size": "13pt"
     }
    ]
+  },
+  {
+   "ab": "",
+   "abgeloest_mit": "1.17.176",
+   "abgeloest_am": "2026-12-25",
+   "betreff": "Deine digitale Unterschrift wird verlängert",
+   "blocks": [
+    {
+     "type": "text",
+     "text": "Die digitale Unterschrift deiner Mails von **{{ empfaenger }}** gilt noch bis zum **{{ ablauf }}**."
+    },
+    {
+     "type": "text",
+     "text": "{% if ab %}Ab dem **{{ ab }}** wird sie{% else %}Sie wird{% endif %} automatisch verlängert{% if ca %}, über **{{ ca }}**{% endif %}. **Du musst nichts tun.**"
+    },
+    {
+     "type": "text",
+     "text": "Möchtest du das nicht, schalte die Verlängerung mit dem Knopf unten ab. Deine Mails kommen dann weiter an, aber ohne digitale Unterschrift."
+    },
+    {
+     "type": "text",
+     "text": "Kommt dir diese Mail komisch vor? Dann klick nichts an und frag kurz deine IT.",
+     "color": "#6b7280",
+     "size": "10pt"
+    }
+   ]
   }
  ],
  "einwilligung": [
@@ -770,6 +822,36 @@
     {
      "type": "text",
      "text": "Dafür sucht er die Mail in deinem Postfach und antwortet in deinem Namen. Das macht ein Programm, **niemand liest dabei mit**. Es geschieht nur, wenn du Ja sagst."
+    },
+    {
+     "type": "text",
+     "text": "Der Knopf unten führt zu einer Seite, auf der du zustimmst oder ablehnst. Sagst du Nein, passiert nichts, deine Mails funktionieren weiter wie bisher. Der Link gilt 7 Tage."
+    },
+    {
+     "type": "text",
+     "text": "Kommt dir diese Mail komisch vor? Dann klick nichts an und frag kurz deine IT.",
+     "color": "#6b7280",
+     "size": "10pt"
+    }
+   ]
+  },
+  {
+   "ab": "",
+   "abgeloest_mit": "1.17.176",
+   "abgeloest_am": "2026-12-25",
+   "betreff": "Dein Ja wird gebraucht: digitale Unterschrift für deine Mails",
+   "blocks": [
+    {
+     "type": "text",
+     "text": "Deine Mails von **{{ empfaenger }}** sollen eine digitale Unterschrift bekommen. Sie zeigt dem Empfänger, dass die Mail wirklich von dir ist. Ausgestellt wird sie von **{{ ca }}**."
+    },
+    {
+     "type": "text",
+     "text": "**So läuft das ab:** {{ ca }} schickt eine Mail an dein Postfach und will wissen, ob es wirklich dir gehört. Diese eine Mail kann der Server deiner Firma für dich beantworten. Dann musst du nichts tun."
+    },
+    {
+     "type": "text",
+     "text": "Dafür sucht er die Mail in deinem Postfach und antwortet in deinem Namen. Das macht ein Programm, und zwar nur für diesen Zweck. Es geschieht nur, wenn du Ja sagst."
     },
     {
      "type": "text",

@@ -45,12 +45,12 @@ class AssistedManualBackend(CABackend):
 <p style="margin:16px 0 4px">Du willst es selbst machen? So geht es:</p>
 <ol style="line-height:2.2;margin:0 0 0 18px;padding:0">
   <li>Öffne die Seite, auf der es die neue Datei gibt:<br>
-      <a href="{portal_url}" style="color:#0066cc">{portal_url}</a></li>
+      <a href="{portal_url}" style="color:#0066cc;word-break:break-all">{portal_url}</a></li>
   <li>Gib dort <strong>{_esc(email)}</strong> ein. Du bekommst einen Code per Mail, den trägst du ein.</li>
   <li>Lade die Datei herunter. Ihr Name endet auf <code>.p12</code> oder <code>.pfx</code>.</li>
   <li>Lade sie über den Link oben hoch, fertig.</li>
 </ol>
-<p style="color:#888;font-size:12px;margin-top:12px">
+<p style="color:#4b5563;font-size:14px;margin-top:12px">
   Der Link zum Hochladen gilt 30 Tage. Geht er nicht mehr, frag deine IT nach einem neuen.
 </p>
 """

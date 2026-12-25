@@ -5,6 +5,15 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.177 — 2026-12-25 — Mails und Seiten für Mitarbeiter am Telefon, zweiter Teil
+
+- **Mails an Mitarbeiter:** Der Knopf ist am Telefon groß genug und bleibt ein Stück, bisher zerfiel er auf schmalen Anzeigen in zwei Teile. Die Adresse darunter lässt sich antippen und macht die Mail nicht mehr breiter als die Anzeige. Zwischen den Absätzen ist Abstand, kleine graue Hinweise sind lesbar. Dieselben Knöpfe trägt jetzt auch die Mail zum erneuerten TLS-Zertifikat.
+- **Hinweis zur Echtheit in der Fußzeile:** Er nennt zuerst den Anruf bei der IT. „Meine Abwesenheit & Signatur“ ist am Telefon nicht überall zu finden, deshalb steht dort jetzt „am Computer“.
+- **Meine Abwesenheit & Signatur:** Auf schmalen Anzeigen bleiben „Speichern“ und „Noch nicht gespeichert“ am unteren Rand in Sicht. Reiter, Kästchen und „Hilfe“ sind am Telefon leichter zu treffen.
+- **Zustimmungsseite:** „Ablehnen“ fragt auf der Seite selbst nach statt in einem Browserfenster, das manche Mail-Apps unterdrücken können. Auf der Seite zum Abschalten der Verlängerung ist der Knopf nicht mehr als empfohlener Schritt hervorgehoben.
+
+**Zu tun:** Hast du den Text der Mails „Bestätigung angekündigt“, „Zustimmung erbeten“ oder zur Ankündigung der Verlängerung selbst angepasst, bleibt er unverändert. Eine Aufgabe weist dich auf die neue mitgelieferte Fassung hin; geändert ist nur die Schriftgröße des letzten Satzes. Sonst nichts.
+
 ## v1.17.176 — 2026-12-25 — IT-Kontakt in Mails an Mitarbeiter, Vermerk „Absender nicht bestätigt“
 
 - **Einstellungen → IT-Kontakt für Mitarbeiter (neu):** Trag ein, wie deine Mitarbeiter euch erreichen, etwa „Helpdesk, Durchwahl 100“. Der Kontakt steht dann unten in den Mails des Gateways an sie. Dort hieß es bisher nur „ruf deine IT an“. Externe Empfänger sehen ihn nicht. Leer bleibt alles wie bisher.

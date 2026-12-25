@@ -129,8 +129,23 @@
     .sub, .hinweis, label { font-size: 15px; }
     select, input[type=date], input[type=time], input[type=number], input[type=text], textarea { font-size: 16px; min-height: 48px; }
     .btn { font-size: 17px; min-height: 48px; }
-    .radiozeile label { min-height: 44px; }
-    .fuss { font-size: 14px; }
+    .radiozeile label, .schalter, label:has(> input[type=checkbox]) { min-height: 44px; }
+    .schalter { padding: 8px 0; margin-top: 4px; font-size: 16px; }
+    input[type=checkbox], input[type=radio] { width: 20px; height: 20px; flex-shrink: 0; }
+    .fuss, .erklaer, .opt-erklaer, .opt-warn, details.mehr summary, .portal-eintrag { font-size: 14px; }
+    .opt-meldung { font-size: 15px; }
+    details.mehr summary { padding: 12px 0; }
+    .reiter button { font-size: 15px; min-height: 48px; }
+    .reiter.vier button { font-size: 14px; min-height: 48px; }
+    #hilfe-oben { display: inline-flex; align-items: center; min-height: 44px; font-size: 15px; padding: 0 8px; }
+    .thema-knopf { min-width: 44px; min-height: 44px; }
+  }
+  /* Schmal steht der Knopf sonst weit unter der Auswahl: Er bleibt samt „Noch nicht gespeichert“ am unteren Rand. */
+  @media (max-width: 480px) {
+    .speicherzeile { position: sticky; bottom: 0; z-index: 5; margin: 0 -16px; background: var(--grund);
+                     border-top: 1px solid var(--rand); padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); }
+    .speicherzeile .hinweis { margin-bottom: 8px; }
+    .speicherzeile .btn { width: 100%; }
   }
 </style>
 </head>
@@ -235,8 +250,10 @@
       </div>
 
       <div id="ohne-text-hinweis" class="hinweis warn" role="status" hidden></div>
-      <div id="speicher-hinweis" class="hinweis ok" hidden></div>
-      <button class="btn" id="speichern">Speichern</button>
+      <div class="speicherzeile">
+        <div id="speicher-hinweis" class="hinweis ok" hidden></div>
+        <button class="btn" id="speichern">Speichern</button>
+      </div>
     </section>
 
     <!-- ── Reiter Signatur ── -->
@@ -265,8 +282,10 @@
           <div id="sig-vorschau"></div>
         </div>
       </div>
-      <div id="sig-hinweis" class="hinweis ok" hidden></div>
-      <button class="btn" id="sig-speichern" disabled>Speichern</button>
+      <div class="speicherzeile">
+        <div id="sig-hinweis" class="hinweis ok" hidden></div>
+        <button class="btn" id="sig-speichern" disabled>Speichern</button>
+      </div>
     </section>
 
     <!-- ── Reiter S/MIME-Optionen: dieselben Endpunkte wie der Aufgabenbereich im Senden-Add-in ── -->
@@ -342,8 +361,10 @@
           </div>
         </div>
       </div>
-      <div id="min-hinweis" class="hinweis ok" hidden></div>
-      <button class="btn" id="min-speichern" disabled>Speichern</button>
+      <div class="speicherzeile">
+        <div id="min-hinweis" class="hinweis ok" hidden></div>
+        <button class="btn" id="min-speichern" disabled>Speichern</button>
+      </div>
     </section>
 
     <!-- ── Portal: eigene Nachrichten (nur, wenn es welche gibt) ── -->

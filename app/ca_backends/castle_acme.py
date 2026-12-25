@@ -64,7 +64,7 @@ class CastleAcmeBackend(CABackend):
         return """
 <p>Die Verlängerung ist noch <strong>nicht</strong> gestartet, und das kann nur deine IT.
    Leite ihr bitte diese Mail weiter.</p>
-<p style="color:#888;font-size:12px">
+<p style="color:#4b5563;font-size:14px">
   Danach bekommst du vielleicht eine Frage nach deiner Zustimmung und eine Mail der CASTLE Platform.
   In der zweiten musst du nichts anklicken.
 </p>
