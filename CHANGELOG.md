@@ -5,6 +5,13 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.174 — 2026-12-25 — Klarere Meldungen beim SMTP-Relay und in den Aufgaben
+
+- **SMTP-Relay:** Ist am Gerät keine vollständige Absenderadresse eingetragen, sagt das die Ablehnung. Bisher stand dort „Absenderdomäne (leer) gehört nicht zu diesem Tenant“.
+- **Aufgaben und Abnahme:** Drei Hinweise nannten Schalter und Knöpfe noch mit ihrem früheren Namen.
+
+**Zu tun:** Nichts.
+
 ## v1.17.173 — 2026-12-25 — Mails und Seiten für Mitarbeiter am Telefon
 
 - **Portal-Mail:** Der Knopf „Nachricht öffnen“ reagiert auf der ganzen Fläche, bisher nur auf der Schrift.

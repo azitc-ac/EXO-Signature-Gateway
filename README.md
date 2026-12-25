@@ -239,7 +239,7 @@ Vorher muss der DNS-Name des Gateways auf die öffentliche IP zeigen. Von außen
 (ohne Source-NAT), Port 443 und für Let's Encrypt Port 80 ([Voraussetzungen](docs/installation.md#voraussetzungen)).
 
 1. `http://<IP-des-Hosts>` öffnen und das TLS-Zertifikat einrichten (Let's
-   Encrypt oder eigenes). Die Seite verlangt dieselbe Anmeldung wie Schritt 2.
+   Encrypt oder eigenes). Die Seite fragt nach dem Kennwort der Weboberfläche, vor der ersten Änderung `admin`.
 2. `https://<dein-hostname>` öffnen, mit dem Kennwort `admin` anmelden und ein
    neues Passwort setzen. Auf einer VM aus der Azure-Vorlage gilt statt `admin`
    das Anfangskennwort, das du im Portal vergeben hast.
@@ -249,10 +249,11 @@ Vorher muss der DNS-Name des Gateways auf die öffentliche IP zeigen. Von außen
 3. Im Einrichtungsassistenten legst du einmal von Hand eine kleine Anmelde-App
    in Entra ID an (acht Klicks, [Anleitung](docs/installation.md#5-anmelde-app-einmalig-von-hand-anlegen)).
    Damit meldest du dich mit einem Konto an, das **Globaler Administrator** ist (bei PIM vorher aktivieren).
-   Der Assistent legt die eigentliche App-Registrierung an. Connector, Transportregel und Verteilerliste
+   Den **Gateway-Namen** wählst du vorher: Er steht in den Namen der Exchange-Objekte, und vorhandene benennt das Gateway später
+   nicht um. Der Assistent legt die eigentliche App-Registrierung an. Connector, Transportregel und Verteilerliste
    legst du danach mit dem Knopf **Exchange einrichten** an.
 4. Kreuze unter *Postfächer* für die ersten Postfächer **Aktiviert** an und klicke unter der Liste **Speichern**. Exchange braucht bis zu 3 Stunden, bis es sie
-   übernimmt. Dann **Signatur** ankreuzen, speichern und aus Outlook eine Mail an einen externen Empfänger schicken: Sie trägt die
+   übernimmt. Sobald dort nicht mehr „wartet auf Exchange“ steht, **Signatur** ankreuzen, speichern und aus Outlook eine Mail an einen externen Empfänger schicken: Sie trägt die
    Signatur. Rein interne Mails bleiben ab Werk unsigniert
    ([Einzelheiten](docs/betrieb.md#postfächer-einschalten-erst-aktiviert-dann-signatur-und-smime)).
 

@@ -140,7 +140,7 @@ Der Wizard bietet drei Wege zum Zertifikat:
   ~alle 90 Tage dann ebenso. Mit einem DNS-Provider (IONOS, Azure DNS)
   erledigt das Gateway Ausstellen und Erneuern selbst — einzurichten danach in der
   Weboberfläche unter *Einrichtung → TLS-Zertifikat → Let's Encrypt über DNS-01*.
-- **PFX-Import**: eigenes Zertifikat hochladen (auch Wildcard). Eines der internen CA reicht nur für die Oberfläche im
+- **PFX-Import**: eigenes Zertifikat hochladen (auch Wildcard). Ein Zertifikat der internen CA reicht nur für die Oberfläche im
   eigenen Netz: Exchange Online prüft das Zertifikat am Outbound-Connector.
 
 Jeder Weg verlangt das Kennwort der Weboberfläche: `admin`, auf einer VM aus der

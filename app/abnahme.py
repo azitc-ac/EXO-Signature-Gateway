@@ -457,7 +457,7 @@ def _smime_schluessel() -> dict:
     weg = "Einstellungen → S/MIME → Schlüsselablage: "
     if settings_store.get("SMIME_KEY_ENCRYPT") is False:
         return _punkt(name, OFFEN, anzahl + " Die Verschlüsselung ist abgeschaltet.",
-                      weg + "„Private Keys verschlüsseln“ einschalten und ein Passwort setzen.")
+                      weg + "„Private Schlüssel verschlüsseln“ einschalten und ein Passwort setzen.")
     if smime_store.schluessel_passwort():
         return _punkt(name, OFFEN, anzahl + " Ein Passwort ist gesetzt.",
                       "Gateway neu starten — beim Start werden sie verschlüsselt.")
@@ -1649,10 +1649,10 @@ def _richtlinien_ruhend() -> dict:
                   f"{_zahl(len(offen), 'Postfach', 'Postfächer')}: eigene Wahl galt bis v1.12.98, ruht seither "
                   f"unter einer Gruppen-Regel — {', '.join(offen[:5])}"
                   + (" …" if len(offen) > 5 else ""),
-                  "Postfächer → Filter „nur ruhende Wahl“: die Wahl verwerfen (Kästchen bzw. "
-                  "„Ruhende verwerfen“, dann Speichern) oder die Gruppen-Regel anpassen — oder "
-                  "Einstellungen → Signatur → Erweitert: „Benutzerdefinierte Richtlinien "
-                  "schreiben fest“ ausschalten.")
+                  "Postfächer → Filter „nur ruhende Wahl“: die Postfächer ankreuzen, als Aktion "
+                  "„Ruhende Wahl verwerfen“ wählen und speichern, oder die Gruppen-Regel anpassen — oder "
+                  "Einstellungen → Signatur → Erweitert: „Gruppen-Regeln "
+                  "sperren die eigene Wahl“ ausschalten.")
 
 
 def _waechter_code() -> dict:

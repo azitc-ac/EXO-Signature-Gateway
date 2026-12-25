@@ -181,7 +181,7 @@ Ausschalten heißt: Wo eine Zertifizierungsstelle eine Bestätigung durch den Po
 
 ## Hybrid-Nutzer
 
-Nutzer, deren Postfach noch in der lokalen Exchange-Organisation liegt, erscheinen in der Postfachliste und lassen sich für Signatur, Banner und Disclaimer aktivieren. Aktivierte Hybrid-Nutzer kommen in die Verteilerliste des Gateways; ihre Post geht über den Smarthost an Exchange Online zurück. Das Outlook-Add-in ist für sie nicht verfügbar; Abwesenheit, Zertifikatsbezug über CASTLE oder den Hub und die Signatur in OWA (lokal) nur mit der Anbindung an Exchange lokal (erscheint unten, sobald der Haken gesetzt ist).
+Nutzer, deren Postfach noch in der lokalen Exchange-Organisation liegt, erscheinen in der Postfachliste und lassen sich für Signatur, Banner und Disclaimer aktivieren. Aktivierte Hybrid-Nutzer kommen in die Verteilerliste des Gateways; ihre Post geht über den Smarthost an Exchange Online zurück. Das Outlook-Add-in ist für sie nicht verfügbar; Abwesenheit, Zertifikatsbezug über CASTLE (später auch über den Hub) und die Signatur in OWA (lokal) nur mit der Anbindung an Exchange lokal (erscheint unten, sobald der Haken gesetzt ist).
 
 ## Anbindung an Exchange lokal (EWS)
 
@@ -245,7 +245,7 @@ Eingefroren: Es kommen keine neuen Funktionen dazu; Fehler- und Sicherheitskorre
 
 Je nach Zustand steht davor, dass noch keine Benachrichtigungs-Verteilerliste eingerichtet ist oder dass die Verteilerliste noch keine Mail von außerhalb des Tenants annimmt.
 
-Der Hub schickt Bestätigungs- und Zertifikatsmails von außerhalb des Tenants; ohne den Haken „Verteilerliste nimmt auch Mail von außerhalb des Tenants an“ weist Exchange sie stillschweigend ab. Richte die Liste unter Einstellungen → Benachrichtigungen & Tagesbericht ein und setze den Haken — dann steht diese Option zur Verfügung. Bis dahin bitte „Mail-Adresse eingeben…“ wählen.
+Der Hub schickt Bestätigungsmails (später auch Zertifikatsmails) von außerhalb des Tenants; ohne den Haken „Verteilerliste nimmt auch Mail von außerhalb des Tenants an“ weist Exchange sie stillschweigend ab. Richte die Liste unter Einstellungen → Benachrichtigungen & Tagesbericht ein und setze den Haken — dann steht diese Option zur Verfügung. Bis dahin bitte „Mail-Adresse eingeben…“ wählen.
 
 ## Weiterleitung für fremde Tenants
 

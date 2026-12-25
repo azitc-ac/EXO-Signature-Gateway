@@ -363,8 +363,7 @@ northeurope, ~730 h/Monat):
 
 ## Hub getrennt: wieder verbinden
 
-Hast du unter *Einstellungen → Lizenz & Konto* die Anbindung entfernt, bestellt und verlängert dieses Gateway keine Zertifikate mehr
-über den Hub. Konto, Guthaben und Lizenz bleiben, vorhandene Zertifikate arbeiten weiter. So verbindest du es wieder:
+Hast du unter *Einstellungen → Lizenz & Konto* die Anbindung entfernt, arbeitet dieses Gateway ohne den Hub weiter. Konto, Guthaben und Lizenz bleiben, vorhandene Zertifikate arbeiten weiter. So verbindest du es wieder:
 
 1. Auf derselben Seite *Verbinden* klicken, mit der Mailadresse des bestehenden Kontos. Das Gateway zeigt einen Prüfcode.
 2. In der Mail „Gateway verbinden: bitte bestätigen“ den Link öffnen und den Prüfcode eingeben.
@@ -511,8 +510,8 @@ bildet `443 → 8080` ab. Alle Einstellungen werden in der Oberfläche gepflegt
 | **SMTP-Relay** | Geräte im eigenen Netz (Drucker, Scanner) über das Gateway senden lassen — Geräteliste und Lernmodus |
 | **Einstellungen** | Alle Konfigurationsoptionen, Test-Mail, Let's Encrypt, Modus & Funktionen, Entra-App, Lizenz & Konto, Update und Backup |
 | **Protokolle** | Mailprotokoll, Warteschlange, technisches Protokoll, DMARC-Berichte, Änderungen |
-| **Einrichtung → Outlook Add-in** | Office-Add-in für Outlook (Signatur-Vorschau und -Auswahl im Verfassenfenster, Self-Service beim Lesen) und App-Paket für die linke Leiste von Outlook und Teams |
-| **Einrichtung** | Erstkonfigurationsassistent (App-Registrierung, Connector, IMAP-Zugriff, Anmeldung prüfen) |
+| **Einstellungen → Einrichtung → Outlook Add-in** | Office-Add-in für Outlook (Signatur-Vorschau und -Auswahl im Verfassenfenster, Self-Service beim Lesen) und App-Paket für die linke Leiste von Outlook und Teams |
+| **Einstellungen → Einrichtung** | Erstkonfigurationsassistent (App-Registrierung, Connector, IMAP-Zugriff, Anmeldung prüfen) |
 | **Diagnose** | Mails aufzeichnen, Rohdaten der Postfachprüfung, ACME-Konto zurücksetzen; erreichbar unter *Einstellungen → Betrieb* mit „Erweiterte Einstellungen“ |
 
 Die Oberfläche folgt der Systemeinstellung für **hellen und dunklen Modus** und ist auf Telefonbreite (ab 320 px) bedienbar.
