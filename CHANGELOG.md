@@ -5,6 +5,14 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.173 — 2026-12-25 — Mails und Seiten für Mitarbeiter am Telefon
+
+- **Portal-Mail:** Der Knopf „Nachricht öffnen“ reagiert auf der ganzen Fläche, bisher nur auf der Schrift.
+- **Portal:** Ist eine einzelne Datei größer als 3 MB, sagt die Seite das und nennt den Ausweg. Bisher riet sie, die Datei auf mehrere Antworten zu verteilen.
+- **Meine Abwesenheit & Signatur, Zustimmungsseite:** Am Telefon sind Schrift, Felder und Knöpfe größer. „Ablehnen“ fragt nach. Die Fußzeile der Mails ist lesbar.
+
+**Zu tun:** Nichts.
+
 ## v1.17.172 — 2026-12-25 — Lernmodus des SMTP-Relays nimmt nur Geräte mit zulässigen Mails auf
 
 - **SMTP-Relay, Lernmodus:** Ein Gerät, dessen Mail abgelehnt wurde, etwa weil sie nach außen ging, stand danach trotzdem in der Geräteliste und durfte intern senden. Eingetragen wird jetzt nur, wessen Mail zulässig war. Ob früher ein falsches Gerät hineinkam, zeigt die Geräteliste unter *SMTP-Relay*.

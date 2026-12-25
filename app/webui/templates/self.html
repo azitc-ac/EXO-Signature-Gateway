@@ -122,6 +122,16 @@
   .zitat { border-left: 3px solid #e2e8f0; padding-left: 10px; margin-top: 14px; color: #94a3b8; font-size: 12px; }
   .zitat p { margin: 0 0 6px; }
   .keine-sig { color: #94a3b8; font-size: 12px; font-style: italic; margin: 0; }
+  /* Finger statt Maus: Felder ab 16 px (darunter vergrößert das iPhone die Seite), Knöpfe ab 48 px. Der schmale Bereich
+     in Outlook am PC bleibt, wie er ist. */
+  @media (pointer: coarse) {
+    body { font-size: 16px; }
+    .sub, .hinweis, label { font-size: 15px; }
+    select, input[type=date], input[type=time], input[type=number], input[type=text], textarea { font-size: 16px; min-height: 48px; }
+    .btn { font-size: 17px; min-height: 48px; }
+    .radiozeile label { min-height: 44px; }
+    .fuss { font-size: 14px; }
+  }
 </style>
 </head>
 <body>

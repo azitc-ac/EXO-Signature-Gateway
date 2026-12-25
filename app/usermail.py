@@ -304,9 +304,10 @@ VORLAGEN: dict[str, dict] = {
                  'geschützten Seite.'),
             {"type": "spacer", "height": 14},
             {"type": "box", "filled": True, "fill_color": "#2563eb",
-             "border_width": 0, "radius": 6, "padding": 10, "padding_x": 20,
+             "border_width": 0, "radius": 6, "padding": 2, "padding_x": 4,
              "children": [
-                 _abs('[🔒 Nachricht öffnen]({{ link }})', bold=True),
+                 # Der Abstand gehört zum Link: Sonst reagiert am Handy nur die Schrift, nicht der ganze Knopf.
+                 _abs('[🔒 Nachricht öffnen]({{ link }})', bold=True, size="13pt", link_padding="14px 26px"),
              ]},
             {"type": "spacer", "height": 14},
             _abs('{% if zugangscode %}Auf der Seite fordern Sie einen Code an, er kommt an diese E-Mail-Adresse. Sie '

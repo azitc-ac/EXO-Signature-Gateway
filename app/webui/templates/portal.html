@@ -511,6 +511,13 @@ window.dateienEntfernen = function(){ gewaehlt = []; updateFileList(true); };
 // alles unter die Grenze passt. Sonst werden Fotos verkleinert, das größte zuerst und nur so viele wie nötig, und die Seite
 // sagt es vor dem Senden. Andere Dateien bleiben immer, wie sie sind.
 var GRENZE = 3*1024*1024, FOTO_KANTE = 2000, zuSenden = [], dateienLauf = 0, dateienBereit = true;
+// Eine einzelne zu große Datei passt auch nicht in eine eigene Antwort: Dann hilft nur verkleinern oder ein anderer Weg.
+function zuGrossText(liste){
+  var allein = liste.filter(function(f){ return f.size > GRENZE; });
+  if(allein.length) return 'Die Datei „' + allein[0].name + '“ ist mit ' + bildGroesseText(allein[0].size) + ' zu groß, erlaubt sind höchstens 3 MB. '
+    + 'Verkleinern Sie sie, oder schreiben Sie dem Absender hier, dass Sie sie auf anderem Weg schicken.';
+  return 'Das ist zusammen zu groß, erlaubt sind höchstens 3 MB. Schicken Sie die Dateien in mehreren Antworten.';
+}
 function summe(liste){ return liste.reduce(function(n, f){ return n + f.size; }, 0); }
 async function fotoVerkleinern(datei){
   if(!/^image\/(jpeg|png|webp)$/.test(datei.type)) return null;
@@ -560,7 +567,7 @@ window.updateFileList = async function(nurZeigen){
     el.appendChild(z);
   });
   if(liste.length) el.append('zusammen ' + bildGroesseText(total));
-  if(zuGross) el.append('. Das ist zusammen zu groß, erlaubt sind höchstens 3 MB. Schicken Sie die Dateien in mehreren Antworten.');
+  if(zuGross) el.append('. ' + zuGrossText(liste));
   if(liste.length > 5) el.append('. Das sind zu viele, höchstens 5 Dateien.');
   el.toggleAttribute('data-zu-gross', zuGross || liste.length > 5);   // Farbe im <style>, nicht inline (sonst greift der Dunkelmodus nicht)
   document.getElementById('reply-foto-hinweis').textContent = hinweise.join(' ');
@@ -588,7 +595,7 @@ window.sendReply = async function(){
   }
   for(var i=0;i<files.length;i++){ total += files[i].size; }
   if(total > 3*1024*1024){
-    status.innerHTML='<span style="color:#dc2626">Die Dateien sind zusammen größer als 3 MB. Bitte schicken Sie sie in mehreren Antworten. Ihr Text bleibt stehen.</span>'; return;
+    status.innerHTML='<span style="color:#dc2626"></span>'; status.firstChild.textContent = zuGrossText(files) + ' Ihr Text bleibt stehen.'; return;
   }
   status.innerHTML='<span style="color:var(--muted)">Wird gesendet…</span>';
   try {

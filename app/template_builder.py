@@ -514,7 +514,7 @@ _AUS_FARBE = re.compile(r"\{farbe=(#[0-9a-fA-F]{6}|#[0-9a-fA-F]{3})\}(.+?)\{/far
 _ERLAUBTE_ZIELE = ("http://", "https://", "mailto:", "tel:", "/")
 
 
-def _auszeichnen(zeile_maskiert: str, g: dict) -> str:
+def _auszeichnen(zeile_maskiert: str, g: dict, link_abstand: str = "") -> str:
     """Auszeichnung in HTML uebersetzen — auf BEREITS MASKIERTEM Text.
 
     Die Reihenfolge ist wesentlich: Erst maskieren, dann auszeichnen. Umgekehrt
@@ -522,6 +522,9 @@ def _auszeichnen(zeile_maskiert: str, g: dict) -> str:
     ja Tags ein. Auf maskiertem Text sind `<` und `>` bereits `&lt;`/`&gt;`
     und koennen kein Element mehr oeffnen.
     """
+    # Knopf: Der Abstand („oben/unten links/rechts“ in px) gehört dann zum Link, die ganze Fläche reagiert.
+    flaeche = f"display:inline-block;padding:{link_abstand};" if re.fullmatch(r"\d{1,2}px \d{1,2}px", link_abstand) else ""
+
     def _link(m: re.Match) -> str:
         text, ziel = m.group(1), _htmllib.unescape(m.group(2))
         # Ein Platzhalter wird erst beim Rendern zur Adresse. Er steht damit auf
@@ -530,7 +533,7 @@ def _auszeichnen(zeile_maskiert: str, g: dict) -> str:
             return text          # unbrauchbares Ziel: Text behalten, Link fallen lassen
         lc = _farbe(g.get("link_color"), "#1e40af", g)
         return (f'<a href="{_htmllib.escape(ziel, quote=True)}"'
-                f' style="color:{lc};text-decoration:none">{text}</a>')
+                f' style="{flaeche}color:{lc};text-decoration:none">{text}</a>')
 
     zeile = _AUS_LINK.sub(_link, zeile_maskiert)
     zeile = _AUS_FETT.sub(lambda m: f"<strong>{m.group(1)}</strong>", zeile)
@@ -569,7 +572,7 @@ def _text(b, g, pad, _ind):
         zeilen.pop(0)
     while zeilen and not zeilen[-1].strip():
         zeilen.pop()
-    text = "<br>".join(_auszeichnen(_htmllib.escape(z), g) for z in zeilen)
+    text = "<br>".join(_auszeichnen(_htmllib.escape(z), g, str(b.get("link_padding") or "")) for z in zeilen)
 
     parts = ["padding:0"]
     color = _farbe(b.get("color") or "base", g["base_color"], g)

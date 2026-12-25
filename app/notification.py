@@ -319,7 +319,7 @@ def _html_wrap(title: str, color: str, body: str, footer: str | None = None) -> 
 {f'<h2 style="color:{color};margin-bottom:4px">{title}</h2>' if title else ''}
 {body}
 <hr style="border:none;border-top:1px solid #eee;margin:28px 0 12px">
-<p style="color:#bbb;font-size:11px">{footer}</p>
+<p style="color:#4b5563;font-size:14px;line-height:1.5">{footer}</p>
 </body></html>"""
 
 

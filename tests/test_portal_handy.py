@@ -90,7 +90,14 @@ def test_zu_grosse_dateien_sagen_es_vor_dem_senden(nachricht):
     pg.evaluate("() => showReply()")
     pg.set_input_files("#reply-files", {"name": "Plan.pdf", "mimeType": "application/pdf", "buffer": b"x" * (3 * 1024 * 1024 + 1)})
     pg.wait_for_selector("#reply-file-list[data-zu-gross]")
-    assert "mehreren Antworten" in pg.inner_text("#reply-file-list") and not gesendet
+    text = pg.inner_text("#reply-file-list")
+    assert "Plan.pdf“ ist mit" in text and "auf anderem Weg" in text and "mehreren Antworten" not in text, "allein zu groß: aufteilen hilft nicht"
+    pg.fill("#reply-text", "Anbei")
+    pg.click("#reply-box .btn-reply")
+    assert "auf anderem Weg" in pg.inner_text("#reply-status") and not gesendet
+    pg.evaluate("() => dateienEntfernen()")
+    pg.set_input_files("#reply-files", [{"name": n, "mimeType": "application/pdf", "buffer": b"x" * (2 * 1024 * 1024)} for n in ("a.pdf", "b.pdf")])
+    pg.wait_for_function("() => document.getElementById('reply-file-list').textContent.includes('mehreren Antworten')")
 
 
 def test_foto_unter_der_grenze_bleibt_unveraendert(nachricht):
@@ -117,3 +124,14 @@ def test_eine_falsche_datei_laesst_sich_einzeln_entfernen(nachricht):
     pg.click("#reply-box .btn-reply")
     pg.wait_for_selector("#reply-fertig", state="visible")
     assert [a["name"] for a in gesendet[0]["attachments"]] == ["a.txt", "c.txt"]
+
+
+def test_knopf_in_der_mail_reagiert_auf_der_ganzen_flaeche():
+    """Der Innenabstand gehört zum Link, sonst tippt man am Handy auf blauen Rand ohne Wirkung."""
+    import re
+
+    import usermail
+    html = usermail.rendern("portal_notification", **usermail.VORLAGEN["portal_notification"]["beispiel"])
+    html = html if isinstance(html, str) else html[1]
+    a = re.search(r'<a href="https://portal\.example\.org/portal/m/beispiel" style="([^"]+)"', html)
+    assert a and "inline-block" in a[1] and "padding:14px" in a[1], html[:400]

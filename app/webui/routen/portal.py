@@ -293,6 +293,9 @@ async def portal_reply(token: str, body: dict, request: Request):
         except Exception:
             raise HTTPException(status_code=400, detail=f"Anhang {name}: ungültige Daten")
         total += raw_len
+        if raw_len > 3 * 1024 * 1024:
+            raise HTTPException(status_code=400, detail=f"Die Datei „{name}“ ist größer als 3 MB. Bitte verkleinern Sie sie, oder "
+                                                        "schicken Sie sie auf anderem Weg.")
         if total > 3 * 1024 * 1024:
             raise HTTPException(status_code=400, detail="Die Dateien sind zusammen größer als 3 MB. Bitte schicken Sie sie in mehreren Antworten.")
         attachments.append({"name": name, "type": (a.get("type") or "")[:100], "data": data})

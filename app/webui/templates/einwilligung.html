@@ -36,7 +36,7 @@
     <p class="leise" id="beide">Setz beide Haken, dann kannst du zustimmen.</p>
     <div class="knoepfe">
       <button type="submit" name="antwort" value="ja" class="ja" id="ja" disabled>Zustimmen</button>
-      <button type="submit" name="antwort" value="nein">Ablehnen</button>
+      <button type="submit" name="antwort" value="nein" onclick="return confirm('Wirklich ablehnen? Dann wird nichts beantragt, und der Link in der Mail gilt nicht mehr.')">Ablehnen</button>
     </div>
   </form>
   <script>
