@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.175 — 2026-12-25 — Rückfrage, bevor alle Mails verschlüsselt werden
+
+- **S/MIME-Optionen in Outlook und „Meine Abwesenheit & Signatur“:** Wer „Alle meine Mails verschlüsseln“ einschaltet, wird erst gefragt und liest dabei, was das für die Empfänger heißt. Bisher galt der Schalter mit dem ersten Klick, auch bei einem Versehen. Ausschalten geht weiter ohne Rückfrage.
+
+**Zu tun:** Nichts.
+
 ## v1.17.174 — 2026-12-25 — Klarere Meldungen beim SMTP-Relay und in den Aufgaben
 
 - **SMTP-Relay:** Ist am Gerät keine vollständige Absenderadresse eingetragen, sagt das die Ablehnung. Bisher stand dort „Absenderdomäne (leer) gehört nicht zu diesem Tenant“.

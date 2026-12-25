@@ -136,6 +136,36 @@ def test_nicht_freigegeben_403_meldet_den_grund():
     _seite(pruefen)
 
 
+def test_alle_verschluesseln_fragt_vor_dem_speichern():
+    """Der erste Klick speichert nichts; „Abbrechen“ lässt alles beim Alten, erst „Ja“ speichert. Ausschalten fragt nicht."""
+    def pruefen(seite):
+        aus = {**MIT_PORTAL, "optionen": {**MIT_PORTAL["optionen"], "verschluesseln": {
+            "wert": False, "aenderbar": True, "hinweis": "Achtung: Beispieltext zum Portal."}}}
+        _zustand(seite, aus)
+        seite.evaluate("""(d) => {
+          window.gesendet = [];
+          ExoAnmeldung.erstelle = () => ({anmeldung: () => Promise.resolve({}), kopf: () => ({})});
+          window.fetch = (u, o) => { const k = JSON.parse(o.body); window.gesendet.push(k);
+            d.optionen.verschluesseln.wert = k.verschluesseln;
+            return Promise.resolve(new Response(JSON.stringify(d), {status: 200})); };
+        }""", aus)
+        seite.click("#o-verschluesseln")
+        assert "Beispieltext zum Portal" in seite.inner_text("#m-verschluesseln")
+        assert not seite.is_checked("#o-verschluesseln")
+        seite.click("#m-verschluesseln button:has-text('Abbrechen')")
+        assert seite.inner_text("#m-verschluesseln") == "" and seite.is_enabled("#o-verschluesseln")
+        seite.wait_for_timeout(100)
+        assert seite.evaluate("gesendet") == []
+        seite.click("#o-verschluesseln")
+        seite.click("#m-verschluesseln button:has-text('Ja')")
+        seite.wait_for_function("document.getElementById('m-verschluesseln').getAttribute('data-zustand') === 'ok'")
+        assert seite.evaluate("gesendet") == [{"verschluesseln": True}] and seite.is_checked("#o-verschluesseln")
+        seite.click("#o-verschluesseln")
+        seite.wait_for_function("gesendet.length === 2")
+        assert seite.evaluate("gesendet")[1] == {"verschluesseln": False}
+    _seite(pruefen)
+
+
 # ── Dunkelmodus der Aufgabenbereiche ─────────────────────────────────────────────────────────
 
 def _farbe(pfad, thema, officefarbe=None):

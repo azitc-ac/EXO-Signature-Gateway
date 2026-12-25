@@ -135,7 +135,15 @@
     });
   }
 
-  NAMEN.forEach(function (n) { el('o-' + n).addEventListener('change', function () { schalten(n); }); });
+  NAMEN.forEach(function (n) {
+    el('o-' + n).addEventListener('change', function () {
+      if (n === 'verschluesseln' && this.checked) {
+        einschaltenBestaetigen(this, el('m-' + n), verschluesselnFrage(_optionen[n]), function () { schalten(n); });
+        return;
+      }
+      schalten(n);
+    });
+  });
   el('o-hinweise').addEventListener('change', hinweiseSchalten);
   el('anmelden').addEventListener('click', anmelden);
 

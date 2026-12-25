@@ -281,7 +281,7 @@
       </div>
       <div class="karte">
         <h2>Für alle meine Mails</h2>
-        <p class="erklaer">Jeder Schalter gilt sofort und für jede Mail, die du ab jetzt schreibst.</p>
+        <p class="erklaer">Jeder Schalter gilt sofort und für jede Mail, die du ab jetzt schreibst. Vor „Alle meine Mails verschlüsseln“ wirst du noch einmal gefragt.</p>
         <div id="smime-laden" class="sub">Lädt…</div>
         <div id="smime-fehler" class="hinweis err" hidden></div>
         <div id="smime-rahmen" hidden>
@@ -737,7 +737,13 @@ function keineSig(text) {
     }
   }
   SMIME_NAMEN.concat('hinweise').forEach(function (n) {
-    el('so-' + n).addEventListener('change', function () { smimeSpeichern(n); });
+    el('so-' + n).addEventListener('change', function () {
+      if (n === 'verschluesseln' && this.checked) {
+        einschaltenBestaetigen(this, el('so-' + n + '-m'), verschluesselnFrage(smimeStand[n]), function () { smimeSpeichern(n); });
+        return;
+      }
+      smimeSpeichern(n);
+    });
   });
   // Eigene Portal-Nachrichten. Alle Werte per textContent: Betreff und Adresse stammen aus Mails.
   async function portalLaden() {

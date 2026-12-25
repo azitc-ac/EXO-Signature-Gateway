@@ -3985,9 +3985,16 @@ def _uebersicht(seite, monkeypatch, verteilung, smime_im_jahr=True):
             return {k: (0 if isinstance(v, (int, float)) else v) for k, v in d.items()} \
                 if isinstance(d, dict) else d
         monkeypatch.setattr(stats, "get_period", _alles_null)
+    fest = {"SETUP_COMPLETE": True}
+    if not smime_im_jahr:
+        # Die Zeilen erscheinen auch bei einem Postfach mit S/MIME oder einem vorhandenen Zertifikat, und der
+        # Datenordner gehört allen parallelen Tests: beides hier ausdrücklich leer.
+        import smime_store
+        fest["MAILBOX_CONFIG"] = {}
+        monkeypatch.setattr(smime_store, "list_certs", lambda: [])
     echt = settings_store.get
     monkeypatch.setattr(settings_store, "get",
-                        lambda k, *a, **kw: True if k == "SETUP_COMPLETE" else echt(k, *a, **kw))
+                        lambda k, *a, **kw: fest[k] if k in fest else echt(k, *a, **kw))
     monkeypatch.setattr(heute_verteilung, "verteilung", lambda datum=None: verteilung)
     return seite("/", breite=1280)
 
@@ -4957,6 +4964,24 @@ def test_self_smime_reiter_schalter_speichert_sofort_und_meldet_am_ort(browser, 
     pg.wait_for_selector("#so-signieren-m[data-zustand=ok]", timeout=5000)
     assert gesendet == [{"signieren": False}]
     assert "gespeichert" in pg.text_content("#so-signieren-m")
+
+
+def test_self_alle_verschluesseln_fragt_vor_dem_speichern(browser, server):
+    waehlbar = {**_OPT_AN, "optionen": {**_OPT_AN["optionen"], "verschluesseln": {
+        "wert": False, "aenderbar": True, "hinweis": "Achtung: Beispieltext zum Portal."}}}
+    pg, gesendet = _self_mit_optionen(browser, server, waehlbar)
+    pg.locator("#r-smime").wait_for(state="visible", timeout=10000)
+    pg.click("#r-smime")
+    pg.click("#so-verschluesseln")
+    assert "Beispieltext zum Portal" in pg.inner_text("#so-verschluesseln-m")
+    pg.click("#so-verschluesseln-m button:has-text('Abbrechen')")
+    assert not pg.is_checked("#so-verschluesseln") and pg.is_enabled("#so-verschluesseln")
+    pg.wait_for_timeout(100)
+    assert gesendet == []
+    pg.click("#so-verschluesseln")
+    pg.click("#so-verschluesseln-m button:has-text('Ja')")
+    pg.wait_for_selector("#so-verschluesseln-m[data-zustand=ok]", timeout=5000)
+    assert gesendet == [{"verschluesseln": True}]
 
 
 def test_self_smime_reiter_fehler_setzt_den_schalter_zurueck(browser, server):

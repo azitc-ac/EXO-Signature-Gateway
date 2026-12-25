@@ -352,3 +352,22 @@ def test_befehlssymbole_haben_alle_groessen_und_zaehlen_nicht_zur_fassung(monkey
     assert {16, 20, 32} <= set(addin.BEFEHL_GROESSEN)               # von Microsoft verlangt
     monkeypatch.setattr(addin, "BEFEHL_DIR", tmp_path)
     assert addin._befehlssymbole_abdruck() is None      # Bildtausch löst keine neue Fassung aus
+
+
+def test_neue_generation_ersetzt_die_alte_im_postfach(monkeypatch):
+    """Outlook ersetzt ein Add-in nur bei gleicher Kennung. Mit einer anderen liefen beim Umstieg beide Generationen
+    nebeneinander: zwei Hinweise am Entwurf, zwei Abrufe, zwei Schreiber im selben Rumpf."""
+    import re
+    import addin_umstieg
+    from webui.routen import addin, addin_senden, addin_verfassen
+    base = "https://gw.firma.example"
+    bauer = {"verfassen": lambda: addin_verfassen.verfassen_manifest_xml(base),
+             "senden": lambda: addin_senden.senden_manifest_xml(base),
+             "knopf": lambda: addin.knopf_manifest_xml(base)}
+    ids = {}
+    for gen in (1, 2):
+        monkeypatch.setattr(addin_umstieg, "MANIFEST_GENERATION", gen)
+        monkeypatch.setattr(addin_umstieg, "knopf_generation", lambda g=gen: g)
+        ids[gen] = {n: re.search(r"<Id>([^<]+)</Id>", b()).group(1) for n, b in bauer.items()}
+    assert ids[1] == ids[2]
+    assert len(set(ids[1].values())) == 3
