@@ -1791,10 +1791,10 @@ async function showCertDetails(email, kind, slot) {
 async function wartendFreigeben(fp, auchAussteller) {
   return knopfAktion(klickKnopf(), '', async () => {
     const frage = auchAussteller
-      ? 'Diese Zertifizierungsstelle künftig anerkennen?\n\nAlle weiteren Zertifikate derselben '
-        + 'Stelle werden dann ohne Rückfrage übernommen. '
+      ? 'Diese Zertifizierungsstelle künftig anerkennen?\n\nAlle weiteren Zertifikate dieser '
+        + 'Zertifizierungsstelle werden dann ohne Rückfrage übernommen. '
         + 'Zurücknehmen kannst du das unter Einstellungen → S/MIME (Erweiterte Einstellungen).'
-      : 'Nur dieses eine Zertifikat übernehmen?\n\nWeitere Zertifikate derselben Stelle warten '
+      : 'Nur dieses eine Zertifikat übernehmen?\n\nWeitere Zertifikate dieser Zertifizierungsstelle warten '
         + 'weiterhin auf eine Entscheidung.';
     if (!confirm(frage)) return;
     const box = document.getElementById('wartend-result');

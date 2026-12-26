@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.179 — 2026-12-26 — Klarere Rückfrage beim Anerkennen einer Zertifizierungsstelle
+
+- **S/MIME, wartende Zertifikate:** Die Rückfragen beim Freigeben sprechen von „dieser Zertifizierungsstelle“ statt von „derselben Stelle“.
+
+**Zu tun:** Nichts.
+
 ## v1.17.178 — 2026-12-26 — Host aus der Oberfläche neu starten
 
 - **Einstellungen → Betrieb, Knopf „Host neu starten“ (neu):** Er erscheint im Hinweis „Neustart des Hosts nötig“. Das Gateway fragt vorher nach, wartet, bis der Rechner wieder da ist, und sagt, ob der Neustart gelungen ist. Während eines Updates oder Backups ist der Neustart gesperrt. Wer ihn ausgelöst hat, steht im Änderungsprotokoll.
