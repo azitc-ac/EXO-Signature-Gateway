@@ -50,6 +50,18 @@ ERLAUBT_OHNE_BROWSER = {
     "test_ui_d_fehler.py": "Browser-Tests laufen im eigenen CI-Job mit BROWSER_PFLICHT=1",
     "test_ui_e_fehler.py": "Browser-Tests laufen im eigenen CI-Job mit BROWSER_PFLICHT=1",
     "test_ui_f_fehler_browser.py": "Browser-Tests laufen im eigenen CI-Job mit BROWSER_PFLICHT=1",
+    "test_abweichend_browser.py": "Browser-Tests laufen im eigenen CI-Job mit BROWSER_PFLICHT=1",
+    "test_bedienung_verwaltung.py": "Browser-Tests laufen im eigenen CI-Job mit BROWSER_PFLICHT=1",
+    "test_einrichtung_eingaben.py": "Browser-Tests laufen im eigenen CI-Job mit BROWSER_PFLICHT=1",
+    "test_endbenutzer_rueckmeldung.py": "Browser-Tests laufen im eigenen CI-Job mit BROWSER_PFLICHT=1",
+    "test_enter_kennwort.py": "Browser-Tests laufen im eigenen CI-Job mit BROWSER_PFLICHT=1",
+    "test_handy_mitarbeiterseiten.py": "Browser-Tests laufen im eigenen CI-Job mit BROWSER_PFLICHT=1",
+    "test_host_neustart.py": "Browser-Tests laufen im eigenen CI-Job mit BROWSER_PFLICHT=1",
+    "test_it_kontakt_browser.py": "Browser-Tests laufen im eigenen CI-Job mit BROWSER_PFLICHT=1",
+    "test_mail_knopf.py": "Browser-Tests laufen im eigenen CI-Job mit BROWSER_PFLICHT=1",
+    "test_portal_handy.py": "Browser-Tests laufen im eigenen CI-Job mit BROWSER_PFLICHT=1",
+    "test_reiterleiste_oberkante.py": "Browser-Tests laufen im eigenen CI-Job mit BROWSER_PFLICHT=1",
+    "test_vorlage_fremd_und_ersatz.py": "Browser-Tests laufen im eigenen CI-Job mit BROWSER_PFLICHT=1",
 }
 
 _uebersprungen: list[tuple[str, str]] = []

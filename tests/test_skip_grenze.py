@@ -6,6 +6,7 @@ mit einer Testdatei, die sich überspringt. Ohne Grenze wäre der Lauf grün.
 from __future__ import annotations
 
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -70,12 +71,16 @@ def test_im_browserjob_darf_es_nicht(tmp_path):
 
 def test_jede_playwright_testdatei_ist_erlaubt_und_im_browserjob():
     """Eine Testdatei, die sich ohne playwright überspringt, muss in der begründeten Liste stehen
-    (sonst scheitert der Basisjob) UND im Browserjob laufen (sonst läuft sie nirgends)."""
+    (sonst scheitert der Basisjob) UND im Browserjob laufen (sonst läuft sie nirgends).
+
+    Auch wer nur die Fixtures aus test_ui_browser holt: Der Import überspringt dann die ganze Datei. Der Basisjob
+    meldet davon nur EINE, weil xdist gleichlautende Meldungen beim Sammeln zusammenfasst."""
     import skip_grenze
     ci = (Path(__file__).resolve().parent.parent / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
     zeile = next(z for z in ci.splitlines() if "run: pytest tests/test_ui_browser.py" in z)
     dateien = sorted(p.name for p in Path(__file__).parent.glob("test_*.py")
-                     if p.name != Path(__file__).name and 'importorskip("playwright' in p.read_text(encoding="utf-8"))
+                     if p.name != Path(__file__).name and re.search(
+                         r'^from test_ui_browser import|importorskip\("playwright', p.read_text(encoding="utf-8"), re.M))
     assert dateien, "keine Browser-Testdatei gefunden — der Test wäre still grün"
     for name in dateien:
         assert name in skip_grenze.ERLAUBT_OHNE_BROWSER, f"{name} fehlt in ERLAUBT_OHNE_BROWSER"
