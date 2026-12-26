@@ -5,6 +5,15 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.189 — 2026-12-27 — Nachrichtentexte: mitgelieferten Text ansehen, bevor er gilt
+
+- **Signaturen → Nachrichten an Postfachinhaber und externe Empfänger, „Mitgelieferten Text laden“ (neu):** Der Knopf holt den mitgelieferten Text in den Editor, ohne ihn zu speichern. Mit „Speichern“ übernimmst du ihn, mit „Verwerfen“ kommt zurück, was vorher dastand. Er ersetzt „Standard wiederherstellen“, das sofort galt.
+- **Auswahlliste:** Bei Nachrichten mit eigenem Text steht jetzt „(angepasst)“, und „mitgelieferter Text neu“, wenn er seither überarbeitet wurde.
+- **„Eigene Fassung behalten“ (neu):** Wurde der mitgelieferte Text überarbeitet und du bleibst bei deinem, erledigt dieser Knopf den Hinweis und die Aufgabe dazu.
+- **Betreff einer Nachricht:** Nach einer Änderung nur am Betreff blieb „Speichern“ gesperrt. Das ist behoben.
+
+**Zu tun:** Nichts.
+
 ## v1.17.188 — 2026-12-26 — Vorhandene Disclaimer, Banner und Signaturen sicherer erkennen
 
 - **Disclaimer und Banner doppelt:** Outlook bricht lange Absätze im HTML-Quelltext um. Das Gateway hielt die Stücke für eigene Zeilen, erkannte einen vorhandenen Disclaimer oder Banner nicht mehr und hängte ihn noch einmal an. Jetzt zählt nur, was als Zeile zu sehen ist. Derselbe Vergleich erkennt, ob eine interne oder externe Signatur in der Mail steht.

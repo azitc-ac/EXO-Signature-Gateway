@@ -34,7 +34,7 @@ sonst gehalten wird — geschulte Empfänger klicken sonst zu Recht nicht.
 
 Deshalb: Wer nichts ändert, hat den geprüften Text. Wer ändert, sieht die Sätze
 vor sich und entscheidet bewusst. Und wer sich verrannt hat, holt die Vorgabe
-über „Standard wiederherstellen" zurück. Verboten wird nichts — es ist die
+über „Mitgelieferten Text laden“ zurück. Verboten wird nichts — es ist die
 Belegschaft des Betreibers, nicht unsere.
 """
 from __future__ import annotations
@@ -477,9 +477,8 @@ def dateiname(schluessel: str) -> str:
 def standard_meta(schluessel: str) -> dict:
     """Die mitgelieferte Fassung als Baukasten-Meta.
 
-    Dieselbe Datenstruktur, die der Editor speichert — deshalb kann
-    „Standard wiederherstellen" sie einfach schreiben, und deshalb ist der
-    Standard im Editor auch bearbeitbar statt nur lesbar.
+    Dieselbe Datenstruktur, die der Editor speichert — deshalb lässt sie sich dort
+    laden, ansehen, bearbeiten und speichern wie jede andere.
     """
     v = VORLAGEN[schluessel]
     return {
@@ -515,20 +514,22 @@ def meta(schluessel: str) -> dict:
 
 
 def ist_standard(schluessel: str) -> bool:
-    """Entspricht die gespeicherte Fassung noch der mitgelieferten?
-
-    Für die Oberfläche: „Standard wiederherstellen" soll nur dann etwas
-    versprechen, wenn es auch etwas zu tun gibt.
-    """
+    """Entspricht die gespeicherte Fassung noch der mitgelieferten? Sonst zeigt die Oberfläche „angepasst“."""
     gespeichert = _gespeicherte_meta(schluessel)
-    return gespeichert is None or gleicht_vorgabe(schluessel, gespeichert)
+    return gespeichert is None or (gleicht_vorgabe(schluessel, gespeichert) and not text_eigen(schluessel))
+
+
+def text_eigen(schluessel: str) -> bool:
+    """Gibt es zu dieser Nachricht eine selbst angepasste reine Textfassung (.txt)?"""
+    import signature_engine
+    return _gespeicherte_meta(schluessel) is not None and signature_engine.textfassung_eigen(dateiname(schluessel))
 
 
 # ── Vorgabe und eigene Fassung ───────────────────────────────────────────────
 #
 # Eine Datei im Vorlagenverzeichnis hat immer Vorrang vor der mitgelieferten Fassung. Gleicht sie dieser nur, friert
 # sie den Text ein: Eine spätere, berichtigte Vorgabe käme nie an. Deshalb gibt es Dateien nur für wirklich eigene
-# Texte. „Standard wiederherstellen“ und Speichern ohne Änderung lassen keine zurück, und beim Start weichen Dateien,
+# Texte. Wer den mitgelieferten Text speichert, lässt keine zurück, und beim Start weichen Dateien,
 # die einer früheren Vorgabe gleichen. Eine eigene Fassung fasst nichts davon an.
 
 _FRUEHERE_DATEI = Path(__file__).resolve().parent / "usermail_fruehere.json"

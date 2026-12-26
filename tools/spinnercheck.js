@@ -46,6 +46,7 @@ const AUSNAHMEN = {
   'template_editor.html:logoVerkleinern': 'Vorschau des Entwurfs verzögert im Hintergrund, mit eigener Anzeige „lädt“',
   'template_editor.html:logoClear': 'Vorschau des Entwurfs verzögert im Hintergrund, mit eigener Anzeige „lädt“',
   'template_editor.html:kastenAufloesen': 'Vorschau des Entwurfs verzögert im Hintergrund, mit eigener Anzeige „lädt“',
+  'template_editor.html:mitgeliefertenTextVerwerfen': 'Vorschau des Entwurfs verzögert im Hintergrund, mit eigener Anzeige „lädt“',
   'template_editor.html:moveColBlock': 'Vorschau des Entwurfs verzögert im Hintergrund, mit eigener Anzeige „lädt“',
   'template_editor.html:deleteColBlock': 'Vorschau des Entwurfs verzögert im Hintergrund, mit eigener Anzeige „lädt“',
   // Reiter und Blättern: lesen nach, Anzeige in der Fläche darunter.

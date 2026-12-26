@@ -371,7 +371,8 @@ def _nachrichten_vorgabe() -> dict:
         return _punkt(name, OK, "Keine eigene Fassung ist älter als der mitgelieferte Text.")
     return _punkt(name, OFFEN,
                   "Mitgelieferter Text überarbeitet, deine eigene Fassung gilt weiter: " + "; ".join(offen) + ".",
-                  "Signaturen → Vorlage öffnen → Text prüfen und speichern, oder „Standard wiederherstellen“.")
+                  "Signaturen → Nachricht mit dem Zusatz „mitgelieferter Text neu“ wählen → „Mitgelieferten Text laden“ und "
+                  "speichern, oder „Eigene Fassung behalten“.")
 
 
 def _portal_zustellung() -> dict:

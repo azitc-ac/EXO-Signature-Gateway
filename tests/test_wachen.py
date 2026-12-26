@@ -277,9 +277,7 @@ EDITOR_DARF: dict[str, str] = {
                                          "überschreiben darf, darf sie auch aus einem Paket übernehmen"),
     "/api/templates/export":            "Vorlagen als ZIP herunterladen",
     "/api/usermails":                   "Liste der Nachrichten an Postfachinhaber",
-    "/api/usermails/{schluessel}/standard": ("mitgelieferte Fassung wiederherstellen — "
-                                             "wer den Text ändern darf, muss ihn auch "
-                                             "zurückholen können"),
+    "/api/usermails/{schluessel}/standard": "mitgelieferte Fassung zum Ansehen im Editor (liest nur)",
     "/api/preview-data":                "Daten für die Vorschau",
     "/api/mailboxes/namen":             ("NUR Adresse und Name — Auswahlfeld der "
                                          "Vorschau. Bewusst nicht /api/mailboxes: "

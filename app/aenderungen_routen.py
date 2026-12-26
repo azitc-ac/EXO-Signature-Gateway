@@ -88,7 +88,6 @@ ROUTEN: dict[str, R | str] = {
     "POST /api/templates/{name}/rename": R(VORL, "Vorlage umbenannt", ("name", "ziel")),
     "DELETE /api/templates/{name}": R(VORL, "Vorlage gelöscht", ("name",)),
     "POST /api/templates/import": R(VORL, "Vorlagen importiert"),
-    "POST /api/usermails/{schluessel}/standard": R(VORL, "Nachrichtentext auf die Vorgabe zurückgesetzt", ("schluessel",)),
     "POST /api/campaigns": EINSTELLUNGEN,
     "POST /api/campaigns/delete": EINSTELLUNGEN,
     "POST /api/campaigns/move": EINSTELLUNGEN,

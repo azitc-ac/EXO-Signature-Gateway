@@ -2760,7 +2760,7 @@
   {
     "pfad": "/api/usermails/{schluessel}/standard",
     "methoden": [
-      "POST"
+      "GET"
     ],
     "name": "api_usermail_standard"
   },

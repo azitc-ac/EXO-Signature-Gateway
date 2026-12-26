@@ -213,3 +213,104 @@ def test_neue_vorlage_beginnt_mit_beispiel(seite, verz):  # noqa: F811
     pg.wait_for_selector(".block-card")
     assert pg.locator("#block-list > .block-card").count() == 4
     pg.context.close()
+
+
+# ── Nachrichten: mitgelieferten Text ansehen, dann speichern oder verwerfen ──────────────────────────────────────────
+NACHRICHT = "cert_ready"
+
+
+@pytest.fixture
+def eigene_nachricht(verz, tmp_path, monkeypatch):
+    import config
+    import usermail
+    monkeypatch.setattr(config, "DATA_DIR", str(tmp_path / "daten"))
+    m = usermail.standard_meta(NACHRICHT)
+    m["betreff"], m["vorgabe"] = "Mein Betreff", "veraltet"
+    m["blocks"] = [{"id": "1", "type": "text", "text": "Mein eigener Text"}]
+    m["global"] = {"base_color": "#aa0000"}
+    _anlegen(verz, usermail.dateiname(NACHRICHT), m.pop("blocks"), **{k: v for k, v in m.items() if k != "version"})
+    return verz / f"{usermail.dateiname(NACHRICHT)}.meta.json"
+
+
+def _stand(pg):
+    return pg.evaluate("""() => ({betreff: document.getElementById('um-betreff').value,
+        farbe: document.getElementById('g-base-color').value,
+        texte: [...document.querySelectorAll('#block-list textarea')].map(t => t.value).join('|'),
+        gesperrt: document.getElementById('save-builder-btn').disabled,
+        auswahl: document.getElementById('tpl-selector').selectedOptions[0].textContent.trim()})""")
+
+
+def _geoeffnet(seite, name=NACHRICHT):  # noqa: F811
+    pg = seite(f"/template?name=usermail_{name}")
+    pg.wait_for_function("document.getElementById('um-betreff').value !== ''")
+    pg.wait_for_function("document.getElementById('save-builder-btn').disabled")
+    return pg
+
+
+def test_mitgelieferter_text_wird_nur_geladen_und_laesst_sich_verwerfen(seite, eigene_nachricht):  # noqa: F811
+    import usermail
+    datei = eigene_nachricht.read_bytes()
+    pg = _geoeffnet(seite)
+    assert "mitgelieferter Text neu" in _stand(pg)["auswahl"] and pg.locator("#um-vorgabe-neuer").is_visible()
+    pg.fill("#um-betreff", "Mein Betreff, noch offen")
+    vorher = _stand(pg)
+    pg.click("#um-laden-btn")
+    pg.locator("#um-geladen-text", has_text="noch nicht gespeichert").wait_for()
+    geladen = _stand(pg)
+    assert geladen["betreff"] == usermail.VORLAGEN[NACHRICHT]["betreff"] and not geladen["gesperrt"]
+    assert "Mein eigener Text" not in geladen["texte"] and geladen["farbe"] != "#aa0000"
+    assert eigene_nachricht.read_bytes() == datei, "laden speichert nichts"
+    pg.click("#um-laden-btn")                                   # zweimal geladen: verwerfen führt trotzdem zur eigenen
+    pg.wait_for_function("!document.getElementById('um-laden-btn').disabled")
+    pg.click("#um-verwerfen-btn")
+    assert _stand(pg) == vorher and pg.locator("#um-geladen").is_hidden()
+    assert eigene_nachricht.read_bytes() == datei
+
+
+def test_geladener_text_gilt_nach_dem_speichern(seite, eigene_nachricht):  # noqa: F811
+    pg = _geoeffnet(seite)
+    pg.click("#um-laden-btn")
+    pg.locator("#um-geladen").wait_for()
+    pg.click("#save-builder-btn")
+    pg.locator("#save-ok").wait_for()
+    assert not eigene_nachricht.exists(), "keine Kopie der Vorgabe: spätere Verbesserungen kommen an"
+    assert "angepasst" not in _stand(pg)["auswahl"]
+    for weg in ("#um-geladen", "#um-abweichend", "#um-vorgabe-neuer"):
+        assert pg.locator(weg).is_hidden(), weg
+    pg.click("#um-laden-btn")
+    pg.locator("#um-geladen-text", has_text="Hier steht schon der mitgelieferte Text.").wait_for()
+    assert pg.locator("#um-verwerfen-btn").is_hidden() and _stand(pg)["gesperrt"]
+
+
+def test_eigene_fassung_behalten_erledigt_den_hinweis(seite, eigene_nachricht):  # noqa: F811
+    import usermail
+    pg = _geoeffnet(seite)
+    pg.click("#um-laden-btn")                                   # erst angesehen, dann für den eigenen entschieden
+    pg.locator("#um-geladen").wait_for()
+    pg.click("#um-behalten-btn")
+    pg.locator("#save-ok").wait_for()
+    m = json.loads(eigene_nachricht.read_text(encoding="utf-8"))
+    assert m["betreff"] == "Mein Betreff" and [b["text"] for b in m["blocks"]] == ["Mein eigener Text"]
+    assert not usermail.vorgabe_neuer(NACHRICHT) and pg.locator("#um-vorgabe-neuer").is_hidden()
+    assert _stand(pg)["auswahl"].endswith("(angepasst)")
+
+
+def test_eigene_fassung_speichern_zeigt_angepasst(seite, verz):  # noqa: F811
+    pg = _geoeffnet(seite)
+    assert "angepasst" not in _stand(pg)["auswahl"]
+    pg.fill("#um-betreff", "Anders")
+    pg.click("#save-builder-btn")
+    pg.locator("#save-ok").wait_for()
+    assert _stand(pg)["auswahl"].endswith("(angepasst)") and pg.locator("#um-abweichend").is_visible()
+    assert "(angepasst)" in _geoeffnet(seite).locator("#tpl-selector option:checked").inner_text()
+
+
+@pytest.mark.parametrize("name", ["cert_renewal", "portal_notification", "portal_otp"])
+def test_mitgelieferte_fassung_gleicht_sich_selbst(seite, verz, name):  # noqa: F811
+    """Auch mit eigenen Farben, Kästen und Bedingungen: Laden und Speichern legt keine Datei an."""
+    pg = _geoeffnet(seite, name)
+    pg.fill("#um-betreff", "Anders")
+    pg.click("#um-laden-btn")
+    pg.locator("#um-geladen").wait_for()
+    assert _stand(pg)["gesperrt"], "der geladene Text ist der gespeicherte"
+    assert not (verz / f"usermail_{name}.meta.json").exists()

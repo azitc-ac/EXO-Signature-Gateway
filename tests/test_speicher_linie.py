@@ -292,7 +292,7 @@ def test_baukasten_ueberwacht_bausteine_und_betreff():
     knopf = re.search(r'<button[^>]*id="save-builder-btn"[^>]*>', q, re.S)
     assert knopf, "Speichern-Knopf des Baukastens nicht gefunden"
     assert 'data-wache-container="#baukasten-felder"' in knopf.group(0)
-    assert 'data-wache="um-betreff"' in knopf.group(0)
+    assert 'data-wache="um-betreff,um-text-auto"' in knopf.group(0)
     assert 'id="baukasten-felder"' in q, (
         "Der überwachte Bereich existiert nicht — die Wache misst dann nichts "
         "und der Knopf bliebe dauerhaft gesperrt.")
@@ -365,8 +365,9 @@ def test_baukasten_misst_nach_dem_laden_neu():
     assert stellen >= 2, (
         f"Nur {stellen} Neumessung(en) im Baukasten — nötig sind zwei: nach "
         f"dem Laden der Vorlage und nach dem Speichern.")
-    nach_laden = q.find("renderBlockList();\n  //")
-    assert nach_laden > 0 and "wacheNeuMessen('save-builder-btn')" in q[nach_laden:nach_laden + 500], (
+    laden = q[q.index("async function loadMeta() {"):]
+    laden = laden[:laden.index("\n}\n")]
+    assert laden.rindex("wacheNeuMessen('save-builder-btn')") > laden.index("fassungLaden(meta);") > 0, (
         "Nach dem Rendern der Bausteine wird nicht neu gemessen — die Felder "
         "kommen per Abruf, die Wache hat vorher einen leeren Stand gesehen.")
 

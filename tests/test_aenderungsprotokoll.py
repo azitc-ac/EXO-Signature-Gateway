@@ -80,7 +80,7 @@ def test_felder_fuer_das_ziel_gibt_es_und_keines_traegt_ein_geheimnis():
         for f in e.felder:
             assert f in teile or re.search(rf"[\"']{f}[\"']", quelle), f"{k}: Feld {f} kommt in der Route nicht vor"
             # `schluessel` ist hier der Name eines Nachrichtentexts.
-            assert not ap._GEHEIM.search(f) or (k, f) == ("POST /api/usermails/{schluessel}/standard", "schluessel"), f"{k}: {f}"
+            assert not ap._GEHEIM.search(f), f"{k}: {f}"
 
 
 def test_einstellungsrouten_erreichen_den_speicher():

@@ -255,6 +255,7 @@ def _usermail_liste() -> list[dict]:
              "gruppe": v.get("gruppe", "intern"),
              "platzhalter": v.get("platzhalter") or {},
              "ist_standard": usermail.ist_standard(k),
+             "text_eigen": usermail.text_eigen(k),
              "vorgabe_neuer": usermail.vorgabe_neuer(k)}
             for k, v in usermail.VORLAGEN.items()]
 
@@ -549,7 +550,9 @@ async def api_save_template_meta(name: str, request: Request, _=Depends(_check_a
             raise HTTPException(400, f"Unbekannte Vorlagen-Art: {meta.get('kind')!r}")
     else:
         meta["kind"] = signature_engine.vorlagen_art(fname)
-    meta["text_eigen"] = signature_engine.textfassung_eigen(fname)
+    # `text_auto`: Der Editor hat den mitgelieferten Nachrichtentext geladen; eine eigene reine Textfassung weicht mit.
+    text_auto = meta.pop("text_auto", False) is True and bool(_usermail_key(fname))
+    meta["text_eigen"] = not text_auto and signature_engine.textfassung_eigen(fname)
     if not (meta.get("blocks") or []):
         # Eine leere Bausteinliste ergibt eine leere Vorlage — und jede damit
         # versandte Mail traegt gar keine Signatur mehr — etwa wenn die
@@ -769,22 +772,17 @@ async def api_template_kind(name: str, request: Request, _=Depends(_check_auth))
     return JSONResponse({"ok": True, "kind": signature_engine.vorlagen_art(safe)})
 
 
-@router.post("/api/usermails/{schluessel}/standard")
+@router.get("/api/usermails/{schluessel}/standard")
 async def api_usermail_standard(schluessel: str, _=Depends(_check_auth)):
-    """Die mitgelieferte Fassung wiederherstellen: die eigene Datei weicht (mit Sicherung).
+    """Die mitgelieferte Fassung zum Ansehen im Editor. Ändert nichts.
 
-    Es wird KEINE Kopie der Vorgabe geschrieben. Sie fröre den heutigen Text ein, spätere Verbesserungen kämen
-    nicht an. Der Editor zeigt ohne Datei die Vorgabe, bearbeitbar wie jede Vorlage.
+    Übernommen wird sie mit dem gewöhnlichen Speichern: Gleicht der Text der Vorgabe, weicht die eigene Datei (mit
+    Sicherung), statt dass eine Kopie den heutigen Text einfriert.
     """
     import usermail
     if not usermail.ist_bekannt(schluessel):
         raise HTTPException(404, "Unbekannte Nachricht")
-    try:
-        ziel = usermail.datei_entfernen(schluessel)
-    except OSError as exc:
-        raise HTTPException(500, f"Die eigene Fassung ließ sich nicht entfernen: {exc}. Sie gilt weiter.")
-    log.info("Nutzer-Mail %s: mitgelieferte Fassung gilt wieder%s", schluessel, f", Sicherung in {ziel}" if ziel else "")
-    return JSONResponse({"ok": True})
+    return JSONResponse(usermail.standard_meta(schluessel))
 
 @router.get("/api/usermails")
 async def api_usermails(_=Depends(_check_auth)):

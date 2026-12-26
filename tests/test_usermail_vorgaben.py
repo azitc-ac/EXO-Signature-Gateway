@@ -105,11 +105,27 @@ def test_scheitert_die_sicherung_bleibt_die_datei(verz, monkeypatch):
 
 # ── Editor: Knopf und Speichern ──────────────────────────────────────────────
 
-def test_standard_wiederherstellen_laesst_keine_datei_zurueck(client, verz, tmp_path):      # noqa: F811
+def test_mitgelieferten_text_laden_aendert_nichts(client, verz):                              # noqa: F811
     _legen(verz, _eigene())
-    assert client.post(f"/api/usermails/{K}/standard").json() == {"ok": True}
-    assert list(verz.iterdir()) == [] and len(list((tmp_path / "data" / "vorlagen-alt").iterdir())) == 1
-    assert client.post(f"/api/usermails/{K}/standard").status_code == 200                    # ohne Datei: nichts zu tun
+    vorher = {p.name: p.read_bytes() for p in verz.iterdir()}
+    r = client.get(f"/api/usermails/{K}/standard")
+    assert r.status_code == 200 and r.json() == usermail.standard_meta(K)
+    assert {p.name: p.read_bytes() for p in verz.iterdir()} == vorher
+    assert client.post(f"/api/usermails/{K}/standard").status_code == 405, "zurückgesetzt wird nur über Speichern"
+    assert client.get("/api/usermails/gibt-es-nicht/standard").status_code == 404
+
+
+def test_geladenen_text_speichern_nimmt_auch_die_eigene_textfassung_mit(client, verz, tmp_path):  # noqa: F811
+    name = f"usermail_{K}"
+    _legen(verz, {**_eigene(), "text_eigen": True})
+    (verz / f"{name}.txt").write_text("Nur mein Text", encoding="utf-8")
+    standard = client.get(f"/api/usermails/{K}/standard").json()
+    r = client.post(f"/api/templates/{name}/meta", json=standard)                             # von Hand gleich getippt
+    assert r.status_code == 200 and (verz / f"{name}.txt").exists() and not usermail.ist_standard(K)
+    r = client.post(f"/api/templates/{name}/meta", json={**standard, "text_auto": True})
+    assert r.json()["vorgabe"] is True and not list(verz.glob(f"{name}.[!h]*")) and not (verz / f"{name}.html").exists() and usermail.ist_standard(K)
+    gesichert = [p for p in (tmp_path / "data" / "vorlagen-alt").rglob(f"{name}.txt")]
+    assert [p.read_text(encoding="utf-8") for p in gesichert] == ["Nur mein Text"]
 
 
 def test_speichern_ohne_aenderung_legt_keine_datei_an(client, verz):                         # noqa: F811
