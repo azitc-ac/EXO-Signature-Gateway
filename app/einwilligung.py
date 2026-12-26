@@ -242,12 +242,7 @@ def anfrage_senden(email: str, anbieter: str, terms_at: str = "", von: str = "",
     import notification
     token = anfrage_erstellen(email, anbieter, terms_at, von)
     link = f"{aussenadresse.basis()}/einwilligung/{token}"
-    label = anbieter
-    try:
-        b = ca_backends.get_backend(anbieter)
-        label = getattr(b, "get_kurzname", lambda: anbieter)() or anbieter
-    except Exception:                                     # noqa: BLE001
-        pass
-    ok = notification.send_einwilligung_anfrage(email, link, label)
-    log.info("Einwilligungsanfrage an %s %s", email, "verschickt" if ok else "NICHT verschickt")
+    ok = notification.send_einwilligung_anfrage(email, link, ca_backends.get_backend(anbieter).get_kurzname())
+    log.info("Einwilligungsanfrage an %s %s (Bezugsweg %s, ausgelöst von %s)", email,
+             "verschickt" if ok else "NICHT verschickt", anbieter or "–", von or "–")
     return ok

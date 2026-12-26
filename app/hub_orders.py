@@ -379,14 +379,11 @@ def _anbieter_label(provider_id: str) -> str:
     """Klarname des Anbieters fuer die Nutzer-Mail.
 
     Dem Postfachinhaber sagt eine Kennung wie "certum_test" nichts; er soll den
-    Namen wiedererkennen, der auch im Absender der CA-Mail steht. Ist der
-    Katalog nicht abrufbar, bleibt die Kennung — besser als gar kein Name.
+    Namen wiedererkennen, der auch im Absender der CA-Mail steht. Steht der
+    Anbieter nicht im Katalog: "" — die Mail nennt ihn dann allgemein.
     """
-    try:
-        import hub_catalog
-        return (hub_catalog.get(provider_id) or {}).get("label") or provider_id
-    except Exception:
-        return provider_id
+    import ca_backends
+    return ca_backends.get_backend(f"hub:{provider_id}").get_kurzname()
 
 
 def _notify_rejected(email: str, provider: str, note: str) -> None:

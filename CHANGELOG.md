@@ -5,6 +5,14 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.183 — 2026-12-26 — S/MIME: Zustimmung nur anfragen, wenn danach bestellt werden kann
+
+- **Mails an Postfachinhaber:** Kennt das Gateway den Namen der Zertifizierungsstelle gerade nicht, steht in den Mails und auf der Seite zum Zustimmen „unserer Zertifizierungsstelle“. Bisher erschien dort eine interne Kennung.
+- **S/MIME, „Beim Postfachinhaber anfragen“:** Ist das Postfach nicht für S/MIME aktiviert oder kann der Bezugsweg nicht bestellen, geht keine Mail hinaus, und die Seite sagt, warum. Das betraf vor allem Postfächer, von denen nur noch ein altes Zertifikat vorhanden ist. Auch eine schon verschickte Anfrage löst für solche Postfächer keine Bestellung mehr aus.
+- **Protokoll:** Zu jeder Einwilligungsanfrage steht jetzt da, wer sie ausgelöst hat und für welchen Bezugsweg.
+
+**Zu tun:** Nichts.
+
 ## v1.17.182 — 2026-12-26 — S/MIME: Bestelltag für „Automatisch erneuern“ einstellbar
 
 - **Einstellungen → S/MIME, Feld „Automatisch erneuern: bestellen (Tage vor Ablauf)“ (neu):** Vorgabe 14. Angekündigt wird 14 Tage vor der Bestellung, bisher war das 30 Tage vor dem Ablauf. Schon verschickte Ankündigungen behalten ihr Datum.

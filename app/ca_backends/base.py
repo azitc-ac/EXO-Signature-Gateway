@@ -13,7 +13,8 @@ class CABackend(ABC):
         """Human-readable label for UI."""
 
     def get_kurzname(self) -> str:
-        """Name ohne Zusätze (Preis, Umgebung, Verfahren) für Seiten, die Postfachinhaber lesen."""
+        """Name ohne Zusätze (Preis, Umgebung, Verfahren) für Mails und Seiten, die Postfachinhaber lesen.
+        "" = unbekannt; die Mails sagen dann „unserer Zertifizierungsstelle“, nie die Kennung."""
         return self.get_label()
 
     @abstractmethod

@@ -41,7 +41,7 @@ def _hub_backend(provider_id: str) -> HubProviderBackend:
     if prov is None:
         # Katalog (noch) nicht geladen oder Anbieter entfallen — Stub, der im
         # UI als "nicht bereit" erscheint und bei initiate_renewal sauber wirft
-        prov = {"id": provider_id, "label": provider_id, "available": False}
+        prov = {"id": provider_id, "label": provider_id, "available": False, "unbekannt": True}
     return HubProviderBackend(prov)
 
 

@@ -678,6 +678,19 @@ async def api_acme_initiate(request: Request, email: str, user: str = Depends(_r
         raise HTTPException(500, str(exc))
 
 
+def _anfrage_hindernis(email: str, weg: str) -> str:
+    """Warum die Zustimmung des Inhabers gerade zu nichts führte, sonst "". Eine Mail bekäme er trotzdem: Die Seite
+    zeigt auch Postfächer, die nur noch ein altes Zertifikat haben."""
+    import ca_backends as _ca
+    import mailbox_match
+    if not mailbox_match.match_sender(settings_store.get("MAILBOX_CONFIG") or {}, email).get("smime"):
+        return "Nicht angefragt: Das Postfach ist nicht für S/MIME aktiviert. Schalte es erst unter „Postfächer“ ein."
+    b = _ca.get_backend(weg)
+    if not b.can_auto_renew() or not b.is_ready():
+        return "Nicht angefragt: Der Bezugsweg kann gerade nicht bestellen. Wähle oben einen anderen."
+    return ""
+
+
 @router.post("/api/smime/einwilligung/{email}")
 async def api_einwilligung(request: Request, email: str, user: str = Depends(_require_admin)):
     """Einwilligung für ein Postfach: als Administrator erteilen, beim
@@ -699,6 +712,9 @@ async def api_einwilligung(request: Request, email: str, user: str = Depends(_re
         return JSONResponse({"ok": True, **einwilligung.zustand(email)})
     if aktion == "anfragen":
         weg = _ca.bezugsweg((settings_store.get("CA_USER_CONFIG") or {}).get(email))
+        grund = _anfrage_hindernis(email, weg)
+        if grund:
+            return JSONResponse({"ok": False, "error": grund}, status_code=409)
         ok = await asyncio.to_thread(lambda: einwilligung.anfrage_senden(
             email, weg, (data.get("ca_terms_accepted_at") or "").strip(),
             von=f"admin:{user}", erneut=True))
@@ -723,10 +739,7 @@ async def einwilligung_seite(request: Request, token: str):
     a = einwilligung.anfrage_lesen(token)
     if not a:
         return _einwilligung_seite(request, "ungueltig")
-    try:
-        ca = _ca.get_backend(a.get("anbieter", "")).get_kurzname()
-    except Exception:                                     # noqa: BLE001
-        ca = a.get("anbieter", "")
+    ca = _ca.get_backend(a.get("anbieter", "")).get_kurzname() or "unserer Zertifizierungsstelle"
     return _einwilligung_seite(request, "frage", token=token, email=a["email"], ca=ca)
 
 
@@ -745,10 +758,7 @@ async def einwilligung_antwort(request: Request, token: str):
     vorab = einwilligung.anfrage_lesen(token)
     if not vorab:
         return _einwilligung_seite(request, "ungueltig")
-    try:
-        ca = _ca.get_backend(vorab.get("anbieter", "")).get_kurzname()
-    except Exception:                                     # noqa: BLE001
-        ca = vorab.get("anbieter", "")
+    ca = _ca.get_backend(vorab.get("anbieter", "")).get_kurzname() or "unserer Zertifizierungsstelle"
     if antwort == "ja" and not beide:
         # Link NICHT verbrauchen — Formular erneut, mit Hinweis.
         return _einwilligung_seite(request, "frage", token=token, email=vorab["email"], ca=ca,
@@ -762,6 +772,10 @@ async def einwilligung_antwort(request: Request, token: str):
     async def _bestellen():
         email, weg = a["email"], a.get("anbieter", "")
         try:
+            import mailbox_match
+            if not mailbox_match.match_sender(settings_store.get("MAILBOX_CONFIG") or {}, email).get("smime"):
+                log.warning("Nach Zustimmung nicht bestellt: %s ist nicht für S/MIME aktiviert", email)
+                return
             cfg = dict((settings_store.get("CA_USER_CONFIG") or {}).get(email) or {})
             if not cfg.get("backend") and weg:
                 cfg["backend"] = weg

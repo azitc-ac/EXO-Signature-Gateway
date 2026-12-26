@@ -75,10 +75,30 @@ def test_abschaltbar(monkeypatch):
     assert gesendet == []
 
 
-def test_anbieter_label_faellt_auf_die_kennung_zurueck():
-    """Ohne Katalog lieber die Kennung als gar keinen Namen."""
+def test_unbekannter_anbieter_steht_nie_als_kennung_in_der_mail(monkeypatch):
+    """Fehlt der Anbieter im Katalog, liest der Mitarbeiter eine allgemeine Bezeichnung, keine interne Kennung."""
+    import aussenadresse
+    import einwilligung
+    import hub_catalog
     import hub_orders
-    assert hub_orders._anbieter_label("certum") in ("certum", "Certum")
+    monkeypatch.setattr(hub_catalog, "get", lambda pid: None)
+    monkeypatch.setattr(einwilligung, "anfrage_erstellen", lambda *a: "t")
+    monkeypatch.setattr(aussenadresse, "basis", lambda: "https://gw.example")
+    g = _abfangen(monkeypatch)
+    assert hub_orders._anbieter_label("firma_test") == ""
+    einwilligung.anfrage_senden("e@x.example", "hub:firma_test", erneut=True)
+    notification.send_user_cert_ready("e@x.example", hub_orders._anbieter_label("firma_test"))
+    assert len(g) == 2
+    for m in g:
+        assert "firma_test" not in m["html"] + m["subject"]
+    assert "unserer Zertifizierungsstelle" in g[0]["html"]
+
+
+def test_bekannter_anbieter_steht_mit_namen_in_der_mail(monkeypatch):
+    import hub_catalog
+    import hub_orders
+    monkeypatch.setattr(hub_catalog, "get", lambda pid: {"id": pid, "label": "Muster-Zertifikate", "umgebung": "prod"})
+    assert hub_orders._anbieter_label("firma") == "Muster-Zertifikate"
 
 
 def test_erfolgsmail_traegt_die_originale_als_anhang(monkeypatch):

@@ -65,6 +65,8 @@ class HubProviderBackend(CABackend):
 
     def get_kurzname(self) -> str:
         import hub_catalog
+        if self._p.get("unbekannt"):
+            return ""            # nur die interne Kennung bekannt — die sagt einem Postfachinhaber nichts
         name = self._p.get("label") or self._p.get("id", "")
         return f"{name} (Test)" if hub_catalog.umgebung(self._p) == "test" and "test" not in name.lower() else name
 
@@ -189,7 +191,7 @@ class HubProviderBackend(CABackend):
         try:
             import notification
             notification.send_user_cert_verification_pending(
-                email, self._p.get("label") or provider_id)
+                email, self.get_kurzname())
         except Exception as exc:
             log.warning("Hub-Backend: Vorab-Hinweis an %s fehlgeschlagen: %s", email, exc)
         log.info("Hub-Backend %s: Order %s für %s eingereicht — Zertifikat wird "

@@ -768,13 +768,15 @@ def test_einwilligung_nur_mit_beiden_teilen(client, ew_ablage):
 def test_einwilligung_zustimmung_startet_bestellung(client, ew_ablage, monkeypatch):
     import ca_backends
     import einwilligung
+    import settings_store
     gestartet = {}
 
     class _Weg:
-        def get_label(self): return "CASTLE"
+        def get_kurzname(self): return "CASTLE"
         async def initiate_renewal(self, email, cfg, extra=None):
             gestartet.update(email=email, extra=extra, backend=cfg.get("backend"))
     monkeypatch.setattr(ca_backends, "get_backend", lambda name: _Weg())
+    monkeypatch.setitem(settings_store._data, "MAILBOX_CONFIG", {"g1": {"primary": "inhaber@x.example", "smime": True}})
     token = einwilligung.anfrage_erstellen("inhaber@x.example", "castle_acme", "2026-10-22T10:00:00Z")
     r = client.post(f"/einwilligung/{token}", data={"antwort": "ja", "lesen": "1", "im_namen": "1"})
     assert r.status_code == 200 and "Danke" in r.text
@@ -822,6 +824,42 @@ def test_admin_einwilligung_haelt_den_namen_fest(client, ew_ablage):
     assert einwilligung.liegt_vor("neu@x.example")["von"] == "admin:testadmin"
     r = client.post("/api/smime/einwilligung/neu@x.example", json={"aktion": "widerrufen"})
     assert r.json()["zustand"] == "fehlt"
+
+
+@pytest.mark.parametrize("smime, weg, status", [(True, "castle_acme", 200), (False, "castle_acme", 409),
+                                                 (True, "hub:gibt_es_nicht", 409), (True, "assisted_manual", 409)])
+def test_angefragt_wird_nur_was_danach_auch_bestellt_werden_kann(client, ew_ablage, monkeypatch, smime, weg, status):
+    """Ein altes Zertifikat hält ein Postfach auf der S/MIME-Seite, auch wenn es hier nicht mehr eingerichtet ist."""
+    import notification
+    import settings_store
+    gesendet = []
+    monkeypatch.setattr(notification, "send_einwilligung_anfrage", lambda *a: gesendet.append(a[0]) or True)
+    monkeypatch.setitem(settings_store._data, "MAILBOX_CONFIG", {"g1": {"primary": "neu@x.example", "smime": smime}})
+    monkeypatch.setitem(settings_store._data, "CA_USER_CONFIG", {"neu@x.example": {"backend": weg}})
+    r = client.post("/api/smime/einwilligung/neu@x.example", json={"aktion": "anfragen"})
+    assert r.status_code == status and gesendet == (["neu@x.example"] if status == 200 else [])
+    if status != 200:
+        assert "Nicht angefragt" in r.json()["error"]
+
+
+@pytest.mark.parametrize("smime", [True, False])
+def test_zustimmung_bestellt_nur_bei_aktiviertem_smime(client, ew_ablage, monkeypatch, smime):
+    import einwilligung
+    import settings_store
+    from ca_backends.castle_acme import CastleAcmeBackend
+    bestellt = []
+
+    async def bestellen(self, email, cfg, extra=None):
+        bestellt.append(email)
+        return True
+    monkeypatch.setattr(CastleAcmeBackend, "initiate_renewal", bestellen)
+    monkeypatch.setitem(settings_store._data, "MAILBOX_CONFIG", {"g1": {"primary": "neu@x.example", "smime": smime}})
+    monkeypatch.setitem(settings_store._data, "CA_USER_CONFIG", {})
+    link = "/einwilligung/" + einwilligung.anfrage_erstellen("neu@x.example", "castle_acme")
+    with client:
+        client.post(link, data={"antwort": "ja", "lesen": "1", "im_namen": "1"})
+        client.get("/einwilligung/x")
+    assert bestellt == (["neu@x.example"] if smime else [])
 
 
 def test_jede_seite_zeigt_admins_die_admin_sicht(client, monkeypatch):
