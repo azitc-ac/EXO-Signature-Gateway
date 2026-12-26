@@ -30,7 +30,24 @@ DOCKER="${DOCKER:-docker}"
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 
-holen() { curl -fsSL --max-time 60 -o "$tmp/$1" "$BASIS/$1"; }
+# Ohne curl (schlanke Hosts) lädt python3, das der Update-Dienst ohnehin braucht. Geprüft wird danach in jedem Fall die Signatur.
+holen() {
+  if command -v curl >/dev/null 2>&1; then
+    curl -fsSL --max-time 60 -o "$tmp/$1" "$BASIS/$1"
+  elif command -v python3 >/dev/null 2>&1; then
+    timeout 60 python3 -I -c '
+import shutil, sys, urllib.request
+try:
+    with urllib.request.urlopen(sys.argv[1], timeout=30) as quelle, open(sys.argv[2], "wb") as ziel:
+        shutil.copyfileobj(quelle, ziel)
+except Exception as e:
+    sys.exit("python3: %s" % e)
+' "$BASIS/$1" "$tmp/$1"
+  else
+    echo "Weder curl noch python3 vorhanden" >&2
+    return 1
+  fi
+}
 holen IMAGE-DIGESTS     || { echo "IMAGE-DIGESTS zu v$VERSION nicht abrufbar (kein fertiges Abbild?)" >&2; exit 1; }
 holen IMAGE-DIGESTS.sig || { echo "IMAGE-DIGESTS.sig zu v$VERSION nicht abrufbar" >&2; exit 1; }
 

@@ -109,6 +109,38 @@ def test_fehlt_das_abbild_ist_der_rueckfall_der_exitcode(release):
     assert _docker_aufrufe(release) == []
 
 
+def _pfad_ohne(release, *fehlt):
+    """Ordner für PATH mit genau den Programmen, die das Skript braucht, ohne die genannten."""
+    d = release.tmp / ("pfad-ohne-" + "-".join(fehlt))
+    d.mkdir()
+    for n in ("bash", "sh", "mktemp", "rm", "dirname", "base64", "openssl", "awk", "timeout", "curl", "python3"):
+        if n not in fehlt:
+            assert shutil.which(n), n
+            (d / n).symlink_to(shutil.which(n))
+    return str(d)
+
+
+def test_ohne_curl_laedt_python3(release):
+    pfad = _pfad_ohne(release, "curl")
+    p = release(PATH=pfad)
+    assert p.returncode == 0, p.stderr
+    assert f"pull ghcr.io/azitc-ac/exo-signature-gateway@{GW}" in _docker_aufrufe(release)
+    p = release("9.9.9", PATH=pfad)
+    assert p.returncode == 1 and "nicht abrufbar" in p.stderr
+
+
+def test_ohne_curl_gilt_die_signatur_genauso(release):
+    f = release.ordner / "IMAGE-DIGESTS"
+    f.write_text(f.read_text().replace("a" * 64, "c" * 64))
+    p = release(PATH=_pfad_ohne(release, "curl"))
+    assert p.returncode == 1 and "Signatur" in p.stderr and _docker_aufrufe(release) == []
+
+
+def test_ohne_curl_und_python3_steht_der_grund_da(release):
+    p = release(PATH=_pfad_ohne(release, "curl", "python3"))
+    assert p.returncode == 1 and "Weder curl noch python3" in p.stderr and _docker_aufrufe(release) == []
+
+
 def test_scheitert_der_pull_wird_nicht_getaggt(release):
     p = release(DOCKER_FAIL="pull")
     assert p.returncode == 1

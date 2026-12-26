@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.186 — 2026-12-26 — Update: fertiges Abbild auch auf Hosts ohne curl
+
+- **Update auf Hosts ohne `curl`:** Der Update-Dienst lädt das fertige Abbild jetzt auch, wenn auf dem Host kein `curl` installiert ist. Bisher baute er das Abbild dort selbst, was je nach Host deutlich länger dauert. Im Kanal Beta holte er außerdem den neuesten Stand statt des zuletzt geprüften. Die Signatur wird wie bisher vor der Verwendung geprüft.
+
+**Zu tun:** Nichts.
+
 ## v1.17.185 — 2026-12-26 — S/MIME: Nicht mehr genutzte Postfächer entfernen
 
 - **S/MIME, Knopf „Entfernen“ (neu):** Liegt von einem Postfach noch ein Zertifikat vor, obwohl S/MIME dafür ausgeschaltet ist, steht in der Zeile „S/MIME ist aus“. „Entfernen“ löscht alles, was davon noch da ist: Zertifikate samt Schlüssel, Bezugsweg und Einwilligung. Solche Zeilen stehen jetzt am Ende der Liste.
