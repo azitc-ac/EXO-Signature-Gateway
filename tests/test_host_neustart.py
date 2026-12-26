@@ -168,11 +168,11 @@ def test_aelterer_dienst_nennt_was_fehlt(host):
 
 
 # ── Oberfläche ──────────────────────────────────────────────────────────────────────────────────────────────────────
-def _oeffnen(seite, dialog="accept"):  # noqa: F811
+def _oeffnen(seite):  # noqa: F811
     pg = seite("/settings/betrieb")
     pg.evaluate("window.NEUSTART_TAKT_MS = 50")
     fragen = []
-    pg.on("dialog", lambda d: (fragen.append(d.message), getattr(d, dialog)()))
+    pg.on("dialog", lambda d: fragen.append(d.message))          # angenommen wird sie schon von `seite`
     pg.locator("#upd-os .alert").wait_for()
     return pg, fragen
 
@@ -194,9 +194,15 @@ def test_knopf_startet_neu_und_sagt_wann_es_fertig_ist(seite, host):  # noqa: F8
 
 
 def test_abbrechen_tut_nichts(seite, host):  # noqa: F811
-    pg, fragen = _oeffnen(seite, "dismiss")
+    pg, _ = _oeffnen(seite)
+    # `seite` nimmt jede Rückfrage an, ein zweiter Zuhörer kann sie nicht mehr ablehnen.
+    pg.evaluate("window.confirm = t => { window._frage = t; return false; }")
+    abrufe = []
+    pg.on("request", lambda r: abrufe.append(r.url) if r.method == "POST" else None)
     pg.click("#host-neustart-btn")
-    assert fragen and not (host[0] / hn.AUFTRAG).exists()
+    pg.wait_for_timeout(300)
+    assert "ganze Rechner" in pg.evaluate("window._frage")
+    assert abrufe == [] and not (host[0] / hn.AUFTRAG).exists()
 
 
 def test_ablehnung_des_dienstes_steht_am_knopf(seite, host):  # noqa: F811

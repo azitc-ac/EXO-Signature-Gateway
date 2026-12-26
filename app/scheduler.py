@@ -364,33 +364,97 @@ def _bestellung_offen(email: str) -> str:
     return ""
 
 
-def _erst_ankuendigen(email: str, cert_info: dict, backend, threshold: int) -> bool:
-    """Vor einer automatischen Verlängerung: erst ankündigen (mit Link zum
-    Abwählen), bei der NÄCHSTEN Schwelle bestellen. True = heute nur angekündigt,
-    nicht bestellen. Ohne nächste Schwelle (letzte bzw. einzige) bleibt kein
-    Zeitfenster — dann wird ohne Ankündigung bestellt. erneuerung_vorankuendigung.py."""
+# Tage vor dem Ablauf, an denen „Postfachinhaber benachrichtigen“ erinnert.
+ERINNERUNG_TAGE = (1, 7, 14, 30)
+_erneuerung_sperre = threading.Lock()
+
+
+def _erneuern(user_cfg: dict) -> bool:
+    """Gilt „Automatisch erneuern“? Fehlt der Eintrag, zählt `notify_user` (Altbestand)."""
+    return bool(user_cfg.get("auto_renew", user_cfg.get("notify_user", False)))
+
+
+def _bezugsweg_name(user_cfg: dict) -> str:
+    if user_cfg.get("backend"):
+        return user_cfg["backend"]
+    # Ohne eigenen Bezugsweg: die Vorgabe (registry.bezugsweg) NUR bei
+    # ausdrücklich gesetztem „Automatisch erneuern“. Ein Altbestand mit
+    # nur „benachrichtigen“ gilt ebenfalls als auto_renew — der soll
+    # nicht plötzlich (womöglich kostenpflichtig) bestellen (registry.py).
+    from ca_backends.registry import bezugsweg
+    return bezugsweg(user_cfg) if user_cfg.get("auto_renew") is True else "assisted_manual"
+
+
+def _automatisch_erneuern(email: str, cert_info: dict, user_cfg: dict) -> str:
+    """Der eine Weg der automatischen Verlängerung, für Tageslauf und Oberfläche.
+
+    "" = hier nicht zuständig (Automatik aus, Weg bestellt nicht, S/MIME aus,
+    Bestellung gescheitert), sonst was geschah: "wartet", "laeuft",
+    "angekuendigt", "bestellt", "angefragt" (Einwilligung fehlt)."""
     import erneuerung_vorankuendigung as ev
-    stufen = sorted({int(t) for t in (settings_store.get("CERT_RENEWAL_THRESHOLDS") or [30, 14, 7, 1])})
-    naechste = [t for t in stufen if t < threshold]
-    e = ev.eintrag(email, cert_info.get("expiry", ""))
-    if cert_info.get("widerrufen"):
-        # Standard-Zertifikat widerrufen: Es wird nicht mehr signiert, eine
-        # Frist zum Abwählen hätte keinen Sinn — sofort bestellen.
-        return False
-    if e is not None:
-        # Schon angekündigt: bestellt wird erst ab der gemerkten Schwelle. Der
-        # Merker je Schwelle (_user_notif_sent) liegt nur im Speicher — nach
-        # einem Neustart käme derselbe Tag wieder hier an und hätte ohne diese
-        # Prüfung sofort bestellt, die Frist zum Abwählen wäre weg.
-        return threshold > int(e.get("bestellen_bei") or 0)
-    if not naechste:
-        return False
-    try:
-        anbieter = backend.get_kurzname()
-    except Exception:                                        # noqa: BLE001
-        anbieter = ""
-    ev.ankuendigen(email, cert_info, anbieter, max(naechste))
-    return True
+    import mailbox_match
+    from ca_backends import get_backend
+    backend_name = _bezugsweg_name(user_cfg)
+    backend = get_backend(backend_name)
+    if not _erneuern(user_cfg) or not backend.can_auto_renew():
+        return ""
+    if not mailbox_match.match_sender(settings_store.get("MAILBOX_CONFIG") or {}, email).get("smime"):
+        log.warning("scheduler: skipping auto-renewal for %s — S/MIME deactivated", email)
+        return ""
+    with _erneuerung_sperre:
+        was = ev.schritt(email, cert_info)
+        if was == "warten":
+            return "wartet"
+        offen = _bestellung_offen(email)
+        if offen:
+            log.info("scheduler: keine neue Bestellung für %s — %s", email, offen)
+            return "laeuft"
+        if was == "ankuendigen":
+            try:
+                anbieter = backend.get_kurzname()
+            except Exception:                                # noqa: BLE001
+                anbieter = ""
+            ev.ankuendigen(email, cert_info, anbieter, fristen.tage("CERT_ORDER_DAYS"))
+            return "angekuendigt"
+        if not ev.versuch_erlaubt(email, cert_info):
+            return "wartet"
+        vorher = ev.versuch_vermerken(email, cert_info)
+        try:
+            _erneuerung_starten(backend.initiate_renewal(email, user_cfg))
+            log.info("scheduler: auto-renewal initiated for %s via %s", email, backend_name)
+            ev.bestellt(email)
+            return "bestellt"
+        except NotImplementedError:
+            log.info("scheduler: %s auto-renewal not implemented", backend_name)
+        except Exception as exc:                             # noqa: BLE001
+            import acme_state
+            if isinstance(exc, acme_state.EinwilligungFehlt):
+                # Ohne Einwilligung keine Verlängerung im Namen des Inhabers —
+                # stattdessen ihn fragen (höchstens eine offene Anfrage,
+                # sonst käme bei jedem Lauf eine neue Mail). Als Versuch zählt
+                # das nicht: Sobald sie da ist, wird bestellt.
+                import einwilligung
+                ev.versuch_zuruecknehmen(email, vorher)
+                gesendet = einwilligung.anfrage_senden(email, backend_name, "", von="verlaengerung")
+                log.warning("scheduler: Verlängerung für %s wartet auf Einwilligung (%s)",
+                            email, "Anfrage verschickt" if gesendet else "Anfrage läuft bereits")
+                return "angefragt" if einwilligung.offene_anfrage(email) else ""
+            log.error("scheduler: auto-renewal failed for %s (%s): %s", email, backend_name, exc)
+    return ""
+
+
+def gleich_erneuern(email: str) -> str:
+    """Nach dem Einschalten der Automatik oder der Einwilligung: Ist die Frist zum
+    Bestellen schon da, nicht bis zum Tageslauf warten. Angekündigt wird hier
+    nicht, das bleibt dem Tageslauf. Rückgabe wie `_automatisch_erneuern`.
+    Nicht aus der Schleife der Weboberfläche rufen, sondern per to_thread."""
+    import erneuerung_vorankuendigung as ev
+    import smime_store
+    certs = smime_store.list_user_certs(email)
+    c = next((x for x in certs if x.get("is_default")), certs[0] if certs else None)
+    if not c or c.get("error") or ev.schritt(email, c) != "bestellen":
+        return ""
+    return _automatisch_erneuern(email, c, (settings_store.get("CA_USER_CONFIG") or {}).get(email) or {})
 
 
 def _send_user_renewal_notification(
@@ -399,62 +463,11 @@ def _send_user_renewal_notification(
     user_cfg: dict,
     threshold: int,
 ) -> None:
-    """Trigger auto-renewal and/or send renewal notification email, depending on user config.
-
-    auto_renew=True  → attempt backend.initiate_renewal(); return on success.
-    notify_user=True → send manual renewal notification email.
-    Backwards compat: if auto_renew absent, falls back to notify_user value.
-    """
+    """Den Postfachinhaber an den Ablauf erinnern, wenn das Gateway nicht selbst erneuert."""
     import selfservice
     import notification
-    from ca_backends import get_backend
-
-    backend_name = user_cfg.get("backend") or ""
-    if not backend_name:
-        # Ohne eigenen Bezugsweg: die Vorgabe (registry.bezugsweg) NUR bei
-        # ausdrücklich gesetztem „Automatisch erneuern“. Ein Altbestand mit
-        # nur „benachrichtigen“ gilt unten ebenfalls als auto_renew — der soll
-        # nicht plötzlich (womöglich kostenpflichtig) bestellen (registry.py).
-        from ca_backends.registry import bezugsweg
-        backend_name = bezugsweg(user_cfg) if user_cfg.get("auto_renew") is True else "assisted_manual"
-    backend = get_backend(backend_name)
-    # auto_renew absent → inherit notify_user for backwards compatibility
-    auto_renew = user_cfg.get("auto_renew", user_cfg.get("notify_user", False))
+    backend_name = _bezugsweg_name(user_cfg)
     notify_user = user_cfg.get("notify_user", False)
-
-    if auto_renew and backend.can_auto_renew():
-        import mailbox_match
-        smime_active = mailbox_match.match_sender(
-            settings_store.get("MAILBOX_CONFIG") or {}, email).get("smime")
-        offen = _bestellung_offen(email) if smime_active else ""
-        if not smime_active:
-            log.warning("scheduler: skipping auto-renewal for %s — S/MIME deactivated", email)
-        elif offen:
-            log.info("scheduler: keine neue Bestellung für %s — %s", email, offen)
-            return
-        elif _erst_ankuendigen(email, cert_info, backend, threshold):
-            return
-        else:
-            try:
-                _erneuerung_starten(backend.initiate_renewal(email, user_cfg))
-                log.info("scheduler: auto-renewal initiated for %s via %s", email, backend_name)
-                import erneuerung_vorankuendigung
-                erneuerung_vorankuendigung.bestellt(email)
-                return
-            except NotImplementedError:
-                log.info("scheduler: %s auto-renewal not implemented", backend_name)
-            except Exception as exc:
-                import acme_state
-                if isinstance(exc, acme_state.EinwilligungFehlt):
-                    # Ohne Einwilligung keine Verlängerung im Namen des Inhabers —
-                    # stattdessen ihn fragen (höchstens eine offene Anfrage,
-                    # sonst käme bei jedem Lauf eine neue Mail).
-                    import einwilligung
-                    gesendet = einwilligung.anfrage_senden(email, backend_name, "", von="verlaengerung")
-                    log.warning("scheduler: Verlängerung für %s wartet auf Einwilligung (%s)",
-                                email, "Anfrage verschickt" if gesendet else "Anfrage läuft bereits")
-                    return
-                log.error("scheduler: auto-renewal failed for %s (%s): %s", email, backend_name, exc)
 
     if notify_user:
         token = selfservice.generate_token(email)
@@ -493,7 +506,6 @@ def _check_smime_lifecycle() -> None:
     import notification
 
     warn_days = fristen.tage("CERT_WARN_DAYS")
-    thresholds: list = list(settings_store.get("CERT_RENEWAL_THRESHOLDS") or [30, 14, 7, 1])
     ca_user_config: dict = settings_store.get("CA_USER_CONFIG") or {}
     today = datetime.now().strftime("%Y-%m-%d")
 
@@ -541,11 +553,10 @@ def _check_smime_lifecycle() -> None:
             # abgelaufen behandeln, nicht erst kurz vor seinem alten Ablauf.
             days = 0
         user_cfg = ca_user_config.get(email, {})
-        auto_renew = user_cfg.get("auto_renew", user_cfg.get("notify_user", False))
-        if not auto_renew and not user_cfg.get("notify_user", False):
+        if _automatisch_erneuern(email, c, user_cfg) or not user_cfg.get("notify_user", False):
             continue
         expiry = c.get("expiry", "")
-        for threshold in sorted(thresholds):
+        for threshold in ERINNERUNG_TAGE:
             if days > threshold:
                 continue
             user_key = f"user:{email}:{expiry}:{threshold}"

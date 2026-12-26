@@ -1911,10 +1911,11 @@ def test_sammellauf_anzeige_mit_echten_zustaenden(seite):
     }""")
 
     def zeige(lauf):
-        pg.evaluate("l => { window.__lauf = l; return sammelLaufPollen(); }", lauf)
-        return (pg.inner_text("#sammel-lauf"),
-                pg.evaluate("() => document.getElementById('sammel-lauf').dataset.zustand"),
-                pg.evaluate("() => _sammelTimer !== null && _sammelTimer !== undefined"))
+        # In EINEM Schritt anzeigen und ablesen: Dazwischen kann die erste Abfrage der Seite noch antworten
+        # („kein Lauf“) und den Kasten wieder ausblenden.
+        return pg.evaluate("""async l => { window.__lauf = l; await sammelLaufPollen();
+          const z = document.getElementById('sammel-lauf');
+          return [z.innerText, z.dataset.zustand, _sammelTimer !== null && _sammelTimer !== undefined]; }""", lauf)
 
     text, zustand, timer = zeige({"status": sb.LAEUFT, "gesamt": 2, "aktuell": "b@x.example", "meldung": "",
                                   "erledigt": [{"email": "a@x.example", "ok": True, "phase": "waiting_challenge"}]})

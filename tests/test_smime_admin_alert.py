@@ -21,7 +21,6 @@ def _run(monkeypatch, signing, recipient):
                         lambda c: gesendet.append(c.get("email")) or True)
     monkeypatch.setattr(scheduler.settings_store, "get",
                         lambda k, *a, **kw: {"CERT_WARN_DAYS": 14,
-                                             "CERT_RENEWAL_THRESHOLDS": [30, 14, 7, 1],
                                              "CA_USER_CONFIG": {},
                                              "NOTIFY_SMIME_EXPIRY": True}.get(k, None))
     scheduler._cert_alerts_sent.clear()

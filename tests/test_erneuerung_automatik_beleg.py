@@ -121,7 +121,7 @@ def test_scheduler_bezugsweg_ohne_eigenen_eintrag(speicher, monkeypatch, cfg, so
     monkeypatch.setattr(scheduler, "_web_schleife", None)
     speicher["SMIME_AUTO_ENROLL_CA"] = "castle_acme"
     speicher["MAILBOX_CONFIG"] = {}
-    scheduler._send_user_renewal_notification("a@x.example", {}, cfg, 30)
+    scheduler._automatisch_erneuern("a@x.example", {}, cfg)
     assert genommen[0] == soll
 
 

@@ -36,9 +36,11 @@ from fastapi import (
 from fastapi.responses import HTMLResponse, JSONResponse
 
 import aenderungsprotokoll
+import fristen
 import portal_store
 import settings_store
 import smime_store as _smime_store
+import texte
 
 from webui.deps import templates, log, _gateway_name, _check_auth, _require_admin
 from webui.hilfen import _cert_expiry
@@ -148,7 +150,6 @@ def _zertifikat_stand(email: str, certs: list[dict]) -> dict:
     Maßgeblich ist das Zertifikat, mit dem signiert wird: der Standard, oder wenn er ausfällt das, worauf
     das Signieren ausweicht (`get_signing_paths` mit denselben Bedingungen)."""
     import smime_store
-    import texte
     if not certs:
         return {"art": "kein", "text": "kein Zertifikat", "rang": 2}
     c = next((x for x in certs if x.get("is_default")), certs[0])
@@ -196,23 +197,14 @@ async def smime_page_v2(request: Request, user: str = Depends(_require_admin)):
         u["stand"] = _zertifikat_stand(u["email"], u["certs"])
     smime_users.sort(key=lambda u: (u["stand"]["rang"], u["email"]))      # Handlungsbedarf zuerst
     acme_orders = {em: _acme_state.get_order(em) for em in all_emails if _acme_state.get_order(em)}
-    # Enrich certs with next_renewal date (expiry − FIRST renewal threshold).
-    # Erste = größte: der Scheduler löst bei ≤30 Tagen aus, nicht bei 1 (mit
-    # min() nennte die Anzeige den Tag vor dem Ablauf).
-    from datetime import datetime as _dt, timedelta as _td
-    _heute = _dt.now().date()
-    _first_threshold = max(settings_store.get("CERT_RENEWAL_THRESHOLDS") or [30, 14, 7, 1])
+    # Zeile unter „Automatisch erneuern“: für das Standard-Zertifikat, dieselbe Regel wie im Tageslauf.
+    import erneuerung_vorankuendigung as _ev
+    _angekuendigt = _ev._alle()
     for u in smime_users:
-        for c in u["certs"]:
-            if c.get("expiry") and not c.get("error"):
-                try:
-                    _faellig = _dt.strptime(c["expiry"], "%d.%m.%Y") - _td(days=_first_threshold)
-                    c["next_renewal"] = _faellig.strftime("%d.%m.%Y")
-                    c["renewal_faellig"] = _faellig.date() <= _heute
-                except Exception:
-                    c["next_renewal"] = None
-            else:
-                c["next_renewal"] = None
+        c = next((x for x in u["certs"] if x.get("is_default")), u["certs"][0] if u["certs"] else None)
+        u["erneuerung"] = (_ev.plan(u["email"], c, _angekuendigt) | {"ablauf": c["expiry"]}
+                           if c and c.get("expiry") and not c.get("error") else None)
+    _bestelltage = fristen.tage("CERT_ORDER_DAYS")
     # Key Vault status per email (only if configured) — use cached status, not live queries
     kv_configured = _kv.is_configured()
     kv_status: dict = settings_store.get("KV_KEY_STATUS") or {}
@@ -252,6 +244,7 @@ async def smime_page_v2(request: Request, user: str = Depends(_require_admin)):
             "weg_gruppen": _ca.weg_gruppen(backends),
             "widerruf_gruende": {k: v[1] for k, v in __import__("acme_state").WIDERRUF_GRUENDE.items()},
             "ca_user_config": settings_store.get("CA_USER_CONFIG") or {},
+            "bestelltage": _bestelltage, "bestelltage_text": texte.zahl(_bestelltage, "Tag", "Tage"), "vorlauf": _ev.VORLAUF,
             "einwilligungen": {em: __import__("einwilligung").zustand(em) for em in all_emails},
             # Hybrid-Nutzer ohne Anbindung an Exchange lokal: Bezugswege, die das
             # Postfach lesen (CASTLE, Hub), sind gesperrt — mit Grund am Knopf.
@@ -467,12 +460,27 @@ async def api_ca_config_get(user: str = Depends(_require_admin)):
 async def api_ca_config_save(email: str, request: Request, user: str = Depends(_require_admin)):
     data = await request.json()
     schluessel = email.lower().strip()
+    war_an = False
 
     def _setzen(cfg):
+        nonlocal war_an
         bisher = cfg.get(schluessel) or {}
+        war_an = bisher.get("auto_renew") is True
         cfg[schluessel] = _neuer_eintrag(data, bisher)
     settings_store.aendern("CA_USER_CONFIG", _setzen, nur_bei_aenderung=False)
-    return JSONResponse({"ok": True})
+    folge = await _gleich_erneuern(schluessel) if data.get("auto_renew") and not war_an else ""
+    return JSONResponse({"ok": True, "folge": folge})
+
+
+async def _gleich_erneuern(email: str) -> str:
+    """Kurz vor dem Ablauf eingeschaltet oder eingewilligt: nicht auf den Tageslauf warten. Gespeichert ist da schon;
+    scheitert der Anstoß, versucht es der Tageslauf."""
+    import scheduler
+    try:
+        return await asyncio.to_thread(scheduler.gleich_erneuern, email)
+    except Exception as exc:                              # noqa: BLE001
+        log.error("Erneuerung für %s nicht gleich angestoßen: %s", email, exc)
+        return ""
 
 
 def _neuer_eintrag(data: dict, bisher: dict) -> dict:
@@ -685,7 +693,7 @@ async def api_einwilligung(request: Request, email: str, user: str = Depends(_re
     aktion = (data.get("aktion") or "").strip()
     if aktion == "admin":
         einwilligung.erteilen(email, f"admin:{user}")
-        return JSONResponse({"ok": True, **einwilligung.zustand(email)})
+        return JSONResponse({"ok": True, "folge": await _gleich_erneuern(email), **einwilligung.zustand(email)})
     if aktion == "widerrufen":
         einwilligung.widerrufen(email, von=user)
         return JSONResponse({"ok": True, **einwilligung.zustand(email)})

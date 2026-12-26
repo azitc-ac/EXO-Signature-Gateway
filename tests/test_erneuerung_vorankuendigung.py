@@ -1,7 +1,6 @@
 """Ankündigung der automatischen Verlängerung mit Link zum Abwählen (v1.12.116).
 
-Ablauf: erste Schwelle → ankündigen statt bestellen; nächste Schwelle →
-bestellen. Empfänger: Verwaltung bei Einwilligung des Inhabers (abschaltbar
+Ablauf: 28 Tage vor Ablauf ankündigen, 14 Tage davor (CERT_ORDER_DAYS) bestellen. Empfänger: Verwaltung bei Einwilligung des Inhabers (abschaltbar
 über NOTIFY_RENEWAL_NOTICE), sonst der Inhaber. Abwählen per POST.
 """
 from __future__ import annotations
@@ -21,7 +20,7 @@ CERT = {"email": "a@x.example", "expiry": "31.12.2026", "days_left": 25}
 
 @pytest.fixture
 def welt(monkeypatch):
-    werte = {"CERT_RENEWAL_THRESHOLDS": [30, 14, 7, 1], "MAILBOX_CONFIG": {},
+    werte = {"CERT_ORDER_DAYS": 14, "MAILBOX_CONFIG": {},
              "CA_USER_CONFIG": {"a@x.example": {"backend": "hub:certum", "auto_renew": True}}}
     alt = settings_store.get
     monkeypatch.setattr(settings_store, "get", lambda k, *a, **kw: werte[k] if k in werte else alt(k, *a, **kw))
@@ -61,18 +60,27 @@ def welt(monkeypatch):
     return welt
 
 
-def _lauf(schwelle):
+def _lauf(tage, **mehr):
+    """Der Tageslauf, wenn das Zertifikat noch `tage` Tage gilt."""
     import scheduler
-    scheduler._send_user_renewal_notification("a@x.example", CERT, settings_store.get("CA_USER_CONFIG")["a@x.example"], schwelle)
+    return scheduler._automatisch_erneuern("a@x.example", {**CERT, "days_left": tage, **mehr},
+                                           settings_store.get("CA_USER_CONFIG")["a@x.example"])
+
+
+def _neuer_tag(welt, tage=1):
+    """Den letzten Versuch zurückdatieren, als wären `tage` Tage vergangen."""
+    from datetime import datetime, timedelta
+    e = welt.werte["_ERNEUERUNG_ANGEKUENDIGT"]["a@x.example"]
+    e["zuletzt"] = (datetime.now() - timedelta(days=tage)).strftime("%Y-%m-%d")
 
 
 def test_erst_ankuendigen_dann_bestellen(welt):
-    _lauf(30)
+    _lauf(25)
     assert welt.bestellt == []
     assert [m[0] for m in welt.mails] == ["it@x.example"]                   # Einwilligung → Verwaltung
     assert "/erneuerung/abwahl/" in welt.mails[0][2]
     assert "17.12.2026" in welt.mails[0][1]                            # Bestellung ab: Ablauf − 14 Tage
-    _lauf(30)                                                          # Neustart am selben Tag: dieselbe Schwelle
+    _lauf(25)                                                          # Neustart am selben Tag: dieselbe Schwelle
     assert welt.bestellt == [] and len(welt.mails) == 1
     _lauf(14)
     assert welt.bestellt == ["a@x.example"]
@@ -86,38 +94,120 @@ def test_erst_ankuendigen_dann_bestellen(welt):
     # Erledigt sich die Bestellung ohne Zertifikat (abgelehnt): neu bestellen,
     # aber NICHT erneut ankündigen.
     welt.offen = ""
-    import scheduler
-    scheduler._user_notif_sent.clear() if hasattr(scheduler, "_user_notif_sent") else None
+    _lauf(1)                                                           # derselbe Tag, auch nach einem Neustart
+    assert welt.bestellt == ["a@x.example"]
+    _neuer_tag(welt)
     _lauf(1)
     assert welt.bestellt == ["a@x.example", "a@x.example"] and len(welt.mails) == 1
 
 
 def test_ohne_einwilligung_bekommt_der_inhaber_die_ankuendigung(welt):
     welt.einwilligung = None
-    _lauf(30)
+    _lauf(25)
     assert [m[0] for m in welt.mails] == ["a@x.example"]
     assert "/erneuerung/abwahl/" in welt.mails[0][2]
 
 
 def test_schalter_aus_keine_mail_aber_frist_bleibt(welt):
     welt.werte["NOTIFY_RENEWAL_NOTICE"] = False
-    _lauf(30)
+    _lauf(25)
     assert welt.mails == [] and welt.bestellt == []
     _lauf(14)
     assert welt.bestellt == ["a@x.example"]
 
 
-def test_einzige_schwelle_bestellt_ohne_ankuendigung(welt):
-    welt.werte["CERT_RENEWAL_THRESHOLDS"] = [14]
-    _lauf(14)
+@pytest.mark.parametrize("tage", [14, 10, 3, 0])
+def test_spaet_eingeschaltet_bestellt_sofort_ohne_ankuendigung(welt, tage):
+    assert _lauf(tage) == "bestellt"
     assert welt.bestellt == ["a@x.example"] and welt.mails == []
+
+
+def test_neustart_nach_der_ankuendigung_bestellt_nicht_frueher(welt):
+    """Die Frist zum Abwählen steht in den Einstellungen, nicht im Speicher."""
+    _lauf(20)
+    import scheduler
+    scheduler._user_notif_sent.clear()
+    assert _lauf(20) == "wartet" and _lauf(15) == "wartet"
+    assert welt.bestellt == [] and len(welt.mails) == 1
+
+
+def test_neustart_nach_dem_versuch_bestellt_nicht_doppelt(welt):
+    assert _lauf(10) == "bestellt"
+    assert _lauf(10) == "wartet"
+    _neuer_tag(welt, 6)
+    assert _lauf(4) == "wartet", "unter einer Woche, und das Ende ist noch nicht nah"
+    _neuer_tag(welt, 1)
+    assert _lauf(3) == "bestellt", "in den letzten drei Tagen täglich"
+
+
+def test_versuche_haben_eine_obergrenze(welt):
+    import erneuerung_vorankuendigung as ev
+    for _ in range(ev.VERSUCHE_MAX + 5):
+        _lauf(0)
+        _neuer_tag(welt)
+    assert len(welt.bestellt) == ev.VERSUCHE_MAX
+
+
+def test_andere_frist_verschiebt_eine_verschickte_ankuendigung_nicht(welt):
+    _lauf(20)
+    welt.werte["CERT_ORDER_DAYS"] = 30
+    assert _lauf(18) == "wartet", "angekündigt war Tag 14, bis dahin darf abgewählt werden"
+    assert _lauf(14) == "bestellt"
+
+
+def test_eigene_frist(welt):
+    welt.werte["CERT_ORDER_DAYS"] = 5
+    assert _lauf(20) == "wartet" and _lauf(19) == "angekuendigt" and _lauf(6) == "wartet" and _lauf(5) == "bestellt"
+    assert "26.12.2026" in welt.mails[0][1]
+
+
+def test_fehlende_einwilligung_verbraucht_keinen_versuch(welt, monkeypatch):
+    """Erst gefragt, dann eingewilligt: Es wird sofort bestellt, nicht erst nach einer Woche."""
+    import acme_state
+    import ca_backends
+    import einwilligung
+    import scheduler
+    import smime_store
+    angefragt = []
+    weg = ca_backends.get_backend("x")
+
+    async def bestellen(self, email, cfg, extra=None):
+        if not welt.einwilligung:
+            raise acme_state.EinwilligungFehlt("fehlt")
+        welt.bestellt.append(email)
+        return True
+    monkeypatch.setattr(type(weg), "initiate_renewal", bestellen)
+    monkeypatch.setattr(ca_backends, "get_backend", lambda n: weg)
+    monkeypatch.setattr(einwilligung, "anfrage_senden", lambda *a, **kw: not angefragt and (angefragt.append(a[0]) or True))
+    monkeypatch.setattr(einwilligung, "offene_anfrage", lambda e: {"email": e} if angefragt else None)
+    monkeypatch.setattr(smime_store, "list_user_certs", lambda e: [{**CERT, "days_left": 10, "is_default": True}])
+    welt.einwilligung = None
+    assert scheduler.gleich_erneuern("a@x.example") == "angefragt"
+    assert scheduler.gleich_erneuern("a@x.example") == "angefragt" and angefragt == ["a@x.example"]
+    assert welt.bestellt == []
+    welt.einwilligung = {"von": "admin"}
+    assert scheduler.gleich_erneuern("a@x.example") == "bestellt"
+    assert scheduler.gleich_erneuern("a@x.example") == "wartet" and welt.bestellt == ["a@x.example"]
+
+
+def test_einschalten_mit_langer_restlaufzeit_tut_nichts(welt, monkeypatch):
+    import scheduler
+    import smime_store
+    monkeypatch.setattr(smime_store, "list_user_certs", lambda e: [{**CERT, "days_left": 20, "is_default": True}])
+    assert scheduler.gleich_erneuern("a@x.example") == "" and welt.mails == [] and welt.bestellt == []
+
+
+@pytest.mark.parametrize("alt, neu", [([30, 14, 7, 1], 14), ([20, 5], 5), ([7], 7), ([200, 100], 60), (None, None), ([], None)])
+def test_uebernahme_der_alten_stufen(alt, neu):
+    daten = {} if alt is None else {"CERT_RENEWAL_THRESHOLDS": alt}
+    assert settings_store._migrate_v12_to_v13(daten) == ({} if neu is None else {"CERT_ORDER_DAYS": neu})
 
 
 def test_abwahl_get_aendert_nichts_post_schaltet_ab(welt):
     import re
     from fastapi.testclient import TestClient
     from webui.app import app
-    _lauf(30)
+    _lauf(25)
     token = re.search(r"/erneuerung/abwahl/([A-Za-z0-9_\-]+)", welt.mails[0][2]).group(1)
     c = TestClient(app)
     r = c.get(f"/erneuerung/abwahl/{token}")
@@ -134,7 +224,7 @@ def test_abwahl_get_aendert_nichts_post_schaltet_ab(welt):
 def test_falsches_merkmal_ist_ungueltig(welt):
     from fastapi.testclient import TestClient
     from webui.app import app
-    _lauf(30)
+    _lauf(25)
     r = TestClient(app).post("/erneuerung/abwahl/falsch")
     assert "nicht mehr gültig" in r.text
     assert welt.werte["CA_USER_CONFIG"]["a@x.example"]["auto_renew"] is True
@@ -144,7 +234,7 @@ def test_abwahl_link_gilt_nur_fuer_das_aktuelle_zertifikat(welt):
     """Wurde inzwischen (auch von Hand) ein neues Zertifikat eingespielt, darf
     ein später Klick die Verlängerung des NEUEN nicht abschalten."""
     import erneuerung_vorankuendigung as ev
-    _lauf(30)
+    _lauf(25)
     token = welt.mails[0][2].split("/erneuerung/abwahl/")[1].split('"')[0]
     assert ev.abwahl_lesen(token) is not None
     welt.ablauf = "31.12.2027"                                  # neues Zertifikat ist Standard
@@ -176,9 +266,7 @@ def test_bestellung_offen_erkennt_hub_und_castle(monkeypatch):
 def test_widerrufenes_standardzertifikat_wird_sofort_bestellt(welt):
     """Mit widerrufenem Standard wird nicht mehr signiert — keine
     Ankündigungsfrist, sofort bestellen."""
-    import scheduler
-    scheduler._send_user_renewal_notification("a@x.example", {**CERT, "days_left": 200, "widerrufen": {"grund": "x"}},
-                                              settings_store.get("CA_USER_CONFIG")["a@x.example"], 30)
+    _lauf(200, widerrufen={"grund": "x"})
     assert welt.bestellt == ["a@x.example"] and welt.mails == []
 
 

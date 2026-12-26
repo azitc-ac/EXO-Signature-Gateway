@@ -518,7 +518,7 @@ DEFAULTS: dict = {
     "DIGICERT_PAYMENT_METHOD": "profile",  # profile = hinterlegte Kreditkarte | balance
     # ── Sectigo Certificate Manager (S/MIME REST API backend) ─────────────────
     # ── S/MIME lifecycle management ───────────────────────────────────────────
-    "CERT_RENEWAL_THRESHOLDS": [30, 14, 7, 1],  # Notify user at these days-before-expiry
+    "CERT_ORDER_DAYS": 14,           # „Automatisch erneuern“ bestellt so viele Tage vor dem Ablauf (erneuerung_vorankuendigung.py)
     "CA_USER_CONFIG": {},            # {email: {backend, portal_url, notify_user}}
     # ── Notifications (extended) ──────────────────────────────────────────────
     "NOTIFICATIONS_ENABLED": True,           # Global on/off switch for all notifications
@@ -825,7 +825,7 @@ def purge_obsolete() -> list:
 # new DEFAULTS key does NOT need a migration — that's handled automatically by
 # the dict-merge in init(). Migrations run once, in order, and are recorded via
 # the internal "_SCHEMA_VERSION" key so they never re-run on an already-migrated file.
-SETTINGS_SCHEMA_VERSION = 12
+SETTINGS_SCHEMA_VERSION = 13
 
 
 def _migrate_v0_to_v1(data: dict) -> dict:
@@ -1138,6 +1138,19 @@ def _migrate_v11_to_v12(data: dict) -> dict:
     return data
 
 
+def _migrate_v12_to_v13(data: dict) -> dict:
+    """CERT_RENEWAL_THRESHOLDS (Liste, nur in der Datei änderbar) wird zu CERT_ORDER_DAYS (eine Zahl, mit Feld).
+
+    Bestellt wurde an der zweitgrößten Stufe, bei nur einer an dieser. Die Vorgabe 30, 14, 7, 1 ergibt wieder 14."""
+    stufen = sorted({int(t) for t in data.pop("CERT_RENEWAL_THRESHOLDS", None) or []
+                     if str(t).strip().isdigit() and int(t) > 0})
+    if stufen:
+        data["CERT_ORDER_DAYS"] = min(stufen[-2] if len(stufen) > 1 else stufen[0], 60)
+        log.info("settings_store: Zertifikate werden %s Tage vor dem Ablauf bestellt (bisher Stufen %s)",
+                 data["CERT_ORDER_DAYS"], stufen)
+    return data
+
+
 # Ordered list of (target_version, migration_fn). Each fn receives the full
 # settings dict and returns the migrated dict. Append new entries as the
 # schema evolves — never remove, reorder, or renumber existing ones, since a
@@ -1155,6 +1168,7 @@ _MIGRATIONS: list[tuple[int, Callable[[dict], dict]]] = [
     (10, _migrate_v9_to_v10),
     (11, _migrate_v10_to_v11),
     (12, _migrate_v11_to_v12),
+    (13, _migrate_v12_to_v13),
 ]
 
 

@@ -17,6 +17,7 @@ WERTE = {
     "SECURE_PORTAL_RETENTION_DAYS": (30, 365, "Aufbewahrung im Portal"),
     "LE_RENEW_DAYS": (14, 30, "Tage vor Ablauf erneuern"),
     "CERT_WARN_DAYS": (14, 90, "Warnung vor dem Ablauf"),
+    "CERT_ORDER_DAYS": (14, 60, "Bestellen vor dem Ablauf"),
 }
 # Beim Lesen gilt nur diese Obergrenze: Einen früher gespeicherten größeren Wert zu kürzen, löschte Einträge.
 LESEN_BIS = 36500

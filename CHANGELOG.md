@@ -5,6 +5,15 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.182 — 2026-12-26 — S/MIME: Bestelltag für „Automatisch erneuern“ einstellbar
+
+- **Einstellungen → S/MIME, Feld „Automatisch erneuern: bestellen (Tage vor Ablauf)“ (neu):** Vorgabe 14. Angekündigt wird 14 Tage vor der Bestellung, bisher war das 30 Tage vor dem Ablauf. Schon verschickte Ankündigungen behalten ihr Datum.
+- **Spät eingeschaltet:** Schaltest du „Automatisch erneuern“ erst nach dem Bestelltag ein, bestellt das Gateway sofort. Fehlt die Einwilligung, fragt es sofort beim Postfachinhaber an und bestellt, sobald sie vorliegt. Bisher wartete es bis zur nächsten festen Stufe, manchmal bis einen Tag vor dem Ablauf.
+- **Gescheiterte Bestellungen** wiederholt das Gateway wöchentlich, in den letzten drei Tagen täglich.
+- **S/MIME → Bezug und Erneuerung:** Unter „Automatisch erneuern“ stehen der Tag der Ankündigung und der Tag der Bestellung, dazu, was ohne Einwilligung geschieht. Bisher stand dort als „Nächste Erneuerung“ der Tag der Ankündigung.
+
+**Zu tun:** Nichts. Postfächer mit „Automatisch erneuern“, deren Zertifikat in weniger als 14 Tagen abläuft und noch nicht bestellt ist, bestellt das Gateway beim nächsten Tageslauf.
+
 ## v1.17.181 — 2026-12-26 — „Signaturzertifikat“ in Mails und Seiten für Mitarbeiter
 
 - **Mails und Seiten für Mitarbeiter:** Statt „digitale Unterschrift“ heißt es jetzt „Signaturzertifikat“, und die Mails werden „digital signiert“. Jede Mail dazu erklärt in einem Satz, was das ist und dass es nichts mit der Signatur unter der Mail zu tun hat. Dieselben Wörter stehen auf der Hilfeseite, in „Meine Abwesenheit & Signatur“, in den S/MIME-Optionen in Outlook und auf den Seiten zum Zustimmen, Hochladen und Abschalten.

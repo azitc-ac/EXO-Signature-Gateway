@@ -55,9 +55,8 @@ def umgebung(monkeypatch):
 
 
 def _erneuern():
-    scheduler._send_user_renewal_notification(
-        "a@x.example", {}, {"backend": "castle_acme", "auto_renew": True, "notify_user": True}, 1)
-    # Schwelle 1 = letzte: dort wird ohne Ankündigung bestellt (erneuerung_vorankuendigung).
+    scheduler._automatisch_erneuern(
+        "a@x.example", {}, {"backend": "castle_acme", "auto_renew": True, "notify_user": True})
 
 
 def test_folgeaufgabe_laeuft_in_der_schleife_der_weboberflaeche(umgebung):

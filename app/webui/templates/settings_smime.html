@@ -98,9 +98,17 @@
     Ohne diesen Haken fragt die Automatik jeden Postfachinhaber per Mail um
     Zustimmung und bestellt erst danach — bei allen Anbietern.
   </p>
+  <div class="settings-row">
+    <label for="cert-order-days">Automatisch erneuern: bestellen (Tage vor Ablauf)</label>
+    <div class="settings-control"><input type="number" class="eng" id="cert-order-days" value="{{ s.CERT_ORDER_DAYS or 14 }}" min="1" max="60" style="width:80px"></div>
+  </div>
+  <p class="hint" style="margin:0 0 4px">
+    Gilt für Postfächer mit „Automatisch erneuern“ auf der <a href="/smime">S/MIME-Seite</a>. Angekündigt wird 14 Tage vor der
+    Bestellung. Schon verschickte Ankündigungen behalten ihr Datum.
+  </p>
   <div style="margin-top:8px">
     <button type="button" id="auto-enroll-btn" class="btn secondary"
-      data-wache="smime-schluesseltyp,auto-enroll,auto-enroll-weg,auto-enroll-einwilligung" data-wache-hinweis="auto-enroll-result"
+      data-wache="smime-schluesseltyp,cert-order-days,auto-enroll,auto-enroll-weg,auto-enroll-einwilligung" data-wache-hinweis="auto-enroll-result"
       onclick="speichereAutoEnroll()">Speichern</button>
     <span id="auto-enroll-result"></span>
   </div>
@@ -879,7 +887,8 @@ async function speichereAutoEnroll() {
   const sel = document.getElementById('auto-enroll-weg');
   const weg = sel ? sel.value : '';
   const nutzlast = {SMIME_AUTO_ENROLL: an, SMIME_AUTO_ENROLL_CA: weg,
-                    SMIME_SCHLUESSELTYP: feldWert('smime-schluesseltyp')};
+                    SMIME_SCHLUESSELTYP: feldWert('smime-schluesseltyp'),
+                    CERT_ORDER_DAYS: feldWert('cert-order-days')};
   // Einwilligung: Zeitpunkt nur beim bewussten SETZEN neu, beim Wegnehmen leer.
   const ewEl = document.getElementById('auto-enroll-einwilligung');
   const ewVorher = {{ 'true' if s.SMIME_AUTO_ENROLL_EINWILLIGUNG_AT else 'false' }};

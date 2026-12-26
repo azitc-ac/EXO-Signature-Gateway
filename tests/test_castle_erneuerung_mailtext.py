@@ -12,8 +12,3 @@ def test_castle_mail_behauptet_keine_bestellung():
     html = CastleAcmeBackend().get_instructions_html("a@x.example", 14, "01.12.2026", "", {})
     assert "noch <strong>nicht</strong> gestartet" in html
     assert "Kein weiterer Schritt" not in html
-
-
-def test_naechste_erneuerung_nutzt_die_erste_schwelle():
-    quelle = (Path(__file__).parent.parent / "app/webui/routen/smime.py").read_text(encoding="utf-8")
-    assert 'max(settings_store.get("CERT_RENEWAL_THRESHOLDS")' in quelle

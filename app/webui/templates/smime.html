@@ -397,6 +397,7 @@
             <label class="checkbox-label" style="font-size:13px">
               <input type="checkbox" class="lc-auto-renew" data-email="{{ u.email }}"
                      {% if ca_cfg.get('auto_renew') %}checked{% endif %}
+                     {% if u.erneuerung and u.erneuerung.bestellung == 'sofort' %}data-sofort="1"{% endif %}
                      onchange="_erneuernGeschaltet({{ u.email|tojson|forceescape }},this)">
               Automatisch erneuern
               <span class="lc-auto-price-dyn"
@@ -404,18 +405,24 @@
                 {% if _backend_info.get('price_cents') %}ca. {{ "%.2f"|format(_backend_info.price_cents / 100) | replace('.', ',') }} {{ _backend_info.get('currency','EUR') }}/Zert.{% endif %}
               </span>
             </label>
-            {% set _auto_cert = (u.certs | selectattr('is_default') | list | first) if u.certs else none %}
-            {% if not _auto_cert and u.certs %}{% set _auto_cert = u.certs[0] %}{% endif %}
+            {% set _plan = u.erneuerung %}
             <div class="lc-next-renewal" data-email="{{ u.email }}"
                  style="font-size:12px;color:#6b7280;margin-top:5px;margin-left:22px;{% if not ca_cfg.get('auto_renew') %}display:none;{% endif %}">
-              {% if _auto_cert and _auto_cert.get('next_renewal') %}
-              {% if _auto_cert.renewal_faellig %}Erneuerung fällig seit <strong>{{ _auto_cert.next_renewal }}</strong>, der nächste Tageslauf versucht es
-              {% else %}Nächste Erneuerung: <strong>{{ _auto_cert.next_renewal }}</strong>{% endif %}
-              <span style="color:#9ca3af">· Ablauf {{ _auto_cert.expiry }}</span>
+              {% if _plan %}
+              {% if _plan.bestellt %}Bestellt am <strong>{{ _plan.bestellt }}</strong>
+              {% elif _plan.bestellung == 'sofort' %}Bestellung {% if einwilligungen.get(u.email, {}).zustand != 'erteilt' and _backend_info.get('liest_postfach', true) %}<strong>sobald die Einwilligung vorliegt</strong>{% else %}<strong>beim nächsten Tageslauf</strong>{% endif %}
+              {% else %}
+              {% if _plan.ankuendigung == 'erfolgt' %}Schon angekündigt,
+              {% elif _plan.ankuendigung == 'naechster_lauf' %}Ankündigung <strong>beim nächsten Tageslauf</strong>,
+              {% elif _plan.ankuendigung %}Ankündigung am <strong>{{ _plan.ankuendigung }}</strong>,{% endif %}
+              Bestellung ab <strong>{{ _plan.bestellung }}</strong>
+              {% endif %}
+              <span style="color:#9ca3af">· Ablauf {{ _plan.ablauf }}</span>
               {% else %}
               Nächste Erneuerung: <span style="color:#9ca3af">–</span>
               {% endif %}
             </div>
+            <div class="hint" style="margin:4px 0 0 22px">Angekündigt wird {{ bestelltage + vorlauf }} Tage vor Ablauf, bestellt {{ bestelltage_text }} davor (<a href="/settings/smime#auto-enroll-card">ändern</a>). Schaltest du später ein, bestellt das Gateway sofort. Ohne Einwilligung fragt es zuerst den Postfachinhaber.</div>
             <span class="field-msg lc-stand"></span>
           </div>
           <!-- Einwilligung (einwilligung.py): Das Gateway liest das Postfach und
@@ -1509,7 +1516,21 @@ async function _caSofort(email, el) {
   }
   const text = d.ok ? '✓ gespeichert' : '✗ nicht gespeichert: ' + errText(d);
   showMsg(stand, text, d.ok);
+  if (d.ok && d.folge) { _folgeZeigen(email, d.folge, stand); return; }
   if (d.ok) setTimeout(() => { if (stand.textContent === text) showMsg(stand, '', true); }, 4000);
+}
+
+// Kurz vor dem Ablauf eingeschaltet: Das Gateway hat gleich gehandelt. Was, bleibt stehen.
+const _FOLGEN = {bestellt: '✓ gespeichert, das neue Zertifikat ist bestellt',
+                 laeuft: '✓ gespeichert, eine Bestellung läuft schon',
+                 angefragt: '✓ gespeichert, der Postfachinhaber ist per Mail gefragt. Stimmt er zu, wird sofort bestellt'};
+function _folgeZeigen(email, folge, stand) {
+  showMsg(stand, _FOLGEN[folge] || '✓ gespeichert', true);
+  const ew = document.querySelector(`.einwilligung[data-email="${CSS.escape(email)}"]`);
+  if (folge === 'angefragt' && ew && ew.dataset.ew === 'fehlt') {
+    ew.dataset.ew = 'angefragt';
+    ew.querySelector('.speicher-hinweis').textContent = 'Beim Postfachinhaber angefragt';
+  }
 }
 
 // Einschalten heißt bestellen ohne weitere Rückfrage. Kostet der gewählte Weg etwas, vorher fragen.
@@ -1518,7 +1539,8 @@ async function _erneuernGeschaltet(email, cb) {
   const info = _BACKEND_CAPS.find(b => b.name === weg) || {};
   if (cb.checked && info.umgebung === 'prod'
       && !confirm('Zertifikat für ' + email + ' künftig automatisch erneuern?\n\nJede Erneuerung kostet Geld'
-                  + (info.preis_text ? ' (' + info.preis_text + ' je Zertifikat zzgl. MwSt.)' : '') + '.')) {
+                  + (info.preis_text ? ' (' + info.preis_text + ' je Zertifikat zzgl. MwSt.)' : '') + '.'
+                  + (cb.dataset.sofort ? '\n\nDas Zertifikat läuft bald ab, die erste Bestellung geht sofort hinaus.' : ''))) {
     cb.checked = false;
     return;
   }

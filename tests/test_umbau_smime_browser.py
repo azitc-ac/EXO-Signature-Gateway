@@ -95,6 +95,62 @@ def test_automatisch_erneuern_mit_kosten_fragt_vorher(seite, postfach, monkeypat
     assert postfach()["auto_renew"] is True
 
 
+def _zertifikat(monkeypatch, tage):
+    from datetime import datetime, timedelta
+    ablauf = datetime.now() + timedelta(days=tage, hours=2)
+    monkeypatch.setattr(smime_store, "list_user_certs", lambda e: [
+        {"email": ADRESSE, "is_default": True, "slot_id": "s1", "subject": "CN=Max", "issuer": "CN=CA", "days_left": tage,
+         "expiry": ablauf.strftime("%d.%m.%Y"), "warning": tage < 30, "expired": False, "has_local_key": True}])
+    monkeypatch.setitem(settings_store._data, "_ERNEUERUNG_ANGEKUENDIGT", {})
+    monkeypatch.setitem(settings_store._data, "CERT_ORDER_DAYS", 14)
+    monkeypatch.setitem(settings_store._data, "CA_USER_CONFIG", {ADRESSE: {"backend": "castle_acme", "auto_renew": False}})
+    return lambda rest: (ablauf - timedelta(days=rest)).strftime("%d.%m.%Y")
+
+
+@pytest.mark.parametrize("breite", [1280, 393])
+def test_automatisch_erneuern_nennt_beide_tage(seite, postfach, monkeypatch, breite):  # noqa: F811
+    """Der Hinweis steht schon vor dem Einschalten da, die Tage kommen mit dem Haken."""
+    tag = _zertifikat(monkeypatch, 90)
+    pg = _offen(seite, breite=breite)
+    assert "Angekündigt wird 28 Tage vor Ablauf, bestellt 14 Tage davor" in pg.inner_text(".lc-auto-opts")
+    zeile = pg.locator(".lc-next-renewal")
+    assert not zeile.is_visible()
+    pg.check(".lc-auto-renew")
+    text = " ".join(zeile.inner_text().split())
+    assert text.startswith(f"Ankündigung am {tag(28)}, Bestellung ab {tag(14)}"), text
+
+
+@pytest.mark.parametrize("breite", [1280, 393])
+def test_spaet_einschalten_fragt_sofort_und_sagt_es(seite, postfach, monkeypatch, tmp_path, breite):  # noqa: F811
+    import acme_state
+    import config
+    import einwilligung
+    import notification
+    from ca_backends.castle_acme import CastleAcmeBackend
+    _zertifikat(monkeypatch, 3)
+    monkeypatch.setattr(config, "DATA_DIR", str(tmp_path))
+    gefragt, bestellt = [], []
+    monkeypatch.setattr(notification, "send_einwilligung_anfrage", lambda *a: gefragt.append(a[0]) or True)
+
+    async def bestellen(self, email, cfg, extra=None):
+        if not einwilligung.liegt_vor(email):
+            raise acme_state.EinwilligungFehlt("fehlt")
+        bestellt.append(email)
+        return True
+    monkeypatch.setattr(CastleAcmeBackend, "initiate_renewal", bestellen)
+    pg = _offen(seite, breite=breite)
+    pg.check(".lc-auto-renew")
+    pg.locator(".lc-auto-opts .lc-stand", has_text="Postfachinhaber ist per Mail gefragt").wait_for()
+    assert gefragt == [ADRESSE] and bestellt == []
+    assert "sobald die Einwilligung vorliegt" in " ".join(pg.inner_text(".lc-next-renewal").split())
+    assert "Beim Postfachinhaber angefragt" in pg.inner_text(".einwilligung")
+    with pg.expect_navigation():                                   # lädt nach dem Einwilligen neu
+        pg.locator(".einwilligung button", has_text="Als Administrator einwilligen").click()
+    assert bestellt == [ADRESSE]
+    pg.locator(".smime-user .zeile-mehr").click()
+    assert "Bestellt am" in pg.inner_text(".lc-next-renewal")
+
+
 @pytest.mark.parametrize("pfad, feld", [("/smime", ".lc-backend"), ("/settings/smime", "#auto-enroll-weg")])
 def test_seltene_wege_stehen_am_ende(seite, postfach, pfad, feld):  # noqa: F811
     pg = seite(pfad, breite=1280)

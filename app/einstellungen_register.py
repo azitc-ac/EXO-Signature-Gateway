@@ -91,7 +91,7 @@ REGISTER: dict[str, E] = {
     "BOOTSTRAP_REDIRECT_URIS": E(art=STRUKTUR, ort="/api/setup/bootstrap-client"),
     "CATALOG_PROVIDERS_DISABLED": E(art=STRUKTUR, ort="/api/cert/catalog"),
     "CA_USER_CONFIG": E(art=STRUKTUR, ort="/api/acme/account-reset"),
-    "CERT_RENEWAL_THRESHOLDS": E(art=STRUKTUR, ort="/smime"),
+    "CERT_ORDER_DAYS": E(art=OPTION, ort="settings_smime.html"),
     "CERT_WARN_DAYS": E(art=OPTION, ort="settings.html"),
     "CLIENT_ID": E(art=OPTION, ort="/api/setup/bootstrap-client"),
     "CLIENT_SECRET": E(art=GEHEIMNIS, ort="/setup"),

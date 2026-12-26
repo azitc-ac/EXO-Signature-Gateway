@@ -4,10 +4,13 @@ ZWECK
 -----
 Seit v1.12.115 verlängert der tägliche Lauf auch über den Hub (kostenpflichtig)
 und nach Sammelbestellungen. Eine Verlängerung ohne Vorwarnung wäre eine
-Bestellung, von der niemand weiß. Deshalb: Bei der ersten Schwelle
-(CERT_RENEWAL_THRESHOLDS, Vorgabe 30 Tage) wird angekündigt statt bestellt;
-bestellt wird bei der nächsten (Vorgabe 14 Tage). Dazwischen lässt sich die
-Verlängerung über einen Link abwählen.
+Bestellung, von der niemand weiß. Deshalb wird VORLAUF Tage vor der Bestellung
+angekündigt; bestellt wird CERT_ORDER_DAYS vor dem Ablauf (Vorgabe 14).
+Dazwischen lässt sich die Verlängerung über einen Link abwählen.
+
+Wird die Automatik erst danach eingeschaltet, entfällt die Ankündigung: Es
+wird sofort bestellt (`scheduler.gleich_erneuern`), ohne Einwilligung sofort
+gefragt. `schritt()` ist die EINE Regel für Tageslauf und Oberfläche.
 
 Empfänger:
 * Hat der Postfachinhaber eingewilligt, dass das Gateway für ihn bestellt
@@ -22,7 +25,9 @@ Ablauf des Zertifikats; danach ist er wirkungslos.
 
 Zustand im internen Schlüssel `_ERNEUERUNG_ANGEKUENDIGT`:
 ``{postfach: {"ablauf": "TT.MM.JJJJ", "am": "JJJJ-MM-TT", "an": "verwaltung|inhaber|niemand",
-              "token": sha256, "bestellung_ab": "TT.MM.JJJJ", "bestellen_bei": Tage}}``
+              "token": sha256, "bestellung_ab": "TT.MM.JJJJ", "bestellen_bei": Tage,
+              "versuche": Zahl, "zuletzt": "JJJJ-MM-TT", "bestellt_am": "JJJJ-MM-TT"}}``
+Ohne "token" gab es keine Ankündigung (spät eingeschaltet), nur Versuche.
 """
 from __future__ import annotations
 
@@ -31,11 +36,14 @@ import logging
 import secrets
 from datetime import datetime, timedelta
 
+import fristen
 import settings_store
 
 log = logging.getLogger(__name__)
 
 SCHLUESSEL = "_ERNEUERUNG_ANGEKUENDIGT"
+VORLAUF = 14              # Tage zwischen Ankündigung und Bestellung
+VERSUCHE_MAX = 10         # je Zertifikat; danach muss jemand nachsehen
 
 
 def _norm(email: str) -> str:
@@ -59,6 +67,89 @@ def eintrag(email: str, ablauf: str) -> dict | None:
     Ankündigung für ein früheres Zertifikat zählt nicht."""
     e = _alle().get(_norm(email))
     return e if e and e.get("ablauf") == ablauf else None
+
+
+def _tage(cert: dict) -> int:
+    # Widerrufen signiert nicht mehr: wie abgelaufen, eine Frist hätte keinen Sinn.
+    return 0 if cert.get("widerrufen") else int(cert.get("days_left", 0))
+
+
+def _eintrag_aus(alle: dict, email: str, cert: dict) -> dict:
+    e = alle.get(_norm(email)) or {}
+    return e if e.get("ablauf") == cert.get("expiry", "") else {}
+
+
+def schritt(email: str, cert: dict, alle: dict | None = None) -> str:
+    """Was heute ansteht: "warten", "ankuendigen" oder "bestellen".
+
+    Nach einer Ankündigung gilt deren Datum, auch wenn die Einstellung sich
+    seither geändert hat: Bis dahin hat der Leser Zeit zum Abwählen."""
+    e, tage = _eintrag_aus(_alle() if alle is None else alle, email, cert), _tage(cert)
+    x = fristen.tage("CERT_ORDER_DAYS")
+    if tage > (int(e.get("bestellen_bei") or 0) if e.get("token") and not cert.get("widerrufen") else x):
+        return "ankuendigen" if not e.get("token") and tage <= x + VORLAUF else "warten"
+    return "bestellen"
+
+
+def versuch_erlaubt(email: str, cert: dict) -> bool:
+    """Darf heute (noch) bestellt werden? Nach einem Fehlschlag wöchentlich, in den
+    letzten drei Tagen und nach einem Widerruf täglich, zusammen höchstens
+    VERSUCHE_MAX. Steht in den Einstellungen, nicht im Speicher: Ein Neustart
+    darf keinen zweiten Versuch am selben Tag auslösen."""
+    e = _eintrag_aus(_alle(), email, cert)
+    if not e.get("versuche"):
+        return True
+    try:
+        her = (datetime.now() - datetime.strptime(e.get("zuletzt", ""), "%Y-%m-%d")).days
+    except ValueError:
+        her = 7
+    return int(e["versuche"]) < VERSUCHE_MAX and her >= (1 if _tage(cert) <= 3 else 7)
+
+
+def versuch_vermerken(email: str, cert: dict) -> dict | None:
+    """Vor der Bestellung festhalten, damit auch ein abgestürzter Versuch zählt.
+    Liefert den Eintrag davor, für `versuch_zuruecknehmen`."""
+    alle = _alle()
+    vorher = alle.get(_norm(email))
+    e = dict(_eintrag_aus(alle, email, cert)) or {"ablauf": cert.get("expiry", "")}
+    e.update(versuche=int(e.get("versuche") or 0) + 1, zuletzt=datetime.now().strftime("%Y-%m-%d"))
+    alle[_norm(email)] = e
+    _schreiben(alle)
+    return vorher
+
+
+def versuch_zuruecknehmen(email: str, vorher: dict | None) -> None:
+    alle = _alle()
+    alle.pop(_norm(email), None)
+    if vorher is not None:
+        alle[_norm(email)] = vorher
+    _schreiben(alle)
+
+
+def plan(email: str, cert: dict, alle: dict | None = None) -> dict:
+    """Wann der tägliche Lauf ankündigt und wann er bestellt, für die Anzeige am
+    Haken „Automatisch erneuern“. Gleiche Regel wie `schritt`;
+    `tests/test_erneuerung_plan.py` vergleicht beide Tag für Tag.
+
+    ``{"ankuendigung": Datum | "naechster_lauf" | "erfolgt" | "",
+       "bestellung": Datum | "sofort", "bestellt": Datum | ""}``; "" = es wird
+    ohne Ankündigung bestellt. `alle`: der ganze Bestand (`_alle`), einmal
+    gelesen für Seiten mit vielen Postfächern."""
+    alle = _alle() if alle is None else alle
+    ablauf, tage, x = cert.get("expiry", ""), _tage(cert), fristen.tage("CERT_ORDER_DAYS")
+    e = _eintrag_aus(alle, email, cert)
+    bestellt = _datum(e.get("bestellt_am", ""))
+    if e.get("token") and not cert.get("widerrufen"):
+        return {"ankuendigung": "erfolgt", "bestellung": _bestellung_ab(ablauf, int(e.get("bestellen_bei") or 0)),
+                "bestellt": bestellt}
+    if tage <= x:
+        return {"ankuendigung": "", "bestellung": "sofort", "bestellt": bestellt}
+    return {"ankuendigung": "naechster_lauf" if tage <= x + VORLAUF else _bestellung_ab(ablauf, x + VORLAUF),
+            "bestellung": _bestellung_ab(ablauf, x), "bestellt": bestellt}
+
+
+def _datum(iso: str) -> str:
+    return ".".join(reversed(iso.split("-"))) if iso else ""
 
 
 def _bestellung_ab(ablauf: str, tage_vorher: int) -> str:
