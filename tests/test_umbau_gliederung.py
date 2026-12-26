@@ -80,16 +80,22 @@ def test_jeder_weitergeleitete_anker_hat_ein_ziel():
 
 
 def test_verborgenes_abweichendes_wird_gezaehlt(monkeypatch):
-    grund = {k: settings_store.DEFAULTS[k] for v in reg.ERWEITERT.values() for k in v}
+    grund = dict(settings_store.DEFAULTS)
     for seite in reg.ERWEITERT:
-        assert reg.abweichend(seite, dict(settings_store.DEFAULTS)) == 0, seite
-    assert reg.abweichend("allgemein", {**grund, "NOTIFY_STARTUP": True}) == 0          # ab Werk an
-    assert reg.abweichend("allgemein", {**grund, "NOTIFY_STARTUP": False}) == 1
-    werte = {**settings_store.DEFAULTS, "SMTP_ARBEITER": 64, "GRAPH_SMTP_FALLBACK": True}
+        assert reg.abweichend(seite, grund) == {}, seite
+    assert reg.abweichend("allgemein", {**grund, "NOTIFY_STARTUP": True}) == {}          # ab Werk an
+    assert reg.abweichend("allgemein", {**grund, "NOTIFY_STARTUP": False}) == {"notify-startup": True}
+    # Drei Einstellungen, ein Kästchen: zählt einmal.
+    assert reg.abweichend("allgemein", {**grund, "NOTIFY_SMIME_EXPIRY": False, "NOTIFY_CERT_RENEWAL": False}) == {"notify-smime": True}
+    assert reg.abweichend("allgemein", {**grund, "NOTIFICATION_MAILBOX": "gateway@firma.at"}) == {}, "notwendige Angabe, kein Standard"
+    assert reg.abweichend("lizenz", {**grund, "HUB_BASE_URL": reg.HUB_STANDARD}) == {}, "verbunden ist keine Abweichung"
+    verbinden = (Path(__file__).resolve().parent.parent / "app/webui/templates/settings_connect.html").read_text(encoding="utf-8")
+    assert f"const HUB_DEFAULT_BASE='{reg.HUB_STANDARD}'" in verbinden
+    werte = {**grund, "SMTP_ARBEITER": 64, "GRAPH_SMTP_FALLBACK": True}
     monkeypatch.setattr(settings_store, "reinject_mode", lambda: "smtp")
-    assert reg.abweichend("mailfluss", werte) == 1       # der Graph-Haken ist in diesem Rückweg nicht zu sehen
+    assert reg.abweichend("mailfluss", werte) == {"smtp-arbeiter": 32}       # der Graph-Haken ist in diesem Rückweg nicht zu sehen
     monkeypatch.setattr(settings_store, "reinject_mode", lambda: "graph")
-    assert reg.abweichend("mailfluss", werte) == 2
+    assert len(reg.abweichend("mailfluss", werte)) == 2
 
 
 @pytest.mark.parametrize("weg,da,fehlt", [

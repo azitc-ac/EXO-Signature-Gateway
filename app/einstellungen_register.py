@@ -414,42 +414,59 @@ def _dns01_katalog_felder() -> dict[str, E]:
 REGISTER.update(_dns01_katalog_felder())
 
 
-# Je Seite, was hinter „Erweiterte Einstellungen“ steht: Weicht etwas davon von der
-# Vorgabe ab, sagt der Schalter es dazu — verborgen darf es sein, übersehen werden nicht.
-ERWEITERT: dict[str, tuple[str, ...]] = {
-    "allgemein": ("NOTIFICATION_MAILBOX", "NOTIFICATION_DG_ACCEPT_EXTERNAL", "NOTIFY_STARTUP", "NOTIFY_SMIME_EXPIRY",
-                  "NOTIFY_CERT_RENEWAL", "NOTIFY_RENEWAL_NOTICE", "NOTIFY_LE_EVENTS", "NOTIFY_CERT_WAITING",
-                  "NOTIFY_DMARC", "NOTIFY_LOCAL_ADMIN_LOGIN", "NOTIFY_USER_CERT", "CERT_WARN_DAYS"),
-    "mailfluss": ("RELAY_TENANT_STRENG", "EXO_ERKENNUNG", "SMTP_PROXY_QUELLEN", "SMTP_ARBEITER", "SMTP_MAX_EMPFAENGER",
-                  "SMTP_MAX_VERBINDUNGEN", "SMTP_MAX_JE_ADRESSE", "HOSTS_EINTRAEGE", "DIREKT_HELO", "DIREKT_AUSSEN_IP",
-                  "DIREKTVERSAND_PROBE_POSTFACH", "DIREKTVERSAND_PROBE_EXTERN"),
-    "exchange-lokal": ("EWS_ONPREM_VERBINDEN", "EWS_ONPREM_CA", "EWS_LDAP_BASIS", "EWS_BEREICH_OU"),
-    "lizenz": ("HUB_BASE_URL",),
-    "betrieb": ("UPDATE_CHANNEL", "LOG_LEVEL", "LOG_TIMEZONE", "WEBUI_HINTER_TLS_PROXY", "WEBUI_VERTRAUTE_PROXYS"),
+# Je Seite, was hinter „Erweiterte Einstellungen“ steht, mit der id seines Felds: Weicht etwas davon vom Standard ab,
+# sagt der Schalter es dazu und markiert das Feld — verborgen darf es sein, übersehen werden nicht.
+# Nicht dabei: NOTIFICATION_MAILBOX. Das Postfach muss jeder eintragen, einen Standard gibt es dafür nicht.
+ERWEITERT: dict[str, dict[str, str]] = {
+    "allgemein": {
+        "NOTIFICATION_DG_ACCEPT_EXTERNAL": "notif-dg-external", "NOTIFY_STARTUP": "notify-startup", "NOTIFY_SMIME_EXPIRY": "notify-smime",
+        "NOTIFY_CERT_RENEWAL": "notify-smime", "NOTIFY_RENEWAL_NOTICE": "notify-smime", "NOTIFY_LE_EVENTS": "notify-le-events",
+        "NOTIFY_CERT_WAITING": "notify-cert-waiting", "NOTIFY_DMARC": "notify-dmarc", "NOTIFY_LOCAL_ADMIN_LOGIN": "notify-local-admin-login",
+        "NOTIFY_USER_CERT": "notify-user-cert", "CERT_WARN_DAYS": "cert-warn-days"},
+    "mailfluss": {
+        "RELAY_TENANT_STRENG": "tenant-streng", "EXO_ERKENNUNG": "exo-erkennung", "SMTP_PROXY_QUELLEN": "proxy-quellen",
+        "SMTP_ARBEITER": "smtp-arbeiter", "SMTP_MAX_EMPFAENGER": "grenze-empfaenger", "SMTP_MAX_VERBINDUNGEN": "grenze-verbindungen",
+        "SMTP_MAX_JE_ADRESSE": "grenze-adresse", "HOSTS_EINTRAEGE": "hosts-text", "DIREKT_HELO": "direkt-helo",
+        "DIREKT_AUSSEN_IP": "direkt-ip", "DIREKTVERSAND_PROBE_POSTFACH": "probe-postfach", "DIREKTVERSAND_PROBE_EXTERN": "probe-extern"},
+    "exchange-lokal": {"EWS_ONPREM_VERBINDEN": "ews-verbinden", "EWS_ONPREM_CA": "ews-ca", "EWS_LDAP_BASIS": "ews-ldap-basis",
+                       "EWS_BEREICH_OU": "ews-bereich-ou"},
+    "lizenz": {"HUB_BASE_URL": "hub-base-select"},
+    "betrieb": {"UPDATE_CHANNEL": "upd-channel", "LOG_LEVEL": "log-level", "LOG_TIMEZONE": "log-timezone",
+                "WEBUI_HINTER_TLS_PROXY": "hinter-tls-proxy", "WEBUI_VERTRAUTE_PROXYS": "vertraute-proxys-feld"},
 }
 
 # Zustellwege: nur im jeweiligen Rückweg zu sehen (_mailfluss_zustellwege.html).
-ERWEITERT_JE_RUECKWEG: dict[str, tuple[str, ...]] = {
-    "smtp": ("EXO_PORT", "GRUPPEN_VIA_GRAPH"),
-    "graph": ("GRAPH_MIXED_FORK_MODE", "GRAPH_SMTP_FALLBACK"),
-    "graph_plus": ("GRAPH_MIXED_FORK_MODE", "GRAPH_SMTP_FALLBACK", "GRAPH_PLUS_EINGANG", "SMTP_SUBMIT_HOST",
-                   "SMTP_SUBMIT_PORT", "SMTP_SUBMIT_CLIENT_ID", "SMTP_SUBMIT_USER"),
+_NUR_GRAPH = {"GRAPH_MIXED_FORK_MODE": "mixed-fork-select", "GRAPH_SMTP_FALLBACK": "graph-smtp-fallback"}
+ERWEITERT_JE_RUECKWEG: dict[str, dict[str, str]] = {
+    "smtp": {"EXO_PORT": "exo-port", "GRUPPEN_VIA_GRAPH": "gruppen-graph"},
+    "graph": _NUR_GRAPH,
+    "graph_plus": {**_NUR_GRAPH, "GRAPH_PLUS_EINGANG": "graph-plus-eingang-select", "SMTP_SUBMIT_HOST": "smtp-submit-host",
+                   "SMTP_SUBMIT_PORT": "smtp-submit-port", "SMTP_SUBMIT_CLIENT_ID": "smtp-submit-clientid",
+                   "SMTP_SUBMIT_USER": "smtp-submit-user"},
 }
 
 
-def abweichend(seite: str, werte: dict) -> int:
-    """Wie viele Einstellungen hinter dem Schalter stehen nicht auf der Vorgabe?"""
+# Beim Verbinden mit dem Hub trägt die Seite dessen übliche Adresse ein; leer heißt nur „noch nicht verbunden“.
+HUB_STANDARD = "https://sighub.zarenko.net"
+
+
+def abweichend(seite: str, werte: dict) -> dict:
+    """{id des Felds: Standard} je Einstellung hinter dem Schalter, die nicht auf dem Standard steht. Hängen mehrere
+    Einstellungen an einem Kästchen, zählt es einmal."""
     import settings_store
-    schluessel = ERWEITERT[seite]
+    felder = dict(ERWEITERT[seite])
     if seite == "mailfluss":
-        schluessel += ERWEITERT_JE_RUECKWEG.get(settings_store.reinject_mode(), ())
-    zahl = 0
-    for k in schluessel:
+        felder |= ERWEITERT_JE_RUECKWEG.get(settings_store.reinject_mode(), {})
+    aus = {}
+    for k, feld in felder.items():
         vorgabe = settings_store.DEFAULTS[k]
         vorgabe = True if vorgabe is None else vorgabe      # NOTIFY_*: ohne Eintrag an
         wert = vorgabe if werte.get(k) is None else werte[k]
-        zahl += (wert or None) != (vorgabe or None)         # leer, 0 und aus sind gleichwertig
-    return zahl
+        if k == "HUB_BASE_URL":
+            vorgabe, wert = HUB_STANDARD, wert or HUB_STANDARD
+        if (wert or None) != (vorgabe or None):             # leer, 0 und aus sind gleichwertig
+            aus[feld] = ", ".join(vorgabe) if isinstance(vorgabe, list) else vorgabe
+    return aus
 
 
 def nach_art(art: str) -> list[str]:

@@ -16,7 +16,8 @@
   Bereich, deshalb gilt der Schalter, einmal eingeschaltet, überall.
 
   `adv_abweichend` (optional, aus der Route: `einstellungen_register.abweichend()`):
-  Zahl der verborgenen Einstellungen, die nicht auf der Vorgabe stehen.
+  {id des Felds: Standard} der verborgenen Einstellungen, die nicht auf dem Standard stehen. Der Schalter nennt ihre
+  Zahl, ein Klick darauf blendet sie ein, und an jedem Feld steht, was der Standard wäre.
 #}
 <div class="erweitert-schalter">
   <label>
@@ -24,5 +25,42 @@
            onchange="_toggleAdv({{ adv_id|tojson|forceescape }}, this.checked)">
     Erweiterte Einstellungen
   </label>{% if adv_abweichend %}
-  <span class="hint" style="margin-left:8px" title="Hinter dem Schalter stehen Einstellungen, die nicht dem Standard entsprechen.">{{ adv_abweichend }} abweichend</span>{% endif %}
+  <button type="button" class="abweichend-knopf" onclick="abweichendeZeigen()">{% if adv_abweichend|length == 1 %}1 Einstellung weicht{% else %}{{ adv_abweichend|length }} Einstellungen weichen{% endif %} vom Standard ab</button>{% endif %}
 </div>
+{% if adv_abweichend %}
+<script>
+(function () {
+  var standard = {{ adv_abweichend|tojson }};
+  function wert(el) { return el.type === 'checkbox' ? el.checked : el.value.trim(); }
+  function name(el, w) {
+    if (el.type === 'checkbox') return w ? 'an' : 'aus';
+    var o = el.options && Array.prototype.find.call(el.options, function (x) { return x.value === String(w); });
+    if (o) return o.textContent.trim().replace(/ \((Standard|empfohlen)\)$/, '');
+    return String(w) || 'leer';
+  }
+  document.addEventListener('DOMContentLoaded', function () {
+    Object.keys(standard).forEach(function (id) {
+      var el = document.getElementById(id);
+      if (!el) return;
+      var marke = document.createElement('span');
+      marke.className = 'abweichend-marke';
+      marke.textContent = 'geändert, Standard: ' + name(el, standard[id]);
+      var schild = el.closest('label') || document.querySelector('label[for="' + id + '"]');
+      if (schild) schild.appendChild(marke); else el.insertAdjacentElement('afterend', marke);
+      // Zurück auf dem Standard: Die Marke stimmt nicht mehr, auch ohne Neuladen.
+      el.addEventListener('change', function () { marke.hidden = String(wert(el)) === String(standard[id]); });
+    });
+  });
+  window.abweichendeZeigen = function () {
+    document.getElementById('adv-cb-{{ adv_id }}').checked = true;
+    _toggleAdv({{ adv_id|tojson }}, true);
+    var marken = Array.prototype.slice.call(document.querySelectorAll('.abweichend-marke'));
+    marken.forEach(function (m) {
+      for (var d = m.closest('details'); d; d = d.parentElement && d.parentElement.closest('details')) d.open = true;
+    });
+    var erste = marken.find(function (m) { return m.getClientRects().length; });
+    if (erste) erste.scrollIntoView({behavior: 'smooth', block: 'center'});
+  };
+})();
+</script>
+{% endif %}

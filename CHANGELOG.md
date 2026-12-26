@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.180 — 2026-12-26 — Geänderte erweiterte Einstellungen sind markiert
+
+- **Erweiterte Einstellungen:** Neben dem Schalter steht jetzt „3 Einstellungen weichen vom Standard ab“ statt „3 abweichend“. Ein Klick darauf blendet sie ein. An jedem geänderten Feld steht, was der Standard wäre. Das Postfach für Benachrichtigungen und die übliche Adresse des Hubs zählen nicht mehr mit, beides ist keine Abweichung.
+
+**Zu tun:** Nichts.
+
 ## v1.17.179 — 2026-12-26 — Klarere Rückfrage beim Anerkennen einer Zertifizierungsstelle
 
 - **S/MIME, wartende Zertifikate:** Die Rückfragen beim Freigeben sprechen von „dieser Zertifizierungsstelle“ statt von „derselben Stelle“.
