@@ -550,14 +550,14 @@ class Abgelaufen(ValueError):
 
     def __init__(self, bis):
         super().__init__(f"Das Zertifikat ist am {bis.strftime('%d.%m.%Y')} abgelaufen. Zum Öffnen alter Mails taugt es noch, "
-                         "zum Unterschreiben nicht.")
+                         "zum Signieren nicht.")
 
 
 class NochNichtGueltig(Abgelaufen):
     """Das Zertifikat gilt erst später: hinterlegen ja, unterschreiben erst dann."""
 
     def __init__(self, ab):
-        ValueError.__init__(self, f"Das Zertifikat gilt erst ab {ab.strftime('%d.%m.%Y')}. Bis dahin wird damit nicht unterschrieben; "
+        ValueError.__init__(self, f"Das Zertifikat gilt erst ab {ab.strftime('%d.%m.%Y')}. Bis dahin wird damit nicht signiert; "
                             "ein schon hinterlegtes gültiges bleibt solange der Standard.")
 
 

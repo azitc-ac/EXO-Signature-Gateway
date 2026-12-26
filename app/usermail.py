@@ -95,6 +95,10 @@ _CERT_PLATZHALTER = {
 _CERT_BEISPIEL = {"empfaenger": "vorname.nachname@example.org",
                   "ca": "Muster-Zertifikate"}
 
+# In jeder Mail zum Zertifikat: „Signatur“ heißt für die meisten der Text unter der Mail.
+_WAS_ES_IST = ('Mit dem Signaturzertifikat werden deine Mails digital signiert. Daran erkennen Empfänger, dass die Mail '
+               'wirklich von dir ist. Mit der Signatur unter deinen Mails hat das nichts zu tun.')
+
 VORLAGEN: dict[str, dict] = {
     "cert_pending": {
         "anzeige": "Zertifikat: Bestätigung angekündigt",
@@ -107,11 +111,10 @@ VORLAGEN: dict[str, dict] = {
                   "unerwartete, meist englische Mail mit Bestätigungslink. "
                   "Bestätigt wird mit seiner Zustimmung vom Gateway; bestellt "
                   "wird seit v1.10.40 nur noch mit Zustimmung."),
-        "betreff": "Deine Mails bekommen eine digitale Unterschrift",
+        "betreff": "Deine Mails werden künftig digital signiert",
         "farbe": "#1e40af",
         "bloecke": [
-            _abs('Deine Mails von **{{ empfaenger }}** bekommen eine digitale Unterschrift. Sie zeigt dem Empfänger, '
-                 'dass die Mail wirklich von dir ist. Du hast dem zugestimmt.'),
+            _abs('Für **{{ empfaenger }}** wird ein Signaturzertifikat ausgestellt, du hast dem zugestimmt. ' + _WAS_ES_IST),
             _abs('Gleich bekommst du dazu eine Mail von **{{ ca }}**, oft auf Englisch. **Die Mail von {{ ca }} ist echt.** '
                  'Du musst darin **nichts anklicken**, das erledigt dein Firmenserver für dich.'),
             _abs('Du gibst **kein Passwort** ein und **installierst nichts**.'),
@@ -133,13 +136,12 @@ VORLAGEN: dict[str, dict] = {
                   "ist. Sagt ihm, dass er nichts tun muss — und dass er die "
                   "Installationsaufforderung der Zertifizierungsstelle ignorieren "
                   "kann."),
-        "betreff": "✓ Deine Mails sind jetzt digital unterschrieben",
+        "betreff": "✓ Deine Mails sind jetzt digital signiert",
         "farbe": "#16a34a",
         "bloecke": [
-            _abs('Ab sofort tragen deine Mails von **{{ empfaenger }}** eine digitale Unterschrift. Empfänger sehen '
-                 'daran, dass die Mail wirklich von dir ist. Deine Grußformel am Ende der Mail ändert sich nicht.'),
+            _abs('Das Signaturzertifikat für **{{ empfaenger }}** ist da. ' + _WAS_ES_IST),
             _abs('**Du musst nichts tun.** Fordert dich eine Mail von {{ ca }} auf, etwas zu installieren, '
-                 'kannst du das ignorieren. Das Unterschreiben erledigt dein Firmenserver.'),
+                 'kannst du das ignorieren. Das Signieren erledigt dein Firmenserver.'),
         ],
     },
     "cert_mails_ersetzt": {
@@ -180,7 +182,7 @@ VORLAGEN: dict[str, dict] = {
         },
         "beispiel": {"empfaenger": "vorname.nachname@example.org", "tage": 14,
                      "ablauf": "22.10.2026", "abgelaufen": False, "dringend": False},
-        "betreff": ("⚠ Deine digitale Unterschrift {% if abgelaufen %}ist abgelaufen{% else %}"
+        "betreff": ("⚠ Dein Signaturzertifikat {% if abgelaufen %}ist abgelaufen{% else %}"
                     "läuft in {{ tage }} Tagen ab{% endif %}"),
         "farbe": "#e67e22",
         # Rot ab 7 Tagen vor dem Ablauf, sonst orange. Die
@@ -188,17 +190,17 @@ VORLAGEN: dict[str, dict] = {
         # ⚠️ `dringend` statt `tage <= 7`: Der Freitext wird vor dem Rendern
         # maskiert, aus `<=` würde `&lt;=` und die Bedingung bräche.
         "bloecke": [
-            _abs('{% if dringend %}{farbe=#e74c3c}⚠ Deine digitale Unterschrift '
+            _abs('{% if dringend %}{farbe=#e74c3c}⚠ Dein Signaturzertifikat '
                  '{% if abgelaufen %}ist abgelaufen'
                  '{% else %}läuft in {{ tage }} Tagen ab{% endif %}{/farbe}'
-                 '{% else %}⚠ Deine digitale Unterschrift läuft in {{ tage }} Tagen ab'
+                 '{% else %}⚠ Dein Signaturzertifikat läuft in {{ tage }} Tagen ab'
                  '{% endif %}', bold=True, size="15pt", color="#e67e22"),
             {"type": "spacer", "height": 10},
-            _abs('Deine Mails von **{{ empfaenger }}** tragen eine digitale Unterschrift. Dafür gibt es eine Datei, '
-                 'das Zertifikat. {% if abgelaufen %}Es ist seit dem **{{ ablauf }}** abgelaufen.'
-                 '{% else %}Es gilt noch bis zum **{{ ablauf }}**.{% endif %}'),
-            _abs('{% if abgelaufen %}Deine Mails kommen weiter an, aber ohne diese Unterschrift.'
-                 '{% else %}Danach kommen deine Mails weiter an, aber ohne diese Unterschrift.{% endif %}'),
+            _abs('Das Signaturzertifikat für **{{ empfaenger }}** {% if abgelaufen %}ist seit dem **{{ ablauf }}** '
+                 'abgelaufen. Deine Mails kommen weiter an, werden aber nicht mehr digital signiert.'
+                 '{% else %}gilt noch bis zum **{{ ablauf }}**. Danach kommen deine Mails weiter an, werden aber nicht '
+                 'mehr digital signiert.{% endif %}'),
+            _abs(_WAS_ES_IST),
             {"type": "spacer", "height": 8},
             _abs('Das ist zu tun:', bold=True, size="13pt", color="#1e293b"),
         ],
@@ -218,14 +220,15 @@ VORLAGEN: dict[str, dict] = {
                         "ablauf": "Ablaufdatum des jetzigen Zertifikats",
                         "ab": "Datum, ab dem das neue bestellt wird"},
         "beispiel": {**_CERT_BEISPIEL, "ablauf": "22.12.2026", "ab": "08.12.2026"},
-        "betreff": "Deine digitale Unterschrift wird verlängert",
+        "betreff": "Dein Signaturzertifikat wird verlängert",
         "farbe": "#1e40af",
         "bloecke": [
-            _abs('Die digitale Unterschrift deiner Mails von **{{ empfaenger }}** gilt noch bis zum **{{ ablauf }}**.'),
-            _abs('{% if ab %}Ab dem **{{ ab }}** wird sie{% else %}Sie wird{% endif %} automatisch verlängert'
-                 '{% if ca %}, über **{{ ca }}**{% endif %}. **Du musst nichts tun.**'),
+            _abs('Das Signaturzertifikat für **{{ empfaenger }}** gilt noch bis zum **{{ ablauf }}**. '
+                 '{% if ab %}Ab dem **{{ ab }}** wird es{% else %}Es wird{% endif %} automatisch verlängert'
+                 '{% if ca %}, von **{{ ca }}**{% endif %}. **Du musst nichts tun.**'),
             _abs('Möchtest du das nicht, schalte die Verlängerung mit dem Knopf unten ab. Deine Mails kommen dann '
-                 'weiter an, aber ohne digitale Unterschrift.'),
+                 'weiter an, werden aber nicht mehr digital signiert.'),
+            _abs(_WAS_ES_IST),
             _abs('Kommt dir diese Mail komisch vor? Dann klick nichts an und frag kurz deine IT.',
                  color="#4b5563", size="11pt"),
         ],
@@ -243,13 +246,12 @@ VORLAGEN: dict[str, dict] = {
                   "Der Knopf zur Bestätigungsseite wird unter dem Text angefügt."),
         "platzhalter": _CERT_PLATZHALTER,
         "beispiel": _CERT_BEISPIEL,
-        "betreff": "Dein Ja wird gebraucht: digitale Unterschrift für deine Mails",
+        "betreff": "Dein Ja wird gebraucht: Signaturzertifikat für deine Mails",
         "farbe": "#1e40af",
         "bloecke": [
-            _abs('Deine Mails von **{{ empfaenger }}** sollen eine digitale Unterschrift bekommen. Sie zeigt dem '
-                 'Empfänger, dass die Mail wirklich von dir ist. Ausgestellt wird sie von **{{ ca }}**.'),
-            _abs('**So läuft das ab:** {{ ca }} schickt eine Mail an dein Postfach und will wissen, ob es wirklich dir '
-                 'gehört. Diese eine Mail kann der Server deiner Firma für dich beantworten. Dann musst du nichts tun.'),
+            _abs('Für **{{ empfaenger }}** soll ein Signaturzertifikat ausgestellt werden, von **{{ ca }}**. ' + _WAS_ES_IST),
+            _abs('**So läuft das ab:** Von {{ ca }} kommt eine Mail an dein Postfach, mit der geprüft wird, ob es wirklich '
+                 'dir gehört. Diese eine Mail kann der Server deiner Firma für dich beantworten. Dann musst du nichts tun.'),
             _abs('Dafür sucht er die Mail in deinem Postfach und antwortet in deinem Namen. Das macht ein Programm, '
                  'und zwar nur für diesen Zweck. Es geschieht nur, wenn du Ja sagst.'),
             _abs('Der Knopf unten führt zu einer Seite, auf der du zustimmst oder ablehnst. Sagst du Nein, passiert '

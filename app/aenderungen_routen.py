@@ -331,7 +331,7 @@ NAMEN = {
     "HUB_CUSTOMER_EMAIL": "Konto beim Hub", "LICENSE_KEY": "Lizenzschlüssel", "EWS_ORGANISATIONEN": "Lokale Exchange-Organisation",
     "SENDEN_PRUEFUNG_AKTIV": "Prüfung beim Senden", "ACME_HTTP_PROXY": "Proxy für CASTLE", "MAINTENANCE_MODE": "Wartungsmodus",
     "ADDIN_ENABLED": "Outlook-Add-in", "TEAMS_APP_AKTIV": "App in Teams und Outlook", "CERT_WARN_DAYS": "Vorwarnzeit für Zertifikate (Tage)",
-    "CA_MAILS_ERSETZEN": "Mails der Ausgabestelle ersetzen", "DAILY_REPORT_ENABLED": "Tagesbericht", "DAILY_REPORT_TIME": "Uhrzeit des Tagesberichts",
+    "CA_MAILS_ERSETZEN": "Mails der Zertifizierungsstelle ersetzen", "DAILY_REPORT_ENABLED": "Tagesbericht", "DAILY_REPORT_TIME": "Uhrzeit des Tagesberichts",
     "ENC_TRIGGER": "Kürzel zum Verschlüsseln", "NOSIG_TRIGGER": "Kürzel „ohne Signatur“", "NODIGSIG_TRIGGER": "Kürzel „nicht signieren“",
     "NOGW_ERLAUBT": "Kürzel #nogw erlaubt", "EXO_SMARTHOST": "Smarthost", "EXO_PORT": "Port des Smarthosts",
     "FALLBACK_ON_ERROR": "Bei Fehler Original zustellen", "GATEWAY_NAME": "Name des Gateways", "LE_DOMAIN": "Domäne des TLS-Zertifikats",

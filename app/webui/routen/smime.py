@@ -164,7 +164,7 @@ def _zertifikat_stand(email: str, certs: list[dict]) -> dict:
     if c.get("fremde_adresse"):
         return {"art": "fehler", "text": "lautet auf eine andere Adresse", "rang": 0}
     if c.get("gilt_ab"):
-        return {"art": "fehler", "text": f"gilt erst ab {c['gilt_ab']}, bis dahin wird nicht unterschrieben", "rang": 0}
+        return {"art": "fehler", "text": f"gilt erst ab {c['gilt_ab']}, bis dahin wird nicht signiert", "rang": 0}
     if c.get("warning"):
         tage = c.get("days_left") or 0
         wann = f"in {texte.zahl(tage, 'Tag', 'Tagen')}" if tage else "in weniger als einem Tag"

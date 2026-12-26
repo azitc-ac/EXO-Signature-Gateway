@@ -338,8 +338,8 @@ _OPTIONEN_SEITE = """
 <div id="rahmen" style="display:none">
 <div class="karte"><h2>Für alle meine Mails</h2>
 <div class="erklaerung" style="margin:0 0 8px">Jeder Schalter gilt sofort und für jede Mail, die du ab jetzt schreibst.</div>
-<div class="zeile"><label><input type="checkbox" id="o-signieren"><span>Alle meine Mails digital unterschreiben („Signieren“)</span></label>
- <div class="erklaerung">Jede Mail bekommt eine digitale Unterschrift. Mit deiner Grußformel hat sie nichts zu tun.</div>
+<div class="zeile"><label><input type="checkbox" id="o-signieren"><span>Alle meine Mails digital signieren</span></label>
+ <div class="erklaerung">Daran erkennen Empfänger, dass die Mail wirklich von dir ist. Mit der Signatur unter deinen Mails hat das nichts zu tun.</div>
  <div id="z-signieren" class="erklaerung" style="display:none">Das hat deine IT festgelegt.</div>
  <div id="m-signieren" class="meldung"></div></div>
 <div class="zeile"><label><input type="checkbox" id="o-verschluesseln" disabled><span>Alle meine Mails verschlüsseln</span></label>
@@ -359,7 +359,7 @@ _OPTIONEN_SEITE = """
  <div class="erklaerung">Zeigt oberhalb der Mail, wie sie gesendet wird.</div>
  <div id="m-hinweis_art" class="meldung"></div></div>
 <div class="zeile"><label><input type="checkbox" id="o-hinweis_ohne"><span>Hinweis „Wird ohne S/MIME gesendet“ einblenden</span></label>
- <div class="erklaerung">Das ist eine ganz normale Mail: nicht digital unterschrieben und nicht geschützt.</div>
+ <div class="erklaerung">Das ist eine ganz normale Mail: nicht digital signiert und nicht geschützt.</div>
  <div id="m-hinweis_ohne" class="meldung"></div></div>
 </details>
 </div>

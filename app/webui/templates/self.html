@@ -188,7 +188,7 @@
       <button type="button" role="tab" id="r-abw" data-reiter="abw" aria-controls="p-abw">Abwesenheit</button>
       <button type="button" role="tab" id="r-sig" data-reiter="sig" aria-controls="p-sig">Signatur</button>
       <button type="button" role="tab" id="r-min" data-reiter="min" aria-controls="p-min">Antwort-Signatur</button>
-      <button type="button" role="tab" id="r-smime" data-reiter="smime" aria-controls="p-smime" title="Verschlüsseln und digital unterschreiben" hidden>Geschützte Mails</button>
+      <button type="button" role="tab" id="r-smime" data-reiter="smime" aria-controls="p-smime" title="Verschlüsseln und digital signieren" hidden>Geschützte Mails</button>
     </div>
 
     <!-- ── Reiter Abwesenheit ── -->
@@ -304,8 +304,8 @@
         <div id="smime-laden" class="sub">Lädt…</div>
         <div id="smime-fehler" class="hinweis err" hidden></div>
         <div id="smime-rahmen" hidden>
-          <label class="schalter"><input type="checkbox" id="so-signieren"><span>Alle meine Mails digital unterschreiben („Signieren“)</span></label>
-          <div class="opt-erklaer">Jede Mail bekommt eine digitale Unterschrift. Sie zeigt, dass die Mail wirklich von dir ist. Mit deiner Grußformel hat sie nichts zu tun.</div>
+          <label class="schalter"><input type="checkbox" id="so-signieren"><span>Alle meine Mails digital signieren</span></label>
+          <div class="opt-erklaer">Daran erkennen Empfänger, dass die Mail wirklich von dir ist. Mit der Signatur unter deinen Mails hat das nichts zu tun.</div>
           <div class="opt-erklaer" id="so-signieren-fest" hidden>Das hat deine IT festgelegt.</div>
           <div class="opt-meldung" id="so-signieren-m"></div>
           <label class="schalter"><input type="checkbox" id="so-verschluesseln" disabled><span>Alle meine Mails verschlüsseln</span></label>
@@ -320,10 +320,10 @@
           <div class="opt-erklaer" id="so-zertifikatshinweis-fest" hidden>Das hat deine IT festgelegt.</div>
           <div class="opt-meldung" id="so-zertifikatshinweis-m"></div>
           <label class="schalter"><input type="checkbox" id="so-hinweis_art"><span>Hinweis „Wird signiert/verschlüsselt gesendet“ über der Mail zeigen</span></label>
-          <div class="opt-erklaer">„Signiert“ heißt digital unterschrieben, „verschlüsselt“ heißt: nur der Empfänger kann sie lesen.</div>
+          <div class="opt-erklaer">„Signiert“ heißt: Der Empfänger kann prüfen, dass die Mail von dir ist. „Verschlüsselt“ heißt: Nur der Empfänger kann sie lesen.</div>
           <div class="opt-meldung" id="so-hinweis_art-m"></div>
           <label class="schalter"><input type="checkbox" id="so-hinweis_ohne"><span>Hinweis „Wird ohne S/MIME gesendet“ über der Mail zeigen</span></label>
-          <div class="opt-erklaer">Das ist eine ganz normale Mail: nicht digital unterschrieben und nicht geschützt.</div>
+          <div class="opt-erklaer">Das ist eine ganz normale Mail: nicht digital signiert und nicht geschützt.</div>
           <div class="opt-meldung" id="so-hinweis_ohne-m"></div>
           </details>
         </div>

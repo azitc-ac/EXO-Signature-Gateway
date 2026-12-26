@@ -16,12 +16,12 @@
 {% if firma %}<p class="leise" style="margin:0 0 12px"><strong>{{ firma }}</strong></p>{% endif %}
 {% if zustand == "frage" %}
   <h1>Automatische Verlängerung abschalten?</h1>
-  <p>Die digitale Unterschrift der Mails von <strong>{{ email }}</strong>
+  <p>Das Signaturzertifikat für <strong>{{ email }}</strong>
      gilt noch bis zum <strong>{{ ablauf }}</strong>.
-     {% if ab %}Ab dem <strong>{{ ab }}</strong> wird{% else %}Vorher wird{% endif %} automatisch eine neue bestellt{% if anbieter %},
+     {% if ab %}Ab dem <strong>{{ ab }}</strong> wird{% else %}Vorher wird{% endif %} automatisch ein neues bestellt{% if anbieter %},
      bei <strong>{{ anbieter }}</strong>{% endif %}.</p>
   <p>Schaltest du die Verlängerung ab, wird nichts bestellt. Die Mails kommen danach weiter an,
-     aber ohne digitale Unterschrift.</p>
+     werden aber nicht mehr digital signiert.</p>
   <form method="post" action="/erneuerung/abwahl/{{ token }}">
     <div class="knoepfe">
       <button type="submit" id="abschalten">Verlängerung abschalten</button>
@@ -30,7 +30,7 @@
   <p class="leise">Soll verlängert werden, musst du nichts tun. Schließ einfach diese Seite.</p>
 {% elif zustand == "abgeschaltet" %}
   <h1>Abgeschaltet</h1>
-  <div class="ergebnis gut">Für <strong>{{ email }}</strong> wird keine neue digitale Unterschrift
+  <div class="ergebnis gut">Für <strong>{{ email }}</strong> wird kein neues Signaturzertifikat
     automatisch bestellt. Deine IT kann die Verlängerung jederzeit wieder einschalten.</div>
 {% else %}
   <h1>Link nicht mehr gültig</h1>

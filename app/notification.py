@@ -1078,7 +1078,7 @@ def send_renewal_notification_to_user(
     instructions_html = backend.get_instructions_html(
         user_email, days, expiry, upload_url, user_config or {}
     ) + ('<p style="font-size:14px;color:#4b5563">Führt ein Schritt auf eine Seite außerhalb der Firma, gehört sie der '
-         'Ausgabestelle deines Zertifikats. Kommt dir diese Mail komisch vor? Dann klick nichts an und frag kurz deine IT.</p>')
+         'Zertifizierungsstelle deines Signaturzertifikats. Kommt dir diese Mail komisch vor? Dann klick nichts an und frag kurz deine IT.</p>')
 
     # Die Anleitung ist fertiges HTML der CA-Anbindung und wird angefügt, nicht
     # als Platzhalter eingesetzt — beim manuellen Bezug trägt sie den

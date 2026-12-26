@@ -347,9 +347,9 @@ def test_erneuerung_vorgabe(monkeypatch):
     _erneuerung()
     m = g[0]
     assert m["to"] == "erika@example.org"
-    assert m["subject"] == "⚠ Deine digitale Unterschrift läuft in 14 Tagen ab"
+    assert m["subject"] == "⚠ Dein Signaturzertifikat läuft in 14 Tagen ab"
     assert "14 Tagen" in m["html"] and "22.10.2026" in m["html"]
-    assert "aber ohne diese Unterschrift" in m["html"] and "erika@example.org" in m["html"]
+    assert "nicht mehr digital signiert" in m["html"] and "nichts zu tun" in m["html"] and "erika@example.org" in m["html"]
     # Die Anleitung der Anbindung hängt darunter, samt Upload-Link
     assert 'href="https://gw.example/smime/renew/tok"' in m["html"]
 
@@ -357,7 +357,7 @@ def test_erneuerung_vorgabe(monkeypatch):
 def test_erneuerung_abgelaufen(monkeypatch):
     g = _abfangen(monkeypatch)
     _erneuerung(tage=-3)
-    assert g[0]["subject"] == "⚠ Deine digitale Unterschrift ist abgelaufen"
+    assert g[0]["subject"] == "⚠ Dein Signaturzertifikat ist abgelaufen"
     assert "ist seit dem <strong>22.10.2026</strong> abgelaufen" in g[0]["html"]
     assert "-3 Tagen" not in g[0]["html"].split("Das ist zu tun")[0]
 

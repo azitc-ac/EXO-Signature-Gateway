@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.181 — 2026-12-26 — „Signaturzertifikat“ in Mails und Seiten für Mitarbeiter
+
+- **Mails und Seiten für Mitarbeiter:** Statt „digitale Unterschrift“ heißt es jetzt „Signaturzertifikat“, und die Mails werden „digital signiert“. Jede Mail dazu erklärt in einem Satz, was das ist und dass es nichts mit der Signatur unter der Mail zu tun hat. Dieselben Wörter stehen auf der Hilfeseite, in „Meine Abwesenheit & Signatur“, in den S/MIME-Optionen in Outlook und auf den Seiten zum Zustimmen, Hochladen und Abschalten.
+
+**Zu tun:** Hast du die Texte dieser Mails selbst angepasst, bleiben sie unverändert. Eine Aufgabe weist dich auf die neue mitgelieferte Fassung hin. Nennt eure eigene Anleitung die alten Betreffzeilen, passe sie an. Sonst nichts.
+
 ## v1.17.180 — 2026-12-26 — Geänderte erweiterte Einstellungen sind markiert
 
 - **Erweiterte Einstellungen:** Neben dem Schalter steht jetzt „3 Einstellungen weichen vom Standard ab“ statt „3 abweichend“. Ein Klick darauf blendet sie ein. An jedem geänderten Feld steht, was der Standard wäre. Das Postfach für Benachrichtigungen und die übliche Adresse des Hubs zählen nicht mehr mit, beides ist keine Abweichung.

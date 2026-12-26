@@ -58,7 +58,7 @@ def _c(slot="s1", tage=200, standard=True, **mehr):
     ([{"slot_id": "s1", "is_default": True, "error": "kaputt", "expired": True, "expiry": "–"}], "fehler", "nicht lesbar"),
     ([_c("alt", tage=5, standard=False), _c("neu")], "ok", "gültig bis 11.07.2099"),
     ([_c(fremde_adresse="fremd@andere.example")], "fehler", "lautet auf eine andere Adresse"),
-    ([_c(gilt_ab="14.01.2027")], "fehler", "gilt erst ab 14.01.2027, bis dahin wird nicht unterschrieben"),
+    ([_c(gilt_ab="14.01.2027")], "fehler", "gilt erst ab 14.01.2027, bis dahin wird nicht signiert"),
     ([_c(tage=-2), _c("neu", standard=False, gilt_ab="14.01.2027")], "fehler", "abgelaufen"),
 ])
 def test_zustand_nennt_den_ablauf(certs, art, text):
@@ -215,7 +215,7 @@ def test_hochladen_erklaert_wozu_und_woher(client, werte, monkeypatch):
     monkeypatch.setattr(smime_store, "list_user_certs", lambda e: [])
     werte(PORTAL_BRAND_NAME="Muster GmbH")
     html = client.get("/smime/renew/x").text
-    assert "digital unterschrieben" in html and "von deiner IT" in html
+    assert "digital signiert" in html and "von deiner IT" in html
     assert "sie endet auf .p12 oder .pfx" in html and "PKCS12" not in html and "Muster GmbH" in html
 
 

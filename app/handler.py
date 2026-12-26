@@ -399,7 +399,7 @@ def _client_wunsch_melden(sender, recipients) -> None:
     kuerzel = (settings_store.get("ENC_TRIGGER") or "#enc").lower()
     _send_ndr(sender, recipients, override_body=(
         "Deine Mail ist NICHT angekommen. Du wolltest sie verschlüsseln, dein Mailprogramm hatte sie aber "
-        "schon selbst digital unterschrieben. Beides zusammen geht nicht.\n\n"
+        "schon selbst digital signiert. Beides zusammen geht nicht.\n\n"
         "Das kannst du tun: Schalte in deinem Mailprogramm „Signieren“ für diese Mail aus und sende sie noch "
         f"einmal mit „Verschlüsseln“ (oder mit {kuerzel} im Betreff).\n"))
     log.warning("Verschlüsselung von %s verlangt, die Mail ist vom Absender signiert — "
@@ -489,7 +489,7 @@ def _send_ndr(original_sender: str, missing_certs: list[str] | None = None,
             f"{missing_str}\n\n"
             + ("" if settings_store.get("SECURE_PORTAL_ENABLED") else
                "Ein Link mit Code als Ersatz ist bei euch nicht eingerichtet, das kann deine IT einschalten.\n\n") +
-            f"Das kannst du tun: Bitte den Empfänger um eine digital unterschriebene Mail, danach klappt es oft von "
+            f"Das kannst du tun: Bitte den Empfänger um eine digital signierte Mail, danach klappt es oft von "
             f"selbst. Oder frag deine IT. Ist der Inhalt nicht vertraulich, sende die Mail ohne „Verschlüsseln“ "
             f"(und ohne {settings_store.get('ENC_TRIGGER') or '#enc'} im Betreff).\n"
         )
