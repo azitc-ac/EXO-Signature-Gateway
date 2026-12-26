@@ -5,6 +5,13 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.185 — 2026-12-26 — S/MIME: Nicht mehr genutzte Postfächer entfernen
+
+- **S/MIME, Knopf „Entfernen“ (neu):** Liegt von einem Postfach noch ein Zertifikat vor, obwohl S/MIME dafür ausgeschaltet ist, steht in der Zeile „S/MIME ist aus“. „Entfernen“ löscht alles, was davon noch da ist: Zertifikate samt Schlüssel, Bezugsweg und Einwilligung. Solche Zeilen stehen jetzt am Ende der Liste.
+- **Zertifikat löschen:** Beim Löschen eines einzelnen Zertifikats blieben die Zertifikatskette und bei Azure Key Vault die Sicherungskopie des Schlüssels auf der Platte liegen. Jetzt wird beides mit gelöscht.
+
+**Zu tun:** Nichts.
+
 ## v1.17.184 — 2026-12-26 — Mails und Seite zur Zustimmung sagen, was wirklich geschieht
 
 - **Bitte um Zustimmung (Mail und Seite):** Der Text ist sachlicher und nennt die Zertifizierungsstelle beim Namen. Er beschreibt den Ablauf passend zum Bezugsweg: Bei CASTLE beantwortet der Mailserver eine Mail, bei Anbietern mit Bestätigungsmail öffnet er den Link darin. Bei Testzertifikaten steht das dabei. Der Betreff lautet jetzt „Zustimmung erforderlich: Signaturzertifikat für …“.

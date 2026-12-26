@@ -686,18 +686,20 @@ def delete_cert_slot(email: str, slot_id: str) -> None:
     user_dir = eigener_ordner(email)
     slot_dir = slot_ordner(email, slot_id)
     _protokoll("Zertifikat entfernt", email, slot_id)
-    for name in ("cert.pem", "key.pem"):
-        p = slot_dir / name
-        if p.exists():
-            p.unlink()
-    if slot_dir.exists() and not any(slot_dir.iterdir()):
-        slot_dir.rmdir()
+    # Der ganze Ordner: Darin liegen auch die Kette, der Widerrufsvermerk und bei
+    # Azure Key Vault die Schlüsselkopie (key.pem.bak). Ein gelöschtes Zertifikat
+    # lässt keinen privaten Schlüssel zurück.
+    if slot_dir.exists():
+        shutil.rmtree(slot_dir)
     default_file = user_dir / "default"
     if default_file.exists() and default_file.read_text().strip() == slot_id:
         default_file.unlink()
         remaining = list_user_certs(email)
         if remaining:
             default_file.write_text(remaining[0]["slot_id"])
+    for d in (user_dir / "certs", user_dir):
+        if d.exists() and not any(d.iterdir()):
+            d.rmdir()
     log.info("S/MIME cert slot %s deleted for %s", slot_id, email)
 
 
@@ -975,13 +977,14 @@ def delete_cert(email: str) -> None:
     """Delete ALL cert slots for a user."""
     email_low = email.lower().strip()
     user_dir = eigener_ordner(email_low)
+    _protokoll("Alle Zertifikate entfernt", email_low)
     certs_dir = user_dir / "certs"
     if certs_dir.exists():
         shutil.rmtree(certs_dir)
     default_file = user_dir / "default"
     if default_file.exists():
         default_file.unlink()
-    for name in ("cert.pem", "key.pem"):
+    for name in ("cert.pem", *SCHLUESSELDATEIEN):
         p = user_dir / name
         if p.exists():
             p.unlink()

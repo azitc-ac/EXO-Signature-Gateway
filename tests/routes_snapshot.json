@@ -2282,6 +2282,13 @@
     "name": "api_einwilligung"
   },
   {
+    "pfad": "/api/smime/entfernen/{email}",
+    "methoden": [
+      "POST"
+    ],
+    "name": "api_smime_entfernen"
+  },
+  {
     "pfad": "/api/smime/hub-order/{email}",
     "methoden": [
       "GET"

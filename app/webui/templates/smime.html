@@ -175,6 +175,7 @@
         <div class="user-hdr-info">
           <strong style="font-size:14px">{{ u.email }}</strong>
           <span class="zert-stand" data-art="{{ u.stand.art }}">{{ u.stand.text }}</span>
+          {% if u.altlast %}<span class="zert-stand" data-art="altlast">S/MIME ist aus</span>{% endif %}
           {% if multi %}<span class="zert-stand" data-art="anzahl">{{ u.certs|length }} Zertifikate</span>{% endif %}
           {% if bezug_gesperrt.get(u.email) %}
             <span style="font-size:11px;color:#92400e;background:#fef3c7;border-radius:10px;padding:1px 7px;white-space:nowrap"
@@ -191,6 +192,10 @@
              nicht selbst bestellen, klappt der Knopf die Einstellungen auf, statt
              ausgegraut zu sein — dort wird der Weg gewählt. Gegenstück beim
              Umstellen des Bezugswegs: _onBackendChange. #}
+          {% if u.altlast %}
+          <button type="button" class="btn danger btn-sm" title="Alles entfernen, was von diesem Postfach noch hier liegt"
+                  onclick="postfachEntfernen({{ u.email|tojson|forceescape }}, {{ u.certs|length }}, this)">Entfernen</button>
+          {% else %}
           <button id="ae-btn-{{ u.email | replace('@','_') | replace('.','_') }}"
                   class="btn secondary btn-sm"
                   {% if _can_auto %}onclick="startAutoEnroll({{ u.email|tojson|forceescape }},this)"
@@ -198,6 +203,7 @@
                   title="{% if _sperre %}{{ _sperre }}{% elif _backend_info.get('auto') and not _backend_info.get('ready') %}{{ _backend_info.get('not_ready_reason') or 'Bezugsweg noch nicht vollständig eingerichtet' }}{% else %}Erst einen Bezugsweg wählen — „{{ _backend_info.get('label', _backend_name) }}“ bestellt nicht selbst{% endif %}"{% endif %}>
             Zertifikat bestellen
           </button>
+          {% endif %}
           {% if kv_configured %}
             {% set local_keys = u.certs | selectattr("has_local_key") | list %}
             {% if local_keys | length > 0 and (u.certs | length - local_keys | length) > 0 %}
@@ -1742,6 +1748,15 @@ async function deleteCertSlot(email, slotId, beschreibung) {
   });
 }
 
+async function postfachEntfernen(email, anzahl, btn) {
+  if (!confirm(`${email} hier entfernen?\n\nS/MIME ist für dieses Postfach ausgeschaltet. Das löscht `
+      + `${anzahlText(anzahl, 'Zertifikat', 'Zertifikate')} samt Schlüssel, den Bezugsweg und die Einwilligung. Das Postfach selbst bleibt.\n\n`
+      + 'Mails, die an diese Zertifikate verschlüsselt wurden, lassen sich hier danach nicht mehr öffnen, auch alte.')) return;
+  const d = await knopfAktion(btn, '', () => postJSON('/api/smime/entfernen/' + encodeURIComponent(email)));
+  if (d.ok) location.reload();
+  else alert('Nicht entfernt: ' + errText(d));
+}
+
 let _widerruf = null;   // {email, slot}
 function widerrufOeffnen(email, slot, bis) {
   _widerruf = {email: email, slot: slot};
@@ -1986,11 +2001,12 @@ async function migrateSlotToKv(email, slotId, btn) {
   .zert-stand[data-art="ok"]      { background:#ecfdf5; color:#166534; }
   .zert-stand[data-art="warnung"] { background:#fef3c7; color:#92400e; font-weight:600; }
   .zert-stand[data-art="fehler"]  { background:#fef2f2; color:#991b1b; font-weight:600; }
-  .zert-stand[data-art="kein"], .zert-stand[data-art="anzahl"] { background:#f1f5f9; color:#64748b; }
+  .zert-stand[data-art="kein"], .zert-stand[data-art="anzahl"], .zert-stand[data-art="altlast"] { background:#f1f5f9; color:#64748b; }
   [data-theme="dark"] .zert-stand[data-art="ok"]      { background:#0a1f10; color:#4ade80; }
   [data-theme="dark"] .zert-stand[data-art="warnung"] { background:#1f1500; color:#fbbf24; }
   [data-theme="dark"] .zert-stand[data-art="fehler"]  { background:#1f0a0a; color:#fca5a5; }
-  [data-theme="dark"] .zert-stand[data-art="kein"], [data-theme="dark"] .zert-stand[data-art="anzahl"] { background:#1e2230; color:#94a3b8; }
+  [data-theme="dark"] .zert-stand[data-art="kein"], [data-theme="dark"] .zert-stand[data-art="anzahl"],
+  [data-theme="dark"] .zert-stand[data-art="altlast"] { background:#1e2230; color:#94a3b8; }
   .lc-feld { margin-bottom:12px; font-size:13px; }
   .lc-feld > .lc-name { display:block; font-weight:500; margin-bottom:4px; }
   .lc-feld select, .lc-feld input[type=url] { font-size:13px; width:min(360px, 100%); }

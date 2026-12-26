@@ -201,3 +201,66 @@ def test_bezug_und_erneuerung_passt_in_die_breite(seite, postfach, breite):  # n
         return [...k.querySelectorAll('select, input, button')].filter(e => e.getClientRects().length)
             .filter(e => e.getBoundingClientRect().right > r).map(e => e.className); }""")
     assert rechts == []
+
+
+# ── Altlasten: ein Postfach, von dem nur noch ein Zertifikat hier liegt ─────────────────────────────────────────────
+@pytest.fixture
+def altlast(monkeypatch, tmp_path):
+    """Echte Dateien: test@firma.at ist nicht für S/MIME aktiviert, hat aber ein Zertifikat mit allem Zubehör."""
+    import acme_state
+    import config
+    import einwilligung
+    import hub_orders
+    from test_smime_store import _pfx
+    monkeypatch.setattr(config, "DATA_DIR", str(tmp_path))
+    monkeypatch.setattr(smime_store, "SMIME_DIR", tmp_path / "smime")
+    monkeypatch.setattr(settings_store, "SETTINGS_FILE", tmp_path / "settings.json")
+    monkeypatch.setattr(hub_orders, "list_pending", lambda: [])
+    monkeypatch.setattr(acme_state, "clear_order", lambda e: None)
+    for k, v in {"MAILBOX_CONFIG": {"g": {"primary": ADRESSE, "smime": True}, "h": {"primary": "test@firma.at", "sig": True}},
+                 "CA_USER_CONFIG": {ADRESSE: {"backend": "castle_acme"}, "test@firma.at": {"backend": "castle_acme"}},
+                 "_ERNEUERUNG_ANGEKUENDIGT": {}}.items():
+        monkeypatch.setitem(settings_store._data, k, v)
+    for a in (ADRESSE, "test@firma.at"):
+        smime_store.store_p12_slot(a, _pfx(a)[0], "", andere_adresse=True)
+        einwilligung.erteilen(a, "nutzer")
+        slot = next((tmp_path / "smime" / a / "certs").iterdir())
+        for name in ("chain.pem", "key.pem.bak", "widerrufen.json"):
+            (slot / name).write_text("{}")
+    return tmp_path / "smime"
+
+
+@pytest.mark.parametrize("breite", [1280, 393])
+def test_altlast_ist_erkennbar_und_laesst_sich_entfernen(seite, altlast, breite):  # noqa: F811
+    import einwilligung
+    pg = seite("/smime", breite=breite)
+    zeile = pg.locator(".smime-user", has_text="test@firma.at")
+    assert "S/MIME ist aus" in zeile.inner_text() and zeile.locator("button", has_text="Zertifikat bestellen").count() == 0
+    andere = pg.locator(".smime-user", has_text=ADRESSE)
+    assert "S/MIME ist aus" not in andere.inner_text() and andere.locator("button", has_text="Entfernen").count() == 0
+    with pg.expect_navigation():
+        zeile.locator("button", has_text="Entfernen").click()
+    assert pg.locator(".smime-user", has_text="test@firma.at").count() == 0
+    assert not (altlast / "test@firma.at").exists(), "auch Schlüsselkopie und Kette sind weg"
+    assert (altlast / ADRESSE / "certs").is_dir() and einwilligung.liegt_vor(ADRESSE)
+    assert settings_store.get("CA_USER_CONFIG") == {ADRESSE: {"backend": "castle_acme"}}
+    assert einwilligung.liegt_vor("test@firma.at") is None
+
+
+def test_entfernen_nur_ohne_smime_und_ohne_laufende_bestellung(altlast, monkeypatch):
+    import hub_orders
+    from fastapi.testclient import TestClient
+    from webui.app import app
+    from webui.deps import _require_admin
+    monkeypatch.setitem(app.dependency_overrides, _require_admin, lambda: "admin")
+    c = TestClient(app)
+    assert c.post(f"/api/smime/entfernen/{ADRESSE}").status_code == 409
+    monkeypatch.setattr(hub_orders, "list_pending", lambda: [{"email": "Test@firma.at", "order_id": "1"}])
+    assert c.post("/api/smime/entfernen/test@firma.at").status_code == 409
+    assert (altlast / ADRESSE / "certs").is_dir() and (altlast / "test@firma.at" / "certs").is_dir()
+
+
+def test_einzelnes_zertifikat_loeschen_laesst_keinen_schluessel_zurueck(altlast):
+    slot = smime_store.list_user_certs("test@firma.at")[0]["slot_id"]
+    smime_store.delete_cert_slot("test@firma.at", slot)
+    assert not (altlast / "test@firma.at").exists()

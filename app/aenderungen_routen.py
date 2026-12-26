@@ -119,6 +119,7 @@ ROUTEN: dict[str, R | str] = {
     "POST /api/smtp-cert/remove": R(ZERT, "Zertifikat für den SMTP-Eingang entfernt"),
     "POST /api/smime/upload": _SELBST,
     "POST /api/smime/delete/{cert_email}": R(ZERT, "S/MIME-Zertifikate eines Postfachs gelöscht", ("cert_email",)),
+    "POST /api/smime/entfernen/{email}": R(ZERT, "Postfach von der S/MIME-Seite entfernt", ("email",)),
     "POST /api/smime/delete-slot/{cert_email}/{slot_id}": R(ZERT, "S/MIME-Zertifikat gelöscht", ("cert_email", "slot_id")),
     "POST /api/smime/set-default/{cert_email}/{slot_id}": R(ZERT, "Standard-Zertifikat gewählt", ("cert_email", "slot_id")),
     "POST /api/smime/widerrufen/{cert_email}/{slot_id}": R(ZERT, "S/MIME-Zertifikat widerrufen", ("cert_email", "slot_id")),

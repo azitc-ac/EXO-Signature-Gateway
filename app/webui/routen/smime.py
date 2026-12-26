@@ -102,6 +102,33 @@ async def api_smime_delete(cert_email: str, user: str = Depends(_require_admin))
     return JSONResponse({"ok": True})
 
 
+@router.post("/api/smime/entfernen/{email}")
+async def api_smime_entfernen(email: str, user: str = Depends(_require_admin)):
+    """Alles löschen, was hier von einem Postfach übrig ist, das nicht (mehr) für S/MIME aktiviert ist: Zertifikate samt
+    Schlüsseln, Bezugsweg, Einwilligung, Vorgang bei CASTLE. Danach steht es nicht mehr auf der Seite."""
+    import acme_state
+    import einwilligung
+    import erneuerung_vorankuendigung
+    import hub_orders
+    import mailbox_match
+    import smime_store
+    email = email.lower().strip()
+    if mailbox_match.match_sender(settings_store.get("MAILBOX_CONFIG") or {}, email).get("smime"):
+        raise HTTPException(409, "Das Postfach ist für S/MIME aktiviert. Schalte S/MIME erst unter „Postfächer“ aus.")
+    if any((o.get("email") or "").lower().strip() == email for o in hub_orders.list_pending()):
+        raise HTTPException(409, "Für das Postfach läuft noch eine Bestellung. Warte, bis sie abgeschlossen ist.")
+    acme_state.clear_order(email)
+    smime_store.delete_cert(email)
+    einwilligung.vergessen(email)
+    erneuerung_vorankuendigung.erledigt(email)
+
+    def _austragen(alle):
+        alle.pop(email, None)        # ohne Rückgabe: aendern() nähme sie als neuen Wert
+    settings_store.aendern("CA_USER_CONFIG", _austragen)
+    log.info("S/MIME: %s entfernt (Zertifikate, Bezugsweg, Einwilligung) von %s", email, user)
+    return JSONResponse({"ok": True})
+
+
 @router.post("/api/smime/widerrufen/{cert_email}/{slot_id}")
 async def api_smime_widerrufen(cert_email: str, slot_id: str, request: Request,
                                user: str = Depends(_require_admin)):
@@ -196,7 +223,8 @@ async def smime_page_v2(request: Request, user: str = Depends(_require_admin)):
     smime_users = [{"email": email, "certs": smime_store.list_user_certs(email)} for email in all_emails]
     for u in smime_users:
         u["stand"] = _zertifikat_stand(u["email"], u["certs"])
-    smime_users.sort(key=lambda u: (u["stand"]["rang"], u["email"]))      # Handlungsbedarf zuerst
+        u["altlast"] = u["email"] not in smime_from_config      # nur wegen eines vorhandenen Zertifikats hier
+    smime_users.sort(key=lambda u: (u["altlast"], u["stand"]["rang"], u["email"]))      # Handlungsbedarf zuerst
     acme_orders = {em: _acme_state.get_order(em) for em in all_emails if _acme_state.get_order(em)}
     # Zeile unter „Automatisch erneuern“: für das Standard-Zertifikat, dieselbe Regel wie im Tageslauf.
     import erneuerung_vorankuendigung as _ev

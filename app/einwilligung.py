@@ -130,6 +130,15 @@ def widerrufen(email: str, von: str = "") -> bool:
     return weg is not None
 
 
+def vergessen(email: str) -> None:
+    """Das Postfach wird hier entfernt: Einwilligung und offene Anfrage löschen, ein verschickter Link gilt nicht mehr."""
+    with _lock:
+        d = _laden()
+        d["erteilt"].pop(_norm(email), None)
+        d["anfragen"] = {h: a for h, a in d["anfragen"].items() if a.get("email") != _norm(email)}
+        _speichern(d)
+
+
 # ── Anfragen an den Postfachinhaber ──────────────────────────────────────────
 
 def offene_anfrage(email: str) -> dict | None:
