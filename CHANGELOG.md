@@ -5,6 +5,14 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.187 — 2026-12-26 — Neustart des Hosts: Rückmeldung am Knopf, Verbindungsanzeige ohne Verzug
+
+- **Einstellungen → Betrieb, „Host neu starten“:** Der Verlauf des Neustarts steht jetzt direkt über dem Hinweis mit dem Knopf. Bisher stand er unter allen Hinweisen und war oft nicht zu sehen.
+- **Anzeige „online“ in der Kopfzeile:** Antwortet das Gateway gar nicht, etwa während der Host neu startet, steht dort nach spätestens 40 Sekunden „keine Verbindung“. Bisher konnte „online“ minutenlang stehen bleiben.
+- **„Letztes Update“:** Wurde das Abbild auf dem Host selbst gebaut, nennt die Zeile den tatsächlichen Grund. Bisher stand dort auch bei Netzfehlern, das fertige Abbild habe es noch nicht gegeben.
+
+**Zu tun:** Nichts.
+
 ## v1.17.186 — 2026-12-26 — Update: fertiges Abbild auch auf Hosts ohne curl
 
 - **Update auf Hosts ohne `curl`:** Der Update-Dienst lädt das fertige Abbild jetzt auch, wenn auf dem Host kein `curl` installiert ist. Bisher baute er das Abbild dort selbst, was je nach Host deutlich länger dauert. Im Kanal Beta holte er außerdem den neuesten Stand statt des zuletzt geprüften. Die Signatur wird wie bisher vor der Verwendung geprüft.

@@ -104,6 +104,15 @@ def test_ohne_antwort_des_gateways_steht_keine_verbindung(seite, vorher):  # noq
     assert pg.locator("#annahme-banner").is_hidden()
 
 
+def test_host_der_gar_nicht_antwortet_bleibt_nicht_online(seite):  # noqa: F811
+    """Startet der Host neu, wird die Verbindung nicht abgelehnt, der Abruf hängt."""
+    def vorher(pg):
+        pg.add_init_script("window.HEALTH_GRENZE_MS = 300")
+        pg.route("**/health", lambda route: None)                      # nie beantwortet
+    pg = seite("/settings", breite=1280, vorher=vorher)
+    pg.wait_for_function("document.getElementById('nav-status-text').textContent === 'keine Verbindung'", timeout=5000)
+
+
 def test_kurzer_ausfall_beim_start_meldet_nichts(seite):  # noqa: F811
     """Beim Start antwortet die Oberfläche, bevor der SMTP-Listener bedient."""
     rufe = []

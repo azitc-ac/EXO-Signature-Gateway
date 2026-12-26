@@ -185,6 +185,8 @@ def test_knopf_startet_neu_und_sagt_wann_es_fertig_ist(seite, host):  # noqa: F8
     pg.click("#host-neustart-btn")
     pg.locator("#host-neustart-status", has_text="startet gleich neu").wait_for()
     assert "ganze Rechner" in fragen[0] and (ordner / hn.AUFTRAG).exists()
+    meldung, knopf = pg.locator("#host-neustart-status").bounding_box(), pg.locator("#host-neustart-btn").bounding_box()
+    assert 0 < knopf["y"] - meldung["y"] < 200, "die Rückmeldung steht direkt über dem Hinweis mit dem Knopf"
     (ordner / "boot_id").write_text("zwei\n")
     pg.locator("#host-neustart-status", has_text="Der Host läuft wieder").wait_for()
     inventar(False)

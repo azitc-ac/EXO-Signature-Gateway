@@ -336,11 +336,14 @@ function aktionText(aktion) { return (AKTIONEN[aktion] || [aktion || ''])[0]; }
         var zustand = '', bestaetigen = false;
         async function check() {
           var neu = 'weg';
+          // Ein Host, der gerade neu startet, antwortet gar nicht: Ohne Grenze stünde hier minutenlang weiter „online“.
+          var abbruch = new AbortController(), grenze = setTimeout(function () { abbruch.abort(); }, window.HEALTH_GRENZE_MS || 8000);
           try {
-            var r = await fetch('/health', {method:'GET', cache:'no-store'});
+            var r = await fetch('/health', {method:'GET', cache:'no-store', signal: abbruch.signal});
             if (r.ok) neu = 'ok';
             else if ((await r.json()).smtp_listener === false) neu = 'annahme';
-          } catch (e) { neu = 'weg'; }          // kein Netz oder Fehlerseite eines Proxys
+          } catch (e) { neu = 'weg'; }          // kein Netz, keine Antwort oder Fehlerseite eines Proxys
+          clearTimeout(grenze);
           // Beim Start ist die Oberfläche vor dem Listener da: erst melden, wenn es kurz darauf noch gilt.
           if (neu === 'annahme' && zustand !== 'annahme' && !bestaetigen) {
             bestaetigen = true;

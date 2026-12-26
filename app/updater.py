@@ -106,7 +106,8 @@ def weg(log: str) -> str:
     if re.search(r"^Fertiges Abbild v\S+ aus dem Offline-Paket verwendet", log or "", re.M):
         return "Aus dem Offline-Paket eingespielt."
     if m := re.search(r"^Fertiges Abbild nicht verwendet: (.*?) — Selbstbau$", log or "", re.M | re.S):
-        if re.search(r"gehört zu Fassung|nicht abrufbar", m.group(1)):
+        # „nicht abrufbar“ allein kann auch am Netz oder am Host liegen: Nur ein 404 heißt, dass es das Abbild nicht gab.
+        if re.search(r"gehört zu Fassung|\berror: 404\b|HTTP Error 404", m.group(1)):
             return "Auf dem Host selbst gebaut: Das fertige Abbild dieser Version gab es noch nicht."
         return "Auf dem Host selbst gebaut, weil kein fertiges Abbild zu holen war: " + " ".join(m.group(1).split())[-200:]
     return ""

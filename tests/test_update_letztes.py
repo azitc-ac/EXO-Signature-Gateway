@@ -30,6 +30,15 @@ def test_ergebnis_bleibt_nach_dem_schliessen(stand, log, satz):
     assert (satz in l["weg"]) if satz else l["weg"] == ""
 
 
+@pytest.mark.parametrize("ursache, fehlte", [
+    ("curl: (22) The requested URL returned error: 404", True), ("python3: HTTP Error 404: Not Found", True),
+    ("curl: (6) Could not resolve host: github.com", False), ("tools/abbild_holen.sh: line 33: curl: command not found", False)])
+def test_nur_ein_404_heisst_dass_es_das_abbild_nicht_gab(ursache, fehlte):
+    satz = updater.weg(f"Fertiges Abbild nicht verwendet: {ursache}\nIMAGE-DIGESTS zu v1.2.3 nicht abrufbar (kein fertiges Abbild?) — Selbstbau")
+    assert ("gab es noch nicht" in satz) is fehlte
+    assert fehlte or ursache in satz, satz
+
+
 def test_laufendes_update_wird_nicht_als_letztes_vermerkt(stand):
     stand(state="success", log=GELADEN)
     updater.clear_status()
