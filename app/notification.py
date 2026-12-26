@@ -1304,22 +1304,23 @@ def send_renewal_notice_admin(email: str, ablauf: str, anbieter: str, ab: str, l
     return _graph_send(to, f"Ankündigung: S/MIME-Verlängerung für {email} ab {ab or 'demnächst'}", html)
 
 
-def send_renewal_notice_user(email: str, ablauf: str, anbieter: str, ab: str, link: str) -> bool:
+def send_renewal_notice_user(email: str, ablauf: str, anbieter: str, ab: str, link: str, zustimmung: bool = True) -> bool:
     """An den POSTFACHINHABER (ohne seine Einwilligung zum Bestellen): Die
-    Verlängerung steht bevor, mit Link zum Abwählen. Anpassbar
+    Verlängerung steht bevor, mit Link zum Abwählen. `zustimmung`: Vor der
+    Bestellung wird er noch gefragt (alle Wege, die das Postfach lesen). Anpassbar
     (usermail `erneuerung_vorankuendigung`), folgt NOTIFY_USER_CERT."""
     if not _should_notify("NOTIFY_USER_CERT"):
         return False
     gerendert = _vorlage_rendern("erneuerung_vorankuendigung",
                                  nachsatz=_link_knopf(link, "Automatische Verlängerung abschalten"),
-                                 empfaenger=email, ca=anbieter or "", ablauf=ablauf, ab=ab or "")
+                                 empfaenger=email, ca=anbieter or "", ablauf=ablauf, ab=ab or "", zustimmung=zustimmung)
     if gerendert is None:
         return False
     betreff, html = gerendert
     return _graph_send(email, betreff, html)
 
 
-def send_einwilligung_anfrage(user_email: str, link: str, ca_label: str) -> bool:
+def send_einwilligung_anfrage(user_email: str, link: str, backend) -> bool:
     """An den POSTFACHINHABER: Zustimmung erbeten, dass das Gateway sein
     Postfach lesen und in seinem Namen bei der CA bestätigen darf.
 
@@ -1328,8 +1329,10 @@ def send_einwilligung_anfrage(user_email: str, link: str, ca_label: str) -> bool
     Teil des Bestellablaufs, keine Benachrichtigung.
     """
     knopf = _link_knopf(link, "Ansehen und entscheiden")
-    gerendert = _vorlage_rendern("einwilligung", nachsatz=knopf,
-                                 empfaenger=user_email, ca=ca_label or "")
+    from ca_backends.base import pruefung_text
+    p = pruefung_text(backend)
+    gerendert = _vorlage_rendern("einwilligung", nachsatz=knopf, empfaenger=user_email, ca=backend.get_kurzname(),
+                                 pruefung=p["pruefung"], test=p["test"])
     if gerendert is None:
         return False
     betreff, html = gerendert

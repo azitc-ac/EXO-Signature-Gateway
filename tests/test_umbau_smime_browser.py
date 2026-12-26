@@ -116,6 +116,8 @@ def test_automatisch_erneuern_nennt_beide_tage(seite, postfach, monkeypatch, bre
     zeile = pg.locator(".lc-next-renewal")
     assert not zeile.is_visible()
     pg.check(".lc-auto-renew")
+    # Bis zum Ende warten: Ein verspätetes Speichern träfe sonst die Einstellungen des nächsten Tests.
+    pg.locator(".lc-auto-opts .lc-stand", has_text="gespeichert").wait_for()
     text = " ".join(zeile.inner_text().split())
     assert text.startswith(f"Ankündigung am {tag(28)}, Bestellung ab {tag(14)}"), text
 

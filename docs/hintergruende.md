@@ -177,15 +177,15 @@ Exchange lässt an Verteilerlisten sonst nur angemeldete Absender zu und weist a
 
 ## Zertifikatserneuerung: Ankündigung
 
-Bei der ersten Erneuerungsschwelle kündigt das Gateway die Bestellung an und bestellt erst bei der nächsten. Die Ankündigung geht an die Verwaltung, wenn der Postfachinhaber eingewilligt hat, dass für ihn bestellt wird — sonst an ihn selbst (unter „Nachrichten an Postfachinhaber“). Ausgeschaltet wird trotzdem verlängert, nur ohne Ankündigung.
+Das Gateway kündigt die Bestellung 14 Tage vorher an. Bestellt wird 14 Tage vor dem Ablauf, einstellbar unter Einstellungen → S/MIME. Die Ankündigung geht an die Verwaltung, wenn der Postfachinhaber eingewilligt hat, dass für ihn bestellt wird — sonst an ihn selbst (unter „Nachrichten an Postfachinhaber“). Ausgeschaltet wird trotzdem verlängert, nur ohne Ankündigung.
 
 ## Nachrichten an Postfachinhaber
 
-Betrifft **nicht** die Verwaltung, sondern die Postfachinhaber selbst: „Dein Ja wird gebraucht: …“ während einer Bestellung und „✓ Deine Mails sind jetzt digital unterschrieben“, sobald die Signatur eingerichtet ist. Wortlaut beider Nachrichten unter Vorlagen anpassbar.
+Betrifft **nicht** die Verwaltung, sondern die Postfachinhaber selbst: „Zustimmung erforderlich: …“ vor einer Bestellung und „✓ Deine Mails sind jetzt digital signiert“, sobald das Zertifikat eingerichtet ist. Wortlaut beider Nachrichten unter Vorlagen anpassbar.
 
 Unter *Einstellungen → IT-Kontakt für Mitarbeiter* trägst du ein, wie deine Mitarbeiter euch erreichen, etwa „Helpdesk, Durchwahl 100“. Der Kontakt steht dann in der Fußzeile dieser und aller anderen Mails, die das Gateway aus Vorlagen an Mitarbeiter schickt. Mails an externe Portal-Empfänger enthalten ihn nicht, ebenso „Antwort von …“: Diese Mail beantworten Mitarbeiter nach außen, der Kontakt stünde sonst im Zitat.
 
-Ausschalten heißt: Wo eine Zertifizierungsstelle eine Bestätigung durch den Postfachinhaber verlangt, erfährt er davon nichts — die Bestellung bleibt liegen.
+Der Schalter betrifft nur die Mails zum Stand des Zertifikats. Die Bitte um Zustimmung geht immer hinaus, ohne sie wird nicht bestellt.
 
 ## Hybrid-Nutzer
 

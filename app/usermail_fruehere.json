@@ -161,6 +161,32 @@
      "size": "11pt"
     }
    ]
+  },
+  {
+   "ab": "",
+   "abgeloest_mit": "1.17.183",
+   "abgeloest_am": "2026-12-26",
+   "betreff": "Deine Mails werden künftig digital signiert",
+   "blocks": [
+    {
+     "type": "text",
+     "text": "Für **{{ empfaenger }}** wird ein Signaturzertifikat ausgestellt, du hast dem zugestimmt. Mit dem Signaturzertifikat werden deine Mails digital signiert. Daran erkennen Empfänger, dass die Mail wirklich von dir ist. Mit der Signatur unter deinen Mails hat das nichts zu tun."
+    },
+    {
+     "type": "text",
+     "text": "Gleich bekommst du dazu eine Mail von **{{ ca }}**, oft auf Englisch. **Die Mail von {{ ca }} ist echt.** Du musst darin **nichts anklicken**, das erledigt dein Firmenserver für dich."
+    },
+    {
+     "type": "text",
+     "text": "Du gibst **kein Passwort** ein und **installierst nichts**."
+    },
+    {
+     "type": "text",
+     "text": "Kommt dir diese Mail komisch vor? Dann klick nichts an und frag kurz deine IT.",
+     "color": "#4b5563",
+     "size": "11pt"
+    }
+   ]
   }
  ],
  "cert_ready": [
@@ -760,6 +786,22 @@
      "text": "Die Mails von {{ ca }} dazu liegen in „Gelöschte Elemente“ und hängen hier an, falls du sie lesen möchtest."
     }
    ]
+  },
+  {
+   "ab": "",
+   "abgeloest_mit": "1.17.183",
+   "abgeloest_am": "2026-12-26",
+   "betreff": "✓ Deine Adresse ist bestätigt",
+   "blocks": [
+    {
+     "type": "text",
+     "text": "**{{ ca }}** hat bestätigt, dass **{{ empfaenger }}** deine Adresse ist. Das hat dein Firmenserver mit deiner Zustimmung erledigt. **Du musst nichts tun.**"
+    },
+    {
+     "type": "text",
+     "text": "Die Mails von {{ ca }} brauchst du nicht mehr. Dein Firmenserver hat sie in „Gelöschte Elemente“ gelegt, sie hängen hier an, falls du sie lesen möchtest."
+    }
+   ]
   }
  ],
  "erneuerung_vorankuendigung": [
@@ -832,6 +874,32 @@
     {
      "type": "text",
      "text": "Möchtest du das nicht, schalte die Verlängerung mit dem Knopf unten ab. Deine Mails kommen dann weiter an, aber ohne digitale Unterschrift."
+    },
+    {
+     "type": "text",
+     "text": "Kommt dir diese Mail komisch vor? Dann klick nichts an und frag kurz deine IT.",
+     "color": "#4b5563",
+     "size": "11pt"
+    }
+   ]
+  },
+  {
+   "ab": "",
+   "abgeloest_mit": "1.17.183",
+   "abgeloest_am": "2026-12-26",
+   "betreff": "Dein Signaturzertifikat wird verlängert",
+   "blocks": [
+    {
+     "type": "text",
+     "text": "Das Signaturzertifikat für **{{ empfaenger }}** gilt noch bis zum **{{ ablauf }}**. {% if ab %}Ab dem **{{ ab }}** wird es{% else %}Es wird{% endif %} automatisch verlängert{% if ca %}, von **{{ ca }}**{% endif %}. **Du musst nichts tun.**"
+    },
+    {
+     "type": "text",
+     "text": "Möchtest du das nicht, schalte die Verlängerung mit dem Knopf unten ab. Deine Mails kommen dann weiter an, werden aber nicht mehr digital signiert."
+    },
+    {
+     "type": "text",
+     "text": "Mit dem Signaturzertifikat werden deine Mails digital signiert. Daran erkennen Empfänger, dass die Mail wirklich von dir ist. Mit der Signatur unter deinen Mails hat das nichts zu tun."
     },
     {
      "type": "text",
@@ -984,6 +1052,36 @@
     {
      "type": "text",
      "text": "**So läuft das ab:** {{ ca }} schickt eine Mail an dein Postfach und will wissen, ob es wirklich dir gehört. Diese eine Mail kann der Server deiner Firma für dich beantworten. Dann musst du nichts tun."
+    },
+    {
+     "type": "text",
+     "text": "Dafür sucht er die Mail in deinem Postfach und antwortet in deinem Namen. Das macht ein Programm, und zwar nur für diesen Zweck. Es geschieht nur, wenn du Ja sagst."
+    },
+    {
+     "type": "text",
+     "text": "Der Knopf unten führt zu einer Seite, auf der du zustimmst oder ablehnst. Sagst du Nein, passiert nichts, deine Mails funktionieren weiter wie bisher. Der Link gilt 7 Tage."
+    },
+    {
+     "type": "text",
+     "text": "Kommt dir diese Mail komisch vor? Dann klick nichts an und frag kurz deine IT.",
+     "color": "#4b5563",
+     "size": "11pt"
+    }
+   ]
+  },
+  {
+   "ab": "",
+   "abgeloest_mit": "1.17.183",
+   "abgeloest_am": "2026-12-26",
+   "betreff": "Dein Ja wird gebraucht: Signaturzertifikat für deine Mails",
+   "blocks": [
+    {
+     "type": "text",
+     "text": "Für **{{ empfaenger }}** soll ein Signaturzertifikat ausgestellt werden, von **{{ ca }}**. Mit dem Signaturzertifikat werden deine Mails digital signiert. Daran erkennen Empfänger, dass die Mail wirklich von dir ist. Mit der Signatur unter deinen Mails hat das nichts zu tun."
+    },
+    {
+     "type": "text",
+     "text": "**So läuft das ab:** Von {{ ca }} kommt eine Mail an dein Postfach, mit der geprüft wird, ob es wirklich dir gehört. Diese eine Mail kann der Server deiner Firma für dich beantworten. Dann musst du nichts tun."
     },
     {
      "type": "text",

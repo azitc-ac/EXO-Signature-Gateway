@@ -5,6 +5,14 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.184 — 2026-12-26 — Mails und Seite zur Zustimmung sagen, was wirklich geschieht
+
+- **Bitte um Zustimmung (Mail und Seite):** Der Text ist sachlicher und nennt die Zertifizierungsstelle beim Namen. Er beschreibt den Ablauf passend zum Bezugsweg: Bei CASTLE beantwortet der Mailserver eine Mail, bei Anbietern mit Bestätigungsmail öffnet er den Link darin. Bei Testzertifikaten steht das dabei. Der Betreff lautet jetzt „Zustimmung erforderlich: Signaturzertifikat für …“.
+- **Verlängerung angekündigt:** Die Mail sagt jetzt, dass der Postfachinhaber noch um Zustimmung gebeten wird. Bisher stand dort „Du musst nichts tun“.
+- **Weitere Mails zum Zertifikat:** Sie behaupten nicht mehr, der Postfachinhaber habe zugestimmt, wenn der Administrator eingewilligt hat. „Gleich bekommst du eine Mail“ geht nur noch hinaus, wenn der Anbieter eine schickt.
+
+**Zu tun:** Hast du die Texte dieser Mails selbst angepasst, bleiben sie unverändert. Eine Aufgabe weist dich auf die neue mitgelieferte Fassung hin. Nennt eure eigene Anleitung den alten Betreff „Dein Ja wird gebraucht“, passe sie an. Sonst nichts.
+
 ## v1.17.183 — 2026-12-26 — S/MIME: Zustimmung nur anfragen, wenn danach bestellt werden kann
 
 - **Mails an Postfachinhaber:** Kennt das Gateway den Namen der Zertifizierungsstelle gerade nicht, steht in den Mails und auf der Seite zum Zustimmen „unserer Zertifizierungsstelle“. Bisher erschien dort eine interne Kennung.

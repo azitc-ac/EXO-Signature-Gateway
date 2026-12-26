@@ -24,6 +24,7 @@ AB_VERSION = (1, 10, 80)
 
 # „Zu tun“ jenseits von „nichts“, das keine Aufgabe tragen KANN — mit Grund.
 OHNE_AUFGABE: dict[str, str] = {
+    "1.17.184": "wie 1.17.158: eigene Texte deckt die bestehende Aufgabe zur überarbeiteten Vorgabe ab",
     "1.17.181": "wie 1.17.158: eigene Texte deckt die bestehende Aufgabe zur überarbeiteten Vorgabe ab",
     "1.17.178": "deckt die bestehende Aufgabe „update-dienst“ ab: Sie ist offen, solange der ältere Dienst läuft",
     "1.17.177": "wie 1.17.158: eigene Texte deckt die bestehende Aufgabe zur überarbeiteten Vorgabe ab",

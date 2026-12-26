@@ -38,6 +38,7 @@ def welt(monkeypatch):
         def get_label(self): return "Certum"
         def get_kurzname(self): return "Certum"
         def can_auto_renew(self): return True
+        def liest_postfach(self): return True
         async def initiate_renewal(self, email, cfg, extra=None):
             welt.bestellt.append(email)
             return True

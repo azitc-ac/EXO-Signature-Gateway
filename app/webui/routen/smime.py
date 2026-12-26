@@ -41,6 +41,7 @@ import portal_store
 import settings_store
 import smime_store as _smime_store
 import texte
+from ca_backends.base import pruefung_text
 
 from webui.deps import templates, log, _gateway_name, _check_auth, _require_admin
 from webui.hilfen import _cert_expiry
@@ -739,8 +740,9 @@ async def einwilligung_seite(request: Request, token: str):
     a = einwilligung.anfrage_lesen(token)
     if not a:
         return _einwilligung_seite(request, "ungueltig")
-    ca = _ca.get_backend(a.get("anbieter", "")).get_kurzname() or "unserer Zertifizierungsstelle"
-    return _einwilligung_seite(request, "frage", token=token, email=a["email"], ca=ca)
+    weg = _ca.get_backend(a.get("anbieter", ""))
+    ca = weg.get_kurzname() or "unserer Zertifizierungsstelle"
+    return _einwilligung_seite(request, "frage", token=token, email=a["email"], ca=ca, **pruefung_text(weg))
 
 
 @router.post("/einwilligung/{token}", response_class=HTMLResponse)
@@ -758,11 +760,12 @@ async def einwilligung_antwort(request: Request, token: str):
     vorab = einwilligung.anfrage_lesen(token)
     if not vorab:
         return _einwilligung_seite(request, "ungueltig")
-    ca = _ca.get_backend(vorab.get("anbieter", "")).get_kurzname() or "unserer Zertifizierungsstelle"
+    weg = _ca.get_backend(vorab.get("anbieter", ""))
+    ca = weg.get_kurzname() or "unserer Zertifizierungsstelle"
     if antwort == "ja" and not beide:
         # Link NICHT verbrauchen — Formular erneut, mit Hinweis.
-        return _einwilligung_seite(request, "frage", token=token, email=vorab["email"], ca=ca,
-                                   fehler="Bitte beiden Punkten zustimmen — sonst wird nichts beantragt.")
+        return _einwilligung_seite(request, "frage", token=token, email=vorab["email"], ca=ca, **pruefung_text(weg),
+                                   fehler="Bitte kreuze beide Punkte an, sonst wird nichts beantragt.")
     a = einwilligung.anfrage_beantworten(token, zustimmung=(antwort == "ja"))
     if not a:
         return _einwilligung_seite(request, "ungueltig")

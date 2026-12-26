@@ -760,7 +760,7 @@ def test_einwilligung_nur_mit_beiden_teilen(client, ew_ablage):
     import einwilligung
     token = einwilligung.anfrage_erstellen("inhaber@x.example", "castle_acme")
     r = client.post(f"/einwilligung/{token}", data={"antwort": "ja", "lesen": "1"})
-    assert r.status_code == 200 and "beiden Punkten" in r.text
+    assert r.status_code == 200 and "kreuze beide Punkte an" in r.text
     assert einwilligung.liegt_vor("inhaber@x.example") is None
     assert einwilligung.anfrage_lesen(token), "Link bei unvollständiger Antwort verbraucht"
 

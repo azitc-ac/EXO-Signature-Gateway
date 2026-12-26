@@ -114,7 +114,7 @@ VORLAGEN: dict[str, dict] = {
         "betreff": "Deine Mails werden künftig digital signiert",
         "farbe": "#1e40af",
         "bloecke": [
-            _abs('Für **{{ empfaenger }}** wird ein Signaturzertifikat ausgestellt, du hast dem zugestimmt. ' + _WAS_ES_IST),
+            _abs('Für **{{ empfaenger }}** wird ein Signaturzertifikat ausgestellt. ' + _WAS_ES_IST),
             _abs('Gleich bekommst du dazu eine Mail von **{{ ca }}**, oft auf Englisch. **Die Mail von {{ ca }} ist echt.** '
                  'Du musst darin **nichts anklicken**, das erledigt dein Firmenserver für dich.'),
             _abs('Du gibst **kein Passwort** ein und **installierst nichts**.'),
@@ -156,8 +156,8 @@ VORLAGEN: dict[str, dict] = {
         "betreff": "✓ Deine Adresse ist bestätigt",
         "farbe": "#16a34a",
         "bloecke": [
-            _abs('**{{ ca }}** hat bestätigt, dass **{{ empfaenger }}** deine Adresse ist. Das hat dein Firmenserver '
-                 'mit deiner Zustimmung erledigt. **Du musst nichts tun.**'),
+            _abs('**{{ ca }}** hat bestätigt, dass **{{ empfaenger }}** deine Adresse ist. Diese Bestätigung hat dein '
+                 'Firmenserver für dich erledigt. **Du musst nichts tun.**'),
             _abs('Die Mails von {{ ca }} brauchst du nicht mehr. Dein Firmenserver hat sie in „Gelöschte Elemente“ gelegt, sie hängen hier an, '
                  'falls du sie lesen möchtest.'),
         ],
@@ -218,14 +218,17 @@ VORLAGEN: dict[str, dict] = {
                   "Ankündigung). Der Knopf zum Abschalten wird unter dem Text angefügt."),
         "platzhalter": {**_CERT_PLATZHALTER,
                         "ablauf": "Ablaufdatum des jetzigen Zertifikats",
-                        "ab": "Datum, ab dem das neue bestellt wird"},
-        "beispiel": {**_CERT_BEISPIEL, "ablauf": "22.12.2026", "ab": "08.12.2026"},
+                        "ab": "Datum, ab dem das neue bestellt wird",
+                        "zustimmung": "wahr, wenn der Postfachinhaber vor der Bestellung noch zustimmen muss"},
+        "beispiel": {**_CERT_BEISPIEL, "ablauf": "22.12.2026", "ab": "08.12.2026", "zustimmung": True},
         "betreff": "Dein Signaturzertifikat wird verlängert",
         "farbe": "#1e40af",
         "bloecke": [
             _abs('Das Signaturzertifikat für **{{ empfaenger }}** gilt noch bis zum **{{ ablauf }}**. '
                  '{% if ab %}Ab dem **{{ ab }}** wird es{% else %}Es wird{% endif %} automatisch verlängert'
-                 '{% if ca %}, von **{{ ca }}**{% endif %}. **Du musst nichts tun.**'),
+                 '{% if ca %}, von **{{ ca }}**{% endif %}. '
+                 '{% if zustimmung %}Vorher wirst du in einer eigenen Mail um Zustimmung gebeten. Ohne Zustimmung wird nicht '
+                 'verlängert.{% else %}**Du musst nichts tun.**{% endif %}'),
             _abs('Möchtest du das nicht, schalte die Verlängerung mit dem Knopf unten ab. Deine Mails kommen dann '
                  'weiter an, werden aber nicht mehr digital signiert.'),
             _abs(_WAS_ES_IST),
@@ -244,19 +247,24 @@ VORLAGEN: dict[str, dict] = {
                   "Zustimmung fehlt: dass das Gateway sein Postfach lesen und in "
                   "seinem Namen bei der Zertifizierungsstelle bestätigen darf. "
                   "Der Knopf zur Bestätigungsseite wird unter dem Text angefügt."),
-        "platzhalter": _CERT_PLATZHALTER,
-        "beispiel": _CERT_BEISPIEL,
-        "betreff": "Dein Ja wird gebraucht: Signaturzertifikat für deine Mails",
+        "platzhalter": {**_CERT_PLATZHALTER,
+                        "pruefung": "wie die Zertifizierungsstelle das Postfach prüft und was der Mailserver dafür tut",
+                        "test": "wahr, wenn der Bezugsweg nur Testzertifikate liefert"},
+        "beispiel": {**_CERT_BEISPIEL, "test": False,
+                     "pruefung": "Vorher schickt die Zertifizierungsstelle eine Mail an dein Postfach und prüft damit, ob es dir "
+                                 "gehört. Mit deiner Zustimmung liest der Mailserver deiner Firma diese Mail und öffnet in "
+                                 "deinem Namen den Bestätigungslink darin."},
+        "betreff": "Zustimmung erforderlich: Signaturzertifikat für {{ empfaenger }}",
         "farbe": "#1e40af",
         "bloecke": [
-            _abs('Für **{{ empfaenger }}** soll ein Signaturzertifikat ausgestellt werden, von **{{ ca }}**. ' + _WAS_ES_IST),
-            _abs('**So läuft das ab:** Von {{ ca }} kommt eine Mail an dein Postfach, mit der geprüft wird, ob es wirklich '
-                 'dir gehört. Diese eine Mail kann der Server deiner Firma für dich beantworten. Dann musst du nichts tun.'),
-            _abs('Dafür sucht er die Mail in deinem Postfach und antwortet in deinem Namen. Das macht ein Programm, '
-                 'und zwar nur für diesen Zweck. Es geschieht nur, wenn du Ja sagst.'),
-            _abs('Der Knopf unten führt zu einer Seite, auf der du zustimmst oder ablehnst. Sagst du Nein, passiert '
-                 'nichts, deine Mails funktionieren weiter wie bisher. Der Link gilt 7 Tage.'),
-            _abs('Kommt dir diese Mail komisch vor? Dann klick nichts an und frag kurz deine IT.',
+            _abs('Dein Postfach **{{ empfaenger }}** soll ein Signaturzertifikat bekommen. '
+                 'Damit werden deine Mails digital signiert, und Empfänger können den Absender prüfen. '
+                 'Mit der Signatur unter deinen Mails hat das nichts zu tun.'
+                 '{% if test %} **Es ist ein Testzertifikat, Empfänger erkennen es nicht an.**{% endif %}'),
+            _abs('Ausgestellt wird es von **{{ ca }}**. {{ pruefung }}'),
+            _abs('Auf der folgenden Seite kannst du zustimmen oder ablehnen. Lehnst du ab, wird kein neues Zertifikat '
+                 'beantragt. Deine Mails kommen in jedem Fall weiter an. Der Link gilt 7 Tage.'),
+            _abs('Bei Fragen oder Zweifeln an der Echtheit dieser Mail wende dich bitte an deine IT.',
                  color="#4b5563", size="11pt"),
         ],
     },

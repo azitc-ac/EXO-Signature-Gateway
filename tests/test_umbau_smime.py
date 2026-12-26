@@ -181,7 +181,7 @@ def test_einwilligung_nennt_kurzen_anbieter_und_firma(client, werte, monkeypatch
     # Der Umfang der Zustimmung bleibt wörtlich, was er war.
     assert "Mein Postfach lesen" in html and "In meinem Namen antworten" in html
     werte(PORTAL_BRAND_NAME="")
-    assert "Der Server deiner Firma kann das für dich erledigen" in " ".join(client.get(link).text.split())
+    assert "liest der Mailserver deiner Firma diese Mail" in " ".join(client.get(link).text.split())
 
 
 def test_nach_der_zustimmung_steht_da_von_wem_die_naechste_mail_kommt(client, monkeypatch, tmp_path):

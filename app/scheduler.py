@@ -410,11 +410,8 @@ def _automatisch_erneuern(email: str, cert_info: dict, user_cfg: dict) -> str:
             log.info("scheduler: keine neue Bestellung für %s — %s", email, offen)
             return "laeuft"
         if was == "ankuendigen":
-            try:
-                anbieter = backend.get_kurzname()
-            except Exception:                                # noqa: BLE001
-                anbieter = ""
-            ev.ankuendigen(email, cert_info, anbieter, fristen.tage("CERT_ORDER_DAYS"))
+            ev.ankuendigen(email, cert_info, backend.get_kurzname(), fristen.tage("CERT_ORDER_DAYS"),
+                           zustimmung=backend.liest_postfach())
             return "angekuendigt"
         if not ev.versuch_erlaubt(email, cert_info):
             return "wartet"

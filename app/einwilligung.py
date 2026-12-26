@@ -242,7 +242,7 @@ def anfrage_senden(email: str, anbieter: str, terms_at: str = "", von: str = "",
     import notification
     token = anfrage_erstellen(email, anbieter, terms_at, von)
     link = f"{aussenadresse.basis()}/einwilligung/{token}"
-    ok = notification.send_einwilligung_anfrage(email, link, ca_backends.get_backend(anbieter).get_kurzname())
+    ok = notification.send_einwilligung_anfrage(email, link, ca_backends.get_backend(anbieter))
     log.info("Einwilligungsanfrage an %s %s (Bezugsweg %s, ausgelöst von %s)", email,
              "verschickt" if ok else "NICHT verschickt", anbieter or "–", von or "–")
     return ok

@@ -70,6 +70,13 @@ class HubProviderBackend(CABackend):
         name = self._p.get("label") or self._p.get("id", "")
         return f"{name} (Test)" if hub_catalog.umgebung(self._p) == "test" and "test" not in name.lower() else name
 
+    def pruefweg(self) -> str:
+        return "link" if self._p.get("validation") == "mailbox" else ""
+
+    def ist_test(self) -> bool:
+        import hub_catalog
+        return hub_catalog.umgebung(self._p) == "test"
+
     def can_auto_renew(self) -> bool:
         return True
 
@@ -184,14 +191,14 @@ class HubProviderBackend(CABackend):
             hub_orders.vorab_unklar(vorab, "Hub lieferte weder Zertifikat noch Kennung")
             return True
         hub_orders.vorab_uebernehmen(vorab, str(order_id), int(result.get("price_cents") or 0))
-        # Vorlauf zur Bestaetigungsmail der CA. Muss VOR deren Eintreffen beim
+        # Vorlauf zur Bestaetigungsmail der CA, nur wenn sie eine schickt. Muss VOR deren Eintreffen beim
         # Nutzer sein, sonst kommt die Einordnung zu spaet — die CA schickt
         # sofort. Ein Fehlschlag darf die Bestellung nicht kippen: der Schluessel
         # ist gespeichert, das Zertifikat kommt trotzdem.
         try:
             import notification
-            notification.send_user_cert_verification_pending(
-                email, self.get_kurzname())
+            if self.pruefweg():
+                notification.send_user_cert_verification_pending(email, self.get_kurzname())
         except Exception as exc:
             log.warning("Hub-Backend: Vorab-Hinweis an %s fehlgeschlagen: %s", email, exc)
         log.info("Hub-Backend %s: Order %s für %s eingereicht — Zertifikat wird "

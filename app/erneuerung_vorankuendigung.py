@@ -159,7 +159,7 @@ def _bestellung_ab(ablauf: str, tage_vorher: int) -> str:
         return ""
 
 
-def ankuendigen(email: str, cert_info: dict, anbieter: str, tage_vorher: int) -> str:
+def ankuendigen(email: str, cert_info: dict, anbieter: str, tage_vorher: int, zustimmung: bool = True) -> str:
     """Ankündigung festhalten und verschicken. `tage_vorher`: bei welcher Schwelle
     bestellt wird. Liefert, wer sie bekam: "verwaltung", "inhaber" oder
     "niemand" (abgeschaltet/keine Adresse) — festgehalten wird sie in jedem
@@ -174,7 +174,7 @@ def ankuendigen(email: str, cert_info: dict, anbieter: str, tage_vorher: int) ->
     if einwilligung.liegt_vor(email):
         an = "verwaltung" if notification.send_renewal_notice_admin(email, ablauf, anbieter, ab, link) else "niemand"
     else:
-        an = "inhaber" if notification.send_renewal_notice_user(email, ablauf, anbieter, ab, link) else "niemand"
+        an = "inhaber" if notification.send_renewal_notice_user(email, ablauf, anbieter, ab, link, zustimmung) else "niemand"
     alle = _alle()
     alle[_norm(email)] = {"ablauf": ablauf, "am": datetime.now().strftime("%Y-%m-%d"),
                           "an": an, "token": _hash(token), "bestellung_ab": ab, "anbieter": anbieter,

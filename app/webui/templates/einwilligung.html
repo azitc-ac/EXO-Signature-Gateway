@@ -14,27 +14,26 @@
 <div class="karte">
 {% if firma %}<p class="leise" style="margin:0 0 12px"><strong>{{ firma }}</strong></p>{% endif %}
 {% if zustand == "frage" %}
-  <h1>Dürfen deine Mails digital signiert werden?</h1>
-  <p>Dafür braucht <strong>{{ email }}</strong> ein Signaturzertifikat. Empfänger erkennen damit, dass eine Mail wirklich von dir
-     ist. Mit der Signatur unter deinen Mails hat das nichts zu tun.</p>
-  <p>Ausgestellt wird es von <strong>{{ ca }}</strong>. Diese Zertifizierungsstelle schreibt eine Mail an dein Postfach und will wissen, ob es
-     wirklich dir gehört. Der Server deiner Firma{% if firma %} ({{ firma }}){% endif %} kann das für dich erledigen.
-     Das macht ein Programm von selbst. Dafür braucht es dein Ja zu zwei Dingen:</p>
+  <h1>Zustimmung zum Signaturzertifikat</h1>
+  <p>Dein Postfach <strong>{{ email }}</strong> soll ein Signaturzertifikat bekommen. Damit werden deine Mails digital signiert,
+     und Empfänger können den Absender prüfen. Mit der Signatur unter deinen Mails hat das nichts zu tun.
+     {% if test %}<strong>Es ist ein Testzertifikat, Empfänger erkennen es nicht an.</strong>{% endif %}</p>
+  <p>Ausgestellt wird es von <strong>{{ ca }}</strong>. {{ pruefung }}</p>
+  <p>Dafür braucht der Mailserver deine Zustimmung zu zwei Punkten:</p>
   {% if fehler %}<div class="ergebnis schlecht">{{ fehler }}</div>{% endif %}
   <form method="post" action="/einwilligung/{{ token }}" id="form">
     <label class="wahl">
       <input type="checkbox" name="lesen" value="1" id="lesen">
-      <span><strong>Mein Postfach lesen</strong> — nur, um die Mail der Zertifizierungsstelle
+      <span><strong>Mein Postfach lesen</strong>: nur, um die Mail der Zertifizierungsstelle
         zu diesem Antrag zu finden.</span>
     </label>
     <label class="wahl">
       <input type="checkbox" name="im_namen" value="1" id="im_namen">
-      <span><strong>In meinem Namen antworten</strong> — das Gateway bestätigt der
-        Zertifizierungsstelle, dass das Postfach mir gehört, und reicht den Antrag ein.</span>
+      <span><strong>{{ im_namen_titel }}</strong>: {{ im_namen }}</span>
     </label>
-    <p class="leise">Ohne beide Haken wird nichts beantragt, und deine Mails funktionieren weiter wie bisher. Dein Ja gilt für dieses Postfach, auch für
-      spätere Verlängerungen. Zurücknehmen kann es deine IT für dich.</p>
-    <p class="leise" id="beide">Setz beide Haken, dann kannst du zustimmen.</p>
+    <p class="leise">Lehnst du ab, wird kein neues Zertifikat beantragt. Deine Mails kommen in jedem Fall weiter an. Deine Zustimmung gilt für
+      dieses Postfach, auch für spätere Verlängerungen. Deine IT kann sie jederzeit für dich widerrufen.</p>
+    <p class="leise" id="beide">Zum Zustimmen beide Punkte ankreuzen.</p>
     <div class="knoepfe" id="wahl">
       <button type="submit" name="antwort" value="ja" class="ja" id="ja" disabled>Zustimmen</button>
       <button type="button" id="nein">Ablehnen</button>
@@ -70,16 +69,16 @@
   </script>
 {% elif zustand == "zugestimmt" %}
   <h1>Danke</h1>
-  <div class="ergebnis gut">Dein Ja ist gespeichert. Das Signaturzertifikat für
-    <strong>{{ email }}</strong> wird jetzt beantragt, du musst nichts weiter tun. Vielleicht kommt dazu gleich eine Mail von {{ ca }}, oft auf
+  <div class="ergebnis gut">Deine Zustimmung ist gespeichert. Das Signaturzertifikat für
+    <strong>{{ email }}</strong> wird jetzt beantragt, du musst nichts weiter tun. Möglicherweise erhältst du dazu eine Mail von {{ ca }}, oft auf
     Englisch. Darin musst du nichts anklicken.</div>
 {% elif zustand == "abgelehnt" %}
   <h1>Abgelehnt</h1>
-  <div class="ergebnis">Es wird nichts beantragt. Überlegst du es dir anders, sag deiner IT Bescheid.</div>
+  <div class="ergebnis">Es wird kein Zertifikat beantragt. Möchtest du später doch zustimmen, wende dich bitte an deine IT.</div>
 {% else %}
   <h1>Link nicht mehr gültig</h1>
   <div class="ergebnis schlecht">Dieser Link wurde schon benutzt oder ist abgelaufen.
-    Hast du hier schon zugestimmt oder abgelehnt, musst du nichts mehr tun. Sonst frag deine IT nach einem neuen.</div>
+    Hast du hier schon zugestimmt oder abgelehnt, musst du nichts mehr tun. Andernfalls bekommst du von deiner IT einen neuen Link.</div>
 {% endif %}
 </div>
 </body>
