@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.188 — 2026-12-26 — Vorhandene Disclaimer, Banner und Signaturen sicherer erkennen
+
+- **Disclaimer und Banner doppelt:** Outlook bricht lange Absätze im HTML-Quelltext um. Das Gateway hielt die Stücke für eigene Zeilen, erkannte einen vorhandenen Disclaimer oder Banner nicht mehr und hängte ihn noch einmal an. Jetzt zählt nur, was als Zeile zu sehen ist. Derselbe Vergleich erkennt, ob eine interne oder externe Signatur in der Mail steht.
+
+**Zu tun:** Nichts.
+
 ## v1.17.187 — 2026-12-26 — Neustart des Hosts: Rückmeldung am Knopf, Verbindungsanzeige ohne Verzug
 
 - **Einstellungen → Betrieb, „Host neu starten“:** Der Verlauf des Neustarts steht jetzt direkt über dem Hinweis mit dem Knopf. Bisher stand er unter allen Hinweisen und war oft nicht zu sehen.

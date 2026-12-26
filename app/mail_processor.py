@@ -264,7 +264,7 @@ def _fremde_zeilen(block_html: str, vorlage_html: str) -> str:
         eigene_worte = [w for w in (nur_zeichen(w) for w in zeile.split()) if w]
         return (bool(z) and z not in bekannt and not any(v and v in z for v in vorlage_zeilen)
                 and sum(w in worte for w in eigene_worte) * 2 < len(eigene_worte))
-    zeilen = (_klartext(z) for z in _ZEILENENDE_RE.sub("\n", block_html).split("\n"))
+    zeilen = sichtbare_zeilen(block_html)
     return "".join(f"<p>{_html.escape(z)}</p>" for z in zeilen if eigen(z))
 
 
@@ -631,12 +631,16 @@ def _klartext(html_text: str) -> str:
     return _LEERRAUM_RE.sub(" ", _html.unescape(_TAG_RE.sub(" ", html_text))).strip()
 
 
+def sichtbare_zeilen(html_text: str) -> list[str]:
+    """Der Text je sichtbarer Zeile. Ein Umbruch im QUELLTEXT ist nur Leerraum: Outlook bricht lange Absätze um, und ohne
+    diese Regel zerfiele ein Satz in Stücke, die zu keiner Zeile einer Vorlage passen."""
+    return [_klartext(z) for z in _ZEILENENDE_RE.sub("\n", _LEERRAUM_RE.sub(" ", html_text or "")).split("\n")]
+
+
 def text_zeilen(sig_html: str) -> list[str]:
     """Sichtbare Textzeilen einer gerenderten Signatur, Leerraum vereinheitlicht
     — die Merkmale, an denen `signatur_zu_lesen` sie in einem Zitat erkennt."""
-    roh = _ZEILENENDE_RE.sub("\n", sig_html or "")
-    zeilen = (_klartext(z) for z in roh.split("\n"))
-    return list(dict.fromkeys(z for z in zeilen if len(z) >= _ZEILE_MIN))
+    return list(dict.fromkeys(z for z in sichtbare_zeilen(sig_html) if len(z) >= _ZEILE_MIN))
 
 
 def _zeilen_treffer(text: str, zeilenlisten) -> bool:

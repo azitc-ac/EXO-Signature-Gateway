@@ -91,3 +91,22 @@ def test_zitat_zaehlt_nicht(beide):
     zitat = ('<p>Neu</p><blockquote><p>[StdBan]</p><p>[StdDis]</p></blockquote>')
     namen, _ = _senden(beide, zitat)
     assert namen.count("StdBan") >= 1 and namen.count("StdDis") >= 1
+
+
+_LANG = ("<p>Diese Nachricht kann vertrauliche Informationen enthalten. Wenn Sie nicht der vorgesehene Empfänger sind, "
+         "informieren Sie bitte den Absender.</p>")
+
+
+@pytest.mark.parametrize("umbruch", ["\r\n", "\n", "\r\n    "])
+def test_umbruch_im_quelltext_ist_keine_neue_zeile(umbruch):
+    """Outlook bricht lange Absätze im Quelltext um; zu sehen ist davon nichts."""
+    entwurf = _LANG.replace("Wenn Sie", f"Wenn{umbruch}Sie").replace("bitte den", f"bitte{umbruch}den")
+    msg = email.message_from_bytes(_mail(f"<p>Text</p>{entwurf}"))
+    teil = {"slot": "disclaimer", "html": _LANG, "txt": "", "vorlage": "D"}
+    assert mail_processor.zusatz_im_entwurf(msg, [teil]) == {"disclaimer": "text"}
+    teil["html"], roh = entwurf, _mail(f"<p>Text</p>{_LANG}")                   # umgebrochen ist die Vorlage
+    assert mail_processor.zusatz_im_entwurf(email.message_from_bytes(roh), [teil]) == {"disclaimer": "text"}
+    # Derselbe Vergleich erkennt, welche Signatur im Entwurf steht.
+    assert mail_processor.ist_vorlage(entwurf, _LANG, "<p>Eine ganz andere Zeile</p>")
+    # Sichtbare Zeilen bleiben getrennt.
+    assert mail_processor.sichtbare_zeilen("<p>eins</p>\r\n<p>zwei<br>drei</p>")[:3] == ["eins", "zwei", "drei"]
