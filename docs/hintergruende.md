@@ -83,6 +83,12 @@ Lädt das fertige, signierte Abbild der neuen Version und startet den Container 
 
 Startet die neue Version nicht gesund, holt der Update-Dienst die vorige von selbst zurück und nennt den Grund. Einstellungen und Daten fasst er dabei nicht an. War das Gateway schon vorher nicht gesund, bleibt die neue Version stehen, damit ein Update auch reparieren kann.
 
+## Neustart des Hosts
+
+Debian installiert Sicherheitsupdates von selbst, wenn die automatischen Updates eingeschaltet sind. Manche davon, etwa ein neuer Kernel oder `dbus`, wirken erst nach einem Neustart des Hosts: Installiert sind sie dann schon, es läuft aber noch die vorige Fassung. Verlangt das Betriebssystem ihn, steht das unter *Einstellungen → Betrieb* bei „Gateway aktualisieren“, daneben der Knopf „Host neu starten“. Er startet den ganzen Rechner neu, auch andere Programme darauf. Ausgeführt wird er vom Update-Dienst auf dem Host. Dieser prüft vorher selbst, ob das Betriebssystem den Neustart noch verlangt, und lehnt ihn sonst ab. Während eines Updates oder Backups ist der Knopf gesperrt.
+
+Exchange Online stellt Mails während des Neustarts verzögert zu. Geräte am SMTP-Relay erreichen das Gateway in dieser Zeit nicht.
+
 ## Backup: Geheimnisse im Archiv
 
 **Vertraulich:** Das Archiv enthält alle Geheimnisse des Gateways — die Anmeldedaten der App, das Anmeldezertifikat, die ACME-Kontoschlüssel und die S/MIME-Privatschlüssel samt ihrem Passwort. Mit Key Vault im Modus „Mit Sicherung“ gilt das ebenso: Dort bleibt eine lokale Rückfallkopie jedes Schlüssels. Bewahre das Archiv so sicher auf wie die Schlüssel selbst, also nicht in einem geteilten Ordner oder Postfach.

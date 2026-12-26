@@ -21,6 +21,7 @@ bleiben: Ein Aufruf, der nichts verändert, heisst nicht wie einer, der es tut.
 from __future__ import annotations
 
 import asyncio
+import contextlib
 
 from fastapi import (
     APIRouter, Depends, File, Form, HTTPException, Request, UploadFile,
@@ -47,6 +48,23 @@ async def backup_weiterleitung(user: str = Depends(_require_admin)):
 _ABRUFE: dict[str, tuple[float, Path, str]] = {}
 _ABRUF_TTL_S = 300
 
+# Backups, die gerade entstehen oder eingespielt werden: So lange kein Neustart des Hosts (host_neustart.py).
+_in_arbeit = 0
+
+
+@contextlib.contextmanager
+def _arbeit():
+    global _in_arbeit
+    _in_arbeit += 1
+    try:
+        yield
+    finally:
+        _in_arbeit -= 1
+
+
+def laeuft() -> bool:
+    return _in_arbeit > 0
+
 
 @router.post("/api/backup/erstellen")
 async def api_backup_erstellen(request: Request, user: str = Depends(_require_admin)):
@@ -62,8 +80,9 @@ async def api_backup_erstellen(request: Request, user: str = Depends(_require_ad
     if len(passwort) < _bm.MIN_PASSWORT:
         raise HTTPException(400, f"Passwort zu kurz (mindestens {_bm.MIN_PASSWORT} Zeichen).")
     try:
-        inhalt, filename = await asyncio.get_event_loop().run_in_executor(
-            None, _bm.create_backup_datei, passwort)
+        with _arbeit():
+            inhalt, filename = await asyncio.get_event_loop().run_in_executor(
+                None, _bm.create_backup_datei, passwort)
     except _bm.BackupFehler as exc:
         return JSONResponse({"ok": False, "error": str(exc)}, status_code=507)
     jetzt = time.monotonic()
@@ -89,8 +108,9 @@ async def api_backup_download(abruf: str = "", user: str = Depends(_require_admi
         art = "application/octet-stream"
     else:
         try:
-            inhalt, filename = await asyncio.get_event_loop().run_in_executor(
-                None, _bm.create_backup_datei)
+            with _arbeit():
+                inhalt, filename = await asyncio.get_event_loop().run_in_executor(
+                    None, _bm.create_backup_datei)
         except _bm.BackupFehler as exc:
             raise HTTPException(507, str(exc))
         art = "application/zip"
@@ -172,9 +192,10 @@ async def api_backup_restore(
     if isinstance(data, dict):
         return JSONResponse(data)
     try:
-        result = await asyncio.get_event_loop().run_in_executor(
-            None, _bm.restore_backup, data, gewaehlt
-        )
+        with _arbeit():
+            result = await asyncio.get_event_loop().run_in_executor(
+                None, _bm.restore_backup, data, gewaehlt
+            )
     finally:
         _bm.backup_aufraeumen(data)
     import aenderungsprotokoll

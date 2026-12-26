@@ -55,21 +55,35 @@ _updater = _GatewayUpdater(repo=GITHUB_REPO, user_agent="EXO-Gateway/1")
 TRIGGER = _updater.trigger
 STATUS = _updater.status_file
 HEARTBEAT = _updater.heartbeat
-HELFER_STUFE = 3                    # wie in update-watcher.sh: ab 3 prüft der Dienst den Start und nimmt sonst zurück
+# Wie in update-watcher.sh: ab 3 prüft der Dienst den Start und nimmt sonst zurück, ab 4 startet er den Host neu.
+HELFER_STUFE = 4
 
 
-def dienst_veraltet() -> bool:
-    """Läuft auf dem Host noch ein älterer Update-Dienst? Er liest sein Skript nur beim Start; nach einem Wechsel des
-    Stands von Hand arbeitet der alte weiter. Der heutige schreibt mit jedem Lebenszeichen auch seine Stufe. Ein
-    älterer lässt eine vorhandene Datei liegen, sie wird dann älter als das Lebenszeichen."""
+def stufe() -> int:
+    """Stufe des Update-Dienstes auf dem Host, 0 = unbekannt oder älter als die Angabe. Er liest sein Skript nur beim
+    Start; nach einem Wechsel des Stands von Hand arbeitet der alte weiter. Der heutige schreibt mit jedem Lebenszeichen
+    auch seine Stufe. Ein älterer lässt eine vorhandene Datei liegen, sie wird dann älter als das Lebenszeichen."""
     leben = _updater.heartbeat
     marke = leben.with_name(".update-helfer")
     try:
-        if int(marke.read_text(encoding="utf-8").strip()) < HELFER_STUFE:
-            return True
-        return leben.stat().st_mtime - marke.stat().st_mtime > HEARTBEAT_MAX_AGE_S
+        if leben.stat().st_mtime - marke.stat().st_mtime > HEARTBEAT_MAX_AGE_S:
+            return 0
+        return int(marke.read_text(encoding="utf-8").strip())
     except (OSError, ValueError):
-        return True
+        return 0
+
+
+def dienst_veraltet() -> bool:
+    """Läuft auf dem Host noch ein älterer Update-Dienst?"""
+    return stufe() < HELFER_STUFE
+
+
+def dienst_fehlt() -> str:
+    """Was der ältere Update-Dienst nicht kann, in einem Satz."""
+    return ("Startet eine neue Fassung nicht, nimmt er sie nicht zurück." if stufe() < 3
+            else "Er kann den Host noch nicht neu starten.")
+
+
 RESTART_TRIGGER = _updater.restart_trigger
 
 # Bisherige Funktionsnamen unverändert weiterreichen.
@@ -79,6 +93,7 @@ ziele = _updater.ziele
 get_status = _updater.get_status
 request_update = _updater.request_update
 request_container_restart = _updater.request_container_restart
+auftrag_schreiben = _updater._write_trigger      # weitere Aufträge an den Update-Dienst (host_neustart)
 watcher_ok = _updater.watcher_ok
 
 LETZTES = Path(config.DATA_DIR) / "update_letztes.json"

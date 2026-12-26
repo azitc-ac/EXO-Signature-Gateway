@@ -45,6 +45,7 @@ AUSNAHMEN = {
     "acme-reset-status": "Fortschritt einer Aktion",
     "restart-service-status": "Fortschritt einer Aktion",
     "restart-container-status": "Fortschritt einer Aktion",
+    "host-neustart-status": "Fortschritt einer Aktion",
     "mb-load-status": "Fortschritt einer Aktion (knopfAktion anzeige)",
     "mb-massen-status": "Fortschritt einer Aktion",
     "regel-probe-alle-status": "Fortschritt einer Aktion",

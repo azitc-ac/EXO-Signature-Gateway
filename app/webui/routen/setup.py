@@ -221,6 +221,7 @@ async def setup_wizard(
         "auth_cert_exists": Path("/app/data/auth.pfx").exists(),
         "watcher_ok": updater.watcher_ok() and not updater.dienst_veraltet(),
         "watcher_veraltet": updater.watcher_ok() and updater.dienst_veraltet(),
+        "watcher_fehlt": updater.dienst_fehlt(),
         "authed": authed,
         # Kernkonfiguration steht = das Gateway ist arbeitsfähig. Wird nur benutzt,
         # um im Wizard auf den fehlenden Abschluss-Klick hinzuweisen (siehe Banner

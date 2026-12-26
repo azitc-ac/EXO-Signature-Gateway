@@ -2548,6 +2548,20 @@
     "name": "api_changelog"
   },
   {
+    "pfad": "/api/system/host-neustart",
+    "methoden": [
+      "GET"
+    ],
+    "name": "api_host_neustart_stand"
+  },
+  {
+    "pfad": "/api/system/host-neustart",
+    "methoden": [
+      "POST"
+    ],
+    "name": "api_host_neustart"
+  },
+  {
     "pfad": "/api/system/info",
     "methoden": [
       "GET"

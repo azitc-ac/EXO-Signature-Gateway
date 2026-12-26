@@ -6,10 +6,13 @@ OFFLINE_PAKET="${OFFLINE_PAKET:-}"        # Ordner eines geprüften Offline-Pake
 OFFLINE_VERSION="${OFFLINE_VERSION:-}"
 TRIGGER=$REPO/data/.update-trigger
 RESTART_TRIGGER=$REPO/data/.restart-trigger
+HOST_TRIGGER=$REPO/data/.host-neustart-trigger
+HOST_STATUS=$REPO/data/.host-neustart-status
+NEUSTART_DATEI="${NEUSTART_DATEI:-/run/reboot-required}"   # legt Debian an, wenn ein Update den Neustart verlangt
 STATUS=$REPO/data/.update-status
 HEARTBEAT=$REPO/data/.update-heartbeat
 HELFER_MARKE=$REPO/data/.update-helfer   # Stufe dieses Dienstes; die Oberfläche erkennt daran einen veralteten Dienst
-HELFER_STUFE=3                            # 2 = Betriebssystem-Inventar (app/os_inventar_host.py), 3 = Gesund-Prüfung mit Rücknahme
+HELFER_STUFE=4                            # 2 = Betriebssystem-Inventar (app/os_inventar_host.py), 3 = Gesund-Prüfung mit Rücknahme, 4 = Neustart des Hosts
 DIENST=signature-gateway                  # Name in docker-compose.yml
 ABBILD=exo-signature-gateway:latest
 HEALTH_FRIST_S="${HEALTH_FRIST_S:-180}"
@@ -78,6 +81,35 @@ write_heartbeat() {
 os_inventar_schreiben() {
   [ -f "$REPO/app/os_inventar_host.py" ] || return 0
   python3 -I "$REPO/app/os_inventar_host.py" "$REPO/data" >/dev/null 2>&1 || true
+}
+
+host_status() {   # $1 = laeuft | abgelehnt | fehler, $2 = Satz für die Oberfläche
+  python3 -I -c 'import json, sys; print(json.dumps({"state": sys.argv[1], "text": sys.argv[2]}))' "$1" "$2" | ablegen "$HOST_STATUS"
+}
+
+# Host neu starten. Den Auftrag kann jeder schreiben, der den Container beherrscht. Deshalb entscheidet der Host selbst:
+# nur, wenn das Betriebssystem den Neustart verlangt, und nur auf einen frischen Auftrag. Einer, der liegen blieb, weil
+# dieser Dienst nicht lief, soll den Host nicht Tage später überraschend neu starten.
+host_neustart() {
+  local aus frisch
+  frisch=$(find "$HOST_TRIGGER" -maxdepth 0 -type f -mmin -10 2>/dev/null) || true
+  rm -f "$HOST_TRIGGER"
+  if [ -z "$frisch" ]; then
+    host_status abgelehnt "Der Auftrag war älter als zehn Minuten. Der Host wurde nicht neu gestartet."
+    return 0
+  fi
+  if [ ! -e "$NEUSTART_DATEI" ]; then
+    os_inventar_schreiben
+    host_status abgelehnt "Der Host verlangt keinen Neustart mehr. Es wurde nichts getan."
+    return 0
+  fi
+  host_status laeuft "Der Host startet neu."
+  if ! aus=$(systemctl reboot 2>&1); then
+    host_status fehler "Der Host ließ sich nicht neu starten: ${aus:0:300}"
+    return 0
+  fi
+  sleep "${NEUSTART_FRIST_S:-300}"          # beendet der Neustart; in dieser Zeit nichts anderes mehr beginnen
+  host_status fehler "Der Host hat den Neustart angenommen, läuft nach fünf Minuten aber noch."
 }
 
 do_git_update() {
@@ -267,6 +299,9 @@ while true; do
       fi
     fi
   fi
+
+  if [ -f "$HOST_TRIGGER" ]; then host_neustart; fi
+
   if [ -n "$EINMAL" ]; then exit 0; fi
 
   sleep 5

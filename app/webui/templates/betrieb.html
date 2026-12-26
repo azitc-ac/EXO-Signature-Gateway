@@ -332,11 +332,7 @@ async function restartService(btn) {
 async function restartContainer() {
   if (!confirm('Container jetzt neu starten? Die Seite ist ca. 15 Sekunden nicht erreichbar.')) return;
   const status = 'restart-container-status';
-  // Bei Erfolg gesperrt lassen: Pfeil und Hinweis bleiben bis zum Neuladen.
-  const d = await knopfAktion('restart-container-btn', 'Neustart-Befehl wird an den Update-Dienst übergeben…',
-                              () => postJSON('/api/system/restart-container'),
-                              {anzeige: status, gesperrtLassen: true});
-  if (!d.ok) { showMsg(status, 'Fehler: ' + errText(d), false); return; }
+  if (!(await dienstAuftrag('restart-container-btn', '/api/system/restart-container', status)).ok) return;
   laeuftZeigen(status, 'Container wird neu gestartet… Seite lädt in 20 Sekunden neu.');
   setTimeout(() => location.reload(), 20000);
 }

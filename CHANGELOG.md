@@ -5,6 +5,13 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.178 — 2026-12-26 — Host aus der Oberfläche neu starten
+
+- **Einstellungen → Betrieb, Knopf „Host neu starten“ (neu):** Er erscheint im Hinweis „Neustart des Hosts nötig“. Das Gateway fragt vorher nach, wartet, bis der Rechner wieder da ist, und sagt, ob der Neustart gelungen ist. Während eines Updates oder Backups ist der Neustart gesperrt. Wer ihn ausgelöst hat, steht im Änderungsprotokoll.
+- **Hinweise zum Betriebssystem:** „Neustart nötig“ sagt jetzt, dass die Updates schon installiert sind und erst nach dem Neustart wirken, welche Pakete betroffen sind und seit wann der Neustart aussteht. Bei ausgeschalteten Sicherheitsupdates und voller Platte steht dabei, was zu tun ist.
+
+**Zu tun:** Aktualisierst du über die Oberfläche, nichts. Hast du den neuen Stand von Hand geholt, führe auf dem Host im Installationsverzeichnis einmal `sudo bash install-update-watcher.sh` aus. Eine Aufgabe erinnert dich daran.
+
 ## v1.17.177 — 2026-12-25 — Mails und Seiten für Mitarbeiter am Telefon, zweiter Teil
 
 - **Mails an Mitarbeiter:** Der Knopf ist am Telefon groß genug und bleibt ein Stück, bisher zerfiel er auf schmalen Anzeigen in zwei Teile. Die Adresse darunter lässt sich antippen und macht die Mail nicht mehr breiter als die Anzeige. Zwischen den Absätzen ist Abstand, kleine graue Hinweise sind lesbar. Dieselben Knöpfe trägt jetzt auch die Mail zum erneuerten TLS-Zertifikat.

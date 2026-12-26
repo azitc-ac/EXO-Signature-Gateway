@@ -210,15 +210,35 @@ async def api_watcher_status(user: str = Depends(_require_admin)):
     """Läuft der Update-Dienst des Hosts, und ist es der heutige? Auch der ältere nimmt Updates an."""
     import updater
     lebt = updater.watcher_ok()
-    return JSONResponse({"ok": lebt, "veraltet": lebt and updater.dienst_veraltet()})
+    return JSONResponse({"ok": lebt, "veraltet": lebt and updater.dienst_veraltet(), "fehlt": updater.dienst_fehlt()})
 
 
 @router.get("/api/system/os")
 async def api_system_os(user: str = Depends(_require_admin)):
-    """Betriebssystem des Docker-Hosts: Inventar vom Update-Dienst gegen den erprobten Stand (nur Anzeige)."""
+    """Betriebssystem des Docker-Hosts: Inventar vom Update-Dienst gegen den erprobten Stand, dazu, ob der Host
+    neu gestartet werden muss und ob das von hier aus geht."""
+    import host_neustart
     import os_inventar
     import updater
-    return JSONResponse(os_inventar.anzeige(Path(config.DATA_DIR), helfer_lebt=updater.watcher_ok()))
+    return JSONResponse({**os_inventar.anzeige(Path(config.DATA_DIR), helfer_lebt=updater.watcher_ok()),
+                         "host_neustart": host_neustart.lage()})
+
+
+@router.post("/api/system/host-neustart")
+async def api_host_neustart(user: str = Depends(_require_admin)):
+    """Auftrag an den Update-Dienst: Host neu starten (host_neustart.py)."""
+    import host_neustart
+    ergebnis = host_neustart.anfordern(user)
+    if not ergebnis["ok"]:
+        return JSONResponse(ergebnis, status_code=409)
+    log.info("Neustart des Hosts angefordert von %s", user)
+    return JSONResponse(ergebnis)
+
+
+@router.get("/api/system/host-neustart")
+async def api_host_neustart_stand(user: str = Depends(_require_admin)):
+    import host_neustart
+    return JSONResponse(host_neustart.stand())
 
 
 @router.get("/api/system/changelog")

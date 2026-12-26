@@ -1677,7 +1677,7 @@
       {% if e.watcher_ok %}
       <span style="color:#16a34a;font-weight:600">● Service läuft und schreibt Heartbeat.</span>
       {% elif e.watcher_veraltet %}
-      <span style="color:#b45309;font-weight:600">● Es läuft noch ein älterer Update-Dienst. Er nimmt Updates an, macht sie aber nicht rückgängig, wenn die neue Fassung nicht startet. Führe den Befehl unten einmal auf dem Host aus.</span>
+      <span style="color:#b45309;font-weight:600">● Es läuft noch ein älterer Update-Dienst. {{ e.watcher_fehlt }} Führe den Befehl unten einmal auf dem Host aus.</span>
       {% else %}
       <span style="color:#b45309;font-weight:600">● Service nicht erkannt — bitte einmalig per SSH einrichten.</span>
       {% endif %}

@@ -492,8 +492,7 @@ def _update_dienst() -> dict:
     if updater.watcher_ok():
         if updater.dienst_veraltet():
             return _punkt(name, OFFEN,
-                          "Auf dem Host läuft noch ein älterer Update-Dienst. Startet eine neue Fassung nicht, "
-                          "nimmt er sie nicht zurück.",
+                          "Auf dem Host läuft noch ein älterer Update-Dienst. " + updater.dienst_fehlt(),
                           "Auf dem Host im Installationsverzeichnis: "
                           "sudo bash install-update-watcher.sh")
         return _punkt(name, OK, "Der Update-Dienst des Hosts meldet sich regelmäßig.")

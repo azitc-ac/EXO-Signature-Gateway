@@ -72,6 +72,7 @@
   </div>
   <div id="upd-watcher-badge" style="font-size:12px;margin-bottom:8px"></div>
   <div id="upd-os" style="font-size:12px;color:#64748b;margin-bottom:8px"></div>
+  <div id="host-neustart-status" hidden style="font-size:12px;margin-bottom:8px"></div>
   <div id="neuerungen"></div>
   <div id="upd-changelog" style="display:none;margin-bottom:12px"></div>
   <div id="upd-status" style="display:none"></div>
@@ -533,14 +534,14 @@ async function _updCheckWatcher() {
   if (d.abrufFehler) return;
   _watcherOk = d.ok;
   badge.innerHTML = d.veraltet
-    ? '<span style="color:#b45309">● Älterer Update-Dienst: Startet eine neue Fassung nicht, nimmt er sie nicht zurück. <a href="/setup#step-watcher" style="color:#b45309">So erneuerst du ihn</a></span>'
+    ? '<span style="color:#b45309">● Älterer Update-Dienst: ' + esc(d.fehlt) + ' <a href="/setup#step-watcher" style="color:#b45309">So erneuerst du ihn</a></span>'
     : d.ok
     ? '<span style="color:#16a34a">● Update-Dienst aktiv</span>'
     : '<span style="color:#b45309">● Update-Dienst nicht erkannt — <a href="/setup#step-watcher" style="color:#b45309">Einstellungen → Einrichtung → Update-Dienst</a></span>';
   if (!d.ok) document.getElementById('upd-btn').disabled = true;
 }
 
-// --- Betriebssystem des Hosts (nur Anzeige) ---
+// --- Betriebssystem des Hosts ---
 async function _updOsZeigen() {
   const box = document.getElementById('upd-os');
   const d = await getJSON('/api/system/os');
@@ -549,13 +550,64 @@ async function _updOsZeigen() {
   const hin = d.hinweise || [];
   // Warnungen und Fehler als eigene Zeile (Klasse statt Farbe im Skript), Hinweise ohne Handlungsbedarf bei den Einzelheiten.
   const klasse = {warn: 'alert warn', error: 'alert error'};
-  html += hin.filter(h => klasse[h.ebene]).map(h => '<div class="' + klasse[h.ebene] + '" style="margin:6px 0 0;font-size:12px">' + esc(h.text) + '</div>').join('');
+  html += hin.filter(h => klasse[h.ebene]).map(h => '<div class="' + klasse[h.ebene] + '" style="margin:6px 0 0;font-size:12px">' + esc(h.text)
+        + (h.text.startsWith('Neustart des Hosts') ? _hostNeustartZeile(d.host_neustart || {}) : '') + '</div>').join('');
   const einzel = (d.punkte || []).concat(hin.filter(h => !klasse[h.ebene]).map(h => h.text));
   if (einzel.length) {
     html += '<details style="margin-top:4px"><summary style="cursor:pointer">Einzelheiten</summary><ul style="margin:4px 0 0 18px;padding:0">'
           + einzel.map(p => '<li>' + esc(p) + '</li>').join('') + '</ul></details>';
   }
   box.innerHTML = html;
+}
+
+// Im Hinweis selbst: der Knopf oder warum es ihn gerade nicht gibt.
+function _hostNeustartZeile(n) {
+  if (n.hindernis) {
+    return '<div style="margin-top:8px">Neustart von hier aus nicht möglich: ' + esc(n.hindernis)
+         + (n.dienst_alt ? ' <a href="/setup#step-watcher">So erneuerst du ihn</a>' : '') + '</div>';
+  }
+  return n.noetig ? '<div style="margin-top:8px"><button class="btn secondary" id="host-neustart-btn" onclick="hostNeustart()">Host neu starten</button></div>' : '';
+}
+
+// Host neu starten: Auftrag an den Update-Dienst, dann warten, bis der Host mit einer neuen Start-Kennung zurück ist.
+async function hostNeustart() {
+  if (!confirm('Host jetzt neu starten?\n\nDer ganze Rechner startet neu, auch alles andere, was darauf läuft. '
+      + 'Das Gateway ist dabei einige Minuten nicht erreichbar. Exchange Online stellt Mails in dieser Zeit verzögert zu, '
+      + 'Geräte am SMTP-Relay können nichts senden.')) return;
+  const status = 'host-neustart-status';
+  const d = await dienstAuftrag('host-neustart-btn', '/api/system/host-neustart', status);
+  if (!d.ok) { await _updOsZeigen(); return; }
+  laeuftZeigen(status, 'Der Host startet gleich neu…');
+  const ergebnis = await _hostNeustartAbwarten(d.boot, status);
+  showMsg(status, ergebnis.text, ergebnis.ok);
+  await _updOsZeigen();
+}
+
+// Auftrag an den Update-Dienst auf dem Host übergeben (Host oder Container neu starten). Bei Erfolg bleibt der Knopf
+// gesperrt, der Aufrufer zeigt, wie es weitergeht; ein Fehler steht schon in der Anzeige.
+async function dienstAuftrag(knopf, url, status) {
+  const d = await knopfAktion(knopf, 'Auftrag wird an den Update-Dienst übergeben…', () => postJSON(url),
+                              {anzeige: status, gesperrtLassen: true});
+  if (!d.ok) showMsg(status, 'Fehler: ' + errText(d), false);
+  return d;
+}
+
+async function _hostNeustartAbwarten(boot, status) {
+  const takt = window.NEUSTART_TAKT_MS || 2000;
+  let wiederDa = 0;
+  for (let i = 0; i < 450; i++) {                         // bei 2 s Takt 15 Minuten
+    await warten(takt);
+    const s = await getJSON('/api/system/host-neustart');
+    if (s.abrufFehler || s.http) { laeuftZeigen(status, 'Der Host startet neu. Das Gateway ist so lange nicht erreichbar…'); continue; }
+    if (s.boot && s.boot !== boot) {
+      // Das Betriebssystem meldet der Update-Dienst kurz nach dem Start neu.
+      if (s.noetig && ++wiederDa < 45) { laeuftZeigen(status, 'Der Host läuft wieder. Der Zustand wird geprüft…'); continue; }
+      return s.noetig ? {ok: false, text: 'Der Host ist neu gestartet, meldet aber weiter, dass ein Neustart nötig ist.'}
+                      : {ok: true, text: 'Der Host ist neu gestartet, das Gateway läuft wieder.'};
+    }
+    if (s.state === 'abgelehnt' || s.state === 'fehler') return {ok: false, text: s.text};
+  }
+  return {ok: false, text: 'Der Host hat sich nach 15 Minuten nicht neu gestartet gemeldet. Sieh auf dem Host nach.'};
 }
 
 // --- Changelog ---
