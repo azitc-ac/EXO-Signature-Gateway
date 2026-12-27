@@ -446,6 +446,7 @@ def rendern(ziel: Path) -> dict[str, dict]:
                     ExoAnmeldung.erstelle = () => ({anmeldung: () => Promise.resolve({}), kopf: () => ({})});
                     window.fetch = () => Promise.resolve(new Response('{"detail":"Beispielfehler"}', {status: 500}));
                 }""")
+                s.click("#mehr > summary")
                 s.click("#o-zertifikatshinweis")
                 s.wait_for_function("document.getElementById('m-zertifikatshinweis').getAttribute('data-zustand') === 'fehler'")
                 _optionen_pruefen(s, "speicherfehler", OPTIONEN_ZUSTAENDE["an"])

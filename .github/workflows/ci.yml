@@ -235,6 +235,7 @@ jobs:
           pip install pytest
           pip install -r app/requirements.lock
           pip install -r tests/requirements-browser.txt
+          (cd tools && npm ci)        # test_bedienung_verwaltung ruft tools/abbrechencheck.js (acorn)
           # Die Microsoft-Paketquelle des Runners wird nicht gebraucht; antwortet sie mit 403, bricht
           # `apt-get update` in `--with-deps` ab.
           sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list /etc/apt/sources.list.d/microsoft-prod.sources
