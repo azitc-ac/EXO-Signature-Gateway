@@ -168,6 +168,8 @@ class HubProviderBackend(CABackend):
                 raise hub_client.GrossauftragAbgelehnt(
                     result.get("error") or "Der Betrag liegt über der Grenze für Kartenzahlungen.",
                     result.get("betrag_cents", 0), result.get("schwelle_cents", 0))
+            if result.get("grund") == hub_client.GRUND_ZUSTIMMUNG:
+                raise hub_client.ZustimmungFehlt(result.get("error") or "Die Zustimmung zu den Bedingungen fehlt.")
             raise RuntimeError(f"Hub-Bestellung fehlgeschlagen: {result.get('error')}")
         if mitgegeben:
             zustimmung_merken(email, provider_id, mitgegeben)

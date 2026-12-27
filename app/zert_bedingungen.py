@@ -77,6 +77,20 @@ def offen() -> dict | None:
             "previous_version": stand["zugestimmt"], "previous_accepted_at": ""}
 
 
+def status() -> dict | None:
+    """Eintrag für die Liste „Rechtliche Dokumente“; None, solange nichts bekannt oder nie zugestimmt ist (dann führt die
+    Karte Zertifikatsbezug durch die erste Zustimmung). Ohne Datum: Wann zugestimmt wurde, weiß nur der Hub."""
+    import hub_client
+    try:
+        stand = _lesen()
+    except ValueError:
+        return None
+    if not stand.get("zugestimmt") or not hub_client.is_registered():
+        return None
+    return {"version": stand["aktuell"], "label_de": LABEL, "title": LABEL, "accepted": bool(stand.get("gilt")),
+            "accepted_at": None, "no_consent_required": False}
+
+
 async def auffrischen() -> None:
     import hub_client
     if hub_client.is_registered():

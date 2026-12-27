@@ -164,3 +164,54 @@ def test_beschaedigte_datei_haelt_die_abfrage_nicht_auf(hub):
     zb._pfad().write_text("{kaputt", encoding="utf-8")
     asyncio.run(zb.auffrischen())
     assert zb.offen()["version"] == "3"
+
+
+# ── Liste „Rechtliche Dokumente“ und abgelehnte Bestellung ──
+
+def test_bedingungen_stehen_in_der_liste_der_rechtlichen_dokumente(client, hub):          # noqa: F811
+    """Die Meldung einer abgelehnten Bestellung schickt dorthin. Offen: nicht akzeptiert. Nach der Zustimmung: akzeptiert."""
+    assert zb.DOC_ID not in client.get("/api/legal/status").json()["documents"], "nie abgefragt: nichts behaupten"
+    _takt()
+    d = client.get("/api/legal/status").json()["documents"]
+    assert (d[zb.DOC_ID]["version"], d[zb.DOC_ID]["accepted"]) == ("3", False)
+    assert d[zb.DOC_ID]["neue_fassung"] is True and "neue_fassung" not in d["hub-terms"]
+    hub["zugestimmt"] = "3"
+    _takt()
+    assert client.get("/api/legal/status").json()["documents"][zb.DOC_ID]["accepted"] is True
+
+
+def test_nie_zugestimmt_steht_nicht_in_der_liste(client, hub):                            # noqa: F811
+    hub["zugestimmt"] = ""
+    _takt()
+    assert zb.DOC_ID not in client.get("/api/legal/status").json()["documents"]
+
+
+@pytest.mark.parametrize("grund,erwartet", [
+    ("Neue Fassung nicht bestätigt — Hub-Nutzungsbedingungen: es gilt Fassung 3.2, zugestimmt wurde Fassung 3.1.", True),
+    ("Konto gesperrt", False)])
+def test_fehlende_zustimmung_ist_kein_serverfehler(hub, monkeypatch, caplog, grund, erwartet):
+    from ca_backends import hub_provider
+    import einwilligung
+    from webui.routen import smime
+    monkeypatch.setattr(einwilligung, "liegt_vor", lambda email: {"von": "test"})
+    monkeypatch.setattr(hub_client, "cert_is_registered", lambda: True)
+
+    class _Ablehnung:
+        status_code, headers = 403, {"content-type": "application/json"}
+        text = json.dumps({"detail": grund})
+
+        def json(self):
+            return {"detail": grund}
+
+    async def _post(self, url, headers=None, json=None):
+        return _Ablehnung()
+    monkeypatch.setattr(hub_client.httpx.AsyncClient, "post", _post)
+    b = hub_provider.HubProviderBackend({"id": "certum", "label": "Certum"})
+    with pytest.raises(RuntimeError) as exc:
+        asyncio.run(b.initiate_renewal("a@x.example", {}))
+    assert isinstance(exc.value, hub_client.ZustimmungFehlt) is erwartet
+    if erwartet:
+        assert str(exc.value).startswith("Neue Fassung") and "Rechtliche Dokumente" in str(exc.value)
+    quelle = open(smime.__file__, encoding="utf-8").read()
+    i = quelle.index("except hub_client.ZustimmungFehlt as exc:")
+    assert "HTTPException(409, str(exc))" in quelle[i:i + 330] and i < quelle.index('log.error("ACME initiate failed')

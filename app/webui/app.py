@@ -1639,7 +1639,12 @@ async def api_welcome_dismiss(user: str = Depends(_require_admin)):
 @app.get("/api/legal/status")
 async def api_legal_status(user: str = Depends(_require_admin)):
     import legal_consent
-    return JSONResponse({"ok": True, "documents": legal_consent.consent_status_all()})
+    import zert_bedingungen
+    zert = zert_bedingungen.status()                # liegt am Hub, nicht unter den Dokumenten des Gateways
+    dokumente = {**legal_consent.consent_status_all(), **({zert_bedingungen.DOC_ID: zert} if zert else {})}
+    for p in legal_consent.pending_reconsent():     # früher zugestimmt, jetzt gilt eine neue Fassung
+        dokumente.get(p["doc_id"], {})["neue_fassung"] = True
+    return JSONResponse({"ok": True, "documents": dokumente})
 
 
 @app.get("/api/legal/pending")

@@ -1378,6 +1378,7 @@ async function legalLoadStatus() {
     // erklärt der Hinweis, damit „nur bei Bedarf" nicht wie eine offene Pflicht wirkt.
     const docs = [
       {id:'hub-terms', label:'Hub-Nutzungsbedingungen', consent: true, wann:'bei der Hub-Anbindung'},
+      ...(d.documents['cert-terms'] ? [{id:'cert-terms', label:'Bedingungen für den Zertifikatsbezug', consent: true}] : []),
       {id:'license-supplement', label:'Lizenzbedingungen-Ergänzung', consent: true, wann:'beim Lizenzkauf'},
       {id:'payment-invoice', label:'Zahlungsbedingungen (Rechnungskauf)', consent: true, wann:'beim Antrag auf Rechnungskauf'},
       {id:'dpa', label:'Auftragsverarbeitungsvertrag (Diagnosepakete)', consent: true, wann:'beim Hochladen eines Diagnosepakets'},
@@ -1391,9 +1392,10 @@ async function legalLoadStatus() {
       const badge = !doc.consent
         ? '<span class="muted" style="font-size:11px">informativ</span>'
         : st.accepted
-          ? '<span class="conn-badge conn-ok">✓ akzeptiert ' + ortsdatum(st.accepted_at) + '</span>'
+          ? '<span class="conn-badge conn-ok">✓ akzeptiert' + (st.accepted_at ? ' ' + ortsdatum(st.accepted_at) : '') + '</span>'
+          : st.neue_fassung ? '<a href="#vertragsbedingungen" style="font-size:12px;color:#0078d4">Der neuen Fassung zustimmen</a>'
           : '<span class="muted" style="font-size:11px">nur bei Bedarf</span>';
-      const hint = (pending && doc.wann)
+      const hint = (pending && doc.wann && !st.neue_fassung)
         ? '<div class="hint" style="font-size:11px;margin-top:1px">wird ' + esc(doc.wann) + ' akzeptiert</div>'
         : '';
       // flex-wrap + Mindestbreite wie die Wächterzeile: auf dem Telefon rutschen
@@ -1421,7 +1423,7 @@ async function legalViewDoc(docId) {
       (d.title || d.label || 'Rechtstext') + ' · v' + (d.version || '');
     _termsCurrentDoc = docId;
     document.getElementById('terms-pdf-btn').style.display = '';
-    _setMarkdown(txt, d.text);
+    if (d.klartext) _setPlainReflow(txt, d.text); else _setMarkdown(txt, d.text);
     modal.style.display = 'flex';
   });
 }
@@ -1451,7 +1453,7 @@ window.legalPrintDoc = async function(docId){
       + '</style></head><body>'
       + '<div class="wd-bar"><button onclick="window.print()">Als PDF speichern / Drucken</button>'
       + '<span>' + esc(titel) + '</span></div>'
-      + _rechtstextHtml(d.text)
+      + (d.klartext ? _reflowPlain(d.text) : _rechtstextHtml(d.text))
       + '</body></html>';
     try { win.document.open(); win.document.write(seite); win.document.close(); } catch(e){ alert('Konnte Druckansicht nicht öffnen.'); }
   });

@@ -5,6 +5,14 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.220 — 2026-12-27 — Bedingungen für den Zertifikatsbezug stehen bei den rechtlichen Dokumenten
+
+- **Einstellungen → Lizenz & Konto → Rechtliche Dokumente** zeigt jetzt auch die Bedingungen für den Zertifikatsbezug, mit Fassung, Stand der Zustimmung und zum Nachlesen. Bisher fehlten sie dort, obwohl die Meldung zu einer abgelehnten Bestellung auf diese Liste verwies.
+- Gilt für ein Dokument eine neue Fassung, der du noch nicht zugestimmt hast, führt ein Link in der Liste direkt zur Zustimmung. Vorher stand dort „nur bei Bedarf“.
+- **Zertifikat bestellen:** Fehlt die Zustimmung zu einer neuen Fassung, stand der Hinweis als Programmfehler im Protokoll. Er ist jetzt eine Info, und die Meldung auf der Seite nennt nur noch den Grund und den Weg.
+
+**Zu tun:** Nichts.
+
 ## v1.17.219 — 2026-12-27 — Outlook verspricht für interne Mails keine digitale Signatur mehr, die es nicht gibt
 
 - Ist „Rein interne Mails auch signieren“ aus (ab Werk), gehen Mails nur an Kollegen ohne digitale Signatur hinaus. Die Zeile über der Mail sagte trotzdem „Wird digital signiert gesendet“. Jetzt steht „(nur an Kollegen: nicht)“ dabei, bis ein externer Empfänger erkannt ist. Auch „S/MIME-Optionen“ und Self-Service weisen darauf hin.

@@ -560,6 +560,14 @@ class GrossauftragAbgelehnt(RuntimeError):
         self.schwelle_cents = int(schwelle_cents or 0)
 
 
+class ZustimmungFehlt(RuntimeError):
+    """Am Hub gilt eine neue Fassung der Bedingungen, der noch nicht zugestimmt ist. Ein erwarteter Zustand mit eigenem Weg
+    (`_ZUSTIMMUNG_WEGE` steht im Text), kein Fehler des Gateways."""
+
+
+GRUND_ZUSTIMMUNG = "zustimmung"
+
+
 def _antwort_text(text: str, grenze: int = 600) -> str:
     """Antwortkörper für eine Fehlermeldung. Eine HTML-Seite (Webserver oder Proxy vor dem Hub, etwa
     „403 Forbidden“) wird auf ihren sichtbaren Text gekürzt: ohne Tags, Kopfteil und Skripte, Leerraum
@@ -683,7 +691,9 @@ async def cert_order(target_email: str, csr_pem: str, extra: dict | None = None,
                     "schwelle_cents": int(data.get("schwelle_cents") or 0),
                     "error": data.get("message") or "Der Betrag liegt über der Grenze für Kartenzahlungen."}
         if r.status_code in (401, 403):
-            return {"ok": False, "error": _fehlertext(r, PAUSCHAL_KEIN_ZUGANG)}
+            text = _fehlertext(r, PAUSCHAL_KEIN_ZUGANG)
+            fehlt = any(muster.search(text) for muster, _weg in _ZUSTIMMUNG_WEGE)
+            return {"ok": False, "error": text, **({"grund": GRUND_ZUSTIMMUNG} if fehlt else {})}
         fehler = _fehlertext(r)
         # Serverfehler (auch vom Proxy davor) oder „wird gerade bearbeitet“: Ob bestellt wurde, ist offen.
         return {"ok": False, "error": fehler,
