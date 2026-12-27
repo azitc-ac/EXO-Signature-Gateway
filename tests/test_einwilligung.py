@@ -191,7 +191,7 @@ def test_sammellauf_fragt_den_inhaber(ablage, monkeypatch):
     r = asyncio.run(sb._eine_bestellung("a@x.example", "castle_acme", "2026-10-22T10:00:00Z"))
     assert r["ok"] is False and r.get("angefragt") is True
     assert angefragt == [("a@x.example", "2026-10-22T10:00:00Z")]
-    assert r.get("grund_kurz") != "guthaben"
+    assert r.get("grund_kurz") != "zahlung"
 
 
 def test_verlaengerung_fragt_statt_still_zu_scheitern(ablage, monkeypatch):

@@ -1,12 +1,11 @@
-"""Der Guthabengrund muss vom Hub bis zur Oberfläche durchkommen.
+"""Der Grund einer gescheiterten Zahlung muss vom Hub bis zur Oberfläche durchkommen.
 
-Der Hub antwortet bei zu kleinem Guthaben mit HTTP 403 und einem
+Der Hub antwortet dann mit HTTP 403 und einem
 strukturierten Körper (`grund`, `fehlbetrag_cents`). Fasst
 `hub_client.cert_order` 401 und 403 pauschal zu „Nicht freigegeben/ungültiger
-Key" zusammen, schickt das den Betreiber zur Anbindung, obwohl nur Geld fehlt.
+Key" zusammen, schickt das den Betreiber zur Anbindung, obwohl nur die Karte abgelehnt wurde.
 
-Schlimmer noch: Der Sammellauf erkennt Guthabenmangel an `fehlbetrag_cents`
-bzw. am Wort „Guthaben" und hält dann an, statt hundertmal dasselbe zu
+Schlimmer noch: Der Sammellauf erkennt die gescheiterte Zahlung an der Ausnahme und hält dann an, statt hundertmal dasselbe zu
 versuchen — aber nur, wenn der Grund bei ihm ankommt. Eine
 Schutzfunktion, die wirkungslos mitläuft, sieht wie Sicherheit aus und ist keine.
 """
@@ -39,32 +38,32 @@ def _hub_antwortet(monkeypatch, antwort):
     monkeypatch.setattr(hub_client, "_gateway_headers", lambda *a, **kw: {})
 
 
-GUTHABEN_403 = _Antwort(403, {
-    "ok": False, "grund": "guthaben", "benoetigt_cents": 1190,
-    "guthaben_cents": 100, "fehlbetrag_cents": 1090,
-    "message": "Guthaben zu niedrig — Preis Certum: 10,00 € zzgl. MwSt."})
+def _abgelehnt(grund):
+    return _Antwort(403, {"ok": False, "grund": grund, "benoetigt_cents": 1190, "fehlbetrag_cents": 1190,
+                          "message": "Die Zahlung über 11,90 € ist gescheitert."})
 
 
-def test_guthaben_403_liefert_den_betrag(monkeypatch):
-    """⚠️ Ohne das ist der Fehlbetrag nicht zu ermitteln — aus dem Fliesstext
+@pytest.mark.parametrize("grund", ["zahlung", "zahlungsmittel", "guthaben"])
+def test_zahlung_403_liefert_grund_und_betrag(monkeypatch, grund):
+    """⚠️ Ohne das ist der Betrag nicht zu ermitteln — aus dem Fliesstext
     zurückzulesen bricht beim ersten Umformulieren."""
     import asyncio
-    _hub_antwortet(monkeypatch, GUTHABEN_403)
+    _hub_antwortet(monkeypatch, _abgelehnt(grund))
     r = asyncio.run(hub_client.cert_order("a@x.example", "csr"))
     assert r["ok"] is False
-    assert r["grund"] == "guthaben"
-    assert r["fehlbetrag_cents"] == 1090
-    assert r["benoetigt_cents"] == 1190
+    assert r["grund"] == grund
+    assert r["betrag_cents"] == 1190
+    assert "11,90" in r["error"]
     assert "Key" not in r["error"], "meldet immer noch ein Anbindungsproblem"
 
 
 def test_echtes_key_problem_bleibt_ein_key_problem(monkeypatch):
-    """Die Gegenprobe: 403 ohne Guthabengrund darf NICHT als Geldmangel gelten,
-    sonst lädt der Betreiber Guthaben nach, während der Schlüssel falsch ist."""
+    """Die Gegenprobe: 403 ohne Zahlungsgrund darf NICHT als Geldmangel gelten,
+    sonst wechselt der Betreiber die Karte, während der Schlüssel falsch ist."""
     import asyncio
     _hub_antwortet(monkeypatch, _Antwort(403, {"ok": False, "error": "forbidden"}))
     r = asyncio.run(hub_client.cert_order("a@x.example", "csr"))
-    assert r.get("grund") != "guthaben"
+    assert r.get("grund") not in hub_client.ZAHLUNGSGRUENDE
     assert "Key" in r["error"]
     _hub_antwortet(monkeypatch, _Antwort(401, {"ok": False}))
     assert "Key" in asyncio.run(hub_client.cert_order("a@x.example", "csr"))["error"]
@@ -131,22 +130,20 @@ def test_hub_provider_wirft_den_betrag_mit(monkeypatch):
     from ca_backends import hub_provider
 
     async def _order(*a, **kw):
-        return {"ok": False, "grund": "guthaben", "fehlbetrag_cents": 1090,
-                "benoetigt_cents": 1190, "guthaben_cents": 100,
-                "error": "Guthaben zu niedrig."}
+        return {"ok": False, "grund": "zahlung", "betrag_cents": 1190,
+                "error": "Die Zahlung ist gescheitert."}
     monkeypatch.setattr(hub_client, "cert_order", _order)
     monkeypatch.setattr(hub_client, "cert_is_registered", lambda: True)
     # Bestellt wird nur mit Einwilligung (seit v1.10.40, einwilligung.verlangen).
     import einwilligung
     monkeypatch.setattr(einwilligung, "liegt_vor", lambda email: {"von": "test"})
     b = hub_provider.HubProviderBackend({"id": "certum", "label": "Certum"})
-    with pytest.raises(hub_client.GuthabenReichtNicht) as exc:
+    with pytest.raises(hub_client.ZahlungGescheitert) as exc:
         asyncio.run(b.initiate_renewal("a@x.example", {}))
-    assert exc.value.fehlbetrag_cents == 1090
-    assert exc.value.benoetigt_cents == 1190
+    assert exc.value.betrag_cents == 1190
 
 
-def test_sammellauf_erkennt_den_mangel_am_betrag(monkeypatch):
+def test_sammellauf_erkennt_die_gescheiterte_zahlung(monkeypatch):
     """Der eigentliche Zweck: Der Lauf hält an, statt hundertmal zu scheitern."""
     import asyncio, sammelbestellung as sb, ca_backends
 
@@ -161,12 +158,11 @@ def test_sammellauf_erkennt_den_mangel_am_betrag(monkeypatch):
             return ""
 
         async def initiate_renewal(self, email, cfg, extra=None):
-            raise hub_client.GuthabenReichtNicht("Guthaben zu niedrig.", 1090, 1190, 100)
+            raise hub_client.ZahlungGescheitert("Die Zahlung ist gescheitert.", 1190)
     monkeypatch.setattr(ca_backends, "get_backend", lambda pid: _Backend())
     r = asyncio.run(sb._eine_bestellung("a@x.example", "hub:certum"))
     assert r["ok"] is False
-    assert r["grund_kurz"] == "guthaben", "Lauf erkennt den Guthabenmangel nicht"
-    assert r["fehlbetrag_cents"] == 1090
+    assert r["grund_kurz"] == "zahlung", "Lauf erkennt die gescheiterte Zahlung nicht"
 
 
 def _hub_merkt_koerper(monkeypatch, antwort):
@@ -195,7 +191,7 @@ def test_zahlungsgruende_des_hubs_sind_kein_schluesselproblem(monkeypatch, grund
         "ok": False, "grund": grund, "betrag_cents": 1190, "fehlbetrag_cents": 1190,
         "message": "Die Zahlung über 11,90 € ist gescheitert."}))
     r = asyncio.run(hub_client.cert_order("a@x.example", "csr"))
-    assert r["ok"] is False and r["grund"] == grund and r["fehlbetrag_cents"] == 1190
+    assert r["ok"] is False and r["grund"] == grund and r["betrag_cents"] == 1190
     assert "Key" not in r["error"] and "11,90" in r["error"]
 
 
@@ -229,6 +225,6 @@ def test_sammeleinzug_antworten(monkeypatch):
     _hub_antwortet(monkeypatch, _Antwort(403, {"ok": False, "grund": "zahlungsmittel", "betrag_cents": 2280,
                                                "message": "Noch kein Zahlungsmittel hinterlegt."}))
     r = asyncio.run(hub_client.cert_sammel_start("certum", 2))
-    assert r["ok"] is False and r["fehlbetrag_cents"] == 2280 and "Zahlungsmittel" in r["error"]
+    assert r["ok"] is False and r["grund"] == "zahlungsmittel" and "Zahlungsmittel" in r["error"]
     _hub_antwortet(monkeypatch, _Antwort(200, {"ok": True, "erstattet_cents": 1000}))
     assert asyncio.run(hub_client.cert_sammel_beenden("sam_1")) == {"ok": True, "erstattet_cents": 1000}

@@ -1,6 +1,6 @@
 # Preisliste EXO Signature Gateway und EXO Signature Hub
 
-**Version 1.6 — Stand 22. Dezember 2026**
+**Version 1.7 — Stand 27. Dezember 2026**
 
 Alle Preise verstehen sich in Euro zuzüglich der gesetzlichen Umsatzsteuer und
 gelten gegenüber Unternehmern i.S.d. § 14 BGB, juristischen Personen und
@@ -10,6 +10,9 @@ rechtsfähigen Personengesellschaften.
 
 ## Änderungen gegenüber früheren Fassungen
 
+- **1.7 (27. Dezember 2026)** — Abschnitt 3: Ein Guthaben gibt es nicht mehr.
+  Zertifikate werden bei der Bestellung vom hinterlegten Zahlungsmittel bezahlt.
+  Die Preise sind unverändert.
 - **1.6 (22. Dezember 2026)** — Abschnitt 2: S/MIME-Zertifikate mit einem und mit
   zwei Jahren Laufzeit, jeweils mit Preis und Verweis auf den Katalog.
   Abschnitt 3: Zertifikate werden bei der Bestellung bezahlt; ein im Voraus
@@ -122,16 +125,14 @@ der Katalog. Er steht im Gateway unter
 
 **Lizenzen** werden als Abonnement unmittelbar über den Zahlungsdienstleister
 abgerechnet (Kreditkarte, SEPA-Lastschrift und weitere dort angebotene
-Zahlungsarten). Ein Guthaben ist dafür nicht erforderlich.
+Zahlungsarten).
 
 **Zertifikate** werden bei der Bestellung bezahlt, durch Einzug vom hinterlegten
-Zahlungsmittel. Vorhandenes Guthaben wird dabei zuerst verbraucht, ein Guthaben
-im Voraus ist nicht erforderlich. Eine Umstellung auf Rechnungsstellung kann über den Hub beantragt werden; ein
-Anspruch darauf besteht nicht.
+Zahlungsmittel. Eine Umstellung auf Rechnungsstellung kann über den Hub
+beantragt werden; ein Anspruch darauf besteht nicht.
 
-**Nicht verbrauchtes Guthaben wird auf Verlangen jederzeit vollständig
-erstattet** — ohne Kündigung, ohne Begründung, ohne Frist (Ziffer 10.7 der
-Nutzungsbedingungen).
+**Wird eine Zertifikatsbestellung nicht ausgeführt**, geht der eingezogene Betrag
+auf dasselbe Zahlungsmittel zurück (Ziffer 10.7 der Nutzungsbedingungen).
 
 ### Nutzung ohne Hub-Anbindung
 
@@ -260,4 +261,4 @@ Lizenzbedingungen der jeweils genutzten Edition.
 Alexander Zarenko - IT Consulting
 Triebelsstraße 4, 52066 Aachen
 
-*Version 1.6 — 22. Dezember 2026*
+*Version 1.7 — 27. Dezember 2026*

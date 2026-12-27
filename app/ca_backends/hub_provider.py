@@ -162,11 +162,8 @@ class HubProviderBackend(CABackend):
         if not result.get("ok"):
             hub_orders.vorab_verwerfen(vorab)
             if result.get("grund") in hub_client.ZAHLUNGSGRUENDE:
-                raise hub_client.GuthabenReichtNicht(
-                    result.get("error") or "Guthaben reicht nicht.",
-                    result.get("fehlbetrag_cents", 0),
-                    result.get("benoetigt_cents", 0),
-                    result.get("guthaben_cents", 0))
+                raise hub_client.ZahlungGescheitert(
+                    result.get("error") or "Die Zahlung ist nicht möglich.", result.get("betrag_cents", 0))
             if result.get("grund") == hub_client.GRUND_GROSSAUFTRAG:
                 raise hub_client.GrossauftragAbgelehnt(
                     result.get("error") or "Der Betrag liegt über der Grenze für Kartenzahlungen.",

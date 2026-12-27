@@ -5,6 +5,15 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.209 — 2026-12-27 — Zertifikate werden bei der Bestellung bezahlt, ein Guthaben gibt es nicht mehr
+
+- **Einstellungen → Lizenz & Konto:** Aus „Guthaben und Rechnung“ wird „Zahlungsmittel und Rechnungen“. Dort hinterlegst, ersetzt oder entfernst du deine Karte. Beim Hinterlegen wird nichts mehr abgebucht. „Guthaben aufladen“, „Guthaben auszahlen“ und „Betrag je Aufladung“ entfallen.
+- **Zertifikate bestellen:** Der Preis wird bei der Bestellung von der hinterlegten Karte eingezogen, bei einer Sammelbestellung in einer einzigen Abbuchung. Die Rückfrage nennt den Betrag. Fehlt die Karte, sagt die Vorschau vor dem Start, wo du sie hinterlegst. Kunden mit Zahlung auf Rechnung bestellen wie bisher.
+- **Rückzahlungen:** Kommt eine Bestellung nicht zustande, geht der Betrag auf dieselbe Karte zurück. Nimmt die Karte ihn nicht mehr an, steht das auf derselben Seite, und du nennst dort ein Bankkonto. Restguthaben aus früheren Fassungen wird vollständig zurückgezahlt.
+- **Rechtliche Dokumente:** Hub-Nutzungsbedingungen 3.2, Preisliste 1.7 und Datenschutzerklärung 1.7. Die Preise sind unverändert.
+
+**Zu tun:** Gateways mit Anbindung an den Hub: der neuen Fassung der Bedingungen zustimmen, sobald der Hinweis erscheint. Bis dahin sind neue kostenpflichtige Vorgänge gesperrt; der Mailfluss läuft weiter. Bestellst du kostenpflichtige Zertifikate, prüfe außerdem unter Einstellungen → Lizenz & Konto, ob eine Karte hinterlegt ist.
+
 ## v1.17.208 — 2026-12-27 — Eingangs-Connector: Die Prüfung liest wirklich die neuesten Mails
 
 - **Einrichtung → EXO Outbound Connector → „Connector prüfen“:** Kommt von der Adresse des Gateways viel Post, liest die Prüfung nur 30 Mails. Das waren nicht die neuesten, sondern beliebige der letzten sieben Tage. Lief kurz vorher Post über den Connector, hieß es deshalb oft „nicht zu klären“ statt „wird noch benutzt“. Jetzt sind es die neuesten 30. Zum Entfernen angeboten wurde der Connector in diesem Fall auch bisher nicht.

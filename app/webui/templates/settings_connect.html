@@ -34,8 +34,7 @@
   <div id="lic-online-box" class="info-box" style="display:none;margin-bottom:12px">
     <div style="font-weight:600;margin-bottom:2px">Online — Lizenz-Abo abschließen</div>
     <p class="hint" style="margin:2px 0 10px">
-      Bezahlt direkt per Karte, SEPA-Lastschrift oder PayPal — <strong>nicht</strong>
-      aus dem Konto-Guthaben. Das Guthaben ist nur für Zertifikate da.
+      Bezahlt per Karte, SEPA-Lastschrift oder PayPal.
       Jederzeit kündbar, der nicht genutzte Anteil wird zurückgezahlt.
     </p>
     <div style="display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap">
@@ -125,7 +124,7 @@
   <p class="hint" style="margin-bottom:10px">Dieses Gateway ist mit EXO Signature HUB verbunden.</p>
   <div data-adv="einstellungen" style="display:none"><div id="hub-gwid" class="hint" style="font-size:12px;margin-bottom:10px"></div></div>
   <!-- Kontoadresse: der Schlüssel, unter dem der Hub dieses Konto führt.
-       Guthaben, Rechnungen und Lizenzen hängen daran — deshalb steht sie hier
+       Zahlungsmittel, Rechnungen und Lizenzen hängen daran — deshalb steht sie hier
        sichtbar und lässt sich hier ändern, statt nur beim Anbieter. -->
   <div style="border-top:1px solid #e5e7eb;margin-top:12px;padding-top:12px">
     <div style="display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin:0 0 6px;font-size:13px">
@@ -182,7 +181,7 @@
       </div>
       <p class="hint" style="margin:0 0 8px;font-size:12px">
         Der Wechsel erfolgt erst, wenn der Link aus der Bestätigungsmail an die
-        <strong>neue</strong> Adresse geklickt wurde. Guthaben, Lizenzen und der
+        <strong>neue</strong> Adresse geklickt wurde. Zahlungsmittel, Lizenzen und der
         API-Schlüssel bleiben erhalten — an dieser Anbindung ist nichts einzustellen.
       </p>
       <div class="actions">
@@ -251,39 +250,34 @@
   {% endif %}
 </div>
 
-<!-- ── Konto & Guthaben ───────────────────────────────────────────────────────
+<!-- ── Zahlungsmittel und Rechnungen ─────────────────────────────────────────
      Eigene Karte, NICHT im Zertifikatsbezug — sonst müsste jeder, der nur
-     aufladen will, die Zertifikatsbedingungen annehmen.
-     Das Guthaben trägt NUR den Zertifikatsbezug; die Lizenz ist ein Abo
-     und wird nicht aus dem Guthaben bezahlt. -->
+     eine Karte hinterlegen will, die Zertifikatsbedingungen annehmen. -->
 {# Ohne Anbindung gibt es kein Konto beim Hub und damit nichts zu zeigen. #}
-<div class="settings-card" id="guthaben" style="margin-bottom:18px"{% if not hub_registered %} hidden{% endif %}>
-  <h2 style="margin-top:0">Guthaben und Rechnung
+<div class="settings-card" id="zahlungsmittel" style="margin-bottom:18px"{% if not hub_registered %} hidden{% endif %}>
+  <span id="guthaben"></span>{# frühere Sprungmarke, steht in verschickten Mails #}
+  <h2 style="margin-top:0">Zahlungsmittel und Rechnungen
     <span class="conn-badge conn-wait" id="acct-badge">…</span>
   </h2>
-  <p class="hint" style="margin-bottom:12px">
-      Guthaben für den Zertifikatsbezug: Zertifikate sind Einzelkäufe, die im Voraus abgerechnet werden. Nicht verbrauchtes Guthaben erstatten wir jederzeit auf Verlangen. Die Lizenz bezahlst du nicht hierüber, sondern als Abo (Abschnitt „Lizenz“); nur Lizenzen brauchen kein Guthaben. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#guthaben-für-den-zertifikatsbezug" target="_blank" rel="noopener">Mehr dazu</a>
+  <p class="hint" id="acct-einzug" style="margin-bottom:12px">
+      Zertifikate bezahlst du bei der Bestellung: Der Preis wird von der hinterlegten Karte eingezogen.
+      Kommt eine Bestellung nicht zustande, geht der Betrag auf dieselbe Karte zurück.
     </p>
+  <p class="hint" style="margin-bottom:12px">Die Lizenz bezahlst du als Abo im Abschnitt „Lizenz“.</p>
 
   <div class="info-box" style="margin-bottom:12px">
-    <div id="acct-balance-body"><span class="muted">Wird geladen…</span></div>
+    <div id="acct-karte"><span class="muted">Wird geladen…</span></div>
+    <div id="acct-karte-msg" class="msg" style="display:none;margin-top:8px"></div>
   </div>
 
-  <div id="acct-auto-topup-box" class="info-box" style="display:none;margin-bottom:12px">
-    <strong>Automatisch aufladen</strong>
-    <p class="hint" id="acct-auto-topup-text" style="margin:2px 0 8px">
-      Beim Einrichten wird der gewählte Betrag aufgeladen und die Karte für spätere
-      Nachladungen hinterlegt. Reicht das Guthaben später für eine Zertifikatsbestellung nicht,
-      wird automatisch nachgeladen. Keine Freigabe nötig, da die Zahlung stets vor der Leistung erfolgt.
-    </p>
-    <div id="acct-auto-topup-body"><span class="muted">Wird geladen…</span></div>
-  </div>
+  <div id="acct-rueckzahlung" class="info-box" style="margin-bottom:12px" hidden></div>
+  <div id="acct-buchungen" style="margin-bottom:12px"></div>
 
   <div data-adv="einstellungen" style="display:none">
   <div id="acct-invoice-request-box" class="info-box" style="display:none;margin-bottom:12px">
-    <strong>Rechnungsstellung (statt Prepaid)</strong>
+    <strong>Zahlung auf Rechnung</strong>
     <p class="hint" style="margin:2px 0 8px">
-      Auf Wunsch stellen wir statt Prepaid-Guthaben auf Rechnung um — dafür braucht es eine
+      Auf Wunsch zahlst du statt per Karte auf Rechnung — dafür braucht es eine
       kurze Prüfung/Freigabe durch EXO Signature HUB. Die Abrechnungsdaten werden mit dem
       Antrag übermittelt.
     </p>
@@ -499,22 +493,20 @@ async function hubPollClaim(manual){
     if(manual && st==='pending'){ _startHubPoll(); }   // wirklich noch offen → Countdown zeigen
   });
 }
-// Was beim Schließen des Kontos mit Guthaben und Abo geschieht — mit Beträgen, soweit der Hub sie nennt.
+// Was beim Schließen des Kontos mit dem Abo geschieht — mit Beträgen, soweit der Hub sie nennt.
 function _schliessenText(v){
   const z=[];
   if(!v.ok||!v.abrufbar) z.push('Ein laufendes Lizenz-Abo wird sofort beendet und der nicht genutzte Rest erstattet. Den Betrag nennt der Hub gerade nicht.');
   else if(v.abo) z.push('Dein Lizenz-Abo ('+v.abo.lizenzen+' Lizenzen) wird sofort beendet. '
     +(v.abo.erstattung_cents==null?'Der nicht genutzte Rest wird erstattet, den Betrag nennt der Hub gerade nicht.'
       :'Für die nicht genutzte Zeit bekommst du etwa '+_eur(v.abo.erstattung_cents)+' zurück.'));
-  if(!v.ok) z.push('Guthaben für Zertifikate wird erstattet.');
-  else if(v.guthaben_cents>0) z.push('Dein Guthaben für Zertifikate von '+_eur(v.guthaben_cents)+' wird erstattet.');
   return z.join('\n\n');
 }
 // Trennen und Konto schließen sind zwei Knöpfe mit je einer Rückfrage: „Abbrechen“ heißt überall, dass nichts geschieht.
 async function hubDisconnect(){
   return knopfAktion(klickKnopf(), '', async () => {
     if(!confirm('Anbindung an den Hub entfernen?\n\nDieses Gateway bestellt und verlängert dann keine Zertifikate mehr über den Hub. '
-      +'Dein Konto, dein Guthaben und deine Lizenz bleiben.\n\nWieder verbinden kannst du es hier jederzeit selbst, mit einem Link per Mail und dem Prüfcode.'))return;
+      +'Dein Konto, dein Zahlungsmittel und deine Lizenz bleiben.\n\nWieder verbinden kannst du es hier jederzeit selbst, mit einem Link per Mail und dem Prüfcode.'))return;
     await _hubTrennen(false);
   });
 }
@@ -551,7 +543,7 @@ async function hubStatus() {
 // ── Kontoadresse wechseln ───────────────────────────────────────────────────
 // Zweistufig, und das ist der Punkt: Anfordern darf, wer hier Zugang hat —
 // vollziehen nur, wer das ZIELPOSTFACH liest. Sonst wäre der Zugang zu diesem
-// Gateway zugleich der Zugang zu Guthaben und Zahlungsbeziehung.
+// Gateway zugleich der Zugang zu Zahlungsmittel und Rechnungen.
 function kontoWechselOeffnen(){
   const f=document.getElementById('hub-konto-form');
   f.style.display='block';
@@ -706,94 +698,118 @@ document.addEventListener('click', function (e) {
   if (e.target.closest && e.target.closest('#terms-text a[href*="#"]')) _termsClose();
 });
 function _termsClose(){ document.getElementById('terms-modal').style.display='none'; }
-// ── Konto & Guthaben ────────────────────────────────────────────────────────
+// ── Zahlungsmittel und Rechnungen ───────────────────────────────────────────
 // Eigener Abruf über /api/hub/billing/me statt über die Zertifikatsberechtigung:
-// wer nie ein Zertifikat bezieht, soll seinen Kontostand trotzdem sehen und
-// aufladen können. Das Guthaben trägt NUR den Zertifikatsbezug; die Lizenz
-// wird beim Zahlungsdienst direkt abgebucht.
-var _acctMin = 2500, _acctMax = 100000;
-var _acctRechnung = false;   // Konto zahlt auf Rechnung — dann gibt es nichts aufzuladen
-
+// Wer nie ein Zertifikat bezieht, soll sein Konto trotzdem sehen.
 function _acctMsg(t, ok) { showMsg(document.getElementById('acct-msg'), t, ok); }
+function _karteMsg(t, ok) { showMsg(document.getElementById('acct-karte-msg'), t, ok); }
 
-async function acctLoad() {
+function _acctMarke(art, text) {
   const badge = document.getElementById('acct-badge');
-  const body = document.getElementById('acct-balance-body');
-  let d;
-  d = await getJSON('/api/hub/billing/me');
-  if (d.abrufFehler) {
-    body.textContent = 'Kontostand nicht abrufbar (' + errText(d) + ')';
-    badge.className = 'conn-badge conn-wait'; badge.textContent = 'nicht abrufbar'; return;
-  }
-  if (!d || !d.ok) {
-    body.innerHTML = '<span class="muted">Erst nach dem Herstellen der Anbindung verfügbar '
-                   + '(Abschnitt „Anbindung“ oben).</span>';
-    badge.className = 'conn-badge conn-wait'; badge.textContent = 'keine Anbindung';
-    document.getElementById('acct-auto-topup-box').style.display = 'none';
-    return;
-  }
-  _acctMin = d.min_topup_cents || 2500;
-  _acctMax = d.max_topup_cents || 100000;
-
-  _acctRechnung = d.billing_mode === 'invoice';
-  if (_acctRechnung) {
-    badge.className = 'conn-badge conn-ok'; badge.textContent = 'Rechnung';
-    body.innerHTML = '<span class="muted">Abrechnung auf Rechnung nach gesonderter '
-                   + 'Vereinbarung — ein Guthaben ist nicht erforderlich.</span>';
-  } else {
-    badge.className = 'conn-badge conn-ok';
-    badge.textContent = eur(d.balance_cents || 0);
-    const min = Math.round(_acctMin / 100), max = Math.round(_acctMax / 100);
-    const aufladen = d.stripe_enabled
-      ? '<div style="margin-top:8px"><input type="number" class="eng" id="acct-topup-amount" min="' + min
-        + '" max="' + max + '" step="5" value="' + min + '" style="width:82px"> € '
-        + '<button class="btn secondary" onclick="acctTopup()">Guthaben aufladen</button></div>'
-      : '';
-    // Gegenstück zur Zusage oben („jederzeit auf Verlangen, ohne Kündigung").
-    // Nur bei vorhandenem Guthaben — ein Knopf, der nichts auszahlen kann,
-    // wirft nur die Frage auf, warum er nichts tut.
-    const auszahlen = (d.balance_cents || 0) > 0
-      ? '<div style="margin-top:6px"><button class="btn secondary" onclick="acctRefund()">'
-        + 'Guthaben auszahlen</button></div>'
-      : '';
-    body.innerHTML = '<span style="font-weight:600;font-size:15px">Guthaben: '
-                   + eur(d.balance_cents || 0) + '</span>'
-                   + '<div class="hint" style="margin-top:4px">Für den Zertifikatsbezug. Die Lizenz läuft getrennt davon.</div>'
-                   + aufladen + auszahlen + _acctLedger(d.ledger);
-  }
-  _renderBillingSection(d);
-  autoTopupLoad();
+  badge.className = art === 'ok' ? 'conn-badge conn-ok' : 'conn-badge conn-wait'; badge.textContent = text;
 }
 
-// Verwendungszweck je Buchung: intern längst unterschieden (kind=), nur nie
-// angezeigt. Ohne das bleibt offen, wofür das Geld ging.
+async function acctLoad() {
+  const feld = document.getElementById('acct-karte');
+  const [d, k] = await Promise.all([getJSON('/api/hub/billing/me'), getJSON('/api/hub/billing/auto')]);
+  if (d.abrufFehler || k.abrufFehler) {
+    feld.textContent = 'Konto nicht abrufbar (' + errText(d.abrufFehler ? d : k) + ')';
+    _acctMarke('wait', 'nicht abrufbar'); return;
+  }
+  if (!d.ok || !k.ok) {
+    feld.textContent = _HUB_REGISTERED ? 'Konto nicht abrufbar: ' + errText(d.ok ? k : d)
+      : 'Erst nach dem Herstellen der Anbindung verfügbar (Abschnitt „Anbindung“ oben).';
+    _acctMarke('wait', _HUB_REGISTERED ? 'nicht abrufbar' : 'keine Anbindung'); return;
+  }
+  const rechnung = d.billing_mode === 'invoice';
+  _acctMarke(rechnung || k.enabled ? 'ok' : 'wait', rechnung ? 'Rechnung' : k.enabled ? 'Karte hinterlegt' : 'keine Karte');
+  document.getElementById('acct-einzug').hidden = rechnung;
+  feld.innerHTML = _karteHtml(k, rechnung);
+  _rueckzahlungZeigen(d.rueckzahlungen || []);
+  document.getElementById('acct-buchungen').innerHTML = _acctLedger(d.ledger);
+  _renderBillingSection(d);
+}
+
+function _karteHtml(k, rechnung) {
+  let html = '';
+  // Stripe-Testmodus sichtbar machen. Sonst fällt er erst auf der Bezahlseite auf.
+  if (k.stripe_test_mode) {
+    html += '<div style="background:#fffbeb;border:1px solid #fde68a;border-radius:6px;'
+          + 'padding:8px 10px;margin:0 0 10px;font-size:12px;color:#92400e">'
+          + '<strong>Stripe-Testmodus.</strong> Es fließt kein echtes Geld — echte Karten '
+          + 'werden abgewiesen. Zum Testen die Stripe-Testkarten verwenden '
+          + '(<code>4242…4242</code> erfolgreich, <code>4000 0025 0000 3155</code> mit '
+          + 'Bankbestätigung).</div>';
+  }
+  if (rechnung) html += '<p style="margin:0 0 8px">Du zahlst auf Rechnung. Eine Karte ist nicht nötig.</p>';
+  if (k.enabled) {
+    html += '<p style="margin:0 0 8px"><strong>' + esc((k.brand ? k.brand.toUpperCase() + ' ' : '') + '•••• ' + (k.last4 || ''))
+          + '</strong>' + (k.exp ? ' <span class="muted">gültig bis ' + esc(k.exp) + '</span>' : '') + '</p>';
+    if (k.last_error) {
+      html += '<div class="alert error" style="margin:0 0 8px;padding:8px 10px;font-size:12px">'
+            + '<strong>Letzte Abbuchung fehlgeschlagen:</strong> ' + esc(k.last_error)
+            + ' Hinterlege eine andere Karte oder kläre es mit deiner Bank.</div>';
+    }
+  } else if (!rechnung) {
+    html += '<p style="margin:0 0 8px">Noch keine Karte hinterlegt. Für kostenpflichtige Zertifikate brauchst du eine. '
+          + 'Beim Hinterlegen wird nichts abgebucht.</p>';
+  }
+  const setzen = !rechnung && k.stripe_enabled
+    ? '<button class="btn ' + (k.enabled ? 'secondary' : 'primary') + '" onclick="karteHinterlegen()">'
+      + (k.enabled ? 'Karte ersetzen' : 'Karte hinterlegen') + '</button>' : '';
+  const weg = k.enabled ? '<button class="btn danger" onclick="karteEntfernen()">Karte entfernen</button>' : '';
+  return html + (setzen || weg ? '<div class="actions">' + setzen + weg + '</div>' : '');
+}
+
+// Beträge, die noch zurückzuzahlen sind. „konto“: Die Karte nimmt sie nicht mehr an, es braucht ein Bankkonto.
+function _rueckzahlungZeigen(liste) {
+  const box = document.getElementById('acct-rueckzahlung');
+  const summe = z => liste.filter(r => r.zustand === z).reduce((s, r) => s + Number(r.cents || 0), 0);
+  const konto = summe('konto'), offen = summe('offen');
+  box.hidden = !(konto || offen);
+  box.innerHTML = '<strong>Offene Rückzahlung</strong>'
+    + (offen ? '<p style="margin:4px 0 0">' + eur(offen) + ' gehen auf deine Karte zurück. Der letzte Versuch ist misslungen, '
+             + 'er wird täglich wiederholt. Du musst nichts tun.</p>' : '')
+    + (konto ? '<p style="margin:4px 0 8px">' + eur(konto) + ' nimmt deine Karte nicht mehr an. Nenne ein Bankkonto, '
+             + 'dann überweisen wir den Betrag. Vorher bestätigst du das Konto über einen Link per Mail.</p>'
+             + '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:8px;max-width:560px">'
+             + '<div><label for="rz-iban" style="font-size:12px;display:block">IBAN</label>'
+             + '<input type="text" id="rz-iban" style="font-size:13px" autocapitalize="characters" autocorrect="off" spellcheck="false"></div>'
+             + '<div><label for="rz-inhaber" style="font-size:12px;display:block">Kontoinhaber</label>'
+             + '<input type="text" id="rz-inhaber" style="font-size:13px"></div></div>'
+             + '<div style="margin-top:8px"><button class="btn primary" onclick="kontoNennen()">Konto senden</button></div>' : '');
+}
+
+async function kontoNennen() {
+  return knopfAktion(klickKnopf(), '', async () => {
+    const iban = feldWert('rz-iban'), inhaber = feldWert('rz-inhaber');
+    if (!_pflichtfelder([['rz-iban', iban], ['rz-inhaber', inhaber]])) return;
+    const r = await postJSON('/api/hub/billing/refund', {bank_account: {iban: iban, holder: inhaber}});
+    if (!r.ok) { _acctMsg('Konto nicht übernommen: ' + errText(r), false); return; }
+    _acctMsg('Danke. Bestätige das Konto jetzt über den Link in der Mail, dann überweisen wir '
+             + eur((r.refund || {}).manual_cents || 0) + '.', true);
+    await acctLoad();
+  });
+}
+
+// Verwendungszweck je Buchung: ohne ihn bleibt offen, wofür das Geld ging.
 function _acctLedger(ledger) {
   const zeilen = (ledger || []).slice().reverse().slice(0, 8);
   if (!zeilen.length) return '';
-  // Das Feld heisst delta_cents und ist vorzeichenbehaftet. Mit einem anderen
-  // Feldnamen erschiene JEDE Buchung als 0,00 € — neben einem leeren Verlauf
-  // fiele das nicht auf.
-  const ZWECK = {topup: 'Aufladung', cert: 'Zertifikat', license: 'Lizenz',
-                 license_refund: 'Erstattung Lizenz', refund: 'Erstattung',
-                 manual: 'Korrektur durch den Anbieter'};
+  const ZWECK = {topup: 'Zahlung', cert: 'Zertifikat', refund: 'Bestellung zurückgenommen', card_refund: 'Rückzahlung auf die Karte',
+                 refund_pending: 'Rückzahlung per Überweisung', refund_failed: 'Rückzahlung misslungen',
+                 license: 'Lizenz', license_refund: 'Erstattung Lizenz', manual: 'Korrektur durch den Anbieter'};
   const html = zeilen.map(function (e) {
     const c = Number(e.delta_cents || 0);
-    const zweck = ZWECK[e.kind] || e.kind || '—';
-    const farbe = c >= 0 ? '#166534' : '#334155';
-    return '<tr><td style="padding:2px 10px 2px 0;white-space:nowrap">'
-         + esc(ortsdatum(e.ts)) + '</td>'
-         + '<td style="padding:2px 10px 2px 0">' + esc(zweck) + '</td>'
-         + '<td style="padding:2px 0 2px 10px;text-align:right;color:' + farbe + '">'
-         + (c >= 0 ? '+' : '−') + eur(Math.abs(c)) + '</td>'
-         + '<td class="muted" style="padding:2px 0 2px 12px;text-align:right">'
-         + eur(Number(e.balance_after || 0)) + '</td></tr>';
+    return '<tr><td style="padding:2px 10px 2px 0;white-space:nowrap">' + esc(ortsdatum(e.ts)) + '</td>'
+         + '<td style="padding:2px 10px 2px 0">' + esc(ZWECK[e.kind] || e.kind || '—') + '</td>'
+         + '<td style="padding:2px 0 2px 10px;text-align:right;white-space:nowrap">' + (c >= 0 ? '+' : '−') + eur(Math.abs(c)) + '</td></tr>';
   }).join('');
-  return '<details style="margin-top:10px"><summary class="hint" style="cursor:pointer">Letzte Buchungen</summary>'
-       + '<div class="tabellen-rollbereich"><table style="min-width:600px;font-size:12px;margin-top:6px"><tr class="muted">'
+  return '<details><summary class="hint" style="cursor:pointer">Letzte Buchungen</summary>'
+       + '<div class="tabellen-rollbereich"><table style="min-width:300px;font-size:12px;margin-top:6px"><tr class="muted">'
        + '<th style="text-align:left;font-weight:400">Datum</th>'
        + '<th style="text-align:left;font-weight:400">Zweck</th>'
-       + '<th style="text-align:right;font-weight:400;padding-left:10px">Betrag</th>'
-       + '<th style="text-align:right;font-weight:400;padding-left:12px">Stand</th></tr>' + html + '</table></div></details>';
+       + '<th style="text-align:right;font-weight:400;padding-left:10px">Betrag</th></tr>' + html + '</table></div></details>';
 }
 
 // Bezahlseite in einem NEUEN Tab.
@@ -832,23 +848,18 @@ async function _standAbo() {
   } catch (e) { return null; }
 }
 
-async function _standGuthaben() {
-  try {
-    const d = await getJSON('/api/hub/billing/me');
-    // Saldo UND Zahl der Buchungen: eine Aufladung, die den Saldo rechnerisch
-    // nicht verändert (Gutschrift und Abbuchung im selben Takt), bliebe sonst
-    // unbemerkt.
-    return (d && d.ok)
-      ? JSON.stringify([d.balance_cents, (d.ledger || []).length])
-      : null;
-  } catch (e) { return null; }
+async function _standKarte() {
+  const k = await getJSON('/api/hub/billing/auto');
+  return k.ok ? JSON.stringify([k.enabled, k.last4, k.exp, k.hinterlegt_am || '']) : null;
 }
 
 /**
  * Bis zur Änderung pollen, dann die Ansicht nachziehen.
  * `vorher === null` heißt: Ausgangsstand unbekannt — dann wird nicht geraten.
  */
-async function _zahlungAbwarten(vorher, standHolen, aktualisieren, melden) {
+async function _zahlungAbwarten(vorher, standHolen, aktualisieren, melden,
+    fertig = 'Zahlung verbucht — der Stand ist aktualisiert.',
+    nichts = 'Nach drei Minuten ist noch nichts verbucht. Die Zahlung kann noch eintreffen; ein Neuladen der Seite zeigt sie dann.') {
   if (vorher === null) return;
   const ende = Date.now() + _ZAHLUNG_GEDULD_MS;
   while (Date.now() < ende) {
@@ -856,11 +867,10 @@ async function _zahlungAbwarten(vorher, standHolen, aktualisieren, melden) {
     let jetzt = await standHolen();
     if (jetzt === null || jetzt === vorher) continue;
     await aktualisieren();
-    melden('Zahlung verbucht — der Stand ist aktualisiert.', true);
+    melden(fertig, true);
     return;
   }
-  melden('Nach drei Minuten ist noch nichts verbucht. Die Zahlung kann noch '
-       + 'eintreffen; ein Neuladen der Seite zeigt sie dann.', false);
+  melden(nichts, false);
 }
 
 function _bezahlseiteZeigen(fenster, url, msgEl) {
@@ -886,211 +896,31 @@ function _bezahlseiteZeigen(fenster, url, msgEl) {
   }
 }
 
-async function acctTopup() {
-  return knopfAktion(klickKnopf(), '', async () => {
-    const feld = document.getElementById('acct-topup-amount');
-    const betrag = parseFloat(feld && feld.value);
-    const min = Math.round(_acctMin / 100), max = Math.round(_acctMax / 100);
-    // Eingabefehler gehören ANS FELD, nicht in die Sammelmeldung am Abschnittsende:
-    // dort steht die Rüge weit weg von der Eingabe, auf die sie sich bezieht.
-    fieldClear(feld);
-    if (!betrag || betrag < min) { fieldMsg(feld, 'Mindestbetrag ' + min + ' €.', false); return; }
-    if (betrag > max) { fieldMsg(feld, 'Höchstbetrag ' + max + ' €.', false); return; }
-    const fenster = _bezahlfenster();          // vor dem await, siehe oben
-    const vorher = await _standGuthaben();
-    const r = await postJSON('/api/hub/billing/topup', {amount_eur: betrag});
-    if (r.ok && r.checkout_url) {
-      _acctMsg('Bezahlseite geöffnet. Die Seite wird nach Zahlungseingang automatisch aktualisiert.', true);
-      _bezahlseiteZeigen(fenster, r.checkout_url, document.getElementById('acct-msg'));
-      _zahlungAbwarten(vorher, _standGuthaben, acctLoad, _acctMsg);
-    } else {
-      if (fenster && !fenster.closed) fenster.close();
-      _acctMsg('Aufladen fehlgeschlagen: ' + errText(r), false);
-    }
-  });
-}
-
-// Auszahlung des nicht verbrauchten Guthabens — ohne Kündigung, ohne
-// Abbestellung. Erstattet wird auf das Zahlungsmittel, mit dem aufgeladen
-// wurde; ein Rest, der sich keiner Zahlung zuordnen lässt (etwa eine Gutschrift
-// des Anbieters), wird überwiesen — dafür braucht es eine Bankverbindung.
-async function acctRefund() {
-  return knopfAktion(klickKnopf(), '', async () => {
-    // Zuerst die Vorschau, dann erst fragen: nach der Bankverbindung wird nur
-    // gefragt, wenn wirklich ein nicht zuordenbarer Anteil bleibt. Sie immer zu
-    // erheben wäre unnötig (Art. 5 Abs. 1 lit. c DSGVO) und eine zusätzliche
-    // Hürde vor der eigenen Auszahlung.
-    let v;
-    try { v = await getJSON('/api/hub/billing/refund/preview'); }
-    catch (e) {
-      _acctMsg('Auszahlung nicht vorbereitbar.' + ursache(e, 'settings_connect:acctRefund'), false);
-      return;
-    }
-    if (!v || !v.ok) { _acctMsg('Auszahlung nicht vorbereitbar: ' + errText(v), false); return; }
-    if (!v.total_cents) { _acctMsg('Kein Guthaben vorhanden — nichts auszuzahlen.', true); return; }
-
-    let text = 'Nicht verbrauchtes Guthaben auszahlen?\n\n'
-             + eur(v.total_cents) + ' insgesamt.\n';
-    if (v.attributable_cents > 0) {
-      text += '• ' + eur(v.attributable_cents)
-            + ' zurück auf das Zahlungsmittel, mit dem aufgeladen wurde\n';
-    }
-    if (v.manual_cents > 0) {
-      text += '• ' + eur(v.manual_cents)
-            + ' per Überweisung — dafür wird gleich eine Bankverbindung abgefragt\n';
-    }
-    text += '\nDer Zertifikatsbezug bleibt aktiv. Für weitere Bestellungen muss '
-          + 'danach neu aufgeladen werden.';
-    if (!confirm(text)) return;
-
-    let konto = null;
-    if (v.manual_cents > 0) {
-      const iban = prompt('IBAN für die Überweisung von ' + eur(v.manual_cents) + ':', '');
-      if (iban === null) return;                       // abgebrochen
-      const inhaber = prompt('Kontoinhaber (wie bei der Bank hinterlegt):', '');
-      if (inhaber === null) return;
-      konto = {iban: iban, holder: inhaber};
-    }
-
-    _acctMsg('Auszahlung wird veranlasst…', true);
-    const r = await postJSON('/api/hub/billing/refund', {bank_account: konto});
-    if (!r.ok) { _acctMsg('Auszahlung fehlgeschlagen: ' + errText(r), false); return; }
-    const e = r.refund || {};
-    if (!e.total_cents) { _acctMsg('Kein Guthaben vorhanden — nichts auszuzahlen.', true); }
-    else {
-      // Beide Teilbeträge nennen: „erstattet" allein wäre falsch, wenn ein Teil
-      // erst per Überweisung kommt.
-      let m = eur(e.total_cents) + ' werden ausgezahlt.';
-      if (e.manual_cents > 0) {
-        m += ' Davon ' + eur(e.stripe_refunded_cents || 0) + ' auf das Zahlungsmittel, '
-           + eur(e.manual_cents) + ' per Überweisung auf das angegebene Konto.';
-      }
-      _acctMsg(m, true);
-    }
-    acctLoad();
-  });
-}
-
-
-// ── Automatische Guthabenaufladung ──────────────────────────────────────────
 function _eur(c){ return (Number(c||0)/100).toFixed(2).replace('.', ',') + ' €'; }
 
-async function autoTopupLoad() {
-  const box = document.getElementById('acct-auto-topup-box');
-  const body = document.getElementById('acct-auto-topup-body');
-  if(!box || !body) return;
-  // Nur sinnvoll mit Anbindung und wenn der Hub Stripe überhaupt konfiguriert hat.
-  if(!_HUB_REGISTERED){ box.style.display='none'; return; }
-  let d;
-  try { d = await getJSON('/api/hub/billing/auto'); }
-  catch(e){ ursache(e, 'settings_connect:626'); box.style.display='none'; return; }
-  if(!d.ok || !d.stripe_enabled){ box.style.display='none'; return; }
-  // Bei Zahlung auf Rechnung kein Aufladen anbieten. Eine noch laufende Automatik
-  // bleibt sichtbar, damit sie sich beenden lässt.
-  if(_acctRechnung && !d.enabled){ box.style.display='none'; return; }
-  box.style.display='';
-  document.getElementById('acct-auto-topup-text').hidden = _acctRechnung;
-
-  const amt = d.amount_cents || d.default_amount_cents;
-  let html = '';
-  // Stripe-Testmodus sichtbar machen. Sonst faellt er erst im Checkout auf,
-  // und beim Umschalten auf Live rät man, welcher Modus gerade aktiv ist.
-  // Farben aus der Dunkelmodus-Palette (Warnung gelb), statisch im Attribut.
-  if(d.stripe_test_mode){
-    html += '<div style="background:#fffbeb;border:1px solid #fde68a;border-radius:6px;'
-          + 'padding:8px 10px;margin:0 0 10px;font-size:12px;color:#92400e">'
-          + '<strong>Stripe-Testmodus.</strong> Es fließt kein echtes Geld — echte Karten '
-          + 'werden abgewiesen. Zum Testen die Stripe-Testkarten verwenden '
-          + '(<code>4242…4242</code> erfolgreich, <code>4000 0025 0000 3155</code> mit '
-          + 'Bankbestätigung).</div>';
-  }
-  if(d.enabled){
-    const card = (d.brand ? d.brand.toUpperCase()+' ' : '') + '•••• ' + (d.last4||'') +
-                 (d.exp ? ' (gültig bis '+d.exp+')' : '');
-    html += '<div style="margin-bottom:8px"><span class="conn-badge conn-ok">✓ aktiv</span> '
-          + '<span style="margin-left:6px">'+esc(card)+'</span></div>';
-    if(d.last_error){
-      html += '<div class="alert error" style="margin:0 0 8px;padding:8px 10px;font-size:12px">'
-            + '<strong>Letzte Abbuchung fehlgeschlagen:</strong> '+esc(d.last_error)+'</div>';
-    } else if(d.last_success_at){
-      html += '<p class="hint" style="margin:0 0 8px">Zuletzt aufgeladen am '
-            + esc(ortsdatum(d.last_success_at))+'.</p>';
-    }
-  } else {
-    html += '<p class="hint" style="margin:0 0 8px">Noch kein Zahlungsmittel hinterlegt.</p>';
-  }
-  if(_acctRechnung){
-    body.innerHTML = html
-          + '<p class="hint" style="margin:0 0 8px">Du zahlst auf Rechnung und brauchst kein Guthaben. '
-          + 'Die Automatik ist noch eingeschaltet; beende sie, um die hinterlegte Karte zu löschen.</p>'
-          + '<button class="btn secondary" onclick="autoTopupDisable()">Automatik beenden</button>'
-          + '<div id="auto-topup-msg" style="display:none;margin-top:8px;font-size:12px"></div>';
-    return;
-  }
-  html += '<div style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap">'
-        + '<div><label style="font-size:12px;display:block">Betrag je Aufladung</label>'
-        + '<input type="number" class="eng" id="auto-topup-amount" min="'+Math.round(d.min_amount_cents/100)
-        + '" max="'+Math.round(d.max_amount_cents/100)+'" step="5" value="'+Math.round(amt/100)
-        + '" style="width:90px;font-size:13px"> €</div>'
-        + '<button class="btn secondary" onclick="autoTopupSaveAmount()">Betrag speichern</button>'
-        + '<button class="btn '+(d.enabled?'secondary':'primary')+'" onclick="autoTopupSetup()">'
-        // Beschriftung muss die Belastung benennen — der Vorgang lädt auf UND
-        // hinterlegt die Karte, ein blosses "hinterlegen" waere irrefuehrend.
-        + (d.enabled ? 'Aufladen &amp; Karte ersetzen' : 'Aufladen &amp; Automatik einrichten') + '</button>'
-        + (d.enabled ? '<button class="btn secondary" onclick="autoTopupDisable()">Automatik beenden</button>' : '')
-        + '</div>'
-        + '<div id="auto-topup-msg" style="display:none;margin-top:8px;font-size:12px"></div>'
-        + '<p class="hint" style="margin:8px 0 0">Beim Hinterlegen wird der oben '
-        + 'gewählte Betrag sofort abgebucht und gutgeschrieben.</p>';
-  body.innerHTML = html;
-}
-
-// Farbe NICHT per JS setzen — der Browser normalisiert
-// Inline-Styles zu rgb() und die Dark-Mode-Attribut-Selektoren greifen dann nicht.
-// Stattdessen Zustand als data-Attribut, Farbe in CSS (#auto-topup-msg[data-state]).
-function _autoMsg(t, ok){
-  const e=document.getElementById('auto-topup-msg'); if(!e) return;
-  e.textContent=t; e.dataset.state = ok ? 'ok' : 'err'; e.style.display='block';
-}
-
-async function autoTopupSetup(){
+async function karteHinterlegen() {
   return knopfAktion(klickKnopf(), '', async () => {
-    const el = document.getElementById('auto-topup-amount');
-    const v = el ? parseInt(el.value, 10) : 0;
-    fieldClear(el);
-    if(!v){ fieldMsg(el, 'Bitte einen Betrag angeben.', false); return; }
-    // Einrichtung lädt sofort auf — das gehört vorher gesagt, nicht erst bei Stripe.
-    if(!confirm('Jetzt ' + v + ' € aufladen und die Karte für spätere automatische '
-              + 'Nachladungen hinterlegen?\n\nNicht verbrauchtes Guthaben erstatten '
-              + 'wir dir jederzeit auf Verlangen.')) return;
     const fenster = _bezahlfenster();          // vor dem await, siehe _bezahlfenster()
-    _autoMsg('Bezahlseite wird geöffnet…', true);
-    const d = await postJSON('/api/hub/billing/auto/setup', {amount_cents: v*100});
-    if(d.ok && d.checkout_url){
-      _bezahlseiteZeigen(fenster, d.checkout_url, document.getElementById('auto-topup-msg'));
-    } else {
+    const vorher = await _standKarte();
+    const r = await postJSON('/api/hub/billing/auto/setup', {});
+    if (!r.ok || !r.checkout_url) {
       if (fenster && !fenster.closed) fenster.close();
-      _autoMsg('Fehler: '+errText(d), false);
+      _karteMsg('Karte nicht hinterlegt: ' + errText(r), false); return;
     }
+    _karteMsg('Die Seite zum Hinterlegen ist in einem neuen Tab offen. Hier geht es danach von selbst weiter.', true);
+    _bezahlseiteZeigen(fenster, r.checkout_url, document.getElementById('acct-karte-msg'));
+    _zahlungAbwarten(vorher, _standKarte, acctLoad, _karteMsg, 'Karte hinterlegt.',
+      'Nach drei Minuten ist noch keine neue Karte angekommen. Lade die Seite neu, wenn du sie hinterlegt hast.');
   });
 }
 
-async function autoTopupSaveAmount(){
+async function karteEntfernen() {
   return knopfAktion(klickKnopf(), '', async () => {
-    const v = parseInt(document.getElementById('auto-topup-amount').value, 10);
-    fieldClear('auto-topup-amount');
-    if(!v){ fieldMsg('auto-topup-amount', 'Bitte einen Betrag angeben.', false); return; }
-    const d = await postJSON('/api/hub/billing/auto/amount', {amount_cents: v*100});
-    if(d.ok){ _autoMsg('Betrag gespeichert: '+_eur(v*100), true); }
-    else _autoMsg('Fehler: '+errText(d), false);
-  });
-}
-
-async function autoTopupDisable(){
-  return knopfAktion(klickKnopf(), '', async () => {
-    if(!confirm('Automatische Aufladung beenden und das hinterlegte Zahlungsmittel löschen?')) return;
-    const d = await sendJSON('POST', '/api/hub/billing/auto/disable');
-    if(d.ok){ autoTopupLoad(); } else _autoMsg('Fehler: '+errText(d), false);
+    if (!confirm('Hinterlegte Karte entfernen?\n\nKostenpflichtige Zertifikate lassen sich dann nicht mehr bestellen oder '
+               + 'verlängern, bis du wieder eine Karte hinterlegst. Dein Lizenz-Abo ist davon nicht betroffen.')) return;
+    const d = await postJSON('/api/hub/billing/auto/disable', {});
+    if (d.ok) await acctLoad();
+    _karteMsg(d.ok ? 'Karte entfernt.' : 'Karte nicht entfernt: ' + errText(d), !!d.ok);
   });
 }
 
@@ -1228,7 +1058,7 @@ async function licLoad() {
   } catch(e) { statusZeigen('lic-status', 'fehler', 'Status nicht abrufbar.' + ursache(e, 'settings_connect:987')); }
 }
 // ── Abo-Zustand: was gilt gerade? ────────────────────────────────────────────
-// EINE Abfrage für alles. Mit zwei getrennten Quellen für den Guthabenstand
+// EINE Abfrage für alles. Mit zwei getrennten Quellen
 // (/api/account und Lizenzansicht) stünden nach einer Buchung, wenn nur eine
 // neu geladen würde, zwei verschiedene Beträge für dieselbe Sache da.
 let _licAbo = null;         // zuletzt gelesener Abo-Zustand, für die Knöpfe

@@ -1939,7 +1939,7 @@ def test_sammellauf_anzeige_mit_echten_zustaenden(seite):
     assert "Seite wird aktualisiert" not in text
 
     pg.evaluate("() => { clearTimeout(_sammelTimer); _sammelTimer = null; }")
-    text, zustand, timer = zeige({"status": sb.PAUSIERT, "gesamt": 2, "aktuell": "", "meldung": "Guthaben erschöpft.",
+    text, zustand, timer = zeige({"status": sb.PAUSIERT, "gesamt": 2, "aktuell": "", "meldung": "Die Zahlung ist gescheitert.",
                                   "erledigt": []})
     assert "Angehalten" in text and "Fortsetzen" in text and zustand == "PAUSIERT"
 
@@ -4661,8 +4661,8 @@ def _mb_massen_seite(seite, vorschau_antwort, anfragen, breite=1280, thema="ligh
     return pg
 
 
-_MB_ZERT = {"aktiv": True, "bestellbar": 30, "kosten_cents": 3000, "nachladung_cents": 0, "guthaben_cents": 9000,
-            "abrechnung": "guthaben", "startbereit": True, "hindernisse": [], "anbieter": "Beispiel-CA"}
+_MB_ZERT = {"aktiv": True, "bestellbar": 30, "kosten_cents": 3000, "einzug_cents": 3000, "auf_rechnung": False,
+            "abrechnung": "katalog", "startbereit": True, "hindernisse": [], "anbieter": "Beispiel-CA"}
 
 
 def test_alle_treffer_smime_verlangt_ab_zwanzig_die_zahl(seite):

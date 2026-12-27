@@ -1,6 +1,6 @@
 # Nutzungsbedingungen für den EXO Signature Hub
 
-**Version 3.1 — Stand 22. Dezember 2026**
+**Version 3.2 — Stand 27. Dezember 2026**
 
 Anbieter: Alexander Zarenko - IT Consulting, Triebelsstraße 4, 52066 Aachen
 (nachfolgend „Anbieter")
@@ -9,6 +9,10 @@ Anbieter: Alexander Zarenko - IT Consulting, Triebelsstraße 4, 52066 Aachen
 
 ## Änderungen gegenüber früheren Fassungen
 
+- **3.2 (27. Dezember 2026)** — Ein Guthaben gibt es nicht mehr. Ziffer 10.3:
+  Zertifikate werden bei der Bestellung vom hinterlegten Zahlungsmittel bezahlt.
+  Ziffer 10.7: Rückzahlungen gehen auf das verwendete Zahlungsmittel. Ziffer
+  6.10, 12.6 und 13.4 entsprechend angepasst.
 - **3.1 (22. Dezember 2026)** — Ziffer 10.3: Zertifikate werden bei der
   Bestellung bezahlt, ein im Voraus aufgeladenes Guthaben ist nicht mehr nötig.
   Vorhandenes Guthaben wird zuerst verbraucht und auf Verlangen weiterhin
@@ -277,9 +281,6 @@ Ablaufdatum, sodass keine bereits bezahlten Tage verfallen. Die Gebühr wird am
 Tag der Verlängerung über das hinterlegte Zahlungsmittel eingezogen; über jede
 Verlängerung erhält der Kunde eine Rechnung in Textform.
 
-**Ein Guthaben nach Ziffer 10.7 wird für Lizenzen nicht verwendet.** Es dient
-allein dem Zertifikatsbezug.
-
 Scheitert der Einzug, bleibt die Lizenz bis zu ihrem Ablaufdatum gültig. Der
 Zahlungsdienstleister wiederholt den Versuch nach eigenem Zeitplan und
 unterrichtet den Kunden; der Anbieter weist den offenen Betrag zusätzlich in der
@@ -404,11 +405,9 @@ Alle Preise verstehen sich zuzüglich der gesetzlichen Umsatzsteuer.
 
 10.3 **Die Abrechnung richtet sich nach der Leistungsart.** Zertifikate werden
 bei der Bestellung für die gesamte Laufzeit bezahlt, durch Einzug vom
-hinterlegten Zahlungsmittel. Vorhandenes Guthaben wird dabei zuerst verbraucht;
-ein Guthaben im Voraus ist nicht erforderlich. Lizenzen werden nicht über das
-Guthaben abgerechnet, sondern als Abonnement zu Beginn des jeweiligen
-Abrechnungszeitraums über das hinterlegte Zahlungsmittel eingezogen. In beiden
-Fällen erfolgt die Zahlung vor der Leistung. Wird eine Zertifikatsbestellung
+hinterlegten Zahlungsmittel. Lizenzen werden als Abonnement zu Beginn des
+jeweiligen Abrechnungszeitraums über das hinterlegte Zahlungsmittel eingezogen.
+In beiden Fällen erfolgt die Zahlung vor der Leistung. Wird eine Zertifikatsbestellung
 nicht ausgeführt, richtet sich die Rückzahlung nach den Bedingungen für den
 Zertifikatsbezug. Support auf Anfrage
 (Ziffer 7.3) wird nach Erbringung abgerechnet; die Rechnung wird in Textform
@@ -433,13 +432,13 @@ Verrechnung mit einer künftigen Rechnung findet nicht statt.
 gelten die gesonderten Zahlungsbedingungen (Rechnungskauf). Ein Anspruch auf
 Umstellung besteht nicht.
 
-10.7 **Nicht verbrauchtes Guthaben wird dem Kunden auf Verlangen
-jederzeit vollständig erstattet.** Die Erstattung setzt weder eine Kündigung
-noch eine Begründung voraus und ist an keine Frist gebunden. Sie erfolgt auf
-das Zahlungsmittel, mit dem aufgeladen wurde. Ist dies aus Gründen, die der
-Anbieter nicht zu vertreten hat, nicht möglich, erfolgt sie durch Überweisung
-auf ein vom Kunden benanntes Konto. Bereits erbrachte Leistungen bleiben
-unberührt.
+10.7 **Rückzahlungen erfolgen auf das Zahlungsmittel, mit dem gezahlt wurde.**
+Ist dies aus Gründen, die der Anbieter nicht zu vertreten hat, nicht möglich,
+erfolgen sie durch Überweisung auf ein vom Kunden benanntes Konto. Besteht noch
+Guthaben aus einer früheren Fassung dieser Bedingungen, wird es vollständig
+erstattet; ein Antrag ist dafür nicht erforderlich. Gutschriften auf ein
+Kundenkonto gibt es nicht; auch eine Erstattung aus Kulanz erfolgt als
+Rückzahlung einer bezahlten Bestellung.
 
 ---
 
@@ -508,8 +507,8 @@ dort nicht vorgesehen.
 12.5 Mit Wirksamwerden der Kündigung endet der Zugang zum Hub. Das
 Nutzungsrecht am Gateway nach der jeweils anwendbaren Lizenz bleibt unberührt.
 
-12.6 Nicht verbrauchtes Guthaben wird nach Ziffer 10.7 erstattet; dies
-gilt unabhängig von der Beendigung und bereits davor.
+12.6 Offene Rückzahlungen nach Ziffer 10.7 werden auch nach der Beendigung
+geleistet.
 
 ---
 
@@ -529,8 +528,7 @@ Widerspruchsfrist noch eine Zustimmungsfiktion.
 
 13.4 Bis zur Zustimmung gilt die bisherige Fassung fort. Der Kunde kann in
 dieser Zeit keine neuen kostenpflichtigen Leistungen beziehen — also keine
-Zertifikate bestellen, kein Guthaben aufladen und keine Lizenzen erwerben oder
-verlängern. **Bereits bezahlte Leistungen und der laufende Betrieb des Gateways
+Zertifikate bestellen und keine Lizenzen erwerben oder verlängern. **Bereits bezahlte Leistungen und der laufende Betrieb des Gateways
 bleiben unberührt; insbesondere wird die Verarbeitung des Mailflusses
 einschließlich Signatur, S/MIME-Signatur und -Verschlüsselung nicht
 eingeschränkt.**
@@ -565,4 +563,4 @@ der Information.
 
 ---
 
-*Version 3.1 — 22. Dezember 2026*
+*Version 3.2 — 27. Dezember 2026*

@@ -207,7 +207,7 @@ def test_geltende_fassungen_gehen_an_den_hub(client, hub_attrappe, monkeypatch):
 
 
 # ── Zustimmungs-Gate auf den Zahlwegen ───────────────────────────────────────
-# Auch Guthaben aufladen und die übrigen Zahlwege verlangen die Zustimmung zur
+# Auch das Hinterlegen einer Karte verlangt die Zustimmung zur
 # geltenden Fassung von `hub-terms` (2.2 vorliegend, nur 2.1 bestätigt → nein),
 # nicht nur der Lizenzkauf oben.
 #
@@ -219,40 +219,33 @@ def billing_attrappe(monkeypatch):
     import hub_client
     erreicht = []
 
-    async def _topup(amount_cents, doc_versions=None):
-        erreicht.append(("topup", amount_cents, doc_versions))
+    async def _setup(doc_versions=None):
+        erreicht.append(("auto_setup", doc_versions))
         return {"ok": True, "checkout_url": "https://example.invalid/pay"}
 
-    async def _setup(amount_cents=0, doc_versions=None):
-        erreicht.append(("auto_setup", amount_cents, doc_versions))
-        return {"ok": True, "checkout_url": "https://example.invalid/pay"}
-
-    async def _amount(amount_cents, doc_versions=None):
-        erreicht.append(("auto_amount", amount_cents, doc_versions))
-        return {"ok": True}
+    async def _refund(bank_account=None):
+        erreicht.append(("refund", bank_account))
+        return {"ok": True, "refund": {"manual_cents": 1190}}
 
     async def _disable():
-        erreicht.append(("auto_disable", None, None))
+        erreicht.append(("auto_disable", None))
         return {"ok": True}
 
-    monkeypatch.setattr(hub_client, "billing_topup", _topup)
+    monkeypatch.setattr(hub_client, "billing_refund", _refund)
     monkeypatch.setattr(hub_client, "billing_auto_setup", _setup)
-    monkeypatch.setattr(hub_client, "billing_auto_amount", _amount)
     monkeypatch.setattr(hub_client, "billing_auto_disable", _disable)
     return erreicht
 
 
 _ZAHLWEGE = [
-    ("/api/hub/billing/topup", {"amount_cents": 2500}),
-    ("/api/hub/billing/auto/setup", {"amount_cents": 2500}),
-    ("/api/hub/billing/auto/amount", {"amount_cents": 2500}),
+    ("/api/hub/billing/auto/setup", {}),
 ]
 
 
 @pytest.mark.parametrize("pfad,koerper", _ZAHLWEGE)
 def test_ohne_zustimmung_kein_geld(client, ohne_zustimmung, billing_attrappe,
                                    pfad, koerper):
-    """DER Fehlerfall: Aufladen ohne gueltige Zustimmung."""
+    """DER Fehlerfall: Karte hinterlegen ohne gueltige Zustimmung."""
     r = client.post(pfad, json=koerper)
     assert r.status_code == 403, f"{pfad} lief ohne Zustimmung durch"
     assert not billing_attrappe, "der Hub wurde trotz fehlender Zustimmung angefragt"
@@ -278,7 +271,14 @@ def test_abschalten_bleibt_ohne_zustimmung_moeglich(client, ohne_zustimmung,
     """
     r = client.post("/api/hub/billing/auto/disable", json={})
     assert r.status_code == 200, "Abschalten wurde blockiert"
-    assert billing_attrappe == [("auto_disable", None, None)]
+    assert billing_attrappe == [("auto_disable", None)]
+
+
+def test_konto_nennen_bleibt_ohne_zustimmung_moeglich(client, ohne_zustimmung, billing_attrappe):
+    """An sein eigenes Geld zu kommen haengt nicht an einer Zustimmung."""
+    konto = {"iban": "DE02120300000000202051", "holder": "Max Mustermann"}
+    assert client.post("/api/hub/billing/refund", json={"bank_account": konto}).status_code == 200
+    assert billing_attrappe == [("refund", konto)]
 
 
 @pytest.mark.parametrize("pfad,koerper", _ZAHLWEGE)
@@ -292,7 +292,7 @@ def test_zahlwege_melden_die_geltenden_fassungen(client, billing_attrappe,
     monkeypatch.setattr(legal_consent, "context_consented", lambda ctx: True)
     client.post(pfad, json=koerper)
     assert billing_attrappe, "der Hub wurde nicht erreicht"
-    _, _, versionen = billing_attrappe[0]
+    _, versionen = billing_attrappe[0]
     assert versionen, f"{pfad} meldet keine Fassungen"
     assert versionen.get("hub-terms") == \
         legal_consent.CURRENT_DOCUMENTS["hub-terms"]["version"]

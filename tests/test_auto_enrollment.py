@@ -118,17 +118,17 @@ def test_fehlgeschlagene_bestellung_kippt_das_speichern_nicht(enrollment, monkey
 
 
 def test_abgelehnter_lauf_wird_gemeldet_nicht_verschluckt(enrollment, monkeypatch):
-    """Etwa wenn das Guthaben nicht reicht: Der Betreiber muss erfahren, dass
+    """Etwa wenn kein Zahlungsmittel hinterlegt ist: Der Betreiber muss erfahren, dass
     die Bestellung unterblieb — sonst wartet er auf Zertifikate, die nie kommen."""
     import sammelbestellung
 
     async def _abgelehnt(weg, adressen, actor="", ca_terms_accepted_at="",
                           auto_confirm=False):
-        return {"ok": False, "error": "Guthaben reicht nicht — es fehlen 11,90 €."}
+        return {"ok": False, "error": "Es ist kein Zahlungsmittel hinterlegt."}
     monkeypatch.setattr(sammelbestellung, "lauf_starten", _abgelehnt)
     r = _anstossen(["a@x.example"])
     assert r["ausgeloest"] is False
-    assert "Guthaben" in r["grund"]
+    assert "Zahlungsmittel" in r["grund"]
 
 
 # ── Der ganze Speicherweg: zweimal speichern darf nicht zweimal bestellen ────

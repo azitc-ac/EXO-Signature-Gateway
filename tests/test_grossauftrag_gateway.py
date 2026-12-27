@@ -1,6 +1,6 @@
 """Der Hub lehnt Bestellungen über der Grenze für Kartenzahlungen mit HTTP 409 ab
 (`grund: grossauftrag`). Das Gateway zeigt die Meldung des Hubs unverändert, fordert nicht zum
-Aufladen auf und hält einen Sammellauf an."""
+Wechsel der Karte auf und hält einen Sammellauf an."""
 import asyncio
 import pathlib
 import sys
@@ -10,7 +10,7 @@ import pytest
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent / "app"))
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import hub_client
-from test_guthaben_grund import _Antwort, _hub_antwortet
+from test_zahlung_grund import _Antwort, _hub_antwortet
 
 TEXT = "Dieser Betrag (3.120,00 €) liegt über der Grenze für Zahlungen per Karte (1.500,00 €)."
 KOERPER = {"ok": False, "grund": "grossauftrag", "betrag_cents": 312000, "schwelle_cents": 150000, "message": TEXT}
@@ -51,11 +51,11 @@ def test_hub_provider_wirft_die_eigene_klasse_mit_dem_text_des_hubs(monkeypatch)
         asyncio.run(b.initiate_renewal("a@x.example", {}))
     assert str(exc.value) == TEXT, "der Text des Hubs darf keinen Vorspann bekommen"
     assert exc.value.schwelle_cents == 150000 and exc.value.betrag_cents == 312000
-    assert not isinstance(exc.value, hub_client.GuthabenReichtNicht)
+    assert not isinstance(exc.value, hub_client.ZahlungGescheitert)
 
 
 def test_einzelbestellung_antwortet_409_mit_dem_text(monkeypatch):
-    """Die Route wandelt die Ausnahme in 409 mit dem Hub-Text (nicht 402 „aufladen“, nicht 500)."""
+    """Die Route wandelt die Ausnahme in 409 mit dem Hub-Text (nicht 402 „Zahlung“, nicht 500)."""
     quelle = (pathlib.Path(hub_client.__file__).parent / "webui/routen/smime.py").read_text(encoding="utf-8")
     i = quelle.index("except hub_client.GrossauftragAbgelehnt as exc:")
     assert "raise HTTPException(409, str(exc))" in quelle[i:i + 300]
@@ -81,4 +81,3 @@ def test_sammellauf_haelt_bei_der_grenze_an(monkeypatch):
     monkeypatch.setattr(ca_backends, "get_backend", lambda pid: _Backend())
     r = asyncio.run(sb._eine_bestellung("a@x.example", "hub:certum"))
     assert r["ok"] is False and r["grund_kurz"] == "grossauftrag" and r["grund"] == TEXT[:200]
-    assert not r.get("fehlbetrag_cents"), "kein Aufladebetrag: Aufladen hilft hier nicht"

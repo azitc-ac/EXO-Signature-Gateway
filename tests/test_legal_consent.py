@@ -265,14 +265,14 @@ def test_kein_eigenes_band_mehr():
 
 # ── 3. Zahlwege ──────────────────────────────────────────────────────────────
 # Jeder Zahlweg braucht ein Zustimmungs-Gate, nicht nur der Lizenzkauf
-# (`_HUB_AKTIONEN`) — sonst waere Aufladen ohne Bestaetigung der aktuellen
+# (`_HUB_AKTIONEN`) — sonst waere Hinterlegen einer Karte ohne Bestaetigung der aktuellen
 # `hub-terms`-Fassung moeglich. Die Registry `_ZAHLWEG_KONTEXT` erzwingt
 # fuer JEDEN eine Entscheidung; diese Tests
 # halten fest, dass sie vollstaendig bleibt und die Endpunkte sie auch abrufen.
 
 def test_zahlungskontext_ist_deklariert():
     """`billing_charge` muss in CONTEXT_DOCUMENTS stehen, sonst wirft
-    context_consented() bei jedem Aufladeversuch."""
+    context_consented() bei jedem Hinterlegen."""
     assert "billing_charge" in legal_consent.CONTEXT_DOCUMENTS
     assert legal_consent.CONTEXT_DOCUMENTS["billing_charge"] == ["hub-terms"]
 
@@ -322,12 +322,9 @@ def test_registry_hat_keine_toten_eintraege():
 
 
 def test_geldbewegende_endpunkte_haben_ein_gate():
-    """Die drei geldbewegenden Wege. Wer eines der Gates herausnimmt,
-    faellt hier auf."""
+    """Wer das Gate herausnimmt, faellt hier auf."""
     quelltext = _app_quelltext()
-    for pfad, zahlweg in (("/api/hub/billing/topup", "topup"),
-                          ("/api/hub/billing/auto/setup", "auto_setup"),
-                          ("/api/hub/billing/auto/amount", "auto_amount")):
+    for pfad, zahlweg in (("/api/hub/billing/auto/setup", "auto_setup"),):
         block = endpunkt_block(quelltext, "post", pfad)
         assert block, f"Endpunkt {pfad} nicht gefunden"
         assert f'_zahlweg_gate("{zahlweg}")' in block, (
@@ -338,8 +335,7 @@ def test_zahlwege_reichen_die_fassungen_an_den_hub():
     """Ohne `doc_versions` faellt die Hub-Pruefung auf die blosse Existenz
     zurueck — dann waere der zweite Riegel so loechrig wie vorher."""
     quelltext = _app_quelltext()
-    for pfad in ("/api/hub/billing/topup", "/api/hub/billing/auto/setup",
-                 "/api/hub/billing/auto/amount"):
+    for pfad in ("/api/hub/billing/auto/setup",):
         block = endpunkt_block(quelltext, "post", pfad)
         assert block, f"Endpunkt {pfad} nicht gefunden"
         assert "doc_versions=_doc_versions()" in block, (

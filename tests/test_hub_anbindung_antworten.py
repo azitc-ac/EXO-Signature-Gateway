@@ -77,7 +77,7 @@ def test_unbestaetigtes_schliessen_laesst_das_gateway_verbunden(hub, monkeypatch
 
 def test_schliessen_gibt_weiter_was_mit_dem_abo_geschah(hub, monkeypatch):
     abo = {"status": "beendet", "erstattet_cents": 8100, "meldung": "Abo beendet. 81,00 € wurden zurückgezahlt."}
-    wege = _hub_antwortet(monkeypatch, httpx.Response(200, json={"ok": True, "abo": abo, "guthaben_cents": 0}))
+    wege = _hub_antwortet(monkeypatch, httpx.Response(200, json={"ok": True, "abo": abo}))
     r = asyncio.run(hub_client.disconnect(close_remote=True))
     assert r["ok"] and r["abo"] == abo and hub["HUB_API_KEY"] == "" and wege == ["/api/account/disconnect"]
 
@@ -90,20 +90,20 @@ def test_nur_trennen_laesst_das_konto_in_ruhe(hub, monkeypatch):
 
 def test_vorschau_eines_aelteren_hubs_ist_kein_nein(hub, monkeypatch):
     _hub_antwortet(monkeypatch, httpx.Response(404), httpx.Response(200, json={
-        "ok": True, "guthaben_cents": 500, "abrufbar": True, "abo": None, "neu": 1}))
+        "ok": True, "guthaben_cents": 0, "abrufbar": True, "abo": None, "neu": 1}))
     assert asyncio.run(hub_client.schliessen_vorschau())["ok"] is False
-    assert asyncio.run(hub_client.schliessen_vorschau()) == {"ok": True, "guthaben_cents": 500, "abrufbar": True, "abo": None}
+    assert asyncio.run(hub_client.schliessen_vorschau()) == {"ok": True, "abrufbar": True, "abo": None}
 
 
 @pytest.mark.parametrize("v, drin, nicht", [
     ({"ok": True, "abrufbar": True, "guthaben_cents": 1250, "abo": {"lizenzen": 40, "erstattung_cents": 8100}},
-     ["40 Lizenzen", "81,00 €", "12,50 €"], []),
+     ["40 Lizenzen", "81,00 €"], ["Guthaben", "12,50"]),
     ({"ok": True, "abrufbar": True, "guthaben_cents": 0, "abo": None}, [], ["Abo", "Guthaben"]),
     ({"ok": True, "abrufbar": True, "guthaben_cents": 0, "abo": {"lizenzen": 40, "erstattung_cents": None}},
      ["40 Lizenzen", "nennt der Hub gerade nicht"], ["0,00"]),
     ({"ok": True, "abrufbar": False, "guthaben_cents": 0, "abo": None}, ["laufendes Lizenz-Abo"], ["0,00"]),
-    ({"ok": False}, ["laufendes Lizenz-Abo", "Guthaben"], ["undefined", "NaN"]),
-], ids=["abo und guthaben", "nichts", "betrag unbekannt", "stripe stumm", "hub stumm"])
+    ({"ok": False}, ["laufendes Lizenz-Abo"], ["Guthaben", "undefined", "NaN"]),
+], ids=["abo", "nichts", "betrag unbekannt", "stripe stumm", "hub stumm"])
 def test_rueckfrage_nennt_die_folgen(v, drin, nicht):
     import json
     import re

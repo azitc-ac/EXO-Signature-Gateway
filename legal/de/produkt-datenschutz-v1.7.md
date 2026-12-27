@@ -1,6 +1,6 @@
 # Datenschutzerklärung für EXO Signature Gateway und EXO Signature Hub
 
-**Version 1.6 — Stand 2. Dezember 2026**
+**Version 1.7 — Stand 27. Dezember 2026**
 
 Diese Erklärung informiert nach Art. 13 und 14 DSGVO über die Verarbeitung
 personenbezogener Daten im Zusammenhang mit der Software **EXO Signature
@@ -159,7 +159,7 @@ Limited, One Microsoft Place, South County Business Park, Leopardstown,
 Dublin 18, Irland. Übermittelt werden Empfängeradresse, Betreff und Inhalt der
 jeweiligen Nachricht.
 
-**Zahlungsabwicklung.** Zahlungen per Karte oder Lastschrift (Guthaben,
+**Zahlungsabwicklung.** Zahlungen per Karte oder Lastschrift (Zertifikate,
 Abonnements, Erstattungen) wickeln wir über *Stripe* ab. Vertragspartner ist
 die Stripe Payments Europe, Limited, One Wilton Park, Wilton Place, Dublin 2,
 D02 FX04, Irland. Übermittelt werden Name, E-Mail-Adresse,
@@ -250,4 +250,4 @@ oben genannte Version.
 
 ---
 
-*Version 1.6 — 2. Dezember 2026*
+*Version 1.7 — 27. Dezember 2026*

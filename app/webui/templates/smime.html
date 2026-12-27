@@ -75,9 +75,8 @@
   </div>
   <!-- ── Sammelbestellung ─────────────────────────────────────────────────
        Einzeln bestellen ist bei zwanzig Postfächern mühsam und bei hundert
-       nicht mehr machbar. Die Vorschau steht bewusst VOR dem Bestellen: Die
-       Deckung wird sonst je Bestellung geprüft, und jede Lücke löst eine eigene
-       Aufladung mit eigener Grundgebühr aus. -->
+       nicht mehr machbar. Die Vorschau steht bewusst VOR dem Bestellen: Der
+       Gesamtpreis gehört vor den Lauf, nicht auf den Kontoauszug. -->
   <details class="card" id="sammel-box" style="margin-bottom:16px;padding:0">
     <summary style="padding:12px 16px;cursor:pointer;font-size:14px;font-weight:600">
       Zertifikate für mehrere Postfächer bestellen
@@ -1176,9 +1175,7 @@ function _sammelKosten(d) {
            'der Betrag ist hier nicht bekannt.';
   }
   return 'Kosten: <strong>' + _eur(d.kosten_cents) + '</strong> brutto' +
-         ' · Guthaben: ' + _eur(d.guthaben_cents) +
-         (d.fehlbetrag_cents
-            ? ' · <strong>es fehlen ' + _eur(d.fehlbetrag_cents) + '</strong>' : '');
+         (d.auf_rechnung ? ' · auf Rechnung' : d.einzug_cents ? ' · eine Abbuchung vom hinterlegten Zahlungsmittel' : '');
 }
 
 async function sammelStarten() {
@@ -1197,10 +1194,8 @@ async function sammelStarten() {
               'der Zertifizierungsstelle; der Betrag ist hier nicht bekannt.';
     } else {
       frage = stueck + ' für ' + _eur(d.kosten_cents) + ' brutto bestellen?';
-      frage += d.nachladung_cents
-        ? '\n\nDafür werden ' + _eur(d.nachladung_cents) +
-          ' in einer einzigen Abbuchung vom hinterlegten Zahlungsmittel eingezogen.'
-        : '\n\nDer Betrag wird vom Guthaben (' + _eur(d.guthaben_cents) + ') abgezogen.';
+      if (d.auf_rechnung) frage += '\n\nDer Betrag kommt auf deine Rechnung.';
+      else if (d.einzug_cents) frage += '\n\nEr wird in einer einzigen Abbuchung vom hinterlegten Zahlungsmittel eingezogen.';
     }
     const autoBestaetigen = (document.getElementById('sammel-autoconfirm') || {}).checked;
     frage += autoBestaetigen

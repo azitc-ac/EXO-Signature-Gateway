@@ -482,7 +482,7 @@ async def _auto_enrollment_anstossen(adressen: list[str]) -> dict:
     """Für frisch aktivierte Postfächer ein Zertifikat bestellen.
 
     Bewusst über `sammelbestellung`: Dort hängen Deckungsprüfung, Kontingent,
-    Zustand je Postfach und das Anhalten bei Guthabenmangel bereits zusammen.
+    Zustand je Postfach und das Anhalten bei gescheiterter Zahlung bereits zusammen.
     Ein zweiter, eigener Bestellweg hätte dieselben Fragen erneut beantworten
     müssen — und wäre beim nächsten Umbau ausgeschert.
 

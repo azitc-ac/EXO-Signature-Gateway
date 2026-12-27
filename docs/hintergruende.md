@@ -233,11 +233,11 @@ Das Gateway schreibt die Signatur jedes aktivierten Hybrid-Nutzers in seine OWA 
 
 EXO Signature HUB ist ein Dienst von Alexander Zarenko - IT Consulting und autorisierten Partnerunternehmen. Du kannst dein Gateway mit EXO Signature HUB verbinden und mit einem API-Key registrieren. Solltest du Support benötigen, kannst du darüber Diagnose Log-Bundles direkt (kostenlos) hochladen. Der Bezug von Zertifikaten kommerzieller Anbieter über EXO Signature HUB ist **in Vorbereitung**; er wird eine **kostenpflichtige** Zusatzfähigkeit.
 
-## Guthaben für den Zertifikatsbezug
+## Zahlungsmittel und Rechnungen
 
-Guthaben für den **Zertifikatsbezug**. Zertifikate sind Einzelkäufe bei wechselnden Zertifizierungsstellen; dafür wird im Voraus abgerechnet, die Zahlung erfolgt also stets vor der Leistung. **Nicht verbrauchtes Guthaben erstatten wir jederzeit auf Verlangen**, ohne Kündigung und ohne Begründung.
+Zertifikate kommerzieller Anbieter bezahlst du **bei der Bestellung**: Der Preis wird von der hinterlegten Karte eingezogen, bei einer Sammelbestellung in einer einzigen Abbuchung. Beim Hinterlegen der Karte wird nichts abgebucht. Kommt eine Bestellung nicht zustande, geht der Betrag auf dieselbe Karte zurück. Nimmt die Karte ihn nicht mehr an, nennst du unter *Einstellungen → Lizenz & Konto → Zahlungsmittel und Rechnungen* ein Bankkonto.
 
-Die **Lizenz** wird **nicht** hierüber bezahlt, sondern als Abo direkt per Karte, SEPA-Lastschrift oder PayPal — siehe Abschnitt „Lizenz" weiter unten. Brauchst du nur Lizenzen, brauchst du kein Guthaben.
+Die **Lizenz** ist ein Abo und wird direkt per Karte, SEPA-Lastschrift oder PayPal bezahlt, siehe Abschnitt „Lizenz" weiter unten.
 
 ## Zertifikatsbezug über den Hub
 

@@ -2368,10 +2368,8 @@ function _autoEnrollText(d) {
              'Zertifizierungsstelle; der Betrag ist hier nicht bekannt.';
   } else {
     frage += '\n\nKosten: ' + _eurMb(d.kosten_cents) + ' brutto.';
-    frage += d.nachladung_cents
-      ? '\nDafür werden ' + _eurMb(d.nachladung_cents) +
-        ' in einer einzigen Abbuchung vom hinterlegten Zahlungsmittel eingezogen.'
-      : '\nDer Betrag wird vom Guthaben (' + _eurMb(d.guthaben_cents) + ') abgezogen.';
+    if (d.auf_rechnung) frage += '\nDer Betrag kommt auf deine Rechnung.';
+    else if (d.einzug_cents) frage += '\nEr wird in einer einzigen Abbuchung vom hinterlegten Zahlungsmittel eingezogen.';
   }
   if (!d.startbereit && (d.hindernisse || []).length) {
     frage += '\n\nHinweis: ' + d.hindernisse.join(' ') +

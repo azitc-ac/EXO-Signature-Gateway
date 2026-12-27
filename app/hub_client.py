@@ -294,7 +294,7 @@ async def account_email_change(neue: str) -> dict:
 
     Warum die Bestätigung nicht hier abgekürzt wird: Der Schlüssel liegt in
     diesem Gateway. Genügte er, könnte jeder mit Zugang hierher das Konto samt
-    Guthaben und Zahlungsbeziehung auf eine fremde Adresse ziehen.
+    Zahlungsmittel und Lizenzen auf eine fremde Adresse ziehen.
     """
     base = _base()
     if not (base and _key()):
@@ -357,7 +357,7 @@ async def account_email_change_cancel() -> dict:
 
 
 async def schliessen_vorschau() -> dict:
-    """Was beim Schließen des Kontos beim Hub geschieht: Guthaben und Lizenz-Abo mit Erstattung. Ändert nichts.
+    """Was beim Schließen des Kontos beim Hub geschieht: Ende des Lizenz-Abos mit Erstattung. Ändert nichts.
     `{"ok": False}`, wenn der Hub es nicht sagt (nicht erreichbar oder ältere Fassung)."""
     try:
         async with httpx.AsyncClient(timeout=30) as c:
@@ -368,7 +368,7 @@ async def schliessen_vorschau() -> dict:
         d = {}
     if not d.get("ok"):
         return {"ok": False, "error": "Der Hub nennt die Beträge gerade nicht."}
-    return {k: d.get(k) for k in ("ok", "guthaben_cents", "abrufbar", "abo")}
+    return {k: d.get(k) for k in ("ok", "abrufbar", "abo")}
 
 
 async def _konto_schliessen(base: str) -> dict:
@@ -379,7 +379,7 @@ async def _konto_schliessen(base: str) -> dict:
         async with httpx.AsyncClient(timeout=90) as c:
             r = await c.post(f"{base}/api/account/disconnect", headers=_gateway_headers())
         if r.status_code == 200 and (d := r.json()).get("ok"):
-            return {"ok": True, "abo": d.get("abo"), "guthaben_cents": d.get("guthaben_cents")}
+            return {"ok": True, "abo": d.get("abo")}
         log.warning("hub account-disconnect: HTTP %s", r.status_code)
     except Exception as exc:                                   # noqa: BLE001
         log.warning("hub account-disconnect failed: %s", exc)
@@ -530,26 +530,21 @@ async def cert_eligibility() -> dict:
         return {"ok": False, "error": f"Verbindungsfehler: {exc}"}
 
 
-class GuthabenReichtNicht(RuntimeError):
-    """Bestellung scheiterte am Guthaben — mit Betrag, nicht nur mit Text.
+class ZahlungGescheitert(RuntimeError):
+    """Bestellung scheiterte an der Zahlung (Einzug abgelehnt oder kein Zahlungsmittel hinterlegt), mit Betrag.
 
-    Eigene Klasse, weil der Weg vom Hub bis zur Oberfläche durch
-    `initiate_renewal()` führt; ein bloßes `RuntimeError(text)` trüge den
-    Fehlbetrag nur im Fliesstext, und der ginge beim ersten Umformulieren
-    verloren.
+    Eigene Klasse, weil der Weg vom Hub bis zur Oberfläche durch `initiate_renewal()` führt; ein bloßes
+    `RuntimeError(text)` trüge den Betrag nur im Fließtext, und der ginge beim ersten Umformulieren verloren.
     """
 
-    def __init__(self, text: str, fehlbetrag_cents: int = 0,
-                 benoetigt_cents: int = 0, guthaben_cents: int = 0):
+    def __init__(self, text: str, betrag_cents: int = 0):
         super().__init__(text)
-        self.fehlbetrag_cents = int(fehlbetrag_cents or 0)
-        self.benoetigt_cents = int(benoetigt_cents or 0)
-        self.guthaben_cents = int(guthaben_cents or 0)
+        self.betrag_cents = int(betrag_cents or 0)
 
 
-# Gründe, aus denen der Hub eine Bestellung wegen Geld ablehnt: „guthaben“ (Hub bis 0.24.190),
-# „zahlung“ (Einzug abgelehnt) und „zahlungsmittel“ (keins hinterlegt) seit 0.24.191.
-ZAHLUNGSGRUENDE = ("guthaben", "zahlung", "zahlungsmittel")
+# Gründe, aus denen der Hub eine Bestellung wegen der Zahlung ablehnt: „zahlung“ (Einzug abgelehnt),
+# „zahlungsmittel“ (keins hinterlegt), „guthaben“ (ältere Hubs).
+ZAHLUNGSGRUENDE = ("zahlung", "zahlungsmittel", "guthaben")
 # Betrag über der Grenze für Kartenzahlungen: der Hub antwortet 409 und verweist auf Rechnung.
 GRUND_GROSSAUFTRAG = "grossauftrag"
 
@@ -557,7 +552,7 @@ GRUND_GROSSAUFTRAG = "grossauftrag"
 class GrossauftragAbgelehnt(RuntimeError):
     """Der Betrag liegt über der Grenze für Kartenzahlungen; der Betreiber des Hubs stellt
     eine Rechnung. Eigene Klasse, damit die Oberfläche den Text unverändert zeigt (kein
-    „Fehlgeschlagen“-Vorspann) und nicht zum Aufladen auffordert."""
+    „Fehlgeschlagen“-Vorspann) und nicht zum Prüfen der Karte auffordert."""
 
     def __init__(self, text: str, betrag_cents: int = 0, schwelle_cents: int = 0):
         super().__init__(text)
@@ -677,16 +672,11 @@ async def cert_order(target_email: str, csr_pem: str, extra: dict | None = None,
                     "price_cents": data.get("price_cents"),
                     "message": data.get("message", ""), "cert_pem": data.get("cert_pem")}
         if r.status_code == 403 and data.get("grund") in ZAHLUNGSGRUENDE:
-            # ⚠️ NICHT unter "ungültiger Key" mitverarbeiten. Der Hub schickt
-            # Guthabenmangel als 403 mit strukturiertem Körper; die pauschale
-            # Meldung darunter schickte den Betreiber zur Anbindung, obwohl nur
-            # Guthaben fehlt, und wer auf fehlbetrag_cents wartet, sähe keinen
-            # Betrag.
+            # ⚠️ NICHT unter "ungültiger Key" mitverarbeiten: Der Hub schickt eine gescheiterte Zahlung als 403
+            # mit strukturiertem Körper; die pauschale Meldung darunter schickte den Betreiber zur Anbindung.
             return {"ok": False, "grund": data.get("grund"),
-                    "benoetigt_cents": int(data.get("benoetigt_cents") or 0),
-                    "guthaben_cents": int(data.get("guthaben_cents") or 0),
-                    "fehlbetrag_cents": int(data.get("fehlbetrag_cents") or 0),
-                    "error": data.get("message") or "Guthaben reicht nicht."}
+                    "betrag_cents": int(data.get("fehlbetrag_cents") or 0),
+                    "error": data.get("message") or "Die Zahlung ist nicht möglich."}
         if r.status_code == 409 and data.get("grund") == GRUND_GROSSAUFTRAG:
             return {"ok": False, "grund": GRUND_GROSSAUFTRAG,
                     "betrag_cents": int(data.get("betrag_cents") or 0),
@@ -727,8 +717,8 @@ async def cert_order_zu_csr(csr_pem: str) -> dict:
 
 async def cert_sammel_start(provider: str, anzahl: int, schluessel: str = "") -> dict:
     """Sammellauf anmelden: der Hub zieht EINMAL den Betrag für `anzahl` Bestellungen ein
-    (Gesamtpreis abzüglich Guthaben). Rückgabe `{ok, sammel_id, eingezogen_cents, …}`;
-    bei abgelehnter Zahlung `{ok: False, grund, fehlbetrag_cents, error}`.
+    (den Gesamtpreis). Rückgabe `{ok, sammel_id, eingezogen_cents, …}`;
+    bei abgelehnter Zahlung `{ok: False, grund, error}`.
     `{ok: True, sammel_id: ""}`, wenn der Hub den Sammellauf nicht kennt (ältere Fassung):
     dann zahlt jede Bestellung einzeln wie bisher."""
     base = _base()
@@ -759,7 +749,6 @@ async def cert_sammel_start(provider: str, anzahl: int, schluessel: str = "") ->
                     "error": data.get("message") or "Der Betrag liegt über der Grenze für Kartenzahlungen."}
         if r.status_code == 403 and data.get("grund") in ZAHLUNGSGRUENDE:
             return {"ok": False, "grund": data.get("grund"),
-                    "fehlbetrag_cents": int(data.get("fehlbetrag_cents") or data.get("betrag_cents") or 0),
                     "error": data.get("message") or "Die Zahlung ist nicht möglich."}
         return {"ok": False, "error": _fehlertext(r)}
     except Exception as exc:
@@ -882,7 +871,7 @@ async def _license_action(aktion: str) -> dict:
 
 async def purchase_license(tenant_id: str, mailboxes: int,
                            zahlungsweise: str = "") -> dict:
-    """Fair-Use-Lizenz kaufen — Abrechnung über das Hub-Konto (Guthaben/Rechnung)."""
+    """Fair-Use-Lizenz kaufen — Abrechnung über das Hub-Konto."""
     base = _base()
     if not (base and _key()):
         return {"ok": False, "error": "Nicht registriert (Anbindung fehlt)."}
@@ -970,26 +959,7 @@ async def cert_cancel_order(order_id: str) -> dict:
         return {"ok": False, "nachholen": True, "error": f"Verbindungsfehler: {exc}"}
 
 
-async def cert_topup(amount_cents: int) -> dict:
-    """Ask the hub to create a Stripe Checkout session for a prepaid top-up.
-    Returns {"ok": True, "checkout_url": ...} — the browser opens that URL."""
-    base = _base()
-    if not (base and _key()):
-        return {"ok": False, "error": "Nicht registriert (Anbindung fehlt)."}
-    try:
-        async with httpx.AsyncClient(timeout=30) as c:
-            r = await c.post(f"{base}/api/billing/topup",
-                             headers=_gateway_headers(),
-                             json={"amount_cents": int(amount_cents)})
-        data = r.json() if r.headers.get("content-type", "").startswith("application/json") else {}
-        if r.status_code == 200 and data.get("ok"):
-            return {"ok": True, "checkout_url": data.get("checkout_url")}
-        return {"ok": False, "error": _fehlertext(r)}
-    except Exception as exc:
-        return {"ok": False, "error": f"Netzwerkfehler: {exc}"}
-
-
-# ── Automatische Guthabenaufladung (hinterlegtes Zahlungsmittel) ──────────────
+# ── Zahlungsmittel und Rechnungen ─────────────────────────────────────────────
 
 async def _billing_auto(method: str, path: str, payload: dict | None = None) -> dict:
     """Gemeinsamer Aufruf für die Automatik-Endpunkte des Hub."""
@@ -1012,69 +982,31 @@ async def _billing_auto(method: str, path: str, payload: dict | None = None) -> 
 
 
 async def billing_me() -> dict:
-    """Kontostand samt Verlauf.
+    """Abrechnungsart, letzte Buchungen und offene Rückzahlungen des Kontos.
 
-    Bewusst getrennt von `cert_eligibility()`: das Guthaben trägt Lizenzen UND
-    Zertifikate (Ziffer 10.1), die Zertifikatsberechtigung nur letztere. Wer
-    keine Zertifikate bezieht, soll seinen Kontostand trotzdem sehen.
-    """
+    Bewusst getrennt von `cert_eligibility()`: Wer keine Zertifikate bezieht, soll sein Konto trotzdem sehen."""
     return await _billing_auto("GET", "/api/billing/me")
-
-
-async def billing_topup(amount_cents: int, doc_versions: dict | None = None) -> dict:
-    """Bezahlseite zum Aufladen. Kein Zertifikats-Gate — das Guthaben ist die
-    Grundlage beider Leistungen.
-
-    `doc_versions` trägt die im Gateway GELTENDEN Fassungen zum Hub. Der Hub hat
-    die Dokumente nicht und könnte sonst nicht erkennen, dass ein vorhandener
-    Beleg eine überholte Fassung betrifft.
-    """
-    return await _billing_auto("POST", "/api/billing/topup",
-                               {"amount_cents": int(amount_cents),
-                                "doc_versions": doc_versions or {}})
 
 
 async def billing_auto_status() -> dict:
     return await _billing_auto("GET", "/api/billing/auto")
 
 
-async def billing_auto_setup(amount_cents: int = 0,
-                             doc_versions: dict | None = None) -> dict:
-    """Checkout-URL für die Einrichtung: lädt den Startbetrag auf UND hinterlegt
-    das Zahlungsmittel für spätere Nachladungen."""
-    return await _billing_auto("POST", "/api/billing/auto/setup",
-                               {"amount_cents": int(amount_cents),
-                                "doc_versions": doc_versions or {}})
+async def billing_auto_setup(doc_versions: dict | None = None) -> dict:
+    """Adresse der Seite, auf der die Karte hinterlegt wird. Abgebucht wird dabei nichts.
 
-
-async def billing_auto_amount(amount_cents: int,
-                              doc_versions: dict | None = None) -> dict:
-    return await _billing_auto("POST", "/api/billing/auto/amount",
-                               {"amount_cents": int(amount_cents),
-                                "doc_versions": doc_versions or {}})
+    `doc_versions` trägt die im Gateway GELTENDEN Fassungen zum Hub; er könnte sonst nicht erkennen, dass ein
+    vorhandener Beleg eine überholte Fassung betrifft."""
+    return await _billing_auto("POST", "/api/billing/auto/setup", {"doc_versions": doc_versions or {}})
 
 
 async def billing_auto_disable() -> dict:
     return await _billing_auto("POST", "/api/billing/auto/disable")
 
 
-async def billing_refund_preview() -> dict:
-    """Wie sich die Auszahlung aufteilen würde. Fragt nur, verändert nichts.
-
-    Grundlage der Entscheidung, ob nach einer Bankverbindung gefragt wird —
-    ohne nicht zuordenbaren Anteil wird sie gar nicht erst erhoben.
-    """
-    return await _billing_auto("GET", "/api/billing/refund/preview")
-
-
 async def billing_refund(bank_account: dict | None = None) -> dict:
-    """Nicht verbrauchtes Guthaben auszahlen lassen — ohne Kündigung.
+    """Konto für Rückzahlungen nennen, die das Zahlungsmittel nicht mehr annimmt.
 
-    Kein `doc_versions`: An sein eigenes Geld zu kommen hängt nicht an einer
-    Zustimmung.
-
-    `bank_account` ({"iban", "holder"}) ist nur nötig, wenn ein nicht
-    zuordenbarer Anteil bleibt — die Gegenseite lehnt sonst mit 400 ab.
-    """
-    return await _billing_auto("POST", "/api/billing/refund",
-                               {"bank_account": bank_account or {}})
+    Kein `doc_versions`: An sein eigenes Geld zu kommen hängt nicht an einer Zustimmung.
+    `bank_account` ist {"iban", "holder"}; ohne Angabe antwortet der Hub mit 400."""
+    return await _billing_auto("POST", "/api/billing/refund", {"bank_account": bank_account or {}})

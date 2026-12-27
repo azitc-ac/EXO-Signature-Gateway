@@ -2,7 +2,7 @@
 
 Die Vorschau ist nicht Beiwerk, sondern der Kern des Vorhabens. Ohne sie würde
 ein Sammellauf für hundert Postfächer hundert Einzelprüfungen auslösen, jede
-Lücke eine eigene Nachladung mit eigener Grundgebühr, und ein Monatskontingent
+Bestellung eine eigene Abbuchung mit eigener Grundgebühr, und ein Monatskontingent
 könnte mitten im Lauf greifen und einen halb erledigten Stand hinterlassen.
 
 Invarianten:
@@ -11,14 +11,15 @@ Invarianten:
    oder für wen S/MIME gar nicht eingeschaltet ist, fällt heraus.
 2. ⚠️ Abgelaufene Zertifikate zählen NICHT als Versorgung. Sonst überspringt der
    Lauf genau die Postfächer, die ihn am dringendsten brauchen.
-3. Die Kosten stehen VOR dem Lauf fest, brutto, und werden gegen das Guthaben
-   gehalten.
+3. Die Kosten stehen VOR dem Lauf fest, brutto, und werden in einer Abbuchung
+   eingezogen.
 4. Ein Monatskontingent kappt die Menge sichtbar, statt mitten im Lauf zu greifen.
 5. Fehlende Voraussetzungen werden EINMAL genannt, nicht je Postfach.
 """
 import pytest
 
 import sammelbestellung as sb
+from hub_client import ZahlungGescheitert
 
 
 @pytest.fixture
@@ -31,7 +32,7 @@ def welt(monkeypatch):
             "g3": {"primary": "c@x.example", "display_name": "C", "smime": False},
         },
         "certs": {},                      # email -> [{expiry, error}]
-        "rechte": {"ok": True, "reason": "", "balance_cents": 10000,
+        "rechte": {"ok": True, "reason": "", "auto_topup_aktiv": True,
                    "cert_price_cents": 1000, "vat_percent": 19,
                    "monthly_limit": 0, "used_this_month": 0,
                    "billing_mode": "prepaid"},
@@ -57,6 +58,13 @@ def welt(monkeypatch):
         return stand["rechte"]
     monkeypatch.setattr(hub_client, "cert_eligibility", _rechte)
     monkeypatch.setattr(hub_client, "cert_is_registered", lambda: True)
+    async def _start(provider, anzahl, schluessel=""):
+        return {"ok": True, "sammel_id": "sam_t"}
+
+    async def _ende(sid):
+        return {"ok": True, "erstattet_cents": 0}
+    monkeypatch.setattr(hub_client, "cert_sammel_start", _start)
+    monkeypatch.setattr(hub_client, "cert_sammel_beenden", _ende)
     return stand
 
 
@@ -92,23 +100,30 @@ def test_kosten_stehen_vorher_fest_und_zwar_brutto(welt):
     assert v["anbieter"]["netto_cents"] == 123            # Testwert, kein echter Preis
     assert v["anbieter"]["brutto_cents"] == 146          # 1,23 € + 19 % = 1,4637 → 1,46
     assert v["kosten_cents"] == 292                       # zwei Postfächer
-    assert v["fehlbetrag_cents"] == 0                     # 100 € Guthaben reichen
+    assert v["einzug_cents"] == 292, "der Gesamtpreis wird in einer Abbuchung eingezogen"
 
 
-def test_fehlbetrag_wird_beziffert(welt):
-    welt["rechte"]["balance_cents"] = 100
+def test_ohne_zahlungsmittel_nennt_die_vorschau_den_weg(welt):
+    welt["rechte"]["auto_topup_aktiv"] = False
     v = _vorschau(["a@x.example", "b@x.example"])
-    assert v["fehlbetrag_cents"] == 192
-    assert any("fehlen" in h for h in v["hindernisse"])
+    assert v["startbereit"] is False
+    assert any("kein Zahlungsmittel" in h and "Zahlungsmittel und Rechnungen" in h for h in v["hindernisse"])
+
+
+def test_ein_restbetrag_des_hubs_mindert_den_einzug_nicht(welt):
+    """`balance_cents` ist kein Guthaben: Eingezogen wird der volle Preis, also muss er auch angekündigt werden."""
+    welt["rechte"]["balance_cents"] = 100
+    assert _vorschau(["a@x.example", "b@x.example"])["einzug_cents"] == 292
 
 
 def test_kostenloser_anbieter_kostet_nichts(welt):
     """Preis 0 ist kostenlos, nicht „nicht gesetzt" — eine Verwechslung
-    kostet echtes Geld."""
+    kostet echtes Geld. Ein Zahlungsmittel braucht es dafür nicht."""
     welt["provider"]["price_cents"] = 0
+    welt["rechte"]["auto_topup_aktiv"] = False
     v = _vorschau(["a@x.example", "b@x.example"])
-    assert v["kosten_cents"] == 0
-    assert v["hindernisse"] == []
+    assert v["kosten_cents"] == v["einzug_cents"] == 0
+    assert v["hindernisse"] == [] and v["startbereit"] is True
 
 
 def test_kontingent_kappt_sichtbar(welt):
@@ -132,12 +147,11 @@ def test_unbekanntes_postfach_wird_benannt_statt_ignoriert(welt):
     assert v["bestellbar"] == 0
 
 
-def test_rechnungskunde_hat_keinen_fehlbetrag(welt):
-    """Er zahlt über die Rechnung — Guthaben ist dort kein Kriterium."""
-    welt["rechte"].update({"billing_mode": "invoice", "balance_cents": 0})
+def test_rechnungskunde_braucht_kein_zahlungsmittel(welt):
+    welt["rechte"].update({"billing_mode": "invoice", "auto_topup_aktiv": False})
     v = _vorschau(["a@x.example", "b@x.example"])
-    assert v["fehlbetrag_cents"] == 0
-    assert not any("Guthaben" in h for h in v["hindernisse"])
+    assert v["kosten_cents"] == 292 and v["einzug_cents"] == 0 and v["auf_rechnung"] is True
+    assert v["startbereit"] is True and v["hindernisse"] == []
 
 
 def test_unbekannter_anbieter_nennt_keine_erfundenen_kosten(welt, monkeypatch):
@@ -174,7 +188,7 @@ Ein Sammellauf über hundert Postfächer dauert Minuten. Drei Dinge entscheiden,
 ob er brauchbar ist:
 
 * ⚠️ Ein Fehler bei Postfach 37 darf die übrigen 63 nicht mitnehmen.
-* ⚠️ Guthabenmangel betrifft ALLE folgenden gleichermassen — er gehört nicht als
+* ⚠️ Eine gescheiterte Zahlung betrifft ALLE folgenden gleichermassen — er gehört nicht als
   63 Einzelfehler protokolliert, sondern hält den Lauf an.
 * Fortsetzen darf nichts wiederholen, sonst bestellt und bezahlt man doppelt.
 """
@@ -184,7 +198,7 @@ ob er brauchbar ist:
 def lauf(welt, monkeypatch):
     """Bestellungen ersetzen — je Adresse ein vorgegebenes Ergebnis.
 
-    ⚠️ Baut auf `welt` auf, seit `lauf_starten()` die Deckung vorab prüft: Ohne
+    ⚠️ Baut auf `welt` auf, seit `lauf_starten()` das Zahlungsmittel vorab prüft: Ohne
     die Hub-Antworten scheitert schon der Start, und die Tests prüften dann
     etwas ganz anderes als das Verhalten des Laufs.
     """
@@ -207,7 +221,7 @@ def lauf(welt, monkeypatch):
             was = plan.get(email, "ok")
             if was == "ok":
                 return True
-            raise RuntimeError(was)
+            raise ZahlungGescheitert(was, 1190) if was.startswith("Zahlung") else RuntimeError(was)
 
     monkeypatch.setattr(ca_backends, "get_backend", lambda pid: _Backend())
     # MAILBOX_CONFIG muss aus `welt` kommen — CA_USER_CONFIG ist hier leer.
@@ -239,12 +253,12 @@ def test_ein_fehler_reisst_den_lauf_nicht_ab(lauf):
     assert [e["ok"] for e in z["erledigt"]] == [True, False, True]
 
 
-def test_guthabenmangel_haelt_an_statt_63_mal_zu_scheitern(lauf):
+def test_gescheiterte_zahlung_haelt_an_statt_63_mal_zu_scheitern(lauf):
     import asyncio
-    lauf["b@x.example"] = "Guthaben zu niedrig — es fehlen 9,90 €"
+    lauf["b@x.example"] = "Zahlung über 11,90 € abgelehnt"
     z = asyncio.run(_durchlaufen(["a@x.example", "b@x.example", "c@x.example"]))
     assert z["status"] == sb.PAUSIERT
-    assert len(z["erledigt"]) == 1, "hat trotz Guthabenmangel weitergemacht"
+    assert len(z["erledigt"]) == 1, "hat trotz gescheiterter Zahlung weitergemacht"
     assert z["offen"][0] == "b@x.example", "gescheiterte Adresse ist aus der Liste gefallen"
 
 
@@ -252,9 +266,9 @@ def test_fortsetzen_wiederholt_nichts(lauf):
     import asyncio
 
     async def ablauf():
-        lauf["b@x.example"] = "Guthaben zu niedrig"
+        lauf["b@x.example"] = "Zahlung abgelehnt"
         await _durchlaufen(["a@x.example", "b@x.example", "c@x.example"])
-        lauf.pop("b@x.example")                       # „aufgeladen"
+        lauf.pop("b@x.example")                       # andere Karte hinterlegt
         await sb.lauf_fortsetzen()
         return await _durchlaufen([], plan_start=False)
 
@@ -266,8 +280,8 @@ def test_fortsetzen_wiederholt_nichts(lauf):
 
 
 def test_zweiter_lauf_wird_abgelehnt(lauf):
-    """⚠️ Zwei Läufe verplanen dasselbe Guthaben und bestellen dieselben
-    Postfächer doppelt — beides fällt erst auf, wenn das Geld weg ist."""
+    """⚠️ Zwei Läufe bestellen dieselben
+    Postfächer doppelt — das fällt erst auf, wenn das Geld weg ist."""
     import asyncio
 
     async def ablauf():
@@ -326,8 +340,8 @@ def test_unerwarteter_fehler_reisst_den_lauf_nicht_ab(lauf, monkeypatch):
 """
 Ein Sammellauf bewegt Geld; die Deckung wird deshalb vor dem Start geprüft.
 
-Ein Lauf, der erst bei der ersten Bestellung merkt, dass das Guthaben nicht
-reicht, hat dann schon bestellt — bei hundert Postfächern womöglich fünf, die
+Ein Lauf, der erst bei der ersten Bestellung merkt, dass die Zahlung nicht
+möglich ist, hat dann schon bestellt — bei hundert Postfächern womöglich fünf, die
 niemand geplant hat. Und bei aktiver Automatik wird abgebucht, ohne dass vorher
 jemand eine Zahl gesehen hat.
 """
@@ -361,48 +375,14 @@ def _starten(adressen):
     return asyncio.run(sb.lauf_starten("hub:certum", adressen))
 
 
-def test_ohne_deckung_und_ohne_automatik_startet_nichts(startprobe):
-    """⚠️ Sonst bestellt der Lauf, bis das Guthaben leer ist, und hinterlässt
-    einen halben Stand."""
-    startprobe["rechte"].update({"balance_cents": 100, "auto_topup_aktiv": False})
+def test_ohne_zahlungsmittel_startet_nichts(startprobe):
+    startprobe["rechte"]["auto_topup_aktiv"] = False
     r = _starten(["a@x.example", "b@x.example"])
     assert r["ok"] is False
-    assert "aufladen" in r["error"].lower()
-    assert r.get("fehlbetrag_cents", 0) > 0, "Fehlbetrag nicht beziffert"
+    assert "kein Zahlungsmittel" in r["error"]
     assert sb.lauf_zustand() is None, "Lauf wurde trotzdem angelegt"
 
 
-def test_mit_automatik_startet_er_und_nennt_den_betrag(startprobe, monkeypatch):
-    """Die Automatik schliesst die Lücke — der Betrag ist eine Ankündigung, die
-    bestätigt werden will, kein Hindernis."""
-    import asyncio, hub_client
-
-    async def _einzug(provider, anzahl, schluessel=""):
-        return {"ok": True, "sammel_id": "sam_t"}
-
-    async def _beenden(sid):
-        return {"ok": True, "erstattet_cents": 0}
-    monkeypatch.setattr(hub_client, "cert_sammel_start", _einzug)
-    monkeypatch.setattr(hub_client, "cert_sammel_beenden", _beenden)
-    startprobe["rechte"].update({"balance_cents": 100, "auto_topup_aktiv": True,
-                                 "auto_topup_schritt_cents": 2500,
-                                 "min_topup_cents": 2500, "max_topup_cents": 100000})
-    v = asyncio.run(sb.vorschau("hub:certum", ["a@x.example", "b@x.example"]))
-    assert v["startbereit"] is True
-    # Der Hub zieht genau die Lücke ein: 2 × 1,46 € brutto (1,23 € netto, 19 %) − 1,00 € Guthaben
-    # = 1,92 €; mindestens der Stripe-Mindestbetrag (0,50 €) ist damit erfüllt.
-    assert v["nachladung_cents"] == 192, "Nachladebetrag falsch oder fehlt"
-    assert any("1.92" in h and "EINER Abbuchung" in h
-               for h in v["hindernisse"]), "Betrag wird nicht angekündigt"
-    assert _starten(["a@x.example", "b@x.example"])["ok"] is True
-
-
-def test_nachladebetrag_entspricht_der_rechnung_des_hubs(startprobe):
-    """Der angezeigte Betrag ist der eingezogene: genau die Lücke, mindestens der
-    Stripe-Mindestbetrag."""
-    assert sb._nachladebetrag(2280, {}) == 2280
-    assert sb._nachladebetrag(10, {}) == sb.EINZUG_MINDEST_CENTS == 50
-    assert sb._nachladebetrag(0, {}) == 0
 
 
 def test_fehlende_voraussetzung_verhindert_den_start(startprobe):
@@ -432,13 +412,13 @@ def test_ohne_bestellbare_nennt_die_vorschau_den_grund(startprobe):
     assert leer["hindernisse"] == ["Keine Postfächer ausgewählt."]
 
 
-def test_grund_verdraengt_nicht_den_guthabenhinweis(startprobe):
-    """Beide Gründe können zugleich gelten; der Guthabenhinweis darf nicht
-    verschwinden, nur weil zusätzlich nichts bestellbar ist."""
+def test_grund_verdraengt_nicht_den_hinweis_zum_zahlungsmittel(startprobe):
+    """Beide Gründe können zugleich gelten."""
     import asyncio
-    startprobe["rechte"].update({"balance_cents": 0, "auto_topup_aktiv": False})
+    startprobe["rechte"].update({"auto_topup_aktiv": False, "monthly_limit": 5, "used_this_month": 4})
     v = asyncio.run(sb.vorschau("hub:certum", ["a@x.example", "b@x.example"]))
-    assert any("fehlen" in h for h in v["hindernisse"]), v["hindernisse"]
+    assert any("Monatskontingent" in h for h in v["hindernisse"]), v["hindernisse"]
+    assert any("kein Zahlungsmittel" in h for h in v["hindernisse"]), v["hindernisse"]
 
 
 def test_falscher_bezugsweg_bestellt_nicht_ueber_einen_anderen(startprobe, monkeypatch):
@@ -510,17 +490,17 @@ def test_castle_ist_sammelfaehig_und_kostenlos(bereit):
     assert v["startbereit"] is True, "kostenlos, also nichts im Weg"
 
 
-def test_castle_startet_auch_ohne_guthaben(bereit):
-    """⚠️ Der eigentliche Punkt: Ein leeres Guthaben darf einen kostenlosen
+def test_castle_startet_auch_ohne_zahlungsmittel(bereit):
+    """⚠️ Der eigentliche Punkt: Ein fehlendes Zahlungsmittel darf einen kostenlosen
     Bezugsweg nicht blockieren."""
     import asyncio
     bereit["rechte"].update({"balance_cents": 0, "ok": False,
-                             "reason": "Kein Guthaben."})
+                             "reason": "Kein Zahlungsmittel."})
     v = asyncio.run(sb.vorschau("castle_acme_staging", ["a@x.example"]))
     assert v["ok"] is True
     assert v["startbereit"] is True
     assert v["hindernisse"] == []
-    assert v["fehlbetrag_cents"] == 0
+    assert v["einzug_cents"] == 0
 
 
 def test_digicert_direkt_behauptet_keinen_preis(bereit):
@@ -812,7 +792,6 @@ def einzug(startprobe, monkeypatch):
             aufrufe["bestellt"].append((email, (extra or {}).get("sammel_id")))
             return True
     monkeypatch.setattr(ca_backends, "get_backend", lambda pid: _B())
-    startprobe["rechte"].update({"balance_cents": 100, "auto_topup_aktiv": True})
     startprobe["aufrufe"], startprobe["antwort"] = aufrufe, antwort
     return startprobe
 
@@ -860,7 +839,7 @@ def test_abgelehnte_zahlung_startet_keinen_lauf(einzug):
     einzug["antwort"]["start"] = {"ok": False, "grund": "zahlung", "fehlbetrag_cents": 2280,
                                   "error": "Die Zahlung über 22,80 € ist gescheitert."}
     r = _starten(["a@x.example", "b@x.example"])
-    assert r["ok"] is False and "22,80" in r["error"] and r["fehlbetrag_cents"] == 2280
+    assert r["ok"] is False and "22,80" in r["error"]
     assert sb.lauf_zustand() is None and einzug["aufrufe"]["bestellt"] == []
 
 
@@ -872,8 +851,12 @@ def test_aelterer_hub_ohne_sammellauf_bestellt_einzeln_wie_bisher(einzug):
     assert einzug["aufrufe"]["beenden"] == []
 
 
-def test_gedecktes_guthaben_braucht_keinen_sammeleinzug(einzug):
-    einzug["rechte"]["balance_cents"] = 100000
+@pytest.mark.parametrize("lage", [{"billing_mode": "invoice"}, {"price": 0}], ids=["rechnung", "kostenlos"])
+def test_ohne_einzug_kein_sammeleinzug(einzug, lage):
+    if "price" in lage:
+        einzug["provider"]["price_cents"] = 0
+    else:
+        einzug["rechte"].update(lage)
     r, z = _lauf_abwarten(["a@x.example", "b@x.example"])
     assert z["status"] == sb.FERTIG and einzug["aufrufe"]["start"] == []
 
@@ -954,7 +937,7 @@ def test_lauf_schreibt_bei_ende_und_ausnahme_den_rest(ca_speicher, monkeypatch):
 
 def test_lauf_ende_und_pause_schreiben_den_puffer(lauf, ca_speicher):
     import asyncio
-    lauf["b@x.example"] = "Guthaben zu niedrig — es fehlen 9,90 €"
+    lauf["b@x.example"] = "Zahlung über 11,90 € abgelehnt"
     z = asyncio.run(_durchlaufen(["a@x.example", "b@x.example", "c@x.example"]))
     assert z["status"] == sb.PAUSIERT
     assert set(ca_speicher["CA_USER_CONFIG"]) == {"a@x.example"}, "vor der Pause bestelltes Postfach"

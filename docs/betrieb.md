@@ -363,7 +363,7 @@ northeurope, ~730 h/Monat):
 
 ## Hub getrennt: wieder verbinden
 
-Hast du unter *Einstellungen → Lizenz & Konto* die Anbindung entfernt, arbeitet dieses Gateway ohne den Hub weiter. Konto, Guthaben und Lizenz bleiben, vorhandene Zertifikate arbeiten weiter. So verbindest du es wieder:
+Hast du unter *Einstellungen → Lizenz & Konto* die Anbindung entfernt, arbeitet dieses Gateway ohne den Hub weiter. Konto, Zahlungsmittel und Lizenz bleiben, vorhandene Zertifikate arbeiten weiter. So verbindest du es wieder:
 
 1. Auf derselben Seite *Verbinden* klicken, mit der Mailadresse des bestehenden Kontos. Das Gateway zeigt einen Prüfcode.
 2. In der Mail „Gateway verbinden: bitte bestätigen“ den Link öffnen und den Prüfcode eingeben.

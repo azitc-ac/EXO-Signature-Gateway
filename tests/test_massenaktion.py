@@ -92,7 +92,7 @@ def endpunkt(monkeypatch):
     async def vorschau(adressen):
         vorschauen.append(list(adressen))
         return {"aktiv": True, "bestellbar": len(adressen), "kosten_cents": 100 * len(adressen),
-                "abrechnung": "guthaben", "startbereit": True, "hindernisse": []}
+                "abrechnung": "katalog", "startbereit": True, "hindernisse": []}
 
     monkeypatch.setattr(mbroute, "_zeilen_bauen", bauen)
     monkeypatch.setattr(mbroute, "_speichern", speichern)

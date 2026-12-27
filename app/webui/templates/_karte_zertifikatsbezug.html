@@ -39,7 +39,7 @@
       <strong>Nutzungsbedingungen für den Zertifikatsbezug</strong>
       <p class="hint" style="margin:2px 0 8px">
         Sie gelten nur für den Zertifikatsbezug; die Zustimmung ist zugleich der Antrag.
-        <strong>Für Guthaben und Lizenzen sind sie nicht erforderlich</strong> — dafür
+        <strong>Für das Zahlungsmittel und Lizenzen sind sie nicht erforderlich</strong> — dafür
         genügen die Bedingungen, denen du bei der Anbindung zugestimmt hast.
       </p>
       <div id="cert-step1-body"><button class="btn secondary" onclick="certAcceptTerms()">Nutzungsbedingungen akzeptieren</button></div>
@@ -65,7 +65,7 @@
       <button class="btn danger" id="cert-optout-btn" style="display:none" onclick="certOptOut()">Zertifikatsbezug abbestellen</button>
     </div>
     <p class="hint" id="cert-optout-hint" style="display:none;margin:0">
-      Bei Abbestellung erstatten wir dir dein verbleibendes Guthaben.
+      Vorhandene Zertifikate arbeiten weiter; neue und Verlängerungen gibt es dann nicht mehr.
     </p>
     <div id="cert-msg" style="display:none;margin-top:10px"></div>
   </div>
@@ -117,13 +117,12 @@ function _domainAusFeld(id){
 
 // ── Zertifikatsbezug: kostenpflichtige Fähigkeit auf demselben Konto ─────────
 // Die Zustimmung zu den Nutzungsbedingungen ist der Antrag; der Hub schaltet
-// damit frei. Guthaben prüft erst die einzelne kostenpflichtige Bestellung
-// (seit Hub 0.24.151; vorher war es Voraussetzung der Freischaltung).
+// damit frei. Bezahlt wird erst bei der einzelnen kostenpflichtigen Bestellung.
 function _certMsg(html, ok) { const el=document.getElementById('cert-msg'); el.className='alert '+(ok?'success':'error'); el.innerHTML=html; el.style.display='block'; }
 async function certOptOut() {
-  return knopfAktion(klickKnopf(), '', async () => { if(!confirm('Zertifikatsbezug für dieses Konto abbestellen? Verbleibendes Guthaben wird erstattet.'))return;
+  return knopfAktion(klickKnopf(), '', async () => { if(!confirm('Zertifikatsbezug für dieses Konto abbestellen? Vorhandene Zertifikate arbeiten weiter; neue und Verlängerungen gibt es dann nicht mehr.'))return;
     const d=await sendJSON('POST','/api/hub/cert/opt-out');
-    if(d.ok){_certMsg('Zertifikatsbezug abbestellt. Verbleibendes Guthaben wird erstattet.',true); certLoadEligibility();} else _certMsg('Fehler: '+esc(errText(d)),false);
+    if(d.ok){_certMsg('Zertifikatsbezug abbestellt.',true); certLoadEligibility();} else _certMsg('Fehler: '+esc(errText(d)),false);
   });
 }
 let _certTermsVersion='1';
@@ -172,7 +171,7 @@ async function certLoadEligibility(manual) {
     if(d.ok){ el.innerHTML='<strong style="color:#166534">✓ Zertifikatsbezug aktiviert.</strong> '
       +'Kontingent '+esc(d.used_this_month||0)+'/'+esc((d.monthly_limit>0)?d.monthly_limit:'∞')+' diesen Monat · Domains: '+esc((d.verified_domains||[]).join(', ')||'–'); }
     else if(d.cert_issuing_enabled){ el.innerHTML='<strong style="color:#92400e">⚠ Freigeschaltet, aber noch nicht bezugsbereit:</strong> '+esc(d.reason||d.error||'unbekannt'); }
-    // Nicht freigeschaltet: Der Hub nennt den Weg (Zustimmung, Guthaben …). Das
+    // Nicht freigeschaltet: Der Hub nennt den Weg (Zustimmung, Domain …). Das
     // Kopfzeichen allein sagt nur „noch nicht aktiv“ — wer bestellen will, soll
     // sehen, was fehlt.
     else if(d.reason && !d.cert_issuing_enabled){ el.innerHTML='<strong style="color:#92400e">⚠ Noch nicht freigeschaltet:</strong> '+esc(d.reason); }
@@ -249,7 +248,7 @@ async function certDomainVerify(domainArg) {
   });
 }
 function _renderCertSteps(d) {
-  // Nur die Zustimmung zu den ZERTIFIKATSbedingungen; Guthaben und Abrechnungsdaten
+  // Nur die Zustimmung zu den ZERTIFIKATSbedingungen; Zahlungsmittel und Abrechnungsdaten
   // gehören zum Konto (Einstellungen → Lizenz & Konto).
   const s1body = document.getElementById('cert-step1-body');
   const termsOk = !!(d && d.terms_accepted);

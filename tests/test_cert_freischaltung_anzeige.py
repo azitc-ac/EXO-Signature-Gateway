@@ -1,13 +1,13 @@
 """Zertifikatsbezug nicht freigeschaltet: Die Oberfläche nennt den Grund vom Hub.
 
-Der Hub schaltet den Bezug von selbst frei (Zustimmung + Guthaben bzw.
-automatische Aufladung) und schickt in `reason` den fehlenden Schritt.
+Der Hub schaltet den Bezug von selbst frei (Zustimmung zu den
+Bedingungen) und schickt in `reason` den fehlenden Schritt.
 `certLoadEligibility()` zeigt diesen Grund auch, solange der Bezug noch nicht
 freigeschaltet ist — sonst bliebe das Feld leer und das Kopfzeichen sagte
 „noch nicht aktiv“, ohne den Weg zu nennen.
 
 Gespielt wird die Funktion in Node mit einer Antwort, wie sie eine Installation
-ohne Guthaben bekommt.
+ohne Zustimmung bekommt.
 """
 from __future__ import annotations
 
@@ -24,8 +24,8 @@ from test_knopf_aktion import common_funktion
 WURZEL = Path(__file__).parent.parent
 SEITE = (WURZEL / "app/webui/templates/_karte_zertifikatsbezug.html").read_text(encoding="utf-8")
 
-GRUND = ("Für den Zertifikatsbezug fehlt noch: Guthaben aufladen oder die "
-         "automatische Aufladung einrichten. Danach wird er automatisch "
+GRUND = ("Für den Zertifikatsbezug fehlt noch: den Bedingungen für den "
+         "Zertifikatsbezug zustimmen. Danach wird er automatisch "
          "freigeschaltet — ein Antrag ist nicht nötig.")
 
 
@@ -63,7 +63,7 @@ certLoadEligibility(false).then(() => console.log(JSON.stringify({
 def test_nicht_freigeschaltet_zeigt_den_grund():
     aus = _spielen({"ok": False, "cert_issuing_enabled": False, "terms_accepted": True,
                     "reason": GRUND})
-    assert "Guthaben aufladen" in aus["feld"], aus
+    assert "Bedingungen für den Zertifikatsbezug zustimmen" in aus["feld"], aus
     assert "Voraussetzung" in aus["zeichen"], aus
 
 

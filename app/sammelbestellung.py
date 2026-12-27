@@ -8,9 +8,9 @@ Bestätigung anstelle jedes einzelnen Postfachinhabers übernehmen kann
 DIESES MODUL BESTELLT NICHTS. Es beantwortet ausschliesslich die Frage „was
 würde passieren?" — und zwar bevor Geld fliesst. Das ist kein Beiwerk:
 
-* **Kosten.** Die Deckung wird sonst je Bestellung geprüft, und jede Lücke löst
-  eine eigene Nachladung aus — bei hundert Bestellungen hundertmal die
-  Grundgebühr des Zahlungsdienstes. Der Gesamtbedarf gehört VOR den Lauf.
+* **Kosten.** Sonst löst jede Bestellung eine eigene Abbuchung aus — bei hundert
+  Bestellungen hundertmal die Grundgebühr des Zahlungsdienstes. Der Gesamtpreis
+  gehört VOR den Lauf.
 * **Kontingent.** Ein Monatslimit, das mitten im Lauf greift, hinterlässt einen
   halb erledigten Stand. Besser vorher wissen, wie weit es reicht.
 * **Voraussetzungen.** Fehlt die Zustimmung zu den Bedingungen oder ist der
@@ -27,10 +27,10 @@ HUB_PRAEFIX = "hub:"
 
 # Woher das Geld kommt. ⚠️ Nicht dasselbe wie „Hub oder nicht": CASTLE ist
 # kostenlos, DigiCert direkt läuft über den eigenen Vertrag des Betreibers, und
-# nur der Katalog zieht vom Guthaben. Diese Unterscheidung muss die Vorschau
+# nur der Katalog zieht vom Zahlungsmittel ein. Diese Unterscheidung muss die Vorschau
 # treffen — „0,00 €" für DigiCert wäre keine fehlende Angabe, sondern eine
 # falsche, und eine falsche Zahl wird geglaubt.
-GUTHABEN = "guthaben"      # Katalog-Anbieter: Preis bekannt, Guthaben wird belastet
+KATALOG = "katalog"        # Katalog-Anbieter: Preis bekannt, abgerechnet wird über den Hub
 KOSTENLOS = "kostenlos"    # CASTLE ACME
 FREMDVERTRAG = "fremd"     # DigiCert-Direktanbindung: Betrag hier nicht bekannt
 
@@ -49,7 +49,7 @@ def abrechnungsart(provider_id: str) -> str | None:
     taucht deshalb gar nicht erst auf.
     """
     if provider_id.startswith(HUB_PRAEFIX):
-        return GUTHABEN
+        return KATALOG
     return _ABRECHNUNG.get(provider_id)
 
 
@@ -105,32 +105,6 @@ def postfaecher() -> list[dict]:
             "zertifikate": anzahl,
         })
     return sorted(aus, key=lambda p: p["email"])
-
-
-# Mindestbetrag einer Abbuchung (Stripe). Gegenstück: `config.STRIPE_MIN_CENTS` im Hub.
-EINZUG_MINDEST_CENTS = 50
-
-
-def _nachladebetrag(fehlt: int, rechte: dict) -> int:
-    """Was der Hub für den Lauf in EINER Abbuchung einzieht: genau der fehlende Betrag,
-    mindestens der Mindestbetrag (seit Hub 0.24.191/193; vorher ein Vielfaches des
-    Aufladeschritts). Bewusst nachgebildet und nicht geschätzt: Ein Betrag, den wir
-    ankündigen und der dann abweicht, ist schlimmer als gar keine Ankündigung."""
-    if fehlt <= 0:
-        return 0
-    return max(int(fehlt), EINZUG_MINDEST_CENTS)
-
-
-def hindernisse_blockieren(rechte: dict, fehlt: int, automatik: bool) -> bool:
-    """Steht dem Start etwas ENTGEGEN? Ein angekündigter Nachladebetrag nicht.
-
-    Die Unterscheidung ist der Kern: „Es werden 25 € eingezogen" ist eine
-    Ankündigung, die bestätigt werden will — kein Hindernis. „Es fehlen 25 €"
-    ohne Automatik ist eines.
-    """
-    if not rechte.get("ok"):
-        return True
-    return bool(fehlt) and not automatik
 
 
 def _auto_confirm_setzen(adressen: list[str], provider_id: str, von: str = "admin") -> None:
@@ -207,7 +181,7 @@ async def vorschau(provider_id: str, adressen: list[str],
         return {"ok": False, "hindernisse": [grund or "Bezugsweg nicht einsatzbereit."],
                 "postfaecher": [], "bestellbar": 0, "kosten_cents": 0, "abrechnung": art}
 
-    # ⚠️ ALLE Preisgrössen hier vorbelegen, nicht erst im Guthaben-Zweig: Sie
+    # ⚠️ ALLE Preisgrössen hier vorbelegen, nicht erst im Katalog-Zweig: Sie
     # werden unten unbedingt in die Antwort geschrieben; fehlt einer auf einem
     # Weg (etwa über CASTLE), bricht die Vorschau mit einem UnboundLocalError
     # ab — statische Prüfer finden das nicht, weil der Name existiert, nur eben
@@ -215,11 +189,11 @@ async def vorschau(provider_id: str, adressen: list[str],
     # nichts über Steuer aus; die Angabe ist dort schlicht bedeutungslos.
     netto = brutto = ust = 0
     prov = {}
-    # Nur der Katalogweg belastet das Guthaben — nur dort werden Preis,
-    # Deckung und Kontingent überhaupt gebraucht.
-    rechte = await hub_client.cert_eligibility() if art == GUTHABEN else {"ok": True}
+    # Nur der Katalogweg wird über den Hub abgerechnet — nur dort werden Preis,
+    # Zahlungsmittel und Kontingent überhaupt gebraucht.
+    rechte = await hub_client.cert_eligibility() if art == KATALOG else {"ok": True}
 
-    if art == GUTHABEN:
+    if art == KATALOG:
         # ⚠️ Katalog auffrischen, BEVOR der Preis gelesen wird. Ein frisch
         # gestarteter Prozess hat ihn noch nicht — und ein nicht gefundener
         # Anbieter fiele sonst still auf den Vorgabepreis zurück. Eine
@@ -277,15 +251,11 @@ async def vorschau(provider_id: str, adressen: list[str],
 
     tatsaechlich = len(bestellbar) - gekappt
     kosten = tatsaechlich * brutto
-    guthaben = int(rechte.get("balance_cents") or 0)
     rechnungskunde = rechte.get("billing_mode") == "invoice"
-
-    # Was die automatische Aufladung ziehen würde. ⚠️ Bei einer Massenoperation
-    # ist eine unangekündigte Abbuchung der teuerste Überraschungsmoment — der
-    # Betrag gehört VOR den Start, nicht auf den Kontoauszug.
-    fehlt = max(0, kosten - guthaben) if not rechnungskunde else 0
-    automatik = bool(rechte.get("auto_topup_aktiv"))
-    nachladung = _nachladebetrag(fehlt, rechte) if (fehlt and automatik) else 0
+    # ⚠️ Bei einer Massenoperation ist eine unangekündigte Abbuchung der teuerste
+    # Überraschungsmoment — der Betrag gehört VOR den Start, nicht auf den Kontoauszug.
+    einzug = 0 if rechnungskunde else kosten
+    zahlungsmittel_fehlt = bool(einzug) and not rechte.get("auto_topup_aktiv")
 
     hindernisse = []
     # ⚠️ „Nicht startbereit" ohne Grund ist eine Sackgasse: Der Betreiber sieht
@@ -310,16 +280,9 @@ async def vorschau(provider_id: str, adressen: list[str],
         hindernisse.append(
             f"Monatskontingent reicht für {frei} von {len(bestellbar)} Bestellungen "
             f"({genutzt} von {limit} bereits genutzt).")
-    if fehlt and automatik:
-        hindernisse.append(
-            f"Guthaben deckt den Lauf nicht ({guthaben/100:.2f} € von "
-            f"{kosten/100:.2f} €). Für alle {tatsaechlich} Bestellungen zusammen werden "
-            f"in EINER Abbuchung {nachladung/100:.2f} € von Ihrem Zahlungsmittel eingezogen.")
-    elif fehlt:
-        hindernisse.append(
-            f"Guthaben deckt den Lauf nicht: {guthaben/100:.2f} € vorhanden, "
-            f"{kosten/100:.2f} € nötig — es fehlen {fehlt/100:.2f} €. "
-            f"Bitte vor dem Start aufladen.")
+    if zahlungsmittel_fehlt:
+        hindernisse.append("Es ist kein Zahlungsmittel hinterlegt. Hinterlege eine Karte unter "
+                           "Einstellungen → Lizenz & Konto → Zahlungsmittel und Rechnungen; abgebucht wird dabei nichts.")
 
     return {
         "ok": True,
@@ -330,18 +293,15 @@ async def vorschau(provider_id: str, adressen: list[str],
         "bestellbar": tatsaechlich,
         "uebersprungen": len(zeilen) - tatsaechlich,
         "kosten_cents": kosten,
-        "guthaben_cents": guthaben,
-        "fehlbetrag_cents": fehlt,
-        "automatik_aktiv": automatik,
-        "nachladung_cents": nachladung,
+        # Was in einer Abbuchung vom Zahlungsmittel eingezogen wird; 0 bei Rechnungskunden.
+        "einzug_cents": einzug,
+        "auf_rechnung": rechnungskunde,
         # Wie abgerechnet wird — die Oberfläche muss „kostenlos" und „über den
         # eigenen Vertrag" unterscheiden können. Ein Betrag von 0 heisst je nach
         # Art „umsonst" oder „hier nicht bekannt", und das ist nicht dasselbe.
         "abrechnung": art,
         "kosten_bekannt": art != FREMDVERTRAG,
-        # Startbereit heisst: gedeckt, oder die Automatik schliesst die Lücke.
-        "startbereit": bool(tatsaechlich) and not hindernisse_blockieren(
-            rechte, fehlt, automatik),
+        "startbereit": bool(tatsaechlich) and bool(rechte.get("ok")) and not zahlungsmittel_fehlt,
         "kontingent_frei": frei,
         "hindernisse": hindernisse,
     }
@@ -352,12 +312,11 @@ async def vorschau(provider_id: str, adressen: list[str],
 # überleben keine Browser-Anfrage. Der Zustand liegt deshalb im Modul, wird
 # fortlaufend geschrieben und ist über eine eigene Adresse abfragbar.
 #
-# ⚠️ NUR EIN LAUF GLEICHZEITIG. Zwei parallele Läufe würden dasselbe Guthaben
-# verplanen und dieselben Postfächer doppelt bestellen — beides fällt erst auf,
-# wenn das Geld weg ist.
+# ⚠️ NUR EIN LAUF GLEICHZEITIG. Zwei parallele Läufe würden dieselben
+# Postfächer doppelt bestellen — das fällt erst auf, wenn das Geld weg ist.
 
 LAEUFT = "laeuft"
-PAUSIERT = "pausiert"          # Guthaben erschöpft, wartet auf Entscheidung
+PAUSIERT = "pausiert"          # Zahlung gescheitert, wartet auf Entscheidung
 FERTIG = "fertig"
 ABGEBROCHEN = "abgebrochen"
 
@@ -431,7 +390,7 @@ async def lauf_starten(provider_id: str, adressen: list[str], actor: str = "",
     if fehlt:
         return {"ok": False, "error": fehlt}
 
-    # ⚠️ Deckung VOR dem Start prüfen, nicht erst bei der ersten Bestellung.
+    # ⚠️ Zahlungsmittel VOR dem Start prüfen, nicht erst bei der ersten Bestellung.
     # Ohne das startet ein Lauf über hundert Postfächer, bestellt fünf und bleibt
     # dann stehen — mit fünf Bestellungen, die niemand geplant hat. Die Vorschau
     # sagt dasselbe, aber zwischen ihr und dem Start kann Zeit vergehen.
@@ -441,8 +400,7 @@ async def lauf_starten(provider_id: str, adressen: list[str], actor: str = "",
                                                ["Vorschau nicht möglich."])}
     if not pruefung.get("startbereit"):
         return {"ok": False, "error": " ".join(pruefung.get("hindernisse") or
-                                               ["Der Lauf ist nicht startbereit."]),
-                "fehlbetrag_cents": pruefung.get("fehlbetrag_cents", 0)}
+                                               ["Der Lauf ist nicht startbereit."])}
 
     # ⚠️ NUR die bestellbaren übernehmen, nicht die übergebene Auswahl.
     #
@@ -466,15 +424,13 @@ async def lauf_starten(provider_id: str, adressen: list[str], actor: str = "",
     # ganzen Lauf statt eine je Zertifikat (der Hub merkt sie als Sammellauf vor). Ein
     # Hub ohne Sammellauf liefert eine leere Kennung: dann zahlt jede Bestellung einzeln.
     sammel_id = ""
-    if (pruefung.get("abrechnung") == GUTHABEN and pruefung.get("fehlbetrag_cents")
-            and len(offen) >= 2):
+    if pruefung.get("einzug_cents") and len(offen) >= 2:
         import hub_client
         import uuid
         eingezogen = await hub_client.cert_sammel_start(provider_id[len(HUB_PRAEFIX):], len(offen),
                                                         uuid.uuid4().hex)
         if not eingezogen.get("ok"):
-            return {"ok": False, "error": eingezogen.get("error") or "Die Zahlung ist nicht möglich.",
-                    "fehlbetrag_cents": eingezogen.get("fehlbetrag_cents", 0)}
+            return {"ok": False, "error": eingezogen.get("error") or "Die Zahlung ist nicht möglich."}
         sammel_id = eingezogen.get("sammel_id") or ""
 
     _lauf = {
@@ -482,21 +438,20 @@ async def lauf_starten(provider_id: str, adressen: list[str], actor: str = "",
         "ca_terms_accepted_at": ca_terms_accepted_at,
         "status": LAEUFT, "anbieter": provider_id, "gestartet_von": actor,
         "offen": offen, "erledigt": [], "gesamt": len(offen),
-        "fehlbetrag_cents": 0, "abbruch_gewuenscht": False, "meldung": "",
+        "abbruch_gewuenscht": False, "meldung": "",
     }
     asyncio.create_task(_arbeiten())
     return {"ok": True, **lauf_zustand()}
 
 
 async def lauf_fortsetzen() -> dict:
-    """Nach dem Aufladen weitermachen — ohne die bereits erledigten zu wiederholen."""
+    """Nach geklärter Zahlung weitermachen — ohne die bereits erledigten zu wiederholen."""
     global _lauf
     import asyncio
     if not _lauf or _lauf["status"] != PAUSIERT:
         return {"ok": False, "error": "Kein angehaltener Sammelvorgang."}
     _lauf["status"] = LAEUFT
     _lauf["meldung"] = ""
-    _lauf["fehlbetrag_cents"] = 0
     asyncio.create_task(_arbeiten())
     return {"ok": True, **lauf_zustand()}
 
@@ -540,18 +495,17 @@ async def _arbeiten_schleife() -> None:
             log.error("Sammellauf: %s unerwartet gescheitert: %s", adresse, exc)
             ergebnis = {"email": adresse, "ok": False, "grund": str(exc)[:200]}
 
-        # ⚠️ Bei Guthabenmangel NICHT als erledigt vermerken: Die Adresse bleibt
-        # vorn in der Liste und wird nach dem Aufladen als Erstes bestellt.
+        # ⚠️ Bei gescheiterter Zahlung NICHT als erledigt vermerken: Die Adresse bleibt
+        # vorn in der Liste und wird beim Fortsetzen als Erstes bestellt.
         if ergebnis.get("grund_kurz") == "grossauftrag":
-            # Die Grenze betrifft den ganzen Lauf wie fehlendes Guthaben, hilft aber kein Aufladen:
+            # Die Grenze betrifft den ganzen Lauf wie eine abgelehnte Zahlung, eine andere Karte hilft aber nicht:
             # anhalten, Adresse bleibt vorn.
             _lauf["status"] = PAUSIERT
             _lauf["meldung"] = ergebnis.get("grund") or "Betrag über der Grenze für Kartenzahlungen."
             return
-        if ergebnis.get("grund_kurz") == "guthaben":
+        if ergebnis.get("grund_kurz") == "zahlung":
             _lauf["status"] = PAUSIERT
-            _lauf["fehlbetrag_cents"] = int(ergebnis.get("fehlbetrag_cents") or 0)
-            _lauf["meldung"] = ergebnis.get("grund") or "Guthaben erschöpft."
+            _lauf["meldung"] = ergebnis.get("grund") or "Die Zahlung ist nicht möglich."
             return
 
         _lauf["offen"].pop(0)
@@ -566,7 +520,7 @@ async def _arbeiten_schleife() -> None:
 
 async def _sammel_beenden() -> None:
     """Den nicht verbrauchten Teil des gemeinsamen Einzugs zurückzahlen lassen (einmal je Lauf).
-    Wirft nie; scheitert die Rückzahlung, bleibt der Betrag als Guthaben stehen."""
+    Wirft nie; eine gescheiterte Rückzahlung wiederholt der Hub von sich aus."""
     sid = (_lauf or {}).pop("sammel_id", "") if _lauf else ""
     if not sid:
         return
@@ -718,14 +672,12 @@ async def _eine_bestellung(adresse: str, provider_id: str,
             return {"email": adresse, "ok": False, "angefragt": True,
                     "grund": "Zustimmung beim Postfachinhaber angefragt — bestellt wird nach seiner Zustimmung."}
         text = str(exc)
-        # Guthabenmangel ist der einzige Fehler, der den ganzen Lauf betrifft —
-        # alle weiteren Bestellungen scheitern genauso. Deshalb gesondert.
-        fehlbetrag = getattr(exc, "fehlbetrag_cents", 0)
-        if hasattr(exc, "schwelle_cents"):                   # GrossauftragAbgelehnt: kein Aufladen
+        # Eine gescheiterte Zahlung betrifft den ganzen Lauf: Alle weiteren
+        # Bestellungen scheitern genauso. Deshalb gesondert.
+        if hasattr(exc, "schwelle_cents"):                   # GrossauftragAbgelehnt
             return {"email": adresse, "ok": False, "grund": text[:200], "grund_kurz": "grossauftrag"}
-        if "uthaben" in text or fehlbetrag:
-            return {"email": adresse, "ok": False, "grund": text[:200],
-                    "grund_kurz": "guthaben", "fehlbetrag_cents": fehlbetrag}
+        if hasattr(exc, "betrag_cents"):                     # ZahlungGescheitert
+            return {"email": adresse, "ok": False, "grund": text[:200], "grund_kurz": "zahlung"}
         return {"email": adresse, "ok": False, "grund": text[:200]}
 
 
@@ -754,8 +706,8 @@ async def auto_enroll_vorschau(adressen: list[str]) -> dict:
         "aktiv": True, "bezugsweg": weg,
         "bestellbar": v.get("bestellbar", 0),
         "kosten_cents": v.get("kosten_cents", 0),
-        "nachladung_cents": v.get("nachladung_cents", 0),
-        "guthaben_cents": v.get("guthaben_cents", 0),
+        "einzug_cents": v.get("einzug_cents", 0),
+        "auf_rechnung": v.get("auf_rechnung", False),
         "abrechnung": v.get("abrechnung"),
         "kosten_bekannt": v.get("kosten_bekannt", True),
         "startbereit": v.get("startbereit", False),

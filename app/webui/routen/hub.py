@@ -1,4 +1,4 @@
-"""Routen der Hub-Anbindung — Konto, Zertifikatsbezug, Guthaben und Zahlwege.
+"""Routen der Hub-Anbindung — Konto, Zertifikatsbezug und Zahlwege.
 
 Aufbau wie die übrigen Routenmodule, Muster siehe `addin.py`.
 
@@ -35,37 +35,26 @@ from webui.deps import log, _require_admin
 
 router = APIRouter()
 
-# ── Automatische Guthabenaufladung (Zahlungsmittel beim Hub hinterlegt) ───────
+# ── Zahlungsmittel und Rechnungen ─────────────────────────────────────────────
 # Das Zahlungsmittel liegt ausschliesslich bei Stripe bzw. dem Hub — das
 # Gateway sieht weder Kartendaten noch einen Stripe-Schluessel, es reicht die
 # Anfragen nur durch.
 
 
-# Zuordnung Zahlweg → geforderter Zustimmungskontext. Zweck ist derselbe wie bei
-# `_HUB_AKTIONEN`: eine Menge geldbewegender Endpunkte laedt dazu ein, bei einem
-# davon die Wache zu vergessen. Eine Zuordnung zwingt dazu, fuer JEDEN eine
-# Entscheidung zu treffen — auch die Entscheidung "bewusst frei" (None).
+# Zuordnung Zahlweg → geforderter Zustimmungskontext. Eine Menge geldbewegender
+# Endpunkte laedt dazu ein, bei einem davon die Wache zu vergessen; die Zuordnung
+# zwingt fuer JEDEN zu einer Entscheidung — auch zu "bewusst frei" (None).
 #
-# Ohne diese Zuordnung waere etwa Aufladen moeglich, obwohl `hub-terms` in
-# neuerer Fassung vorliegt als bestaetigt — haette nur der Lizenzkauf sein Gate,
-# die Zahlwege daneben aber nicht.
-#
-# `disable` ist bewusst frei: wer die Automatik abstellen will, darf daran nicht
-# durch eine ausstehende Zustimmung gehindert werden. Dieselbe Ueberlegung wie
-# bei `cancel`/`portal` in `_HUB_AKTIONEN` — eine Bremse braucht kein Gate.
+# `auto_disable` ist frei: Wer sein Zahlungsmittel entfernen will, darf daran nicht
+# durch eine ausstehende Zustimmung gehindert werden. `refund` ebenso: An sein
+# eigenes Geld zu kommen darf nicht davon abhaengen, dass man geaenderten
+# Bedingungen zustimmt — sonst waere die Zustimmung erzwungen und damit keine.
 _ZAHLWEG_KONTEXT = {
-    "topup":        "billing_charge",
     "auto_setup":   "billing_charge",
-    "auto_amount":  "billing_charge",
     "auto_disable": None,
     "auto_status":  None,
     "billing_me":   None,
-    # Auszahlung bewusst frei, aus demselben Grund wie `auto_disable`: an sein
-    # eigenes Geld zu kommen darf nicht davon abhaengen, dass man geaenderten
-    # Bedingungen zustimmt — sonst waere die Zustimmung erzwungen und damit
-    # keine.
-    "refund":         None,
-    "refund_preview": None,
+    "refund":       None,
 }
 
 
@@ -262,7 +251,7 @@ async def api_hub_status(user: str = Depends(_require_admin)):
 
 # ── Provider Hub — CERT capability (same account/key as the support anbindung) ─
 # Accepting the paid terms IS the request (no separate "beantragen" step) — the
-# hub auto-enables the capability once terms are accepted + a balance is loaded.
+# hub auto-enables the capability once terms are accepted.
 
 
 @router.get("/api/hub/cert/terms")
@@ -292,49 +281,19 @@ async def api_hub_billing_auto(user: str = Depends(_require_admin)):
 
 
 @router.post("/api/hub/billing/auto/setup")
-async def api_hub_billing_auto_setup(request: Request, user: str = Depends(_require_admin)):
+async def api_hub_billing_auto_setup(user: str = Depends(_require_admin)):
+    """Seite zum Hinterlegen der Karte. Abgebucht wird dabei nichts."""
     import hub_client
     _zahlweg_gate("auto_setup")
-    try:
-        data = await request.json()
-    except Exception:
-        data = {}
-    return JSONResponse(await hub_client.billing_auto_setup(
-        int(data.get("amount_cents") or 0), doc_versions=_doc_versions()))
-
-
-@router.post("/api/hub/billing/auto/amount")
-async def api_hub_billing_auto_amount(request: Request, user: str = Depends(_require_admin)):
-    import hub_client
-    _zahlweg_gate("auto_amount")
-    try:
-        data = await request.json()
-    except Exception:
-        data = {}
-    return JSONResponse(await hub_client.billing_auto_amount(
-        int(data.get("amount_cents") or 0), doc_versions=_doc_versions()))
-
-
-@router.get("/api/hub/billing/refund/preview")
-async def api_hub_billing_refund_preview(user: str = Depends(_require_admin)):
-    """Aufteilung der Auszahlung vorab — entscheidet, ob nach einer
-    Bankverbindung gefragt wird. Fragt nur, veraendert nichts."""
-    import hub_client
-    _zahlweg_gate("refund_preview")
-    return JSONResponse(await hub_client.billing_refund_preview())
+    return JSONResponse(await hub_client.billing_auto_setup(doc_versions=_doc_versions()))
 
 
 @router.post("/api/hub/billing/refund")
 async def api_hub_billing_refund(request: Request, user: str = Depends(_require_admin)):
-    """Nicht verbrauchtes Guthaben auszahlen lassen — ohne Kuendigung.
+    """Konto fuer eine Rueckzahlung nennen, die das Zahlungsmittel nicht mehr annimmt.
 
-    Gegenstueck zur Zusage auf dieser Seite: „Nicht verbrauchtes Guthaben
-    erstatten wir jederzeit auf Verlangen, ohne Kuendigung und ohne
-    Begruendung." — unabhaengig vom Trennen des Kontos oder vom Abbestellen
-    des Zertifikatsbezugs.
-
-    Die Bankverbindung wird nur durchgereicht, nicht gespeichert: sie gehoert zu
-    genau dieser Ueberweisung und liegt beim Betreiber an der offenen Buchung.
+    Die Bankverbindung wird nur durchgereicht, nicht gespeichert: Sie gehoert zu
+    genau dieser Ueberweisung und liegt beim Hub an der offenen Buchung.
     """
     import hub_client
     _zahlweg_gate("refund")
@@ -354,35 +313,9 @@ async def api_hub_billing_auto_disable(user: str = Depends(_require_admin)):
 
 @router.get("/api/hub/billing/me")
 async def api_hub_billing_me(user: str = Depends(_require_admin)):
-    """Kontostand und Verlauf.
-
-    Eigener Weg neben `cert/eligibility`, weil das Guthaben beide Leistungen
-    trägt (Ziffer 10.1). Wer nur Lizenzen kauft, hat mit dem Zertifikatsbezug
-    nichts zu tun und soll seinen Kontostand trotzdem sehen.
-    """
+    """Abrechnungsart, letzte Buchungen, offene Rueckzahlungen. Eigener Weg neben
+    `cert/eligibility`: Wer keine Zertifikate bezieht, soll sein Konto trotzdem sehen."""
     import hub_client
     _zahlweg_gate("billing_me")
     return JSONResponse(await hub_client.billing_me())
-
-
-@router.post("/api/hub/billing/topup")
-async def api_hub_billing_topup(request: Request, user: str = Depends(_require_admin)):
-    """Bezahlseite zum Aufladen des Kontoguthabens.
-
-    Liegt bewusst nicht unter `/api/hub/cert/`: Das Guthaben bezahlt auch
-    Lizenzen, nicht nur den Zertifikatsbezug.
-    """
-    import hub_client
-    _zahlweg_gate("topup")
-    data = await request.json()
-    amount_cents = data.get("amount_cents")
-    if amount_cents is None and data.get("amount_eur") is not None:
-        try:
-            amount_cents = int(round(float(data["amount_eur"]) * 100))
-        except (TypeError, ValueError):
-            amount_cents = None
-    if not amount_cents:
-        raise HTTPException(400, "Betrag erforderlich.")
-    return JSONResponse(await hub_client.billing_topup(
-        int(amount_cents), doc_versions=_doc_versions()))
 

@@ -924,13 +924,6 @@
     "name": "api_hub_billing_auto"
   },
   {
-    "pfad": "/api/hub/billing/auto/amount",
-    "methoden": [
-      "POST"
-    ],
-    "name": "api_hub_billing_auto_amount"
-  },
-  {
     "pfad": "/api/hub/billing/auto/disable",
     "methoden": [
       "POST"
@@ -957,20 +950,6 @@
       "POST"
     ],
     "name": "api_hub_billing_refund"
-  },
-  {
-    "pfad": "/api/hub/billing/refund/preview",
-    "methoden": [
-      "GET"
-    ],
-    "name": "api_hub_billing_refund_preview"
-  },
-  {
-    "pfad": "/api/hub/billing/topup",
-    "methoden": [
-      "POST"
-    ],
-    "name": "api_hub_billing_topup"
   },
   {
     "pfad": "/api/hub/cert/accept-terms",

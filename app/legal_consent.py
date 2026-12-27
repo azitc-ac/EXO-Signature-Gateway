@@ -24,9 +24,9 @@ _DB_PATH = Path(config.DATA_DIR) / "legal_consent.db"
 # ── Document registry ────────────────────────────────────────────────────────
 CURRENT_DOCUMENTS: dict[str, dict] = {
     "hub-terms": {
-        "version": "3.1",
+        "version": "3.2",
         "label_de": "Hub-Nutzungsbedingungen",
-        "path_de": "de/hub-nutzungsbedingungen-v3.1.md",
+        "path_de": "de/hub-nutzungsbedingungen-v3.2.md",
     },
     "license-supplement": {
         "version": "4.0",
@@ -39,9 +39,9 @@ CURRENT_DOCUMENTS: dict[str, dict] = {
         "path_de": "de/zahlungsbedingungen-rechnung-v1.1.md",
     },
     "price-list": {
-        "version": "1.6",
+        "version": "1.7",
         "label_de": "Preisliste",
-        "path_de": "de/preisliste-v1.6.md",
+        "path_de": "de/preisliste-v1.7.md",
         "no_consent_required": True,
         "neu_melden": True,          # neue Fassung als Aufgabe mit Banner zeigen, ohne Zustimmung
     },
@@ -50,9 +50,9 @@ CURRENT_DOCUMENTS: dict[str, dict] = {
     # no_consent_required: sie erscheint in der Dokumentenliste und ist lesbar,
     # taucht aber in keinem Consent-Gate auf.
     "product-privacy": {
-        "version": "1.6",
+        "version": "1.7",
         "label_de": "Datenschutzerklärung (Gateway & Hub)",
-        "path_de": "de/produkt-datenschutz-v1.6.md",
+        "path_de": "de/produkt-datenschutz-v1.7.md",
         "no_consent_required": True,
     },
     # Art. 28 Abs. 3 DSGVO verlangt, dass die Verarbeitung durch einen Vertrag
@@ -74,10 +74,8 @@ CONTEXT_DOCUMENTS: dict[str, list[str]] = {
     # Diagnosepaket-Upload. Der AVV muss VOR der ersten Übermittlung
     # geschlossen sein (Art. 28 Abs. 3 DSGVO), nicht erst danach.
     "support_upload":   ["dpa"],
-    # Gate D — Guthaben aufladen und Zahlungsautomatik. Der Rahmenvertrag reicht:
-    # Guthaben ist zweckneutral und bezahlt Lizenzen wie Zertifikate. Die
-    # Lizenzbedingungen-Ergänzung greift erst beim Lizenzkauf selbst
-    # (`license_purchase`), die Zahlungsbedingungen erst beim Rechnungskauf.
+    # Gate D: Zahlungsmittel hinterlegen. Der Rahmenvertrag reicht; die Lizenzbedingungen-Ergänzung greift
+    # beim Lizenzkauf (`license_purchase`), die Zahlungsbedingungen beim Rechnungskauf.
     "billing_charge":   ["hub-terms"],
 }
 

@@ -692,11 +692,11 @@ async def api_acme_initiate(request: Request, email: str, user: str = Depends(_r
         raise HTTPException(400, str(exc))
     except __import__("hub_orders").BestellungLaeuft as exc:
         raise HTTPException(409, str(exc))
-    except hub_client.GuthabenReichtNicht as exc:
-        # Kein Serverfehler: der Betreiber muss aufladen, nicht suchen.
+    except hub_client.ZahlungGescheitert as exc:
+        # Kein Serverfehler: Der Text nennt, was am Zahlungsmittel zu tun ist.
         raise HTTPException(402, str(exc))
     except hub_client.GrossauftragAbgelehnt as exc:
-        # Kein Serverfehler und kein Fall fürs Aufladen: Der Hub-Betreiber stellt eine Rechnung.
+        # Kein Serverfehler und kein Fall für die Karte: Der Hub-Betreiber stellt eine Rechnung.
         raise HTTPException(409, str(exc))
     except Exception as exc:
         log.error("ACME initiate failed for %s: %s", email, exc)
@@ -1337,7 +1337,7 @@ async def api_sammel_lauf(user: str = Depends(_require_admin)):
 
 @router.post("/api/smime/sammel/fortsetzen")
 async def api_sammel_fortsetzen(user: str = Depends(_require_admin)):
-    """Nach dem Aufladen weitermachen — ohne Erledigtes zu wiederholen."""
+    """Nach geklärter Zahlung weitermachen — ohne Erledigtes zu wiederholen."""
     import sammelbestellung
     ergebnis = await sammelbestellung.lauf_fortsetzen()
     return JSONResponse(ergebnis, status_code=200 if ergebnis.get("ok") else 409)

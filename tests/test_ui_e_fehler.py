@@ -210,32 +210,65 @@ def test_verbinden_beschreibt_genau_einen_weg():
     assert "Den API-Key trägst du nur ein, wenn" in teil
 
 
-def _konto(seite, modus, automatik):
+def _konto(seite, modus, karte, **mehr):
     def vorher(pg):
         pg.route("**/api/hub/billing/me", _antwort({"ok": True, "billing_mode": modus, "balance_cents": 0,
-                                                    "stripe_enabled": True, "ledger": []}))
+                                                    "stripe_enabled": True, "ledger": [], **mehr}))
         pg.route("**/api/hub/billing/auto", _antwort({
-            "ok": True, "stripe_enabled": True, "enabled": automatik, "brand": "visa", "last4": "4242",
-            "default_amount_cents": 5000, "min_amount_cents": 2500, "max_amount_cents": 100000}))
+            "ok": True, "stripe_enabled": True, "enabled": karte, "brand": "visa", "last4": "4242", "exp": "12/34"}))
         # Zustand „angebunden“ ohne echte Anbindung
         pg.route("**/settings/connect", lambda r: (lambda a: r.fulfill(
             response=a, body=a.text().replace("var _HUB_REGISTERED = false", "var _HUB_REGISTERED = true").replace(
-                'id="guthaben" style="margin-bottom:18px" hidden>', 'id="guthaben">')))(r.fetch()))
+                'id="zahlungsmittel" style="margin-bottom:18px" hidden>', 'id="zahlungsmittel">')))(r.fetch()))
     pg = seite("/settings/connect", vorher=vorher)
     pg.wait_for_function("document.getElementById('acct-badge').textContent !== '…'")
-    pg.wait_for_timeout(400)
     return pg
 
 
-def test_auf_rechnung_wird_kein_aufladen_angeboten(seite):  # noqa: F811
-    assert not _konto(seite, "invoice", False).is_visible("#acct-auto-topup-box")
+@pytest.mark.parametrize("modus,karte,da,fehlt", [
+    ("prepaid", False, ["Karte hinterlegen", "wird nichts abgebucht"], ["Karte entfernen", "Rechnung"]),
+    ("prepaid", True, ["VISA •••• 4242", "Karte ersetzen", "Karte entfernen"], ["Noch keine"]),
+    ("invoice", False, ["auf Rechnung", "nicht nötig"], ["Karte hinterlegen", "Noch keine"]),
+    ("invoice", True, ["auf Rechnung", "Karte entfernen"], ["Karte ersetzen"]),
+], ids=["ohne karte", "mit karte", "rechnung", "rechnung mit alter karte"])
+def test_karte_zeigt_was_gilt(seite, modus, karte, da, fehlt):  # noqa: F811
+    pg = _konto(seite, modus, karte)
+    assert pg.is_visible("#acct-einzug") == (modus != "invoice"), "wer auf Rechnung zahlt, liest nichts vom Einzug"
+    text = pg.inner_text("#acct-karte")
+    assert all(w in text for w in da) and not any(w in text for w in fehlt), text
 
 
-def test_auf_rechnung_laesst_sich_eine_laufende_automatik_beenden(seite):  # noqa: F811
-    pg = _konto(seite, "invoice", True)
-    text = pg.inner_text("#acct-auto-topup-box")
-    assert "Automatik beenden" in text and "Karte ersetzen" not in text and "Betrag je Aufladung" not in text
+def test_zahlungskarte_kennt_kein_guthaben(seite):  # noqa: F811
+    text = _konto(seite, "prepaid", True, ledger=[{"ts": "2026-12-28T09:00:00+00:00", "kind": "topup", "delta_cents": 1190},
+                                                  {"ts": "2026-12-28T09:00:01+00:00", "kind": "cert", "delta_cents": -1190}]).evaluate(
+        "document.getElementById('zahlungsmittel').textContent")
+    assert not re.search(r"guthaben|auflad|prepaid|undefined|NaN", text, re.I), text
+    assert "Zahlung" in text and "+11,90" in text and "−11,90" in text
 
 
-def test_mit_guthaben_bleibt_das_aufladen(seite):  # noqa: F811
-    assert "Automatik einrichten" in _konto(seite, "prepaid", False).inner_text("#acct-auto-topup-box")
+def test_konto_fuer_die_rueckzahlung_wird_gesendet(seite):  # noqa: F811
+    pg = _konto(seite, "prepaid", True, rueckzahlungen=[{"cents": 1190, "zustand": "konto", "grund": "x", "seit": "2026-12-28"},
+                                                        {"cents": 500, "zustand": "offen", "grund": "x", "seit": "2026-12-28"}])
+    text = pg.inner_text("#acct-rueckzahlung").replace("\xa0", " ")
+    assert "11,90 € nimmt deine Karte nicht mehr an" in text and "5,00 € gehen auf deine Karte zurück" in text
+    gesendet = []
+    pg.route("**/api/hub/billing/refund", lambda r: (gesendet.append(r.request.post_data_json), _antwort(
+        {"ok": True, "refund": {"manual_cents": 1190}})(r)))
+    pg.click("text=Konto senden")
+    pg.wait_for_timeout(200)
+    assert gesendet == [], "leere Pflichtfelder dürfen nicht abgeschickt werden"
+    pg.fill("#rz-iban", "DE02120300000000202051")
+    pg.fill("#rz-inhaber", "Max Mustermann")
+    pg.click("text=Konto senden")
+    pg.wait_for_function("document.getElementById('acct-msg').textContent.includes('Link in der Mail')")
+    assert gesendet == [{"bank_account": {"iban": "DE02120300000000202051", "holder": "Max Mustermann"}}]
+
+
+def test_ohne_offene_rueckzahlung_kein_hinweis(seite):  # noqa: F811
+    assert not _konto(seite, "prepaid", True, rueckzahlungen=[]).is_visible("#acct-rueckzahlung")
+
+
+def test_alte_sprungmarke_fuehrt_zur_zahlungskarte():
+    t = (VORLAGEN / "settings_connect.html").read_text(encoding="utf-8")
+    ab = t.index('id="zahlungsmittel"')
+    assert 'id="guthaben"' in t[ab:ab + 300]

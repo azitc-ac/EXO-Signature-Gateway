@@ -108,12 +108,12 @@ def test_digicert_nur_mit_schluessel_oder_erweitert(client, monkeypatch):
     assert "data-adv=" not in kopf() and "display:none" not in kopf()
 
 
-def test_guthaben_ohne_anbindung_verborgen(client, monkeypatch):
+def test_zahlungsmittel_ohne_anbindung_verborgen(client, monkeypatch):
     import hub_client
     monkeypatch.setattr(hub_client, "is_registered", lambda: False)
-    assert re.search(r'id="guthaben"[^>]* hidden>', client.get("/settings/connect").text)
+    assert re.search(r'id="zahlungsmittel"[^>]* hidden>', client.get("/settings/connect").text)
     monkeypatch.setattr(hub_client, "is_registered", lambda: True)
-    assert not re.search(r'id="guthaben"[^>]* hidden>', client.get("/settings/connect").text)
+    assert not re.search(r'id="zahlungsmittel"[^>]* hidden>', client.get("/settings/connect").text)
 
 
 def test_dmarc_ohne_postfach_nur_die_erste_karte(client, monkeypatch):
