@@ -331,8 +331,17 @@ async def setup_wizard(
             "addin_zentral_anmeldung": __import__("webui.routen.addin", fromlist=["x"]).ZENTRAL_ANMELDUNG,
             "webui_port": config.WEBUI_PORT,
             "auto_ausnahme": regel_auto_ausnahme.gemerkt(),
+            "eingang_connector": _eingang_connector(),
         },
     )
+
+
+def _eingang_connector() -> dict | None:
+    """Stand für den Connector-Schritt, None = nichts zu zeigen (Modus SMTP oder nichts eingerichtet)."""
+    import eingang_connector as ec
+    if settings_store.reinject_mode() not in ec.GRAPH_MODI:
+        return None
+    return {**ec.gemerkt(), "name": ec.name(), "tage": ec.TAGE, "gebraucht": ec.gebraucht_von()}
 
 
 def _teams_name() -> str:
@@ -1412,6 +1421,20 @@ async def api_regel_auto_ausnahme(user: str = Depends(_require_admin)):
 async def api_regel_auto_ausnahme_ergaenzen(user: str = Depends(_require_admin)):
     import regel_auto_ausnahme
     return JSONResponse(await asyncio.to_thread(regel_auto_ausnahme.ergaenzen, user))
+
+
+# ── Eingangs-Connector ohne Aufgabe in den Graph-Modi (eingang_connector.py) ──
+
+@router.get("/api/setup/eingang-connector")
+async def api_eingang_connector(user: str = Depends(_require_admin)):
+    import eingang_connector
+    return JSONResponse({"ok": True, **await asyncio.to_thread(eingang_connector.pruefen)})
+
+
+@router.post("/api/setup/eingang-connector/entfernen")
+async def api_eingang_connector_entfernen(user: str = Depends(_require_admin)):
+    import eingang_connector
+    return JSONResponse(await asyncio.to_thread(eingang_connector.entfernen, user))
 
 
 # ── App-Pool API ──────────────────────────────────────────────────────────────

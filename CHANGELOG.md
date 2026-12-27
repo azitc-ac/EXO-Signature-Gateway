@@ -5,6 +5,14 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.198 — 2026-12-27 — Nicht mehr gebrauchten Eingangs-Connector entfernen
+
+- **Neue Aufgabe in den Modi Graph-only und Graph++:** Wer von SMTP Port 25 umgestellt hat, hat in Exchange noch den Eingangs-Connector „<Gateway-Name> - Inbound“. Er wird dort nicht mehr gebraucht, nimmt aber weiter Post von jedem an, der das TLS-Zertifikat des Gateways samt Schlüssel hat. Das Gateway prüft jetzt, ob es ihn noch gibt, und bietet „Connector entfernen“ an.
+- **Der Knopf erscheint nur, wenn nichts mehr darüber läuft:** Vorher liest das Gateway in Exchange nach, ob in den letzten 7 Tagen Post über den Connector kam. Kam welche oder lässt es sich nicht klären, steht dort eine Warnung mit dem Grund. Auch der Rückfall auf SMTP und Postfächer im lokalen Exchange verhindern das Entfernen.
+- **Zurück zu SMTP Port 25:** Einen Connector, den das Gateway entfernt hat, legt es beim Umstellen wieder an. Fehlt er aus einem anderen Grund, erscheint eine dringende Aufgabe.
+
+**Zu tun:** Nur, wenn die Aufgabe „Nicht mehr gebrauchten Eingangs-Connector entfernen“ oben rechts erscheint: Einrichtung → EXO Outbound Connector + Transport Rule → „Connector entfernen“.
+
 ## v1.17.197 — 2026-12-27 — Gescheiterte Entschlüsselung auch bei EC-Zertifikaten erkennen
 
 - **Entschlüsselung bei Zertifikaten mit EC-Schlüssel (z. B. CASTLE):** Scheiterte sie, hieß es immer, die Mail sei „an ein fremdes Zertifikat verschlüsselt“, auch wenn es das eigene war und nur der Schlüssel im Gateway nicht dazu passte. Der Fehler stand dadurch nicht unter „Entschlüsselung fehlgeschlagen“ und nicht im Tagesbericht. Jetzt nennt das Gateway die richtige Ursache. Geprüft wurde bisher nur die Empfängerangabe von RSA-Zertifikaten. Zugestellt wurden diese Mails immer, unverändert verschlüsselt, und das Entschlüsseln mit passendem Schlüssel war nicht betroffen.

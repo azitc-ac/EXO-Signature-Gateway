@@ -43,8 +43,8 @@ def test_es_gibt_verweise():
 def test_jeder_verweis_hat_ein_bedienelement():
     html = _beschriftungen()
     fehlt = {name: orte for name, orte in _verweise().items()
-             # `>Text<` im HTML oder `'Text</a>` in einem Skript-Baustein
-             if not re.search(r"[>']\s*(?:↩\s*)?" + re.escape(name) + r"(?!\w)", html)}
+             # `>Text<` im HTML, `'Text</a>` in einem Skript-Baustein oder `%}Text{%` in einer Bedingung
+             if not re.search(r"(?:[>']|%\})\s*(?:↩\s*)?" + re.escape(name) + r"(?!\w)", html)}
     assert not fehlt, f"Weg genannt, aber kein Knopf/Link mit dieser Beschriftung: {fehlt}"
 
 

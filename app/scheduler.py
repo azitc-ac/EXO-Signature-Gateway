@@ -681,6 +681,8 @@ def _run_daily() -> None:
         return
     _check_smime_lifecycle()
     _check_license_expiry()
+    import eingang_connector
+    eingang_connector.nachsehen(taeglich=True)
 
     # Die Prüfung des Signatur-Regelzustands hat einen eigenen Takt
     # (_regelzustand_pruefen), nicht den Tageslauf.

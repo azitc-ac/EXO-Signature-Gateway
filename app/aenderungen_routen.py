@@ -153,6 +153,7 @@ ROUTEN: dict[str, R | str] = {
     # ── Microsoft 365 und Einrichtung ──
     "POST /api/setup/exo-connector": R(EXO, "Connector und Regeln in Exchange eingerichtet"),
     "POST /api/setup/smime-rules": R(EXO, "S/MIME-Regeln in Exchange eingerichtet"),
+    "POST /api/setup/eingang-connector/entfernen": R(EXO, "Eingangs-Connector in Exchange entfernt"),
     "POST /api/setup/regel/auto-ausnahme-ergaenzen": R(EXO, "Regel: Ausnahme für automatische Post ergänzt"),
     "POST /api/setup/regel/empfaengerbedingung-entfernen": R(EXO, "Regel: Empfängerbedingung entfernt"),
     "POST /api/setup/regel/schleifenkennung-angleichen": R(EXO, "Regel: Schleifenkennung angeglichen"),

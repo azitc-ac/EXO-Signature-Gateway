@@ -112,3 +112,33 @@ def test_alle_schritte_offen_passen_auf_die_seite(anlage, seite, breite):  # noq
     assert not m["ueberlauf"] and not m["gequetscht"], m
     z = pg.evaluate(_ZEILEN_MESSUNG, ZEILEN_TOLERANZ)
     assert not {k: v for k, v in z.items() if isinstance(v, list) and v}, z
+
+
+def _connector(zustand, **mehr):
+    import config
+    settings_store.update({"REINJECT_MODE": "graph_plus"})
+    settings_store.force_update({"_EINGANG_CONNECTOR": {"zustand": zustand, "name": "EXO Signature Gateway - Inbound", "ip": "192.0.2.7",
+                                                        "letzter": "", "grund": "", "fassung": config.VERSION, **mehr}})
+
+
+@pytest.mark.parametrize("zustand, knopf", [("frei", True), ("benutzt", False), ("unklar", False), ("keiner", False)])
+def test_eingangs_connector_knopf_nur_wenn_unbenutzt(anlage, seite, zustand, knopf):  # noqa: F811
+    _connector(zustand, letzter="2026-12-20T10:00:00Z", grund="Von der Adresse 192.0.2.7 kamen 90 Mails.")
+    pg = seite("/setup#exo-eingang-connector", breite=393, vorher=_vorher)
+    assert pg.locator("#eingang-connector-stand").is_visible()
+    assert pg.locator("#eingang-connector-btn").count() == int(knopf)
+
+
+def test_eingangs_connector_entfernen_fragt_nach_und_meldet_den_grund(anlage, seite):  # noqa: F811
+    _connector("frei")
+    pg = seite("/setup#exo-eingang-connector", breite=1280, vorher=_vorher)
+    gesendet = []
+    pg.route("**/api/setup/eingang-connector/entfernen", lambda r: (gesendet.append(1), r.fulfill(
+        json={"ok": False, "error": "Nicht entfernt. In den letzten Tagen kam noch Post über den Connector."})))
+    pg.evaluate("window.confirm = () => false")
+    pg.locator("#eingang-connector-btn").click()
+    assert not gesendet
+    pg.evaluate("window.confirm = () => true")
+    pg.locator("#eingang-connector-btn").click()
+    pg.wait_for_function("document.getElementById('eingang-connector-result').textContent.includes('kam noch Post')")
+    assert gesendet == [1] and pg.locator("#eingang-connector-btn").is_enabled()

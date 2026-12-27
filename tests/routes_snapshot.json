@@ -1883,6 +1883,20 @@
     "name": "api_change_password"
   },
   {
+    "pfad": "/api/setup/eingang-connector",
+    "methoden": [
+      "GET"
+    ],
+    "name": "api_eingang_connector"
+  },
+  {
+    "pfad": "/api/setup/eingang-connector/entfernen",
+    "methoden": [
+      "POST"
+    ],
+    "name": "api_eingang_connector_entfernen"
+  },
+  {
     "pfad": "/api/setup/exo-connector",
     "methoden": [
       "POST"

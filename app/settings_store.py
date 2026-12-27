@@ -683,6 +683,7 @@ INTERNAL_KEYS = frozenset({
     "_ADDIN_ABBRUCH",             # addin_abbruch.py — Postfächer, bei denen das Verfassen-Add-in vor dem Abruf aufgab
     "_ADDIN_LAUFZEIT",            # addin_laufzeit.py — je Postfach und Client: Fassung des Add-in-Codes beim letzten Abruf
     "_REGEL_AUTO_AUSNAHME",       # regel_auto_ausnahme.py — letzter Live-Befund der Auto-Antwort-Ausnahme
+    "_EINGANG_CONNECTOR",         # eingang_connector.py — letzter Live-Befund, Zeitpunkt des Entfernens
     "_OWA_SIGNATUR_STAND",        # owa_signatur.py — je Hybrid-Nutzer Prüfsumme der übertragenen Signatur
     "_OWA_SIGNATUR_LAST",         # owa_signatur.py — Zählung des letzten Abgleichs
     "_EWS_BEREICH_STAND",         # ews_bereich.py — Gruppe, letzte Messung, wartende Mitglieder

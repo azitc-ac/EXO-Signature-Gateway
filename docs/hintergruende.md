@@ -478,8 +478,22 @@ Ein Entra-Feld füllt die Variable automatisch aus dem Verzeichnis; steht es auf
 Erstellt in Exchange Online (Loop-Back-Architektur):
 
 - **Outbound Connector** → `<Hostname>:25` (EXO → Gateway)
-- **Inbound Connector** ← `<Hostname>` (Gateway → EXO, TLS erforderlich; nur im SMTP-Modus)
+- **Inbound Connector** ← `<Hostname>` (Gateway → EXO, TLS erforderlich; nur im SMTP-Modus, siehe [Eingangs-Connector nach dem Wechsel zu Graph](#eingangs-connector-nach-dem-wechsel-zu-graph))
 - **Transport Rule**: Post der im Gateway aktivierten Postfächer (Mitglieder der Verteilerliste) via Gateway — außer Mails, die schon durchs Gateway gelaufen sind (Kopfzeile `X-Sig-Applied`; sie besagt nur „verarbeitet“, nicht „signiert“).
+
+## Eingangs-Connector nach dem Wechsel zu Graph
+
+Über den Inbound Connector „<Gateway-Name> - Inbound“ nimmt Exchange Online Post, die das Gateway über Port 25 zurückgibt, als interne an. Erkannt wird das Gateway an seinem TLS-Zertifikat. In den Modi Graph-only und Graph++ läuft diese Post über Graph, der Connector hat keine Aufgabe mehr. Er ist dann nur noch ein Risiko: Wer an den Schlüssel des TLS-Zertifikats kommt, könnte über ihn Mails unter eurer Domäne einliefern.
+
+Steht er nach dem Wechsel noch in Exchange, erscheint eine Aufgabe. Entfernen lässt er sich unter *Einrichtung → EXO Outbound Connector + Transport Rule* mit **Connector entfernen**. Den Knopf gibt es nur, wenn
+
+- kein Weg des Gateways ihn noch braucht (Rückfall auf SMTP, Postfächer im lokalen Exchange),
+- er den Vermerk dieses Gateways trägt,
+- in den letzten 7 Tagen keine Post darüber kam. Dafür liest das Gateway die Nachrichtenablaufverfolgung.
+
+Exchange kann nicht nach Connector filtern. Geprüft wird deshalb die Post, die von der öffentlichen Adresse des Gateways kam, höchstens die 30 neuesten Mails. Teilt sich das Gateway die Adresse mit anderen Mailservern und kamen mehr Mails, bleibt offen, ob der Connector gebraucht wird. Dann sieh im Exchange Admin Center nach und entferne ihn dort. Dasselbe gilt, wenn ein anderes System das gleiche Zertifikat benutzt.
+
+Stellst du wieder auf **SMTP Port 25** um, legt das Gateway einen Connector, den es selbst entfernt hat, neu an.
 
 ## Signatur zu groß für Outlook
 

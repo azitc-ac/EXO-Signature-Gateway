@@ -1164,6 +1164,8 @@ def main() -> None:
     def _auto_ausnahme_pruefen() -> None:
         import regel_auto_ausnahme
         regel_auto_ausnahme.nach_update()
+        import eingang_connector
+        eingang_connector.nachsehen()
     if not settings_store.nur_notbetrieb():
         threading.Thread(target=_auto_ausnahme_pruefen, daemon=True).start()
 

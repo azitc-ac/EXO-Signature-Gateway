@@ -1446,6 +1446,36 @@
       </div>
       <span class="speicher-hinweis" style="margin-left:0;white-space:normal" id="auto-ausnahme-result" hidden></span>
     </div>
+    {% if eingang_connector %}{% set ec = eingang_connector %}
+    <div id="exo-eingang-connector" style="margin-top:12px">
+      <div style="margin:0 0 6px;font-size:12.5px">
+        {% if ec.zustand == 'keiner' %}
+        {% call statuszeile('eingang-connector-stand', 'ok') %}Kein Eingangs-Connector „{{ ec.name }}“ in Exchange. In dieser Betriebsart braucht ihn niemand.{% endcall %}
+        {% elif ec.gebraucht %}
+        {% call statuszeile('eingang-connector-stand', 'aus') %}Der Eingangs-Connector „{{ ec.name }}“ bleibt. Er wird noch gebraucht: {{ ec.gebraucht }}.{% endcall %}
+        {% elif ec.zustand == 'frei' %}
+        {% call statuszeile('eingang-connector-stand', 'warnung') %}Der Eingangs-Connector „{{ ec.name }}“ stammt aus dem Modus SMTP und wird nicht mehr gebraucht. In den letzten {{ ec.tage }} Tagen kam keine Post darüber.{% endcall %}
+        {% elif ec.zustand == 'benutzt' %}
+        {% call statuszeile('eingang-connector-stand', 'warnung') %}Über den Eingangs-Connector „{{ ec.name }}“ kam noch Post, zuletzt {{ ec.letzter|ortszeit if ec.letzter }}. Deshalb lässt er sich hier nicht entfernen.{% endcall %}
+        {% elif ec.zustand in ('unklar', 'fremd') %}
+        {% call statuszeile('eingang-connector-stand', 'warnung') %}Es gibt einen Eingangs-Connector „{{ ec.name }}“. Er lässt sich hier nicht entfernen: {{ ec.grund }}{% endcall %}
+        {% else %}
+        {% call statuszeile('eingang-connector-stand', 'aus') %}Noch nicht geprüft, ob der Eingangs-Connector aus dem Modus SMTP noch da ist.{% endcall %}
+        {% endif %}
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+        <button type="button" class="btn secondary btn-sm" onclick="eingangConnectorPruefen(this)">Connector prüfen</button>
+        {% if ec.zustand == 'frei' and not ec.gebraucht %}
+        <button type="button" class="btn danger btn-sm" id="eingang-connector-btn" onclick="eingangConnectorEntfernen(this)">Connector entfernen</button>
+        {% endif %}
+      </div>
+      {% if ec.zustand in ('frei', 'benutzt', 'unklar') and not ec.gebraucht %}
+      <p class="hint" style="margin-top:6px">Wer an den Schlüssel deines TLS-Zertifikats kommt, könnte über ihn Mails unter eurer Domäne einliefern.
+        Geprüft wird nur Post von der Adresse dieses Gateways{% if ec.ip %} ({{ ec.ip }}){% endif %}. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#eingangs-connector-nach-dem-wechsel-zu-graph" target="_blank" rel="noopener">Mehr dazu</a></p>
+      {% endif %}
+      <span class="speicher-hinweis" style="margin-left:0;white-space:normal" id="eingang-connector-result" hidden></span>
+    </div>
+    {% endif %}
     <details style="margin-top:10px">
       <summary style="cursor:pointer;font-size:13px;color:#0369a1">Angelegte Objekte anzeigen</summary>
       <ul style="margin:8px 0 0 16px;line-height:1.9;font-size:13px;color:#334155">
@@ -3505,6 +3535,18 @@ async function autoAusnahmePruefen(btn) {
   var d = await knopfAktion(btn, 'Prüfe…', () => getJSON('/api/setup/regel/auto-ausnahme'));
   if (!d.ok || d.zustand === 'unbekannt') { showMsg('auto-ausnahme-result', '✗ Regeln nicht lesbar' + (d.ok ? '' : ': ' + errText(d)), false); return; }
   neuLadenBei('exo-auto-ausnahme');
+}
+async function eingangConnectorPruefen(btn) {
+  var d = await knopfAktion(btn, 'Exchange wird abgefragt, das dauert bis zu zwei Minuten …', () => getJSON('/api/setup/eingang-connector'), {anzeige: 'eingang-connector-result'});
+  if (!d.ok || d.zustand === 'unbekannt') { showMsg('eingang-connector-result', '✗ Exchange nicht lesbar: ' + (d.grund || errText(d)), false); return; }
+  neuLadenBei('exo-eingang-connector');
+}
+async function eingangConnectorEntfernen(btn) {
+  if (!confirm('Eingangs-Connector in Exchange entfernen?\n\nDas Gateway prüft vorher noch einmal, ob Post darüber kam. In dieser Betriebsart braucht es ihn nicht.')) return;
+  var d = await knopfAktion(btn, 'Prüfe und entferne, das dauert bis zu drei Minuten …', () => postJSON('/api/setup/eingang-connector/entfernen', {}), {anzeige: 'eingang-connector-result'});
+  if (!d.ok) { showMsg('eingang-connector-result', '✗ ' + errText(d), false); return; }
+  showMsg('eingang-connector-result', '✓ Entfernt. Die Seite lädt neu.', true);
+  setTimeout(function () { neuLadenBei('exo-eingang-connector'); }, 1200);
 }
 async function autoAusnahmeErgaenzen(btn) {
   var d = await knopfAktion(btn, 'Ergänze…', () => postJSON('/api/setup/regel/auto-ausnahme-ergaenzen', {}));

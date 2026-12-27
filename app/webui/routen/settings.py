@@ -424,6 +424,7 @@ async def settings_save(request: Request, user: str = Depends(_require_admin)):
     if sperre:
         return JSONResponse({"ok": False, "error": sperre}, status_code=409)
     modus_vorher = settings_store.addin_modus()
+    weg_vorher = settings_store.reinject_mode()
     if "SMTP_PROXY_QUELLEN" in clean:
         import smtp_proxy
         try:
@@ -481,6 +482,11 @@ async def settings_save(request: Request, user: str = Depends(_require_admin)):
     import aufgaben
     aufgaben.vergessen()        # der Sammelpunkt soll die Änderung gleich zeigen
     log.info("Settings updated by %s: %s", user, list(clean.keys()))
+    if settings_store.reinject_mode() != weg_vorher and not settings_store.nur_notbetrieb():
+        # Zurück zu SMTP braucht den Eingangs-Connector, in den Graph-Modi ist er eine Altlast.
+        import threading
+        import eingang_connector
+        threading.Thread(target=eingang_connector.nach_moduswechsel, args=(weg_vorher,), daemon=True).start()
     hinweis = ""
     if modus_vorher and not settings_store.addin_modus():
         hinweis = await _gruppe_nach_addin_modus()

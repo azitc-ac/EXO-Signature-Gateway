@@ -66,6 +66,11 @@ def _auto_ausnahme_laeuft() -> bool:
     return regel_auto_ausnahme.laeuft()
 
 
+def _eingang_connector_laeuft() -> bool:
+    import eingang_connector
+    return eingang_connector.laeuft()
+
+
 AUFGABEN: tuple[Aufgabe, ...] = (
     Aufgabe("zertifikat-anmeldung", "App-Anmeldung auf Zertifikat umstellen",
             abnahme._anmeldenachweis,
@@ -230,6 +235,13 @@ AUFGABEN: tuple[Aufgabe, ...] = (
     Aufgabe("regel-auto-ausnahme", "Auto-Antwort-Ausnahme an den Routing-Regeln ergänzen",
             abnahme._regel_auto_ausnahme, "/setup#exo-auto-ausnahme",
             seit="1.12.39", laeuft=_auto_ausnahme_laeuft),
+    # Von SMTP auf einen Graph-Modus umgestellt: Der Eingangs-Connector steht noch in Exchange.
+    Aufgabe("eingang-connector-altlast", "Nicht mehr gebrauchten Eingangs-Connector entfernen",
+            abnahme._eingang_connector_altlast, "/setup#exo-eingang-connector",
+            seit="1.17.198", laeuft=_eingang_connector_laeuft),
+    # Zurück auf SMTP, und der Connector fehlt: Die Post käme nicht mehr zu Exchange zurück.
+    Aufgabe("eingang-connector-fehlt", "Eingangs-Connector in Exchange anlegen",
+            abnahme._eingang_connector_fehlt, "/setup#step-7", dringend=True, laeuft=_eingang_connector_laeuft),
 )
 
 

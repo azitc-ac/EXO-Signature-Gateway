@@ -1060,6 +1060,54 @@ def _regel_auto_ausnahme() -> dict:
     return _punkt(name, OK, f"Ausnahme vorhanden (geprüft {g.get('geprueft', '')}).")
 
 
+def _eingang_connector_altlast() -> dict:
+    """Steht der Eingangs-Connector aus dem Modus SMTP noch da, obwohl ihn in den Graph-Modi niemand braucht?
+    Liest nur den gemerkten Befund (eingang_connector.gemerkt)."""
+    import eingang_connector as ec
+    import settings_store
+    name = "Eingangs-Connector aus dem Modus SMTP"
+    if settings_store.reinject_mode() not in ec.GRAPH_MODI:
+        return _punkt(name, ENTFAELLT, "In dieser Betriebsart gehört er dazu oder spielt keine Rolle.")
+    g = ec.gemerkt()
+    if not settings_store.get("EXO_CONNECTOR_CREATED") and not g:
+        return _punkt(name, ENTFAELLT, "Exchange-Connector noch nicht eingerichtet.")
+    if g.get("zustand") == ec.KEINER:
+        return _punkt(name, OK, f"Kein Connector „{ec.name()}“ in Exchange.")
+    if (weg := ec.gebraucht_von()):
+        return _punkt(name, ENTFAELLT, f"Er wird noch gebraucht: {weg}.")
+    ort = "Einrichtung → EXO Outbound Connector + Transport Rule → "
+    if g.get("zustand") == ec.FREI:
+        return _punkt(name, OFFEN,
+                      f"„{ec.name()}“ wird in dieser Betriebsart nicht gebraucht, und in den letzten {ec.TAGE} Tagen kam "
+                      "keine Post darüber. Wer an den Schlüssel deines TLS-Zertifikats kommt, könnte über ihn Mails "
+                      "unter eurer Domäne einliefern.", ort + "„Connector entfernen“.")
+    if g.get("zustand") == ec.BENUTZT:
+        return _punkt(name, OFFEN,
+                      f"„{ec.name()}“ wird in dieser Betriebsart nicht gebraucht, es kam aber noch Post darüber, zuletzt "
+                      f"am {settings_store.ortsdatum(g.get('letzter'))}. War das vor dem Wechsel der Betriebsart, warte {ec.TAGE} Tage. "
+                      "Kommt weiter welche, nutzt ihn noch ein anderes System.", ort + "„Connector prüfen“.")
+    return _punkt(name, UNBEKANNT, g.get("grund") or "Der Connector wurde noch nicht geprüft.", ort + "„Connector prüfen“.")
+
+
+def _eingang_connector_fehlt() -> dict:
+    """Modus SMTP ohne Eingangs-Connector: Exchange nimmt die Post des Gateways nicht als interne an.
+    Nur der gemerkte Befund, er entsteht beim Wechsel der Betriebsart."""
+    import eingang_connector as ec
+    import settings_store
+    name = "Eingangs-Connector für den Modus SMTP"
+    if settings_store.reinject_mode() != "smtp" or not settings_store.get("EXO_CONNECTOR_CREATED"):
+        return _punkt(name, ENTFAELLT, "Nur im Modus SMTP nötig.")
+    g = ec.gemerkt()
+    if not g:
+        return _punkt(name, OK, "Bei der Einrichtung angelegt.")
+    if g.get("zustand") != ec.KEINER:
+        return _punkt(name, OK, f"„{g.get('name')}“ ist da.")
+    return _punkt(name, OFFEN,
+                  f"In Exchange gibt es keinen Connector „{g.get('name')}“. Ohne ihn lehnt Exchange Post ab, die das "
+                  "Gateway zurückgibt. Hast du den Gateway-Namen geändert, heißt er noch wie früher.",
+                  "Einrichtung → EXO Outbound Connector + Transport Rule → „Connector neu einrichten“.")
+
+
 def _implicit_anmeldung() -> dict:
     """Trägt die Bootstrap-App die Anmeldung per Microsoft-Knopf (Web-
     Rückadresse + ID-Token-Ausgabe)? Gebraucht von SSO, Add-in-Login und
@@ -1872,7 +1920,7 @@ def _quell_ip_liste_leer() -> dict:
 
 PRUEFUNGEN = (_aussenadresse, _tls, _listener_zertifikate, _tls_neustart, _anmeldung, _naa, _exchange,
               _postfaecher, _signaturvorlage, _nachrichten_vorgabe, _neue_preisliste, _portal_zustellung, _vorlage_standard_doppelt, _rueckweg, _regel_empfaenger, _regel_kennung,
-              _regel_auto_ausnahme, _implicit_anmeldung,
+              _regel_auto_ausnahme, _eingang_connector_altlast, _eingang_connector_fehlt, _implicit_anmeldung,
               _rechte_fehlen, _app_bereich, _gruppen_bezuege, _aenderungsprotokoll, _absender_unbestaetigt, _addin_rollen, _addin_bereitgestellt, _addin_fassung, _addin_umstieg, _addin_knopf_fassung, _addin_senden_fassung, _addin_senden_bereitgestellt, _ews_anbindung, _ews_zuordnung, _ews_bereich, _ews_gruppe, _ews_kontowechsel, _dynamische_gruppen_stand, _richtlinien_ruhend, _waechter_code, _key_vault_zugriff, _benachrichtigung, _anmeldenachweis,
               _smime_schluessel, _vertragsbedingungen, _erneuerung_unentschieden,
               _ablauf_ohne_erneuerung, _postfach_abgleich, _erneuerung_gescheitert,
@@ -1895,6 +1943,8 @@ NUR_MIT_GATEWAY = {
     "_regel_empfaenger": "Signatur-Regel ohne Empfängerbedingung",
     "_regel_kennung": "Regel erkennt bearbeitete Post",
     "_regel_auto_ausnahme": "Regel lässt automatische Post aus",
+    "_eingang_connector_altlast": "Eingangs-Connector ohne Aufgabe",
+    "_eingang_connector_fehlt": "Eingangs-Connector für SMTP",
     "_waechter_code": "Azure-Wächter: Programmstand",
     "_key_vault_zugriff": "Key Vault nutzbar",
     "_smime_schluessel": "S/MIME-Schlüssel auf der Platte",
