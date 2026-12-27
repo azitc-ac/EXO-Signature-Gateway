@@ -8,6 +8,7 @@ import exo_mailboxes
 import graph_client
 import graph_reinject
 import intern
+import markierung_bekannt
 import reinject
 
 A, B, GEHEIM, EXT = "a@firma.example", "b@firma.example", "geheim@firma.example", "x@extern.example"
@@ -53,6 +54,7 @@ def netz(monkeypatch):
     monkeypatch.setattr(graph_reinject.httpx.Client, "post", lambda self, url, **k: post(self, url, **k))
     monkeypatch.setattr(exo_mailboxes, "known_addresses", lambda: {A, B, GEHEIM})
     monkeypatch.setattr(intern, "ist_intern", lambda a, *r: a.endswith("@firma.example"))
+    monkeypatch.setattr(markierung_bekannt, "sicherstellen", lambda *a, **k: True)   # Postfach ist vorbereitet, kein Entwurf
     return raus
 
 

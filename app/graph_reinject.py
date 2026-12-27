@@ -104,8 +104,8 @@ def _post_with_429_retry(client: httpx.Client, url: str, **kwargs) -> httpx.Resp
 # still blocks a genuine duplicate (same MID AND same recipients, e.g. Exchange
 # handing us the identical fork twice) while letting disjoint forks through.
 #
-# ⚠️ RÜCKLAUF: Graph sendMail aus einem GETEILTEN Postfach
-# verwirft alle eigenen X-Köpfe, auch X-Sig-Applied. Die Transportregel schickt
+# ⚠️ RÜCKLAUF: Graph sendMail mit MIME verwirft eigene X-Köpfe, die das Postfach
+# noch nicht kennt, auch X-Sig-Applied (markierung_bekannt.py beugt vor). Die Transportregel schickt
 # die Mail dann ein zweites Mal ans Gateway — gleiche Message-ID, gleiche
 # Empfänger. Hielte die Sperre das für ein Duplikat, meldete sie „OK“ und die
 # Mail wäre verloren. Unterscheidungsmerkmal: Der Rücklauf ist eine NEUE Einlieferung
@@ -117,6 +117,8 @@ _sendmail_dedup: dict[tuple, tuple] = {}
 _dedup_sperre = threading.Lock()
 _versand_sperren: dict[tuple, list] = {}        # Schlüssel → [RLock, Zähler der Wartenden und Haltenden]
 _SENDMAIL_DEDUP_SECS = 120
+# Schon einmal nach einem Rücklauf erneut gesendet ({Schlüssel: Zeit}): Beim zweiten Rücklauf wird geparkt, sonst kreiste sie.
+_nachgesendet: dict[tuple, float] = {}
 _NMID = "X-MS-Exchange-CrossTenant-Network-Message-Id"
 
 NEU, DUPLIKAT, RUECKLAUF = "neu", "duplikat", "ruecklauf"
@@ -162,6 +164,15 @@ def _sendmail_vormerken(message_id: str, recipients: list[str] | None,
                 time.monotonic(), _netz_kennung(msg), mail_from, content_bytes)
 
 
+def versand_vergessen(content_bytes: bytes, rcpt_tos: list[str]) -> None:
+    """Vor der Zustellung aus der Warteschlange: Was dort liegt, gilt als nicht zugestellt. Ohne das hielte die Sperre die
+    Freigabe kurz nach dem Versand für ein Duplikat und meldete sie als zugestellt, die Mail wäre weg."""
+    schluessel = _dedup_schluessel(_message_id_aus(content_bytes), rcpt_tos)
+    with _dedup_sperre:
+        _sendmail_dedup.pop(schluessel, None)
+        _nachgesendet.pop(schluessel, None)
+
+
 @contextlib.contextmanager
 def _versand_sperre(message_id: str, recipients: list[str] | None):
     """Zwei Fäden mit derselben Message-ID UND denselben Empfängern dürfen nicht gleichzeitig senden: Prüfen
@@ -198,10 +209,39 @@ def _ruecklauf_parken(erster: tuple, rcpt_tos: list[str], mid: str) -> None:
     absender, roh = erster
     log.warning("RÜCKLAUF: eigener Graph-Versand kam ohne Gateway-Markierung zurück "
                 "(MID %.40s, from=%s, to=%s) — Exchange hat X-Sig-Applied verworfen "
-                "(z.B. geteiltes Postfach). Mail geparkt, NICHT zugestellt.",
+                "(MID schon einmal erneut gesendet oder Postfach nicht vorbereitet). Mail geparkt, NICHT zugestellt.",
                 mid, absender, rcpt_tos)
     stats.increment("graph_ruecklauf")
     held_mails.hold(absender, list(rcpt_tos), roh, reason="ruecklauf")
+
+
+def _nach_ruecklauf(erster: tuple, rcpt_tos: list[str], mid: str) -> bool:
+    """Die Markierung ging verloren: im Postfach neu anlegen und die Fassung des ersten Durchlaufs EINMAL erneut senden.
+    Gelingt das nicht oder kommt sie wieder zurück, wartet sie in der Warteschlange. Immer True: versorgt ist sie."""
+    absender, roh = erster
+    schluessel, jetzt = _dedup_schluessel(mid, rcpt_tos), time.monotonic()
+    with _dedup_sperre:
+        for k in [k for k, t in _nachgesendet.items() if jetzt - t > _SENDMAIL_DEDUP_SECS]:
+            del _nachgesendet[k]
+        schon = schluessel in _nachgesendet
+    if not schon:
+        import markierung_bekannt
+        von = email.utils.parseaddr(email_mod.message_from_bytes(
+            roh, policy=email_mod.policy.compat32).get("From") or "")[1] or absender
+        token = graph_client._acquire_token()
+        with httpx.Client(timeout=30) as client:
+            bereit = bool(token) and markierung_bekannt.sicherstellen(client, token, von, neu=True)
+        if bereit:
+            with _dedup_sperre:
+                _nachgesendet[schluessel] = jetzt
+                _sendmail_dedup.pop(schluessel, None)
+            log.warning("RÜCKLAUF: Exchange hat die Markierung in %s verworfen — sie ist jetzt angelegt, die Mail geht "
+                        "noch einmal hinaus (MID %.40s)", von, mid)
+            if _send_via_graph_mime_unter_sperre(absender, rcpt_tos, roh):
+                stats.increment("graph_ruecklauf_geheilt")
+                return True
+    _ruecklauf_parken(erster, rcpt_tos, mid)
+    return True
 
 
 def _addr_list(header_val: str) -> list[dict]:
@@ -719,8 +759,7 @@ def _send_via_graph_unter_sperre(mail_from: str, rcpt_tos: list[str], content_by
         eingang_schutz.protokollieren(mail_from, rcpt_tos, content_bytes)
         return True
     if _art == RUECKLAUF:
-        _ruecklauf_parken(_erster, rcpt_tos, mid)
-        return True
+        return _nach_ruecklauf(_erster, rcpt_tos, mid)
 
     # ── Extract headers ───────────────────────────────────────────────────────
     def _decode_header(value: str) -> str:
@@ -874,8 +913,7 @@ def _send_via_graph_mime_unter_sperre(mail_from: str, rcpt_tos: list[str], conte
         eingang_schutz.protokollieren(mail_from, rcpt_tos, content_bytes)
         return True
     if _art == RUECKLAUF:
-        _ruecklauf_parken(_erster, rcpt_tos, mid)
-        return True
+        return _nach_ruecklauf(_erster, rcpt_tos, mid)
 
     url = f"{GRAPH}/users/{from_addr}/sendMail"
 
@@ -898,7 +936,9 @@ def _send_via_graph_mime_unter_sperre(mail_from: str, rcpt_tos: list[str], conte
         import reinject
         payload_bytes = reinject._strip_stale_signatures(payload_bytes)
         encoded = base64.b64encode(payload_bytes)
+        import markierung_bekannt
         with httpx.Client(timeout=30) as client:
+            markierung_bekannt.sicherstellen(client, token, from_addr)
             resp = _post_with_429_retry(client, url, content=encoded, headers=headers)
 
         if resp.status_code == 202:

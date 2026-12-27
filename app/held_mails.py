@@ -408,8 +408,10 @@ def zustellen(mail_id: str) -> object:
     von Hand und die Wiederholung im Takt. Wirft wie reinject.send, wenn es nicht gelingt."""
     import absender_echt
     import gesendete_kopie
+    import graph_reinject
     import reinject
     von, an, roh = get_raw(mail_id) or ("", [], b"")
+    graph_reinject.versand_vergessen(roh, an)
     eintrag = _eintrag(mail_id)
     with absender_echt.gilt(absender_echt.von_aussen, bool(eintrag.get("von_aussen"))), \
             absender_echt.gilt(absender_echt.aus_exchange, bool(eintrag.get("aus_exchange"))):

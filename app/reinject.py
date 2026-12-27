@@ -127,8 +127,8 @@ def _header_recipients(content_bytes: bytes) -> list[str]:
 
 
 def _persoenliches_postfach(mail_from: str, content_bytes: bytes) -> bool:
-    """Umschlag UND From sind ein persönliches Postfach. Als geteiltes Postfach verliert der Graph-Versand die eigenen
-    X-Kopfzeilen; ohne X-Sig-Applied liefe die Mail ein zweites Mal durchs Gateway."""
+    """Umschlag UND From sind ein persönliches Postfach. Geteilte Postfächer nehmen diesen Weg nicht: Ob die
+    X-Kopfzeilen beim Versand erhalten bleiben (markierung_bekannt.py), ist für sie nicht gemessen."""
     import email as _em
     import email.utils as _eu
 

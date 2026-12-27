@@ -29,8 +29,8 @@ WARUM DIE KENNUNG AUCH IM BETREFF STEHT
 ---------------------------------------
 Der Kopf allein ist nicht belegt: Belegt ist nur, dass die selbstadressierte
 Mail am Gateway ankommt — die Kopfzeilen protokolliert das Gateway erst auf
-Stufe DEBUG. Graph-sendMail aus geteilten Postfächern verliert X-Köpfe
-nachweislich (siehe graph_reinject, „Rücklauf“). Ginge der Kopf
+Stufe DEBUG. Graph-sendMail verliert X-Köpfe, die das Postfach noch nicht
+kennt (siehe markierung_bekannt.py). Ginge der Kopf
 verloren, verarbeitete das Gateway die Probe wie jede Mail, stellte sie
 signiert zu, und die Suche im Posteingang meldete fälschlich „greift nicht“.
 Den Betreff verändert Exchange nicht.

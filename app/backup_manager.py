@@ -118,7 +118,8 @@ NICHT_GESICHERTE_DATENBANKEN = {
     "ews_zuordnung.db": "Nachweis je Postfach, wird beim nächsten Zugriff neu geführt",
     "mailbox_health.db": "Postfach-Gesundheit, der nächste Prüflauf (alle 30 Minuten) erzeugt sie neu",
 }
-_EXCLUDE_DATA_FILES = {"settings.bak"} | {n + z for n in NICHT_GESICHERTE_DATENBANKEN
+# markierung_bekannt.json gilt nur für die Postfächer DIESES Tenants und baut sich von selbst neu auf.
+_EXCLUDE_DATA_FILES = {"settings.bak", "markierung_bekannt.json"} | {n + z for n in NICHT_GESICHERTE_DATENBANKEN
                                           for z in ("", "-wal", "-shm", "-journal")}
 
 

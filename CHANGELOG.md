@@ -5,6 +5,15 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.200 — 2026-12-27 — Graph-Modi: Mails mancher Postfächer kamen zum Gateway zurück und warteten
+
+- **Ursache gefunden:** In Graph-only und Graph++ gibt das Gateway Mails mit einer eigenen Kopfzeile an Exchange zurück, damit die Transportregel sie nicht noch einmal umleitet. Exchange verwirft diese Kopfzeile, wenn das Postfach sie noch nicht kennt. Die Mail kam dann zum Gateway zurück und wartete in der Warteschlange mit dem Grund „von Exchange zurückgekommen“. Bei einem betroffenen Postfach passierte das mit jeder Mail.
+- **Behoben:** Vor der ersten Mail eines Postfachs macht das Gateway die Kopfzeile dort bekannt. Dafür legt es kurz einen leeren Entwurf an und löscht ihn endgültig. Kommt trotzdem eine Mail zurück, holt das Gateway das nach und stellt sie einmal erneut zu. Erst wenn auch das nicht hilft, wartet sie.
+- **Zustellen aus der Warteschlange:** Wer eine zurückgekommene Mail innerhalb von zwei Minuten freigab, sah „zugestellt“, sie ging aber nicht hinaus. Jetzt wird sie wirklich gesendet.
+- **Tagesbericht:** Eine neue Zeile zählt, wie viele zurückgekommene Mails danach zugestellt wurden.
+
+**Zu tun:** Nur in Graph-only und Graph++: Liegen in der Warteschlange noch Mails mit dem Grund „von Exchange zurückgekommen“, stelle sie dort zu. Sie gehen jetzt hinaus.
+
 ## v1.17.199 — 2026-12-27 — Stand der Outlook-Add-ins, wenn Microsoft die Abfrage verweigert
 
 - **Hintergrund:** Seit dem 26.12.2026 beantwortet Exchange Online die Frage, welche Fassung der Add-ins im Admin Center liegt, für Apps mit „403 Forbidden“. Mit der Anmeldung eines Administrators geht sie weiter. Die Add-ins selbst sind nicht betroffen.

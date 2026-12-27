@@ -667,6 +667,8 @@ def send_daily_report(daily: dict, total: dict) -> bool:
          if dval("delivery_queued") else ""),
         (_row("Graph-Rücklauf, in die Warteschlange gelegt", str(dval("graph_ruecklauf")), "#e67e22")
          if dval("graph_ruecklauf") else ""),
+        (_row("Graph-Rücklauf, danach zugestellt", str(dval("graph_ruecklauf_geheilt")))
+         if dval("graph_ruecklauf_geheilt") else ""),
         # Immer zeigen, auch bei 0: Die Null ist die Aussage.
         _row("Eigene Absenderadresse von außen",
              f"{dval('absender_eigen_extern')} von {dval('exo_erkannt')}, davon {dval('absender_unbestaetigt')} angehalten",
@@ -825,8 +827,8 @@ def send_daily_report(daily: dict, total: dict) -> bool:
         queue_block += (
             f'<h3 style="color:#e74c3c;margin-top:20px">⚠ Rücklauf, nicht zugestellt: {_rl}</h3>'
             f'<p style="margin:4px 0">Diese Mails kamen nach dem Versand per Graph ohne '
-            f'Gateway-Markierung zurück (z.B. aus geteilten Postfächern) und warten in der '
-            f'Warteschlange. Keine automatische Wiederholung — sie nähme denselben Weg.</p>'
+            f'Gateway-Markierung zurück und warten in der Warteschlange. Das Gateway hat es schon '
+            f'einmal erneut versucht. Stelle sie dort von Hand zu.</p>'
         )
 
     _seit = _ortszeit_text(daily.get("_seit"))

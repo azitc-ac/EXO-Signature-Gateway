@@ -168,7 +168,7 @@ KEYS = (
     # Graph-Rücklauf (graph_reinject), intern verschlüsselt normal zugestellt
     # (handler). Was nicht in KEYS steht, verwirft _load beim Neustart;
     # test_stats_keys verlangt, dass jeder increment()-Schlüssel hier steht.
-    "delivery_queued", "graph_ruecklauf", "enc_intern_normal",
+    "delivery_queued", "graph_ruecklauf", "graph_ruecklauf_geheilt", "enc_intern_normal",
     # Graph++: Eingang nicht abgelegt, sondern über einen Ersatzweg zugestellt; gemischte Empfänger über Port 587
     # bzw. über Graph, weil 587 nicht ging (reinject).
     "eingang_ersatzweg", "gemischt_587", "gemischt_ersatzweg",
