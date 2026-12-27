@@ -3421,7 +3421,8 @@ function _addinZeichnen() {
   alle.disabled = aktiv;
   alle.dataset.arten = offen.map(function (z) { return z.art; }).join(',');
   alle.textContent = (offen.some(function (z) { return z.admin; }) ? 'Alle aktualisieren (' : 'Alle hochladen (') + offen.length + ')';
-  document.getElementById('addin-gelesen').textContent = _addinStand.gelesen ? 'Stand des Admin Centers: ' + _addinStand.gelesen : '';
+  document.getElementById('addin-gelesen').textContent = [
+    _addinStand.gelesen ? 'Stand des Admin Centers: ' + _addinStand.gelesen + (_addinStand.sperre ? '.' : '') : '', _addinStand.sperre || ''].join(' ').trim();
 }
 async function _addinStandHolen() {
   const d = await getJSON('/api/setup/addin/uebersicht');

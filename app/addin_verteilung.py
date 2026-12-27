@@ -41,6 +41,7 @@ Ohne Katalogwert (Abfrage gescheitert, ältere Läufe) gilt die Regel oben.
 """
 from __future__ import annotations
 
+import re
 from datetime import datetime, timedelta, timezone
 
 import settings_store
@@ -145,6 +146,24 @@ def katalog_gescheitert(art: str, grund: str) -> None:
     if eintrag != stand.get(art):
         stand[art] = eintrag
         settings_store.force_update({KATALOG_KEY: stand})
+
+
+_VERWEIGERT = re.compile(r"\b403\b|\bForbidden\b|ErrorAccessDenied", re.I)
+VERWEIGERT = "Microsoft verweigert dem Gateway diese Abfrage zurzeit (403)."
+
+
+def verweigert(fehler: str) -> bool:
+    """Lehnt Exchange die Abfrage ab, statt nur gestört zu sein? Dann ändert Warten nichts: Seit dem 26.12.2026
+    beantwortet Exchange Online `Get-App -OrganizationApp` für App-Anmeldungen mit 403, mit Administrator-Anmeldung geht
+    es (in zwei Tenants gemessen); `Get-App -Mailbox` geht weiter. Der letzte Stand gilt dann, mit Datum; neu liest ihn
+    das Hochladen."""
+    return bool(_VERWEIGERT.search(fehler or ""))
+
+
+def fehler(art: str) -> str:
+    """Grund der letzten gescheiterten Katalogabfrage, leer = die letzte gelang."""
+    e = (settings_store.get(KATALOG_KEY) or {}).get(art)
+    return str(e.get("fehler") or "") if isinstance(e, dict) else ""
 
 
 def zuweisung_text(art: str) -> str:
@@ -264,21 +283,23 @@ def uebersicht(addins: list[dict], jetzt: datetime | None = None) -> dict:
     """Je Add-in eine Zeile für die Einrichtung: Fassung im Gateway und im Admin Center, ob Hochladen nötig ist, und in
     wie vielen Postfächern Outlook es seit dem Hochladen benutzt hat. `addins`: [{art, name, fassung, grund}].
 
-    status: aktuell | noetig | zuweisung (nicht allen zugewiesen) | unbekannt (Katalog nie gelesen)."""
+    status: aktuell | noetig | zuweisung (nicht allen zugewiesen) | unbekannt (Katalog nie gelesen oder die Abfrage
+    scheiterte). Verweigert Exchange die Abfrage (`verweigert`), gilt der letzte Stand, und `sperre` sagt es."""
     import addin_laufzeit
     import verarbeitung
     jetzt = jetzt or _jetzt()
     aktive = {k for k, v in (settings_store.get("MAILBOX_CONFIG") or {}).items() if verarbeitung.aktiv(v)}
-    zeilen, gelesen = [], []
+    zeilen, gelesen, sperre = [], [], False
     for a in addins:
         art, soll, k = a["art"], a["fassung"], katalog(a["art"])
         dort = (k.get("version") or "").strip()
         gelesen += [k["gelesen"]] if k.get("gelesen") else []
-        fehler = str(((settings_store.get(KATALOG_KEY) or {}).get(art) or {}).get("fehler") or "")
+        grund = fehler(art)
+        sperre = sperre or verweigert(grund)
         z = {"art": art, "name": a["name"], "gateway": soll, "admin": dort, "hinweis": "", "verteilt": 0, "gesamt": len(aktive)}
         an, ohne_angabe = zuweisung_text(art), k.get("zuweisung") is not None and not zuweisung_text(art)
-        if fehler:
-            z.update(status="unbekannt", hinweis=f"Abfrage gescheitert: {fehler}")
+        if grund and not (verweigert(grund) and dort):
+            z.update(status="unbekannt", hinweis=VERWEIGERT if verweigert(grund) else f"Abfrage gescheitert: {grund}")
         elif not k or not soll:
             z["status"] = "unbekannt"
         elif not dort:
@@ -303,6 +324,8 @@ def uebersicht(addins: list[dict], jetzt: datetime | None = None) -> dict:
         zeilen.append(z)
     return {"zeilen": zeilen, "noetig": sum(z["status"] == "noetig" for z in zeilen),
             "unbekannt": sum(z["status"] == "unbekannt" for z in zeilen),
+            "sperre": f"{VERWEIGERT} „Hochladen“ und „Aktualisieren“ lesen den Stand mit deiner Anmeldung neu und laden nur "
+                      "hoch, was fehlt." if sperre else "",
             # Der älteste Stand: Der neueste ließe eine Zeile frisch aussehen, die es nicht ist.
             "gelesen": settings_store.ortszeit(min(gelesen)) if gelesen else ""}
 

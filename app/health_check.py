@@ -516,8 +516,10 @@ def _katalog_merken(katalog: dict, zuweisung: dict | None = None) -> None:
     for a in _addin_soll():
         v = katalog.get(a["id"])
         if isinstance(v, str) and v.startswith("!"):
-            log.warning("Add-in-Katalog: %s nicht lesbar: %s", a["art"], v[1:200])
-            av.katalog_gescheitert(a["art"], v[1:].strip() or "ohne Angabe")
+            grund = "403 verweigert" if av.verweigert(v) else v[1:].strip() or "ohne Angabe"
+            neu = grund[:200] != av.fehler(a["art"])                 # derselbe Grund bei jedem Lauf ist keine Nachricht
+            log.log(logging.WARNING if neu else logging.DEBUG, "Add-in-Katalog: %s nicht lesbar: %s", a["art"], grund[:200])
+            av.katalog_gescheitert(a["art"], grund)
         elif isinstance(v, str):
             z = (zuweisung or {}).get(a["id"])
             av.katalog_gelesen(a["art"], v.strip(), zuweisung=z if isinstance(z, dict) else None)

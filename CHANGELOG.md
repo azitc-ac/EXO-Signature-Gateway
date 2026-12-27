@@ -5,6 +5,14 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.199 — 2026-12-27 — Stand der Outlook-Add-ins, wenn Microsoft die Abfrage verweigert
+
+- **Hintergrund:** Seit dem 26.12.2026 beantwortet Exchange Online die Frage, welche Fassung der Add-ins im Admin Center liegt, für Apps mit „403 Forbidden“. Mit der Anmeldung eines Administrators geht sie weiter. Die Add-ins selbst sind nicht betroffen.
+- **Einrichtung → Outlook-Add-ins:** Die Tabelle zeigte dann bei allen „unbekannt“ und eine technische Fehlermeldung. Jetzt gilt der zuletzt gelesene Stand mit seinem Datum, und darunter steht, warum er nicht neuer ist und wie du ihn liest: „Aktualisieren“ oder „Hochladen“ klicken und anmelden. Hochgeladen wird nur, was fehlt.
+- **Aufgabe „Add-in aktualisieren“:** Hast du es von Hand im Admin Center getan, merkt das Gateway es zurzeit erst, wenn ein Postfach die neue Fassung meldet. Die Aufgabe sagt das und nennt den schnelleren Weg.
+
+**Zu tun:** Nichts.
+
 ## v1.17.198 — 2026-12-27 — Nicht mehr gebrauchten Eingangs-Connector entfernen
 
 - **Neue Aufgabe in den Modi Graph-only und Graph++:** Wer von SMTP Port 25 umgestellt hat, hat in Exchange noch den Eingangs-Connector „<Gateway-Name> - Inbound“. Er wird dort nicht mehr gebraucht, nimmt aber weiter Post von jedem an, der das TLS-Zertifikat des Gateways samt Schlüssel hat. Das Gateway prüft jetzt, ob es ihn noch gibt, und bietet „Connector entfernen“ an.

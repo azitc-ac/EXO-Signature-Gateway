@@ -1226,7 +1226,11 @@ def _addin_fassung_art(art: str, name: str) -> dict:
         return {**_punkt(name, OFFEN,
                          f"{_fassung_text(soll, stand)} Im Admin Center steht Fassung {kat['version']} "
                          f"(gelesen {_datum(kat.get('gelesen'))}).",
-                         av.aktualisieren_weg(art, bool(stand.get("rechte_neu")))),
+                         av.aktualisieren_weg(art, bool(stand.get("rechte_neu")))
+                         + (" Schon von Hand aktualisiert? Das Gateway darf den Katalog zurzeit nicht nachlesen und merkt es "
+                            "erst, wenn ein Postfach die neue Fassung meldet. Schneller geht es in der Einrichtung: bei den "
+                            "Add-ins „Aktualisieren“ klicken und anmelden."
+                            if av.verweigert(av.fehler(art)) else "")),
                 "anlass": _anlass(stand)}
     gesamt = sum(len(v) for v in lagen.values())
     zusatz = (f" {_zahl(len(gemessen), 'Postfach', 'Postfächer')} laut Messung in Outlook mit dem Add-in "

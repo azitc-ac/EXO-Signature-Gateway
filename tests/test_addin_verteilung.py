@@ -291,6 +291,16 @@ def test_katalog_aktuell_oder_ungelesen_erzeugt_keine_aufgabe(stand, monkeypatch
     assert abnahme._addin_fassung()["zustand"] != abnahme.OFFEN
 
 
+def test_aufgabe_nennt_den_weg_wenn_der_katalog_nicht_lesbar_ist(stand, monkeypatch):
+    """Von Hand aktualisiert, aber Exchange verweigert das Nachlesen: Ohne den Hinweis bliebe die Aufgabe unerklärt offen."""
+    _uhr(monkeypatch, T0)
+    health_check._katalog_merken({VERF: "1.10.31"})
+    assert "nachlesen" not in abnahme._addin_fassung()["zu_tun"]
+    health_check._katalog_merken({VERF: "!Response StatusCode: 403, ReasonPhrase: 'Forbidden'"})
+    p = abnahme._addin_fassung()
+    assert p["zustand"] == abnahme.OFFEN and "nicht nachlesen" in p["zu_tun"]
+
+
 def test_katalog_alt_aber_postfach_schon_aktuell_bleibt_bei_der_verteilung(stand, monkeypatch):
     """Ein Postfach mit der neuen Fassung belegt, dass der Katalog neuer ist als der gemerkte Stand."""
     _uhr(monkeypatch, T0)

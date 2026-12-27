@@ -431,6 +431,30 @@ def test_gescheiterte_abfrage_zeigt_nicht_den_alten_stand(messung, monkeypatch):
     assert z["status"] == "noetig" and z["hinweis"] == "noch nicht hochgeladen"
 
 
+def test_verweigerte_abfrage_zeigt_den_letzten_stand_und_den_weg(messung, monkeypatch, caplog):
+    """Exchange antwortet Apps auf Get-App mit 403. Der Stand bleibt dann, bis ein Administrator ihn liest."""
+    import logging
+
+    import addin_verteilung as av
+    import health_check
+    monkeypatch.setattr(health_check, "_addin_soll", lambda: [{"id": i, "art": a} for i, a in (("v", "verfassen"), ("s", "senden"), ("k", "knopf"))])
+    addins = [{"art": a, "name": a, "fassung": "1.17.5", "grund": "neues Symbol"} for a in ("verfassen", "senden", "knopf")]
+    _katalog(verfassen=("1.17.5", "Everyone"), senden=("1.17.4", "Everyone"))
+    f = "!RestClient.PostAsync: Unretryable exception. Response StatusCode: 403, ReasonPhrase: 'Forbidden', Version: 1.1"
+    with caplog.at_level(logging.WARNING):
+        for _ in range(3):
+            health_check._katalog_merken({"v": f, "s": f, "k": f})
+    assert len([r for r in caplog.records if "nicht lesbar" in r.getMessage()]) == 3, "je Add-in einmal, nicht bei jedem Lauf"
+    u = av.uebersicht(addins)
+    assert [z["status"] for z in u["zeilen"]] == ["aktuell", "noetig", "unbekannt"] and "Anmeldung" in u["sperre"]
+    assert "RestClient" not in str(u)
+    av.katalog_gelesen("senden", "1.17.5")                       # „ist schon aktuell“ nach der Anmeldung
+    health_check._katalog_merken({"s": f})
+    assert av.uebersicht(addins)["zeilen"][1]["status"] == "aktuell"
+    health_check._katalog_merken({"v": "1.17.5", "s": "1.17.5", "k": "1.17.5"})
+    assert av.uebersicht(addins)["sperre"] == ""
+
+
 def test_fehlende_angabe_zur_zuweisung_ist_nicht_alle(messung):
     """Nach dem Hochladen steht dort unsere Annahme „alle“. Liest Exchange später nichts dazu, darf sie nicht als gelesen gelten."""
     import addin_verteilung as av
