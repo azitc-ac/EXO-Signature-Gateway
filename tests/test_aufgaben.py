@@ -24,6 +24,7 @@ AB_VERSION = (1, 10, 80)
 
 # „Zu tun“ jenseits von „nichts“, das keine Aufgabe tragen KANN — mit Grund.
 OHNE_AUFGABE: dict[str, str] = {
+    "1.17.223": "nur ein Hinweis, wie ältere Einträge im Änderungsprotokoll zu lesen sind; mit dem Aktualisieren ist es erledigt",
     "1.17.221": "ob ein Mitarbeiter in Outlook selbst signiert, weiß das Gateway erst bei der Mail; dann bekommt der Absender den Weg genannt",
     "1.17.206": "die Aufgabe „ausnahmen-wirkungslos“ gibt es; sie entsteht aus dem Zustand und trägt kein `seit`",
     "1.17.202": "ob jemand in Outlook am PC eine eigene Signatur angelegt hat, weiß das Gateway nicht; der frühere Schalter ist beim Start schon entfernt",

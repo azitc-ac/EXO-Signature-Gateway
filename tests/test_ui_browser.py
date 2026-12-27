@@ -2224,7 +2224,7 @@ def test_dkim_wechsel_zeigt_bereitliegenden_schluessel_und_ablehnung_am_ort(brow
     pg.on("pageerror", lambda e: fehler.append(str(e)))
     try:
         pg.goto(f"{server}/settings/routing#dkim", wait_until="domcontentloaded")
-        pg.wait_for_timeout(600)
+        pg.wait_for_load_state("networkidle")               # sonst überschreibt das eigene Laden der Seite die Testzeilen
         pg.evaluate("""() => zeichneDkim([
           {domain: 'firma.at', selektor: 'gw202612', name: 'gw202612._domainkey.firma.at',
            wert: 'v=DKIM1; k=rsa; p=ALT',
