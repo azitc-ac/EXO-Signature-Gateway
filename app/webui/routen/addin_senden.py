@@ -328,7 +328,7 @@ _OPTIONEN_SEITE = """
 </style>
 <h1>Einstellungen zum Verschlüsseln und Signieren</h1>
 <div class="erklaerung" style="margin:0 0 12px"><b>Nur diese eine Mail verschlüsseln?</b> Klick oben auf <b>„Verschlüsseln“</b>, nicht hier. Dann kann nur der Empfänger die
- Mail lesen. Hat er kein S/MIME-Zertifikat, bekommt er stattdessen einen Link und einen Code. <b>Der Betreff wird nicht verschlüsselt.</b>
+ Mail lesen. Hat er kein S/MIME-Zertifikat, bekommt er stattdessen einen Link und einen Code. {INTERN}<b>Der Betreff wird nicht verschlüsselt.</b>
  <a href="/self/hilfe" target="_blank" rel="noopener">Mehr dazu</a></div>
 <div id="status" class="meldung" style="margin-left:0"></div>
 <button id="anmelden" type="button" style="display:none;margin:0 0 12px;padding:6px 14px;border:0;border-radius:4px;background:#0078d4;color:#fff;font-size:12px;cursor:pointer">Anmelden</button>
@@ -342,7 +342,7 @@ _OPTIONEN_SEITE = """
  <div class="erklaerung">Der Mailserver signiert jede Mail mit deinem S/MIME-Zertifikat. Deine Signatur mit Name und Telefonnummer bleibt gleich.</div>
  <div id="z-signieren" class="erklaerung" style="display:none">Das hat deine IT festgelegt.</div>
  <div id="m-signieren" class="meldung"></div></div>
-<div class="zeile" id="r-verschluesseln" style="display:none"><label><input type="checkbox" id="o-verschluesseln" disabled><span>Alle meine Mails verschlüsseln</span></label>
+<div class="zeile" id="r-verschluesseln" style="display:none"><label><input type="checkbox" id="o-verschluesseln" disabled><span>Alle meine Mails nach außen verschlüsseln</span></label>
  <div class="erklaerung" id="t-verschluesseln"></div>
  <div id="m-verschluesseln" class="meldung"></div></div>
 </div>
@@ -371,7 +371,7 @@ _OPTIONEN_SEITE = """
 async def senden_optionen():
     """Aufgabenbereich „S/MIME-Optionen“: persönliche Wahl der Standardwerte."""
     return HTMLResponse(
-        content=_seite(_OPTIONEN_SEITE + f'<script src="/static/addin_dialog.js?v={config_version()}"></script>'
+        content=_seite(_OPTIONEN_SEITE.replace("{INTERN}", (smime_optionen.intern_satz() + " ").lstrip()) + f'<script src="/static/addin_dialog.js?v={config_version()}"></script>'
                        f'<script src="/static/hinweis_schalter.js?v={config_version()}"></script>'
                        f'<link rel="stylesheet" href="/static/addin_info.css?v={config_version()}">'
                        f'<script src="/static/addin_info.js?v={config_version()}"></script>'
@@ -401,6 +401,7 @@ def laufzeit_quelltext(base: str, testkopie: bool = False) -> str:
                         "fassung": config_version(),
                         "betreff": smime_kopf.betreff_ausloeser(),
                         "smimeOpt": smime_optionen.aktiv(),
+                        "internNormal": settings_store.get("ENC_INTERN_NORMAL") is True,
                         **({"test": True} if testkopie else {}),
                         "meldung": base + _av.MELDUNG_API})
     return (_av.MSAL_DATEI.read_text(encoding="utf-8")

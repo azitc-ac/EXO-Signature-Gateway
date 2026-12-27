@@ -297,14 +297,14 @@
       <div class="karte" id="smime-einzeln">
         <h2>Eine einzelne Mail verschlüsseln</h2>
         <p class="erklaer">Dafür brauchst du diese Seite nicht. Klick beim Schreiben in Outlook oben auf <b>„Verschlüsseln“</b>. Dann kann nur der Empfänger
-          die Mail lesen. Hat er kein S/MIME-Zertifikat, bekommt er stattdessen einen Link und einen Code.<br>
+          die Mail lesen. Hat er kein S/MIME-Zertifikat, bekommt er stattdessen einen Link und einen Code. {{ verschluesseln_intern() }}<br>
           Siehst du den Knopf nicht, etwa am Handy? Dann schreib <b>{{ enc }}</b> in den Betreff.<br>
           <b>Der Betreff wird nicht verschlüsselt.</b> Schreib dort nichts Vertrauliches hinein.
           <a href="/self/hilfe" target="_blank" rel="noopener" class="link">Ausführlich erklärt</a></p>
       </div>
       <div class="karte" id="smime-alle">
         <h2>Für alle meine Mails</h2>
-        <p class="erklaer">Jeder Schalter gilt sofort und für jede Mail, die du ab jetzt schreibst. <span id="so-nachfrage"> Vor „Alle meine Mails verschlüsseln“ wirst du noch einmal gefragt.</span></p>
+        <p class="erklaer">Jeder Schalter gilt sofort und für jede Mail, die du ab jetzt schreibst. <span id="so-nachfrage"> Vor „Alle meine Mails nach außen verschlüsseln“ wirst du noch einmal gefragt.</span></p>
         <div id="smime-laden" class="sub">Lädt…</div>
         <div id="smime-fehler" class="hinweis err" hidden></div>
         <div id="smime-rahmen" hidden>
@@ -313,7 +313,7 @@
           <div class="opt-erklaer" id="so-signieren-fest" hidden>Das hat deine IT festgelegt.</div>
           <div class="opt-meldung" id="so-signieren-m"></div>
           <div id="so-verschluesseln-zeile" hidden>
-          <label class="schalter"><input type="checkbox" id="so-verschluesseln" disabled><span>Alle meine Mails verschlüsseln</span></label>
+          <label class="schalter"><input type="checkbox" id="so-verschluesseln" disabled><span>Alle meine Mails nach außen verschlüsseln</span></label>
           <div class="opt-erklaer" id="so-verschluesseln-t"></div>
           <div class="opt-meldung" id="so-verschluesseln-m"></div>
           </div>
@@ -747,7 +747,7 @@ function keineSig(text) {
     var v = (d.optionen || {}).verschluesseln || {}, t = el('so-verschluesseln-t');
     el('so-verschluesseln-zeile').hidden = el('so-nachfrage').hidden = !v.aenderbar;
     t.className = v.wert ? 'opt-warn' : 'opt-erklaer';
-    t.textContent = v.wert ? (v.hinweis || '') : 'Nur einschalten, wenn jede Mail verschlüsselt werden soll.';
+    t.textContent = v.wert ? (v.hinweis || '') : 'Nur einschalten, wenn jede Mail nach außen verschlüsselt werden soll. Mails nur an Kollegen gehen normal.';
   }
   async function smimeOptionenLaden() {
     try {

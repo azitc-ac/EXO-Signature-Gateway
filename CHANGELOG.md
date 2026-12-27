@@ -5,6 +5,15 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.212 — 2026-12-27 — „Verschlüsseln“ sagt jetzt, dass Mails nur an Kollegen normal gehen
+
+- **Worum es geht:** Mails an ausschließlich interne Empfänger stellt das Gateway unverschlüsselt zu. Für „Alle meine Mails verschlüsseln“ gilt das immer, für den Knopf „Verschlüsseln“ und `#enc`, solange unter Einstellungen → S/MIME „an ausschließlich interne Empfänger normal zustellen“ eingeschaltet ist (ab Werk an). Den Mitarbeitern sagte das niemand: In Outlook stand „Wird verschlüsselt gesendet“, auch wenn die Mail nur an Kollegen ging.
+- **In Outlook:** Über der Mail steht jetzt „Wird verschlüsselt gesendet (nur an Kollegen: normal)“. Wird wirklich jede Mail verschlüsselt, bleibt es bei „Wird verschlüsselt gesendet“.
+- **„S/MIME-Optionen“, Self-Service und Hilfe:** Der Schalter heißt „Alle meine Mails nach außen verschlüsseln“. Rückfrage und Erklärungen nennen die Ausnahme.
+- **Unverändert:** wann das Gateway verschlüsselt. Mails, bei denen auch externe Empfänger dabei sind, werden weiterhin verschlüsselt.
+
+**Zu tun:** Sollen auch rein interne Mails verschlüsselt werden, schalte unter Einstellungen → S/MIME → Sicheres E-Mail-Portal „an ausschließlich interne Empfänger normal zustellen“ aus. Es gilt dann für den Knopf und `#enc`.
+
 ## v1.17.211 — 2026-12-27 — Erteilte Rechte wirken nach Minuten, Abwesenheitsantwort ohne internen Vermerk
 
 - **Nach „Fehlende Berechtigungen erteilen“:** Entra trägt ein neues Recht erst nach einigen Minuten in Anmeldungen ein. Meldete sich das Gateway in dieser Zeit an, arbeitete es bis zu 90 Minuten ohne das Recht weiter: Port 587 lehnte mit `535 5.7.3` ab, und die Post nahm den Ersatzweg über Graph. Jetzt fragt das Gateway nach einer solchen Ablehnung höchstens einmal je Minute nach und wiederholt den Versuch, sobald das Recht da ist. Dasselbe gilt für das Ablegen im Posteingang per IMAP.

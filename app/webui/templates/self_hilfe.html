@@ -57,6 +57,7 @@
     <p>Nur der Empfänger kann die Mail lesen. Liegt für ihn kein S/MIME-Zertifikat vor, wird sie nicht zugestellt, und du
       bekommst eine Nachricht.</p>
     {% endif %}
+    {% if verschluesseln_intern() %}<p class="achtung"><b>{{ verschluesseln_intern() }}</b> Sind auch andere Empfänger dabei, wird sie es.</p>{% endif %}
     <p class="achtung"><b>Der Betreff wird nicht verschlüsselt.</b> Schreib „Unterlagen“, nicht „Gehalt von Frau Muster“.</p>
     {% if portal %}<p><b>Hat dir jemand über den Link geantwortet?</b> Im Betreff steht dann „Antwort von …“. Deine
       Antwort wird wieder verschlüsselt.</p>{% endif %}

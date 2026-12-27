@@ -160,7 +160,7 @@ def test_knoepfe_setzen_die_kopfzeile_und_schalten_zurueck():
     assert _lauf("knopfSignieren", kopf="signieren")["kopf"] == "keine"
     assert _lauf("knopfSignieren", kopf="verschluesseln")["kopf"] == "signieren"
     p = _lauf("knopfVerschluesseln")
-    assert p["hinweis"] == "Wird verschlüsselt gesendet" and p["fertig"] == [None]
+    assert p["hinweis"] == "Wird verschlüsselt gesendet (nur an Kollegen: normal)" and p["fertig"] == [None]
 
 
 @pytest.mark.parametrize("fetch", ["ok", "fehler", "haengt"])

@@ -107,7 +107,7 @@
     var v = d.optionen.verschluesseln || {}, t = el('t-verschluesseln');
     el('r-verschluesseln').style.display = v.aenderbar ? '' : 'none';
     t.className = v.wert ? 'warnung' : 'erklaerung';
-    t.textContent = v.wert ? (v.hinweis || '') : 'Nur einschalten, wenn jede Mail verschlüsselt werden soll.';
+    t.textContent = v.wert ? (v.hinweis || '') : 'Nur einschalten, wenn jede Mail nach außen verschlüsselt werden soll. Mails nur an Kollegen gehen normal.';
   }
 
   function hinweiseZeigen(aktiv) { hinweisSchalterZeigen(el('o-hinweise'), el('t-hinweise'), _optionen, aktiv); }

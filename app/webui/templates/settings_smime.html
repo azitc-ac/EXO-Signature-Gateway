@@ -440,7 +440,7 @@
 
 <div class="settings-card" id="addin">
   <h3 style="margin-top:0;margin-bottom:12px">Add-in: S/MIME-Optionen für Nutzer</h3>
-  <p class="hint" style="margin:0 0 8px">Hier legst du fest, was für Nutzer standardmäßig gilt und was sie im Aufgabenbereich „S/MIME-Optionen“ selbst ändern dürfen. „Alle Mails standardmäßig verschlüsseln“ gibt es nur mit eingeschaltetem E-Mail-Portal: Dorthin gehen Mails an Empfänger ohne Zertifikat.</p>
+  <p class="hint" style="margin:0 0 8px">Hier legst du fest, was für Nutzer standardmäßig gilt und was sie im Aufgabenbereich „S/MIME-Optionen“ selbst ändern dürfen. „Alle Mails standardmäßig verschlüsseln“ gibt es nur mit eingeschaltetem E-Mail-Portal: Dorthin gehen Mails an Empfänger ohne Zertifikat. Mails nur an interne Empfänger nimmt diese Wahl aus.</p>
   <div class="settings-row">
     <label class="checkbox-label">
       <input type="checkbox" id="smime-opt-aktiv" data-schalter="SMIME_OPT_AKTIV" onchange="smimeOptionUmschalten(this, 'SMIME_OPT_AKTIV')" {% if s.SMIME_OPT_AKTIV %}checked{% endif %}>

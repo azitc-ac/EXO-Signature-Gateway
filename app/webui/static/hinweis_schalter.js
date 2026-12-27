@@ -37,12 +37,12 @@ function einschaltenBestaetigen(schalter, ziel, text, ja) {
     knoepfe.appendChild(k);
     return k;
   }
-  knopf('Ja, alle Mails verschl\u00fcsseln', function () { schalter.checked = true; ja(); });
+  knopf('Ja, einschalten', function () { schalter.checked = true; ja(); });
   var nein = knopf('Abbrechen', function () { schalter.focus(); });
   ziel.appendChild(frage);
   ziel.appendChild(knoepfe);
   nein.focus();
 }
 function verschluesselnFrage(option) {
-  return 'Ab jetzt jede Mail verschl\u00fcsseln, die du schreibst? ' + ((option || {}).hinweis || '');
+  return 'Ab jetzt jede Mail verschl\u00fcsseln, die nach au\u00dfen geht? ' + ((option || {}).hinweis || '');
 }

@@ -53,6 +53,13 @@
   var KNOPF_GRENZE_MS = 3500;    // ein Knopfdruck endet spätestens dann mit event.completed()
   var TEXT = { verschluesseln: 'Wird verschlüsselt gesendet', signieren: 'Wird digital signiert gesendet',
                keine: 'Wird ohne S/MIME gesendet' };
+  // Rein interne Mails stellt das Gateway normal zu: immer beim Standard „alle Mails verschlüsseln“, sonst je nach Einstellung
+  // (ENC_INTERN_NORMAL). Die Leiste darf dann keine Verschlüsselung für jede Mail zusagen.
+  var TEXT_AUSSER_INTERN = 'Wird verschlüsselt gesendet (nur an Kollegen: normal)';
+  var ausStandard = false;       // „verschlüsseln“ kommt vom Standard des Nutzers, nicht von Knopf oder Betreff
+  function artText(art) {
+    return art === 'verschluesseln' && (ausStandard || EXO_SENDEN.internNormal === true) ? TEXT_AUSSER_INTERN : TEXT[art];
+  }
 
   // Fehler ins Gateway-Protokoll (dieselbe Meldeführung wie das Verfassen-Add-in, ohne Anmeldung):
   // Der Hinweis in Outlook sieht nur der Anwender. Ein gescheiterter Bericht bleibt folgenlos.
@@ -368,20 +375,21 @@
     // Jede Zeile kann der Nutzer in den S/MIME-Optionen abwählen: die Art des Sendens („signiert/verschlüsselt“ und
     // „ohne S/MIME“ getrennt) und die Zertifikatsauswertung (zertText bleibt leer, wenn sie aus ist).
     var art = modus || (zertText ? 'keine' : '');
-    var artText = art && hinweisAn(art === 'keine' ? 'hinweis_ohne' : 'hinweis_art') ? TEXT[art] : '';
-    var teile = [artText, zertText].filter(Boolean).join(' \u00b7 ');
-    if (teile) hinweis(teile, SMIME_ID, artText ? SYMBOL[art] : 'info16'); else hinweisWeg(SMIME_ID);
+    var satz = art && hinweisAn(art === 'keine' ? 'hinweis_ohne' : 'hinweis_art') ? artText(art) : '';
+    var teile = [satz, zertText].filter(Boolean).join(' \u00b7 ');
+    if (teile) hinweis(teile, SMIME_ID, satz ? SYMBOL[art] : 'info16'); else hinweisWeg(SMIME_ID);
     marke('leiste'); zeitenMelden();
   }
   // Wie wird die Mail gesendet? Gewählter Knopf, sonst Kopf am Entwurf, #enc im Betreff, sonst die Vorgabe „signieren“.
   function modusErmitteln(d, item) {
+    ausStandard = false;
     if (gewaehlt) return Promise.resolve(gewaehlt);
     return Promise.all([lesenMitQuelle(item), betreffLesen(item)]).then(function (w) {
       var g = w[0];
       if (g.wert === 'verschluesseln' || (d && d.aktiv === true && betreffVerschluesselt(w[1]))) return 'verschluesseln';
       if (g.wert === 'signieren') return 'signieren';
       if (g.quelle !== 'keine') return 'keine';                       // ausdrücklich abgewählt
-      if (wert(d, 'verschluesseln')) return 'verschluesseln';          // Standard des Nutzers (Gateway-Portal)
+      if (wert(d, 'verschluesseln')) { ausStandard = true; return 'verschluesseln'; }          // Standard des Nutzers (Gateway-Portal)
       return wert(d, 'signieren') ? 'signieren' : '';
     });
   }

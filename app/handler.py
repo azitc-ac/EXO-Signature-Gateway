@@ -2416,7 +2416,7 @@ class SignatureHandler:
                     # Nie im Klartext hinaus.
                     import mitarbeiter
                     _send_ndr(sender, recipients, unverschluesselt=not _enc_standard, override_body=(
-                        "Grund: „Alle meine Mails verschlüsseln“ ist eingeschaltet, Verschlüsseln ist für dein Postfach aber "
+                        "Grund: „Alle meine Mails nach außen verschlüsseln“ ist eingeschaltet, Verschlüsseln ist für dein Postfach aber "
                         f"nicht freigegeben.\nSchalte es unter „{mitarbeiter.seite()}“ aus und sende erneut, oder frag deine "
                         "IT nach der Freigabe.\n"
                         if _enc_standard else _VERSCHLUESSELN_AUS))

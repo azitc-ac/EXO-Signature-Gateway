@@ -51,7 +51,8 @@ SCHALTER = "SMIME_OPT_AKTIV"
 # nur mit Portal). Gespeichert wird wie bei den anderen nur die Abweichung.
 NUTZER_STANDARD = {"hinweis_art": True, "hinweis_ohne": True, "verschluesseln": False}
 ALLE = tuple(OPTIONEN) + tuple(NUTZER_STANDARD)
-VERSCHLUESSELN_ACHTUNG = "Viele Empfänger bekommen dann statt deiner Mail einen Link und müssen einen Code eingeben."
+VERSCHLUESSELN_ACHTUNG = ("Viele Empfänger außerhalb eurer Firma bekommen dann statt deiner Mail einen Link und müssen einen Code eingeben. "
+                          "Mails nur an Kollegen gehen weiter normal.")
 MAX_NUTZER = 50_000          # Obergrenze der Abweichler; darüber wird nicht mehr gespeichert (protokolliert)
 
 _SCHEMA = (
@@ -98,6 +99,14 @@ def _verbinden():
         yield con
     finally:
         con.close()
+
+
+def intern_satz() -> str:
+    """Satz für jede Stelle, die einem Mitarbeiter „Verschlüsseln“ erklärt: Mit ENC_INTERN_NORMAL (ab Werk an) gehen Mails nur an
+    interne Empfänger auch dann unverschlüsselt. Leer, wenn wirklich jede verschlüsselt wird."""
+    if settings_store.get("ENC_INTERN_NORMAL") is not True:
+        return ""
+    return "Geht die Mail nur an Kollegen, wird sie nicht verschlüsselt."
 
 
 def aktiv() -> bool:

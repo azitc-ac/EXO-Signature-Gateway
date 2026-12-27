@@ -72,6 +72,8 @@ templates.env.globals["smime_schluessel"] = _smime_schluessel
 # Fußzeile „Über“ (Herausgeber, Produkt, Links) — eine Quelle: ueber.py
 import ueber as _ueber  # noqa: E402
 templates.env.globals["ueber"] = _ueber
+import smime_optionen as _smime_optionen  # noqa: E402
+templates.env.globals["verschluesseln_intern"] = _smime_optionen.intern_satz
 # Abzeichen „Preview“ — eine Quelle: preview_kennzeichen.py
 import preview_kennzeichen as _preview  # noqa: E402
 templates.env.globals["preview_marke"] = _preview.marke

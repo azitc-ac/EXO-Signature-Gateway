@@ -10,6 +10,7 @@ from __future__ import annotations
 import json
 import shutil
 import subprocess
+from pathlib import Path
 
 import pytest
 
@@ -187,7 +188,7 @@ def test_antwort_mit_vermerk_schaltet_verschluesseln_sichtbar_vor(smime_opt):
     ohne die S/MIME-Optionen. Eine neue Mail mit Vermerk im Betreff und eine Antwort ohne Vermerk bleiben unberührt."""
     for art in ("reply", "forward"):
         p = _lauf("smimeNeueMail", smimeOpt=smime_opt, art=art, betreff=ANTWORT, empfaenger=[])
-        assert p["gesetzt"] == ["verschluesseln"] and p["hinweise"] == {"exo-smime": "Wird verschlüsselt gesendet"}, (art, p)
+        assert p["gesetzt"] == ["verschluesseln"] and p["hinweise"] == {"exo-smime": "Wird verschlüsselt gesendet (nur an Kollegen: normal)"}, (art, p)
         assert p["fertig"] == [None]
     assert _lauf("smimeNeueMail", smimeOpt=smime_opt, art="newMail", betreff=ANTWORT)["gesetzt"] == []
     assert _lauf("smimeNeueMail", smimeOpt=smime_opt, art="reply", betreff="RE: Vertrag")["gesetzt"] == []
@@ -205,7 +206,7 @@ def test_vorschalten_ueberschreibt_keine_gewaehlte_signatur():
 
 
 def test_enc_im_betreff_zeigt_die_infoleiste_verschluesselt():
-    assert _lauf("smimeNeueMail", betreff="Vertrag #enc", empfaenger=[])["hinweise"]["exo-smime"] == "Wird verschlüsselt gesendet"
+    assert _lauf("smimeNeueMail", betreff="Vertrag #enc", empfaenger=[])["hinweise"]["exo-smime"] == "Wird verschlüsselt gesendet (nur an Kollegen: normal)"
     assert _lauf("smimeNeueMail", betreff="Vertrag", empfaenger=[])["hinweise"]["exo-smime"] == "Wird digital signiert gesendet"
 
 
@@ -289,9 +290,9 @@ def test_sperre_bietet_trotzdem_senden_ueber_den_laufzeit_wechsel_der_sendeart()
 def test_knopf_in_frischer_umgebung_behaelt_den_zertifikatsteil_der_leiste():
     """Der Knopf läuft in einer eigenen Umgebung (Funktionsdatei) ohne den Zertifikatsteil: Er wird neu bestimmt."""
     p = _lauf("knopfVerschluesseln")
-    assert p["hinweise"] == {"exo-smime": "Wird verschlüsselt gesendet \u00b7 Zertifikat: 1 von 2 Empf\u00e4ngern ohne"}
+    assert p["hinweise"] == {"exo-smime": "Wird verschlüsselt gesendet (nur an Kollegen: normal) \u00b7 Zertifikat: 1 von 2 Empf\u00e4ngern ohne"}
     aus = _lauf("knopfVerschluesseln", smimeOpt=False)
-    assert aus["hinweise"] == {"exo-smime": "Wird verschlüsselt gesendet"}
+    assert aus["hinweise"] == {"exo-smime": "Wird verschlüsselt gesendet (nur an Kollegen: normal)"}
 
 
 NICHT_SIGNIEREN = {**AN, "optionen": {**AN["optionen"], "signieren": {"wert": False, "aenderbar": True}}}
@@ -339,10 +340,47 @@ def test_hinweise_einzeln_abwaehlbar():
     assert alles_aus["hinweise"] == {}
 
 
+def test_leiste_sagt_keine_verschluesselung_zu_die_das_gateway_nicht_macht(monkeypatch):
+    """Rein interne Mails gehen beim Standard des Nutzers immer normal, bei Knopf und #enc je nach ENC_INTERN_NORMAL."""
+    import settings_store
+    ausser_intern, jede = "Wird verschlüsselt gesendet (nur an Kollegen: normal)", "Wird verschlüsselt gesendet"
+    alt = settings_store.get
+    for schalter, knopf in ((True, ausser_intern), (False, jede)):
+        monkeypatch.setattr(settings_store, "get", lambda k, *a: schalter if k == "ENC_INTERN_NORMAL" else alt(k, *a))
+        assert _lauf("smimeNeueMail", empfaenger=[], kopf="verschluesseln")["hinweise"]["exo-smime"] == knopf
+        assert _lauf("smimeNeueMail", empfaenger=[], betreff="Vertrag #enc")["hinweise"]["exo-smime"] == knopf
+        assert _lauf("smimeNeueMail", empfaenger=[], optionen=_mit(verschluesseln=True))["hinweise"]["exo-smime"] == ausser_intern
+
+
+@pytest.mark.parametrize("schalter", [True, False], ids=["intern normal", "auch intern"])
+def test_jede_erklaerung_zu_verschluesseln_nennt_die_ausnahme(monkeypatch, schalter):
+    import settings_store
+    from fastapi.testclient import TestClient
+    from webui.app import app
+    client = TestClient(app)
+    alt = settings_store.get
+    monkeypatch.setattr(settings_store, "get", lambda k, *a: schalter if k == "ENC_INTERN_NORMAL" else alt(k, *a))
+    satz = "Geht die Mail nur an Kollegen, wird sie nicht verschlüsselt."
+    seiten = {"Aufgabenbereich": client.get(asn.OPTIONEN_HTML).text, "Hilfe": client.get("/self/hilfe").text}
+    for name, text in seiten.items():
+        assert (satz in text) is schalter, name
+        assert "{INTERN}" not in text, name
+    assert "verschluesseln_intern()" in (Path(__file__).resolve().parent.parent / "app/webui/templates/self.html").read_text("utf-8")
+
+
+def test_rueckfrage_und_erklaerung_nennen_die_ausnahme():
+    import smime_optionen
+    app = Path(__file__).resolve().parent.parent / "app"
+    assert "nur an Kollegen gehen weiter normal" in smime_optionen.VERSCHLUESSELN_ACHTUNG
+    assert "nach au\\u00dfen geht?" in (app / "webui/static/hinweis_schalter.js").read_text("utf-8")
+    for datei in ("webui/static/senden_optionen.js", "webui/templates/self.html"):
+        assert "Mails nur an Kollegen gehen normal." in (app / datei).read_text("utf-8"), datei
+
+
 def test_standard_verschluesseln_zeigt_schloss_bis_zur_ausdruecklichen_wahl():
     std = _mit(verschluesseln=True)
     p = _lauf("smimeNeueMail", empfaenger=[], optionen=std)
-    assert p["hinweise"] == {"exo-smime": "Wird verschl\u00fcsselt gesendet"} and p["symbole"]["exo-smime"] == "schloss16"
+    assert p["hinweise"] == {"exo-smime": "Wird verschlüsselt gesendet (nur an Kollegen: normal)"} and p["symbole"]["exo-smime"] == "schloss16"
     # ausdrücklich „Signieren“ bzw. abgewählt: der Standard gilt nicht (das Gateway verfährt ebenso)
     assert _lauf("smimeNeueMail", empfaenger=[], optionen=std, kopf="signieren")["hinweise"] == {"exo-smime": "Wird digital signiert gesendet"}
     assert _lauf("smimeNeueMail", empfaenger=[], optionen=std, kopf="keine")["hinweise"] == {"exo-smime": "Wird ohne S/MIME gesendet"}
