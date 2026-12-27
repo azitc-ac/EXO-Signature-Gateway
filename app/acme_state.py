@@ -543,35 +543,31 @@ def b64url_decode_csr(s: str) -> bytes:
 
 
 async def _revoke_existing_cert_before_reissue(email: str, client: "AcmeClient", fid: str) -> None:
-    """Revoke the identity's current signing cert before finalizing a new order.
+    """Revoke every valid CASTLE cert of the identity before placing a new order.
 
     For an email identity that already holds a *valid* certificate, CASTLE
     (acme.castle.cloud) answers finalize() with HTTP 500 (FileNotFoundError);
     first issuance is not affected, and neither client IP nor ACME account
-    matter. The code therefore revokes the existing certificate first; the
-    re-issuance then succeeds.
+    matter. It does not matter to CASTLE whether that certificate
+    is our default one, so all slots are covered; the re-issuance then succeeds.
 
-    We revoke using the OLD certificate's own private key (JWK-signed), so this
+    We can revoke using the OLD certificate's own private key (JWK-signed), so this
     works even if the issuing ACME account was reset/lost (the stuck-identity
     case, e.g. after a Debug "reset account"). Revocation does NOT touch our
     locally stored private key, so decryption of previously-encrypted mail keeps
     working. Failure here is logged but non-fatal — we still attempt finalize.
     """
     import smime_store
-    # NUR das aktuelle Standard-Zertifikat, und nur, wenn es von CASTLE ist und
-    # noch nicht widerrufen. get_signing_paths liefert ggf. einen anderen
-    # Slot — auch einen fremden Aussteller — und taugt hier deshalb nicht.
-    paths = smime_store.standard_paar(email)
-    if not paths or not ist_castle_zertifikat(paths[0]):
-        return  # first issuance, already revoked, or not CASTLE — nothing to revoke
-    cert_path, key_path = paths
-    try:
-        await _widerruf_ausfuehren(email, client, fid, cert_path, key_path, reason=4,
-                                   grund="ersetzt", wer="Neuausstellung")
-    except Exception as exc:                                    # noqa: BLE001
-        # Widerrufen, aber nicht vermerkt: Die Neuausstellung macht gleich ein
-        # neues Zertifikat zum Standard — die Bestellung deshalb nicht abbrechen.
-        log.error("[acme:%s] Widerruf für %s nicht vermerkt: %s", fid, email, exc)
+    for cert_path, key_path in smime_store.gueltige_paare(email):
+        if not ist_castle_zertifikat(cert_path):
+            continue
+        try:
+            await _widerruf_ausfuehren(email, client, fid, cert_path, key_path, reason=4,
+                                       grund="ersetzt", wer="Neuausstellung")
+        except Exception as exc:                                # noqa: BLE001
+            # Widerrufen, aber nicht vermerkt: Die Neuausstellung macht gleich ein
+            # neues Zertifikat zum Standard — die Bestellung deshalb nicht abbrechen.
+            log.error("[acme:%s] Widerruf für %s nicht vermerkt: %s", fid, email, exc)
 
 
 # RFC 5280 CRLReason, wie sie der Knopf „Widerrufen“ anbietet. 4 (superseded)

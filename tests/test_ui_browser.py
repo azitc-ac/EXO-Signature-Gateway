@@ -4203,6 +4203,49 @@ def test_speicher_hinweis_verschiebt_keine_nachbarn(browser):
         ctx.close()
 
 
+def test_aenderung_waehrend_des_speicherns_bleibt_offen(browser):
+    """Der Klick schickt „b“, während der Antwort tippt jemand „c“: Das ist nicht gespeichert, der Knopf bleibt
+    bedienbar. Gleicht die Seite das Feld selbst an (kein input), gilt es als gespeichert."""
+    ctx, pg = _wache_zeile(browser)
+    try:
+        frei = "!document.getElementById('b').disabled"
+        hinweis = "document.querySelector('.speicher-hinweis').textContent"
+        pg.fill("#f", "b")
+        pg.click("#b")
+        pg.fill("#f", "c")
+        pg.evaluate("window._w.erledigt()")
+        assert pg.evaluate(frei) and "noch nicht gespeichert" in pg.evaluate(hinweis)
+        # Zurück auf den gesicherten Stand: nichts mehr offen
+        pg.fill("#f", "b")
+        assert not pg.evaluate(frei)
+        pg.fill("#f", "geheim")
+        pg.click("#b")
+        pg.evaluate("document.getElementById('f').value = ''")
+        pg.evaluate("window._w.erledigt()")
+        assert not pg.evaluate(frei) and "✓" in pg.evaluate(hinweis)
+    finally:
+        ctx.close()
+
+
+def test_entfernte_zeile_waehrend_des_speicherns_bleibt_offen(browser):
+    """Bereich mit Zeilen: Entfernen löst kein input aus und muss trotzdem als Änderung zählen."""
+    ctx = browser.new_context()
+    pg = ctx.new_page()
+    try:
+        pg.set_content('<div id="k"><p><input id="f" value="a"></p><p><input value="z">'
+                       '<button id="weg" onclick="this.parentNode.remove()">x</button></p></div>'
+                       '<button id="b">Speichern</button>')
+        pg.add_script_tag(path=str(_COMMON_JS))
+        pg.evaluate("window._w = speicherWache('b', [], {container: '#k'})")
+        pg.fill("#f", "b")
+        pg.click("#b")
+        pg.click("#weg")
+        pg.evaluate("window._w.erledigt()")
+        assert not pg.evaluate("document.getElementById('b').disabled")
+    finally:
+        ctx.close()
+
+
 def _fenster_merkmale(browser, popup):
     ctx = browser.new_context(viewport={"width": 900, "height": 400})
     pg = ctx.new_page()

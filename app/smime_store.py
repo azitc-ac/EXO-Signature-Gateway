@@ -352,20 +352,22 @@ def _ablauf_von(cert_path: Path) -> datetime | None:
         return None
 
 
-def standard_paar(email: str) -> tuple[Path, Path] | None:
-    """(cert, key) NUR des Standard-Slots, wenn er nicht widerrufen ist (key.pem,
-    sonst key.pem.bak). Für den Widerruf vor einer Neuausstellung: Der darf genau
-    das aktuelle Zertifikat treffen, nie einen anderen Slot."""
-    user_dir = eigener_ordner(email)
-    default_file = user_dir / "default"
-    if not default_file.exists():
-        return None
-    slot_dir = user_dir / "certs" / default_file.read_text().strip()
-    c = slot_dir / "cert.pem"
-    k = slot_dir / "key.pem" if (slot_dir / "key.pem").exists() else slot_dir / "key.pem.bak"
-    if not c.exists() or not k.exists() or _widerrufen(slot_dir):
-        return None
-    return c, k
+def gueltige_paare(email: str) -> list[tuple[Path, Path]]:
+    """(cert, key) ALLER Slots des Postfachs, die weder abgelaufen noch widerrufen
+    sind (key.pem, sonst key.pem.bak). Für den Widerruf vor einer Neuausstellung.
+    Der Schlüssel darf fehlen: Widerrufen wird zuerst mit dem Konto-Schlüssel."""
+    certs_dir = eigener_ordner(email) / "certs"
+    if not certs_dir.is_dir():
+        return []
+    jetzt, paare = datetime.now(timezone.utc), []
+    for slot_dir in sorted(certs_dir.iterdir()):
+        c = slot_dir / "cert.pem"
+        ablauf = _ablauf_von(c) if c.exists() else None
+        if ablauf is None or ablauf <= jetzt or _widerrufen(slot_dir):
+            continue
+        k = slot_dir / "key.pem"
+        paare.append((c, k if k.exists() else slot_dir / "key.pem.bak"))
+    return paare
 
 
 # ── Multi-cert API ────────────────────────────────────────────────────────────

@@ -5,6 +5,13 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.224 — 2026-12-27 — Änderungen während des Speicherns gehen nicht mehr verloren
+
+- **Speichern:** Wer ein Feld änderte, während das Speichern noch lief, verlor diese Änderung ohne Hinweis: Der Knopf zeigte „gespeichert“ und blieb gesperrt. Jetzt bleibt sie als „noch nicht gespeichert“ stehen, und der Knopf ist wieder bedienbar.
+- **CASTLE:** Eine Neubestellung scheiterte mit einem Serverfehler der Zertifizierungsstelle, wenn das Postfach noch ein gültiges CASTLE-Zertifikat hatte, das nicht als Standard eingestellt war. Das Gateway widerruft vor der Bestellung jetzt alle gültigen CASTLE-Zertifikate des Postfachs, nicht nur das Standard-Zertifikat. Die Schlüssel bleiben zum Entschlüsseln erhalten.
+
+**Zu tun:** Nichts.
+
 ## v1.17.223 — 2026-12-27 — Änderungsprotokoll: keine Einträge mehr ohne gültigen Link oder Sitzung
 
 - **Sicherheit:** Das Änderungsprotokoll nahm auch Aufrufe ohne Anmeldung auf, die nichts bewirkt hatten, etwa mit einem ungültigen Link zur Einwilligung oder ein Abmelden ohne Sitzung. So konnten falsche Einträge entstehen und das Protokoll füllen. Betroffen sind die Fassungen ab Einführung des Änderungsprotokolls. Zugang, Rechte und Zertifikate waren nicht betroffen.

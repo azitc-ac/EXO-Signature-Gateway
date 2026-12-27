@@ -184,12 +184,30 @@ def test_kein_rueckfall_auf_aeltere_oder_abgelaufene(ablage, monkeypatch):
     assert smime_signer.sign(b"Subject: x\r\n\r\nx", EMAIL, use_backup=True) is None
 
 
-def test_widerruf_vor_neuausstellung_nur_standard_und_nur_castle(ablage, monkeypatch):
+def test_widerruf_vor_neuausstellung_trifft_alle_gueltigen_castle(ablage, monkeypatch):
+    """CASTLE lehnt die Neubestellung ab, solange IRGENDEIN gültiges Zertifikat der Adresse besteht —
+    auch eines, das hier nicht Standard ist. Fremde, abgelaufene und schon widerrufene bleiben unberührt."""
     fremd = _slot(ablage, aussteller="Certum S/MIME CA", tage=400)     # Standard, nicht CASTLE
-    _slot(ablage, standard=False)                                      # CASTLE, nicht Standard
+    zwei = [_slot(ablage, standard=False), _slot(ablage, standard=False, tage=100)]
+    alt = _slot(ablage, standard=False, tage=-5)
+    ohne_schluessel = _slot(ablage, standard=False)
+    (ablage / EMAIL / "certs" / ohne_schluessel / "key.pem").unlink()
     c = _Client()
     asyncio.run(acme_state._revoke_existing_cert_before_reissue(EMAIL, c, "test"))
-    assert c.aufrufe == [] and smime_store.widerruf(EMAIL, fremd) is None
+    assert c.aufrufe == [("konto", 4)] * 3
+    assert all(smime_store.widerruf(EMAIL, s)["wer"] == "Neuausstellung" for s in zwei + [ohne_schluessel])
+    assert smime_store.widerruf(EMAIL, fremd) is None and smime_store.widerruf(EMAIL, alt) is None
+
+
+def test_ein_gescheiterter_vermerk_haelt_die_uebrigen_nicht_auf(ablage, monkeypatch):
+    _slot(ablage), _slot(ablage, standard=False)
+
+    def kaputt(*a, **k):
+        raise OSError("Permission denied")
+    monkeypatch.setattr(smime_store, "widerruf_vermerken", kaputt)
+    c = _Client()
+    asyncio.run(acme_state._revoke_existing_cert_before_reissue(EMAIL, c, "test"))
+    assert len(c.aufrufe) == 2
 
 
 def test_vermerk_scheitert_kein_erfolg_melden(ablage, monkeypatch):
