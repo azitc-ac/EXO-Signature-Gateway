@@ -185,7 +185,7 @@ def _imap_tokens_roh() -> list[str]:
     return tokens
 
 
-def deliver_inbound_imap(rcpt_to: str, content_bytes: bytes, mail_from: str = "") -> bool:
+def deliver_inbound_imap(rcpt_to: str, content_bytes: bytes, mail_from: str = "", zweiter_versuch: bool = False) -> bool:
     """
     Inject inbound message directly into recipient's INBOX via IMAP APPEND.
 
@@ -250,6 +250,10 @@ def deliver_inbound_imap(rcpt_to: str, content_bytes: bytes, mail_from: str = ""
             log.error("IMAP inject unexpected error for %s: %s", rcpt_to, exc)
             return False
 
+    import berechtigungen
+    if not zweiter_versuch and berechtigungen.rolle_nachgeholt("IMAP.AccessAsApp"):
+        log.info("IMAP inject: IMAP.AccessAsApp ist inzwischen erteilt, zweiter Versuch mit neuem Token")
+        return deliver_inbound_imap(rcpt_to, content_bytes, mail_from, zweiter_versuch=True)
     log.warning("IMAP inject: all tokens exhausted for %s — "
                 "external recipient or IMAP.AccessAsApp not yet propagated; "
                 "Graph fallback will handle delivery", rcpt_to)
@@ -338,7 +342,7 @@ def deliver_inbound(mail_from: str, rcpt_tos: list[str], content_bytes: bytes) -
 
 
 def deliver_outbound_as_sender(sender: str, rcpt_tos: list[str],
-                                content_bytes: bytes) -> bool:
+                                content_bytes: bytes, zweiter_versuch: bool = False) -> bool:
     """
     Submit an OUTBOUND message via SMTP AUTH (XOAUTH2, port 587),
     authenticated AS THE SENDER themselves (requires the SMTP.SendAsApp
@@ -393,6 +397,10 @@ def deliver_outbound_as_sender(sender: str, rcpt_tos: list[str],
     except smtp_senden.ZustellstatusUnklar:
         raise                   # nie auf Graph ausweichen: die Mail kann schon angenommen sein
     except smtplib.SMTPAuthenticationError as exc:
+        import berechtigungen
+        if not zweiter_versuch and berechtigungen.rolle_nachgeholt("SMTP.SendAsApp"):
+            log.info("SMTP outbound-as-sender: SMTP.SendAsApp ist inzwischen erteilt, zweiter Versuch mit neuem Token")
+            return deliver_outbound_as_sender(sender, rcpt_tos, content_bytes, zweiter_versuch=True)
         log.warning(
             "SMTP outbound-as-sender auth failed for %s: %s — "
             "SMTP.SendAsApp granted & propagated? Falling back to Graph.",

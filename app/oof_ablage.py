@@ -162,7 +162,9 @@ def antwort_bauen(empfaenger: str, absender: str, msg, html: str, locale: str) -
     a = EmailMessage(policy=mime_policy.SMTP_REINJECT)
     a["From"] = empfaenger
     a["To"] = absender
-    a["Subject"] = praefix + _betreff(msg)
+    import handler
+    # Vermerke wie „[Absender nicht bestätigt]“ sind für den eigenen Mitarbeiter bestimmt, nicht für den Absender draußen.
+    a["Subject"] = praefix + handler._strip_subject_tags(_betreff(msg))
     a["Date"] = email.utils.formatdate(localtime=False)
     a["Message-ID"] = email.utils.make_msgid(domain=empfaenger.rsplit("@", 1)[-1])
     mid = (msg.get("Message-ID") or "").strip()

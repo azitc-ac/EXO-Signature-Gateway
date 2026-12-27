@@ -5,6 +5,13 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.211 — 2026-12-27 — Erteilte Rechte wirken nach Minuten, Abwesenheitsantwort ohne internen Vermerk
+
+- **Nach „Fehlende Berechtigungen erteilen“:** Entra trägt ein neues Recht erst nach einigen Minuten in Anmeldungen ein. Meldete sich das Gateway in dieser Zeit an, arbeitete es bis zu 90 Minuten ohne das Recht weiter: Port 587 lehnte mit `535 5.7.3` ab, und die Post nahm den Ersatzweg über Graph. Jetzt fragt das Gateway nach einer solchen Ablehnung höchstens einmal je Minute nach und wiederholt den Versuch, sobald das Recht da ist. Dasselbe gilt für das Ablegen im Posteingang per IMAP.
+- **Abwesenheitsantwort nach außen:** In Graph++ beantwortet das Gateway Post von außen selbst. Im Betreff dieser Antwort stand auch der Vermerk für den eigenen Mitarbeiter, etwa „[Absender nicht bestätigt]“. Er fehlt dort jetzt, der Absender sieht seinen eigenen Betreff.
+
+**Zu tun:** Nichts.
+
 ## v1.17.210 — 2026-12-27 — Kampagnen: Meldung nach dem Speichern verdeckt keine neuere
 
 - **Signaturen → Kampagnen:** Wer gleich nach dem Speichern weiterarbeitete, dem konnte der Hinweis „erreicht kein Postfach“ eine neuere Meldung überschreiben, etwa die zu einer fehlenden Angabe. Die neuere bleibt jetzt stehen.

@@ -105,6 +105,17 @@ def test_interner_absender_bekommt_internen_text(graph):
     assert "intern weg" in html and "extern weg" not in html
 
 
+@pytest.mark.parametrize("betreff", ["[Absender nicht bestätigt] Angebot", "Angebot [verschlüsselt, Absender nicht bestätigt]"])
+def test_vermerk_des_gateways_geht_nicht_nach_aussen(betreff):
+    """Der Vermerk ist für den eigenen Mitarbeiter. Der Absender draußen bekommt seinen eigenen Betreff zurück."""
+    import email
+    import email.policy
+    msg = email.message_from_string(f"Subject: {betreff}\nMessage-ID: <1@extern.example>\n\nx", policy=email.policy.default)
+    antwort = email.message_from_bytes(oof_ablage.antwort_bauen("b@t.example", "kunde@extern.example", msg, "<p>weg</p>", "de"),
+                                       policy=email.policy.default)
+    assert antwort["Subject"] == "Automatische Antwort: Angebot"
+
+
 def test_englisches_postfach_bekommt_englischen_betreff(graph):
     graph["locale"] = "en-US"
     _lauf()

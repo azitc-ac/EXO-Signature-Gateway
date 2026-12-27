@@ -15,6 +15,7 @@ from __future__ import annotations
 import base64
 import json
 import logging
+import time
 
 log = logging.getLogger(__name__)
 
@@ -67,6 +68,25 @@ def _frische_rollen(scope: str) -> set[str] | None:
         graph_client.reset_msal_app()
         log.info("Anwendungsrechte geändert: neues Token für den Betrieb (%s)", scope.split("/")[2])
     return frisch
+
+
+NACHFRAGE_ABSTAND_S = 60
+_zuletzt_nachgefragt: dict[str, float] = {}
+
+
+def rolle_nachgeholt(rolle: str, scope: str = EXCHANGE) -> bool:
+    """Nach einer abgelehnten Anmeldung: Fehlt dem Betrieb die Rolle nur, weil sein Token älter ist als ihre Erteilung?
+
+    Entra trägt eine erteilte Rolle erst nach einigen Minuten in neue Tokens ein. Ein Token aus dieser Zwischenzeit bliebe
+    sonst bis zu 90 Minuten im Einsatz. True = jetzt liegt ein Token mit der Rolle vor, ein zweiter Versuch lohnt sich.
+    Je Rolle höchstens eine Nachfrage in `NACHFRAGE_ABSTAND_S`; trägt das Token die Rolle schon, liegt es nicht daran."""
+    if rolle in (_rollen_im_cache(scope) or set()):
+        return False
+    jetzt = time.monotonic()
+    if jetzt - _zuletzt_nachgefragt.get(rolle, -NACHFRAGE_ABSTAND_S) < NACHFRAGE_ABSTAND_S:
+        return False
+    _zuletzt_nachgefragt[rolle] = jetzt
+    return rolle in (_frische_rollen(scope) or set())
 
 
 def graph_rollen() -> set[str] | None:
