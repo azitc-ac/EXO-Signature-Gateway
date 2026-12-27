@@ -262,6 +262,68 @@ def test_echtes_html_aus_outlook_classic(kampagne, monkeypatch):
     assert "Max Mustermann" in aus and "Diese Nachricht kann vertrauliche" in aus and aus.count("cid:image001") == 1
 
 
+MESSE = "<table><tr><td>TERMIN</td><td>Besuchen Sie uns auf der Fachmesse in Halle 5</td></tr></table>"
+
+
+@pytest.mark.parametrize("neu", ['<img src="https://firma.example/neu.png">', "<p>[StdBan]</p>"], ids=["Bild", "Text"])
+@pytest.mark.parametrize("alt_text", ["TERMINBesuchen Sie uns auf der Fachmesse in Halle 5", "TERMINBesuchen Sie uns auf der Fachmesse"],
+                         ids=["ganz", "gekuerzt"])
+def test_classic_macht_aus_dem_textbanner_ein_bild(kampagne, monkeypatch, neu, alt_text):
+    """Outlook classic verwandelt einen Banner mit Text beim Senden in ein Bild, der Text steht im alt-Text. Der alte muss
+    heraus und der gültige hinein; ist er selbst der gültige, kommt kein zweiter dazu."""
+    echt = signature_engine.render
+    inhalt = {"Alt": MESSE, "StdBan": neu}
+    monkeypatch.setattr(signature_engine, "render", lambda u, template_name=None, **kw:
+                        (inhalt[template_name], "") if template_name in inhalt else echt(u, template_name, **kw))
+    html, k = _entwurf(_teil("banner", "Alt", MESSE), _teil("disclaimer", "StdDis"))
+    bild = f'<p class=MsoNormal><img width=600 src="cid:image002.png@01DD" alt="{alt_text}"></p>'
+    dis = addin_block.teil_markiert("disclaimer", "<p>[StdDis]</p>")
+    logo = '<img src="cid:image001.png@01DD" alt="Logo TERMIN">'
+    nackt = html[:html.index("<!-- exo-zusatz")] + logo + bild + dis
+    _, aus = _versenden(kampagne, nackt, k)
+    assert "image002" not in aus and "image001" in aus
+    assert aus.count("neu.png" if "img" in neu else "[StdBan]") == 1 and aus.count("[StdDis]") == 1
+    kampagne["TEMPLATE_POLICIES"] = {**kampagne["TEMPLATE_POLICIES"], "banner": "Alt"}
+    _, aus = _versenden(kampagne, nackt, k)
+    assert aus.count("image002") == 1 and "Halle 5</td>" not in aus, "zweiter Banner neben dem Bild"
+
+
+def test_kopf_eines_anderen_banners_belegt_keinen_aus_bild(kampagne, monkeypatch):
+    """Der alte Banner ist nicht zu finden, der gültige besteht nur aus einem Bild: Der Kopf nennt den alten und darf nicht als
+    Beleg für den neuen gelten, sonst ginge die Mail ohne Banner hinaus."""
+    echt = signature_engine.render
+    inhalt = {"Alt": MESSE, "StdBan": '<img src="https://firma.example/neu.png">'}
+    monkeypatch.setattr(signature_engine, "render", lambda u, template_name=None, **kw:
+                        (inhalt[template_name], "") if template_name in inhalt else echt(u, template_name, **kw))
+    html, k = _entwurf(_teil("banner", "Alt", MESSE))
+    assert _versenden(kampagne, html[:html.index("<!-- exo-zusatz")], k)[1].count("neu.png") == 1
+
+
+def test_bild_des_alten_banners_geht_mit_seinem_anhang():
+    import mail_processor
+    msg = email.message_from_string(
+        "MIME-Version: 1.0\nContent-Type: multipart/related; boundary=B\n\n--B\nContent-Type: text/html; charset=utf-8\n\n"
+        '<p>Text</p><img src="cid:logo@x" alt="Logo"><img src="cid:alt@x" alt="TERMINBesuchen Sie uns auf der Fachmesse in Halle 5">\n'
+        "--B\nContent-Type: image/png\nContent-ID: <logo@x>\n\nA\n--B\nContent-Type: image/png\nContent-ID: <alt@x>\n\nB\n--B--\n")
+    addin_block._bild_entfernen(msg, addin_block.als_bild(mail_processor.extract_html(msg), MESSE))
+    assert [t.get("Content-ID") for t in msg.walk() if t.get_content_type() == "image/png"] == ["<logo@x>"]
+    assert "cid:alt@x" not in mail_processor.extract_html(msg) and "cid:logo@x" in mail_processor.extract_html(msg)
+
+
+@pytest.mark.parametrize("behaelt,bleibt", [("disclaimer", []), ("beide", ["StdBan"])])
+def test_interne_mail_verliert_den_banner_fuer_externe(kampagne, monkeypatch, behaelt, bleibt):
+    """Von Hand gewählte Signatur, danach nur noch Kollegen im An-Feld: Hat das Add-in den Block nicht gewechselt, nimmt das
+    Gateway den Banner heraus. Hineingeschriebenes bleibt."""
+    import intern
+    kampagne.update(INTERN_BEHAELT=behaelt, SIGN_INTERNAL_ONLY_MAIL=True)
+    monkeypatch.setattr(intern, "alle_intern", lambda *a, **kw: True)
+    html, k = _entwurf(_teil("banner", "Alt"), _teil("disclaimer", "StdDis"))
+    _, aus = _versenden(kampagne, html, k)
+    assert _namen(aus) == ["StdSig", *bleibt, "StdDis"]
+    _, aus = _versenden(kampagne, html.replace("[Alt]", "[Alt] siehe unten"), k)
+    assert "siehe unten" in aus
+
+
 def test_bild_der_signatur_ist_nicht_der_banner(kampagne, monkeypatch):
     banner = '<table><tr><td><img src="https://firma.example/alt.png"></td></tr></table>'
     logo = '<table><tr><td><img src="https://firma.example/logo.png"></td></tr></table>'

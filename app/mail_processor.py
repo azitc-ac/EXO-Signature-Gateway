@@ -372,8 +372,10 @@ def zusatz_im_entwurf(msg: email.message.Message, teile: list[dict],
         return gefunden
     for t in teile:
         if t["slot"] in kopf:
-            ohne_text = not text_zeilen(t["html"])
-            vorhanden = (ohne_text or (block and _anteil_vorhanden(t["html"], block))
+            # Ein Banner nur aus Bild ist am Inhalt nicht zu prüfen: Es zählt der Kopf, aber nur für die Vorlage, die er nennt.
+            genannt = addin_block.gesetzter_teil(msg, t["slot"])[0]
+            ohne_text = not text_zeilen(t["html"]) and genannt in ("", sig_thread.vorlage_kennung(t["vorlage"]))
+            vorhanden = (ohne_text or addin_block.als_bild(bereich, t["html"]) is not None or (block and _anteil_vorhanden(t["html"], block))
                          or _anteil_vorhanden(t["html"], bereich)
                          or addin_block.enthaelt(bereich, addin_block.gesetzter_teil(msg, t["slot"])[1]))
             if not vorhanden and geloescht is not None:

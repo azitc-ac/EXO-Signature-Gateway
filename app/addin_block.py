@@ -149,6 +149,36 @@ def _element_mit(html: str, ab: str, bilder: set[str]) -> tuple[int, int] | None
     return None
 
 
+def als_bild(html: str, vorlage_html: str) -> tuple[int, int] | None:
+    """Das Bild, in das Outlook classic einen Banner mit Text beim Senden verwandelt hat: Der Text der Vorlage steht dann im
+    alt-Text. Der darf gekürzt sein, aber nicht beliebig kurz, sonst träfe er auch ein Logo."""
+    soll = kern(vorlage_html)
+    if not soll:
+        return None
+    for m in re.finditer(r"""<img\b[^>]*?\balt\s*=\s*(?:"([^"]*)"|'([^']*)')[^>]*>""", html, re.I):
+        k = kern(m[1] if m[1] is not None else m[2])
+        if k == soll or (len(k) >= 20 and soll.startswith(k)):
+            return m.start(), m.end()
+    return None
+
+
+def _bild_entfernen(msg: email.message.Message, spanne: tuple[int, int]) -> None:
+    """Dieses Bild aus dem HTML-Teil nehmen, samt seinem Inline-Anhang, wenn ihn sonst nichts mehr zeigt."""
+    for teil in msg.walk():
+        if teil.get_content_type() != "text/html" or teil.is_multipart():
+            continue
+        zeichensatz = teil.get_content_charset() or "utf-8"
+        html = (teil.get_payload(decode=True) or b"").decode(zeichensatz, errors="replace")
+        quelle = re.search(r"""\bsrc\s*=\s*["']?cid:([^"'>\s]+)""", html[spanne[0]:spanne[1]], re.I)
+        neu = html[:spanne[0]] + html[spanne[1]:]
+        mail_processor._set_part_payload(teil, neu, zeichensatz)
+        if quelle and f"cid:{quelle[1].lower()}" not in neu.lower():
+            for eltern in [t for t in msg.walk() if t.is_multipart()]:
+                eltern.set_payload([k for k in eltern.get_payload() if
+                                    (k.get("Content-ID") or "").strip().strip("<>").lower() != quelle[1].lower()])
+        return
+
+
 def _kennung_nachtragen(msg: email.message.Message, spanne: tuple[int, int]) -> None:
     """Den Banner im HTML-Teil wieder in seinen Bereich setzen, als hätte der Client ihn nie entfernt."""
     for teil in msg.walk():
@@ -178,6 +208,12 @@ def _ohne_kennung(msg: email.message.Message, html: str, ab: str, namen: set[str
     if spanne:
         _kennung_nachtragen(msg, spanne)
         return NACHGETRAGEN
+    for v in vorlagen:
+        bild = als_bild(bereich, v)
+        if bild:
+            _bild_entfernen(msg, bild)
+            _aus_kopf(msg, {"banner"})
+            return "entfernt"
     da = enthaelt(bereich, ab)
     da = da or any(mail_processor.steht_im_entwurf(html, v) for v in vorlagen)
     if not da and (not ab or ab.startswith("0-")):            # nur Bild

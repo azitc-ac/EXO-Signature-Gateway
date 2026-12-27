@@ -5,6 +5,14 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.216 — 2026-12-27 — Banner: der richtige, auch aus Outlook classic und bei internen Mails
+
+- **Outlook classic:** Outlook wandelt einen Banner mit Text beim Senden manchmal in ein Bild um. Das Gateway erkannte ihn dann nicht mehr: Nach einem Kampagnenwechsel ging der alte Banner hinaus statt des neuen, ohne Wechsel konnte er doppelt erscheinen. Jetzt erkennt es ihn am Alternativtext des Bildes.
+- **Banner nur aus einem Bild:** Stand noch der Banner einer anderen Kampagne im Entwurf, konnte der neue fehlen. Jetzt wird er angehängt.
+- **Mails nur an Kollegen:** War der Entwurf erst an externe Empfänger gerichtet und die Signatur von Hand gewählt, blieb deren Banner stehen, obwohl interne Mails keinen bekommen. Das Gateway nimmt ihn jetzt heraus, solange niemand hineingeschrieben hat.
+
+**Zu tun:** Nichts.
+
 ## v1.17.215 — 2026-12-27 — Verschlüsselung gilt auch für interne Empfänger, wenn sie verlangt ist; Abwesenheit und Kampagnen speichern keine falsche Vorbelegung
 
 - **Vertraulichkeit:** Ist „Rein interne Mails auch signieren“ aus (ab Werk), gab das Gateway Mails an interne Empfänger unverändert weiter, ohne `#enc`, „Verschlüsseln“ oder eine Verschlüsselungsregel zu beachten. Lesbar kamen sie deshalb in zwei Fällen an: wenn „an ausschließlich interne Empfänger normal zustellen“ ausgeschaltet war, und in der Betriebsart „SMTP Port 25“ bei den internen Empfängern einer Mail, die auch nach außen ging. Jetzt werden sie verschlüsselt, oder der Absender bekommt eine Meldung mit dem Grund.

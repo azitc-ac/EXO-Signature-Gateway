@@ -2374,7 +2374,8 @@ class SignatureHandler:
             # (BAUSTEIN_*_ADDIN), hängt das Gateway sie nicht noch einmal an.
             # Vorher: Trägt der Entwurf noch den Banner einer anderen Kampagne, kommt er heraus —
             # sonst stünden zwei in der Mail. Nur wo das Gateway Banner baut (_zusatz ist danach gefiltert).
-            if "banner" in _zusatz:
+            # Auch für rein interne Post, die keinen Banner bekommt: Einer, der für externe Empfänger eingesetzt war, muss heraus.
+            if "banner" in _zusatz or (_empf_alle_intern and not _nogw and _policies_mod.gateway_baut("banner")):
                 import addin_block
                 _teil = {t["slot"]: t for t in _zusatz_liste}
                 _abgleich = addin_block.banner_abgleichen(
