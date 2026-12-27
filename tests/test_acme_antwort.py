@@ -31,7 +31,7 @@ def welt(monkeypatch, tmp_path):
     import notification
     import smime_store
     w = {"leitung": True, "hinaus": [], "ausgeloest": 0, "takt": 0, "je_takt": None, "mails": [],
-         "ergebnis": {"status": "valid", "certificate": "u"}, "gewartet": [], "ziel": domain_routing.EXO}
+         "ergebnis": {"status": "valid", "certificate": "u"}, "gewartet": [], "fehler": {}, "aufrufe": [], "ziel": domain_routing.EXO}
     werte = {"REINJECT_MODE": "smtp", "ACME_REPLY_METHOD": "auto", "NOTIFY_CERT_RENEWAL": True, "MAILBOX_CONFIG": {}}
     monkeypatch.setattr(acme_state, "ACME_DIR", tmp_path / "acme")
     (tmp_path / "acme").mkdir()
@@ -60,21 +60,41 @@ def welt(monkeypatch, tmp_path):
         def __init__(self, *a, **k):
             pass
 
+        async def _aufruf(self, name, sonst=None):
+            """Fehler der Reihe nach aus w["fehler"][name]; ist die Liste leer, gelingt der Aufruf."""
+            w["aufrufe"].append(name)
+            if w["fehler"].get(name):
+                raise w["fehler"][name].pop(0)
+            return sonst
+
         async def trigger_challenge(self, url):
+            await self._aufruf("trigger")
             w["ausgeloest"] += 1
 
         async def poll_order_status(self, url, timeout_sec=0):
+            await self._aufruf("poll")
             if isinstance(w["ergebnis"], Exception):
                 raise w["ergebnis"]
             return w["ergebnis"]
 
+        async def finalize(self, url, csr):
+            await self._aufruf("finalize")
+
+        async def _post(self, url, payload):
+            await self._aufruf("warten")
+            return httpx.Response(200, json={"status": "valid", "certificate": "u"}, request=httpx.Request("POST", url))
+
         async def download_certificate(self, url):
-            return "PEM"
+            return await self._aufruf("download", "PEM")
 
     async def fertig(order, pem, mail, fid):
         acme_state.save_order(mail, {**order, "status": "fertig"})
     monkeypatch.setattr(acme_state, "AcmeClient", Client)
     monkeypatch.setattr(acme_state, "_zertifikat_uebernehmen", fertig)
+
+    async def kein_widerruf(*a, **k):
+        pytest.fail("nach der Bestellung noch einmal widerrufen")
+    monkeypatch.setattr(acme_state, "_revoke_existing_cert_before_reissue", kein_widerruf)
     echt = asyncio.sleep
 
     async def schlaf(s):
@@ -291,6 +311,72 @@ def test_jeder_laufende_zustand_steht_an_allen_stellen():
         assert html.count(f"'{z}'") == 2 and f"\n  {z}:" in html, z
 
 
+# ── Server- und Netzfehler nach dem Widerruf ──────────────────────────────────
+
+SCHRITTE = ["trigger", "poll", "finalize", "warten", "download"]
+_BEREIT = {"status": "ready", "finalize": "https://x/f"}
+
+
+def _fehler(art):
+    return {"500": acme_client.AcmeFehler("x", 500), "503 im Text": RuntimeError("ACME finalize failed: 503 later"),
+            "http": httpx.HTTPStatusError("x", request=httpx.Request("POST", "https://x"), response=httpx.Response(502)),
+            "netz": httpx.ConnectError("weg"), "frist": httpx.ReadTimeout("t"),
+            "403": acme_client.AcmeFehler("x", 403), "404 im Text": RuntimeError("ACME challenge trigger failed: 404 no")}[art]
+
+
+@pytest.mark.parametrize("art", ["500", "503 im Text", "http", "netz", "frist"])
+@pytest.mark.parametrize("schritt", SCHRITTE)
+def test_einzelner_fehler_beendet_die_bestellung_nicht(welt, schritt, art):
+    welt["ergebnis"], welt["fehler"] = _BEREIT, {schritt: [_fehler(art)]}
+    assert _abschliessen(token_part1="", csr_der_b64="AAAA")["status"] == "fertig" and welt["mails"] == []
+    assert acme_state.WIEDERHOLUNG_ABSTAND_S[0] in welt["gewartet"] and welt["ausgeloest"] == 1
+
+
+@pytest.mark.parametrize("schritt", SCHRITTE)
+def test_dauerhafter_fehler_endet_nach_allen_versuchen(welt, schritt):
+    n = len(acme_state.WIEDERHOLUNG_ABSTAND_S)
+    welt["ergebnis"], welt["fehler"] = _BEREIT, {schritt: [_fehler("500") for _ in range(50)]}
+    o = _abschliessen(token_part1="", csr_der_b64="AAAA")
+    assert o["status"] == "error" and welt["aufrufe"].count(schritt) == n + 1 and len(welt["mails"]) == 1
+    assert o["error"] == f"Nach {n + 1} Versuchen aufgegeben: CASTLE meldet einen Serverfehler (HTTP 500)."
+    gewartet = [g for g in welt["gewartet"] if g in acme_state.WIEDERHOLUNG_ABSTAND_S[1:]]
+    assert gewartet == list(acme_state.WIEDERHOLUNG_ABSTAND_S[1:])
+
+
+@pytest.mark.parametrize("art", ["403", "404 im Text"])
+@pytest.mark.parametrize("schritt", SCHRITTE)
+def test_ablehnung_endet_sofort(welt, schritt, art):
+    welt["ergebnis"], welt["fehler"] = _BEREIT, {schritt: [_fehler(art)]}
+    o = _abschliessen(token_part1="", csr_der_b64="AAAA")
+    assert o["status"] == "error" and welt["aufrufe"].count(schritt) == 1 and "abgelehnt" in o["error"]
+
+
+def test_jeder_schritt_zaehlt_fuer_sich(welt):
+    """Drei Fehler je Schritt sind zusammen mehr als die erlaubten Versuche, der Ablauf kommt trotzdem voran."""
+    welt["ergebnis"], welt["fehler"] = _BEREIT, {s: [_fehler("netz") for _ in range(3)] for s in ("trigger", "poll", "finalize")}
+    assert _abschliessen(token_part1="", csr_der_b64="AAAA")["status"] == "fertig"
+
+
+def test_zweites_ausloesen_abgelehnt_zustand_entscheidet(welt):
+    """Der erste Aufruf kam an, nur die Antwort ging verloren: Der zweite scheitert mit 4xx, die Bestellung ist gut."""
+    welt["fehler"] = {"trigger": [_fehler("frist"), _fehler("403")]}
+    assert _abschliessen(token_part1="")["status"] == "fertig" and welt["aufrufe"] == ["trigger", "trigger", "poll", "download"]
+
+
+def test_versuche_ueberstehen_einen_neustart(welt):
+    n = len(acme_state.WIEDERHOLUNG_ABSTAND_S)
+    welt["fehler"] = {"poll": [_fehler("500") for _ in range(50)]}
+    o = _abschliessen(token_part1="", status="validating", schritt="validating", versuche=n)
+    assert o["status"] == "error" and welt["aufrufe"] == ["poll"]
+
+
+def test_zuruecksetzen_waehrend_der_wartezeit_beendet_still(welt):
+    welt["fehler"] = {"poll": [_fehler("500") for _ in range(50)]}
+    welt["je_takt"] = lambda n: n == 2 and acme_state._orders.clear()
+    acme_state.save_order(EMAIL, {"email": EMAIL})
+    assert _abschliessen(token_part1="") is None and welt["mails"] == []
+
+
 # ── Gründe: deutscher Satz statt Rohtext ──────────────────────────────────────
 
 _HTTP500 = httpx.HTTPStatusError("Server error '500 Internal Server Error' for url", request=httpx.Request("POST", "https://x"),
@@ -306,7 +392,7 @@ def test_kein_rohtext_im_grund(welt, fehler):
     o = _abschliessen(token_part1="")
     assert o["status"] == "error" and str(fehler) == o["error_detail"]
     for grund in (o["error"], welt["mails"][0][1], acme_state.offene_fehler()[EMAIL]):
-        assert grund.startswith(("CASTLE ", "Die Bestellung ")) and grund.endswith(".")
+        assert grund.startswith(("CASTLE ", "Die Bestellung ", "Nach 6 Versuchen aufgegeben: CASTLE ")) and grund.endswith(".")
         for wort in ("ACME", "did not", "failed", "error", "found", "refused", "finalize", "status="):
             assert wort not in grund, grund
 

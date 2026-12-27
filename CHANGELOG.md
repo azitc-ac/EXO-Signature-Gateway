@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.228 — 2026-12-28 — CASTLE: Netz- und Serverfehler beenden eine Bestellung nicht mehr
+
+- **CASTLE:** Ein einzelner Netz- oder Serverfehler, während das Gateway auf die Prüfung wartete oder das Zertifikat abholte, beendete die ganze Bestellung. Bei einer Erneuerung war das alte Zertifikat dann schon widerrufen, und das Postfach signierte nicht mehr. Jetzt wiederholt das Gateway den gescheiterten Schritt bis zu fünfmal mit wachsendem Abstand, auch über einen Neustart hinweg. Lehnt CASTLE die Bestellung ab, endet sie wie bisher sofort.
+
+**Zu tun:** Nichts.
+
 ## v1.17.227 — 2026-12-28 — Verschlüsselungsregel gilt auch bei angehängter Kalenderdatei
 
 - **Sicherheit:** Hing an einer Mail eine Kalenderdatei (`.ics`) oder eine Mail mit einer Einladung, hielt das Gateway die ganze Mail für einen Termin und gab sie unverändert weiter: ohne Signatur und trotz S/MIME-Regel „Verschlüsseln“ offen, ohne Hinweis an den Absender. Mit `#enc` im Betreff oder dem Knopf im Add-in wurde sie angehalten. Betroffen sind auch frühere Fassungen, darunter 1.17.1.

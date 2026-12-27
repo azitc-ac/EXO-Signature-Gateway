@@ -193,15 +193,26 @@ def _register_task(email: str, task: "asyncio.Task") -> None:
     task.add_done_callback(lambda _t: _running_tasks.pop(email, None))
 
 
+def _http_status(exc: Exception) -> int:
+    """HTTP-Status hinter einem Fehler des ACME-Clients, 0 ohne Antwort."""
+    status = int(getattr(exc, "status", 0) or getattr(getattr(exc, "response", None), "status_code", 0) or 0)
+    if status:
+        return status
+    # acme_client (gemeinsam mit dem Relay) nennt den HTTP-Status nur bei der Bestellung als Feld, sonst im Text.
+    m = re.match(r"ACME [\w-]+(?: \w+)* failed: (\d{3})\b", str(exc))
+    return int(m.group(1)) if m else 0
+
+
+def _lohnt_neuen_versuch(exc: Exception) -> bool:
+    """Wie `voruebergehend`, auch für Fehler, die den Status nur im Text nennen."""
+    status = _http_status(exc)
+    return status >= 500 if status else voruebergehend(exc)
+
+
 def fehlergrund(exc: Exception) -> str:
     """Der Grund für Oberfläche und Mail an die Administration: ein deutscher Satz ohne Rohtext. Die Antwort der
     Zertifizierungsstelle steht daneben im Vorgang (`error_detail`) und im Protokoll."""
-    antwort = getattr(exc, "response", None)
-    status = int(getattr(exc, "status", 0) or getattr(antwort, "status_code", 0) or 0)
-    if not status:
-        # acme_client (gemeinsam mit dem Relay) nennt den HTTP-Status nur bei der Bestellung als Feld, sonst im Text.
-        m = re.match(r"ACME [\w-]+(?: \w+)* failed: (\d{3})\b", str(exc))
-        status = int(m.group(1)) if m else 0
+    status = _http_status(exc)
     if status >= 500:
         return f"CASTLE meldet einen Serverfehler (HTTP {status})."
     if status:
@@ -515,64 +526,100 @@ async def _antwort_abwarten(order: dict) -> tuple[str, str]:
 
 
 async def complete_order_after_challenge(order: dict) -> None:
-    """
-    Background task that runs after the challenge reply has been sent.
-    Polls for order 'ready', submits CSR, downloads cert, imports into smime_store.
-    """
+    """Hintergrundaufgabe nach der Antwort: Zustellung abwarten, Challenge auslösen, auf „ready“ warten, CSR einreichen,
+    Zertifikat abholen und ablegen.
+
+    Das alte Zertifikat ist hier schon widerrufen. Ein Server- oder Netzfehler beendet den Ablauf deshalb nicht: Er setzt
+    mit Abstand am gespeicherten Zustand wieder auf, je Schritt mit eigener Zählung, auch nach einem Neustart
+    (resume_pending_polls). Eine Ablehnung (4xx) und eine abgelaufene Frist fallen beim nächsten Mal genauso aus."""
     email = order["email"]
     fid = order.get("flow_id", "?")
-    log.info("[acme:%s] polling order for %s after challenge reply", fid, email)
-
-    key = get_or_create_account_key(email)
-    _staging = order.get("directory_url", "") == CASTLE_STAGING
-    client = AcmeClient(
-        order.get("directory_url", CASTLE_DIRECTORY),
-        key,
-        account_url=get_account_url(email, staging=_staging),
-    )
-
-    try:
-        # validating/finalizing (nach Neustart wieder aufgenommen): Die Challenge
-        # ist schon ausgelöst — nicht erneut warten und auslösen.
-        if order.get("status") not in ("validating", "finalizing"):
-            grund, detail = await _antwort_abwarten(order)
-            if grund:
-                log.error("[acme:%s] Antwort an CASTLE für %s nicht zugestellt: %s %s", fid, email, grund, detail)
-                await _gescheitert(email, order, grund, detail)
+    while True:
+        try:
+            cert_pem = await _bis_zum_zertifikat(order, email, fid)
+            break
+        except Exception as exc:                                   # noqa: BLE001
+            aktuell = get_order(email)
+            if not aktuell or aktuell.get("flow_id") != order.get("flow_id"):
+                return                                             # inzwischen zurückgesetzt
+            schritt = aktuell.get("status")
+            n = int(aktuell.get("versuche") or 0) if aktuell.get("schritt") == schritt else 0
+            if not _lohnt_neuen_versuch(exc) or n >= len(WIEDERHOLUNG_ABSTAND_S):
+                log.error("[acme:%s] order completion failed for %s: %s", fid, email, exc)
+                grund = fehlergrund(exc)
+                await _gescheitert(email, aktuell, f"Nach {n + 1} Versuchen aufgegeben: {grund}" if n else grund,
+                                   str(exc) or type(exc).__name__)
                 return
-            # Der Mailserver von CASTLE (Cloudflare Email Routing) leitet noch weiter; zu früh
-            # ausgelöst gilt die Challenge als „invalid“. 30 s Puffer.
-            await asyncio.sleep(30)
-            # Trigger challenge validation on ACME server side
-            await client.trigger_challenge(order["challenge_url"])
-            save_order(email, {**order, "status": "validating"})
-            log.info("[acme:%s] challenge triggered for %s, order now validating", fid, email)
-
-        # Poll until "ready" (CASTLE staging can take >10 min — use 30 min window)
-        log.info("[acme:%s] polling order status for %s (timeout 1800s)", fid, email)
-        order_data = await client.poll_order_status(order["order_url"], timeout_sec=1800)
-        status = order_data.get("status")
-        if status not in ("ready", "valid"):
-            log.error("[acme:%s] order for %s ended with status=%s", fid, email, status)
-            await _gescheitert(email, order, "CASTLE hat die Bestellung für ungültig erklärt." if status == "invalid"
-                               else f"Die Bestellung endete bei CASTLE im Zustand „{status}“.")
-            return
-        if status == "valid":
-            # Finalize lief schon vor einem Neustart durch (Zustand „finalizing“):
-            # nicht noch einmal einreichen, nur das Zertifikat abholen.
-            cert_url = order_data.get("certificate")
-            log.info("[acme:%s] order for %s already valid — downloading certificate", fid, email)
-        else:
-            cert_url = await _finalisieren(client, order, order_data, email, fid)
-
-        log.info("[acme:%s] order valid for %s — downloading certificate", fid, email)
-        # Download cert
-        cert_pem = await client.download_certificate(cert_url)
+            log.warning("[acme:%s] Schritt „%s“ für %s gescheitert (%s) — neuer Versuch in %d s",
+                        fid, schritt, email, exc or type(exc).__name__, WIEDERHOLUNG_ABSTAND_S[n])
+            save_order(email, {**aktuell, "schritt": schritt, "versuche": n + 1})
+            await asyncio.sleep(WIEDERHOLUNG_ABSTAND_S[n])
+            weiter = get_order(email)
+            if not weiter or weiter.get("flow_id") != order.get("flow_id"):
+                return
+            order = weiter
+    if cert_pem is None:
+        return                                                     # gescheitert und schon gemeldet
+    try:
         await _zertifikat_uebernehmen(order, cert_pem, email, fid)
-
-    except Exception as exc:
+    except Exception as exc:                                       # noqa: BLE001
         log.error("[acme:%s] order completion failed for %s: %s", fid, email, exc)
         await _gescheitert(email, order, fehlergrund(exc), str(exc) or type(exc).__name__)
+
+
+async def _bis_zum_zertifikat(order: dict, email: str, fid: str) -> bytes | None:
+    """Ein Durchgang ab dem gespeicherten Zustand. None: endgültig gescheitert, schon gemeldet."""
+    log.info("[acme:%s] polling order for %s after challenge reply", fid, email)
+    # Je Durchgang ein neuer Client: Nach einem abgebrochenen Aufruf wäre dessen Nonce womöglich schon verbraucht.
+    client = AcmeClient(
+        order.get("directory_url", CASTLE_DIRECTORY),
+        get_or_create_account_key(email),
+        account_url=get_account_url(email, staging=order.get("directory_url", "") == CASTLE_STAGING),
+    )
+    # validating/finalizing (nach Neustart wieder aufgenommen): Die Challenge
+    # ist schon ausgelöst — nicht erneut warten und auslösen.
+    if order.get("status") not in ("validating", "finalizing"):
+        grund, detail = await _antwort_abwarten(order)
+        if grund:
+            log.error("[acme:%s] Antwort an CASTLE für %s nicht zugestellt: %s %s", fid, email, grund, detail)
+            await _gescheitert(email, order, grund, detail)
+            return None
+        erneut = bool(order.get("versuche")) and order.get("schritt") == "challenge_replied"
+        save_order(email, {**order, "status": "challenge_replied"})
+        # Der Mailserver von CASTLE (Cloudflare Email Routing) leitet noch weiter; zu früh
+        # ausgelöst gilt die Challenge als „invalid“. 30 s Puffer.
+        await asyncio.sleep(30)
+        # Trigger challenge validation on ACME server side
+        try:
+            await client.trigger_challenge(order["challenge_url"])
+        except Exception as exc:                                   # noqa: BLE001
+            # Kam schon der vorige Aufruf an und ging nur die Antwort verloren, lehnt der Server den zweiten womöglich
+            # ab. Der Zustand der Bestellung sagt, was gilt.
+            if not (erneut and 400 <= _http_status(exc) < 500):
+                raise
+            log.info("[acme:%s] erneutes Auslösen für %s abgelehnt (%s) — Zustand der Bestellung entscheidet", fid, email, exc)
+        save_order(email, {**order, "status": "validating"})
+        log.info("[acme:%s] challenge triggered for %s, order now validating", fid, email)
+
+    # Poll until "ready" (CASTLE staging can take >10 min — use 30 min window)
+    log.info("[acme:%s] polling order status for %s (timeout 1800s)", fid, email)
+    order_data = await client.poll_order_status(order["order_url"], timeout_sec=1800)
+    status = order_data.get("status")
+    if status not in ("ready", "valid"):
+        log.error("[acme:%s] order for %s ended with status=%s", fid, email, status)
+        await _gescheitert(email, order, "CASTLE hat die Bestellung für ungültig erklärt." if status == "invalid"
+                           else f"Die Bestellung endete bei CASTLE im Zustand „{status}“.")
+        return None
+    if status == "valid":
+        # Finalize lief schon durch (Neustart oder neuer Versuch): nicht noch
+        # einmal einreichen, nur das Zertifikat abholen.
+        cert_url = order_data.get("certificate")
+        log.info("[acme:%s] order for %s already valid — downloading certificate", fid, email)
+    else:
+        cert_url = await _finalisieren(client, order, order_data, email, fid)
+
+    log.info("[acme:%s] order valid for %s — downloading certificate", fid, email)
+    return await client.download_certificate(cert_url)
 
 
 async def _finalisieren(client, order: dict, order_data: dict, email: str, fid: str) -> str:
