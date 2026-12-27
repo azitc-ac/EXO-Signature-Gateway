@@ -2,14 +2,15 @@
 
 Invarianten:
 
-1. Die Originale werden erst gelöscht, NACHDEM die Erfolgsmail angenommen wurde.
-   Scheitert der Versand, bleibt alles stehen.
-2. Entfernt wird nur, was zur Positivliste UND zur Referenz der eigenen
+1. Jede passende Mail wird beim nächsten Takt nach „Gelöschte Elemente“ verschoben, aber erst, wenn ihr
+   Original für den Anhang gesichert ist. Scheitert der Versand der Erfolgsmail, wird er wiederholt.
+2. Angefasst wird nur, was zur Positivliste UND zur Referenz der eigenen
    bestätigten Bestellung passt. Fremder Absender, anderer Betreff, andere
    Referenz, andere Mail-Arten bleiben unberührt.
 3. EINE Erfolgsmail je Bestellung; Mails, die später eintreffen, werden still
-   entfernt (nur bis 24 h nach der Bestätigung), ohne neue Mail.
-4. Ohne Einwilligung, ohne Schalter, bei Hybrid-Postfächern: nichts.
+   verschoben (nur bis 24 h nach der Bestätigung), ohne neue Mail.
+4. Ohne Einwilligung, ohne Schalter, ohne Mails an Postfachinhaber, bei nicht angebundenen
+   Hybrid-Postfächern: nichts.
 """
 import asyncio
 from pathlib import Path
@@ -46,7 +47,7 @@ def welt(monkeypatch, tmp_path):
     monkeypatch.setattr(ews_onprem, "postfach_weg", lambda e: w["weg"])
 
     async def _liste(email, seit, ref=""):
-        return list(w["mails"])
+        return [m for m in w["mails"] if m["id"] not in w["geloescht"]]      # verschoben = nicht mehr im Posteingang
 
     async def _original(email, kennung):
         return f"From: x\r\nSubject: {kennung}\r\n\r\nText".encode()
@@ -85,26 +86,88 @@ def _lauf(w, minuten):
 
 # ── Sammeln und Erfolgsmail ───────────────────────────────────────────
 
-def test_zweite_mail_nach_90_s_eine_erfolgsmail_mit_zwei_anhaengen(welt):
+def test_jede_mail_verschwindet_sofort_und_haengt_an_der_einen_erfolgsmail(welt):
+    """Im Posteingang liegt zwischen zwei Takten nichts herum; gewartet wird nur mit der Erfolgsmail."""
     _vormerken(welt)
     welt["mails"] = [_mail("m1")]
     _lauf(welt, 1)
-    assert welt["gesendet"] == [] and welt["geloescht"] == []      # wartet auf die zweite
-    welt["mails"] = [_mail("m1"), _mail("m2", wann=T0 + timedelta(seconds=110))]
+    assert welt["geloescht"] == ["m1"] and welt["gesendet"] == []
+    welt["mails"].append(_mail("m2", wann=T0 + timedelta(seconds=110)))
     _lauf(welt, 2)
-    assert len(welt["gesendet"]) == 1
-    assert len(welt["gesendet"][0][2]) == 2
-    assert sorted(welt["geloescht"]) == ["m1", "m2"]
-    assert welt["gesendet"][0][2][0]["type"] == "application/octet-stream"
-    assert welt["gesendet"][0][2][0]["name"].endswith(".eml")
+    _lauf(welt, 6)
+    assert welt["geloescht"] == ["m1", "m2"] and welt["gesendet"] == []
+    welt["mails"].append(_erstellt("e1"))
+    _lauf(welt, 7)                                                 # vollständig: nicht bis zum Ende des Fensters warten
+    ((_, _, anhaenge),) = welt["gesendet"]
+    assert welt["geloescht"] == ["m1", "m2", "e1"]
+    import base64
+    inhalt = [base64.b64decode(a["data"]).decode() for a in anhaenge]
+    assert [k for k in ("m1", "m2", "e1") if any(f"Subject: {k}" in t for t in inhalt)] == ["m1", "m2", "e1"] and len(inhalt) == 3
+    assert all(a["type"] == "application/octet-stream" and a["name"].endswith(".eml") for a in anhaenge)
+    z = json.loads(ca_mails._pfad("order1").read_text())
+    assert z["originale"] == [], "nach dem Versand bleibt keine Kopie auf dem Gateway"
+
+
+def test_verschoben_wird_erst_wenn_das_original_gesichert_ist(welt, monkeypatch):
+    """Nach dem Verschieben gilt die Kennung nicht mehr: Was dann nicht im Zustand steht, fehlt im Anhang."""
+    _vormerken(welt)
+    welt["mails"] = [_mail("m1")]
+    gesichert = []
+
+    async def _loeschen(email, kennung):
+        gesichert.append(len(json.loads(ca_mails._pfad("order1").read_text())["originale"]))
+        return True
+    monkeypatch.setattr(ca_mails, "_loeschen", _loeschen)
+    _lauf(welt, 1)
+    assert gesichert == [1]
+
+
+def test_nicht_lesbares_original_bleibt_und_wird_noch_einmal_versucht(welt, monkeypatch):
+    _vormerken(welt)
+    welt["mails"] = [_mail("m1"), _mail("m2")]
+    echt = ca_mails._original
+
+    async def nur_m1(email, kennung):
+        return await echt(email, kennung) if kennung == "m1" else None
+    monkeypatch.setattr(ca_mails, "_original", nur_m1)
+    _lauf(welt, 1)
+    assert welt["geloescht"] == ["m1"]
+    monkeypatch.setattr(ca_mails, "_original", echt)
+    _lauf(welt, 3)
+    assert welt["geloescht"] == ["m1", "m2"]
+
+
+def test_nie_lesbares_original_bleibt_auch_nach_der_erfolgsmail(welt, monkeypatch):
+    _vormerken(welt)
+    welt["mails"] = [_mail("m1"), _mail("m2")]
+    echt = ca_mails._original
+
+    async def nur_m1(email, kennung):
+        return await echt(email, kennung) if kennung == "m1" else None
+    monkeypatch.setattr(ca_mails, "_original", nur_m1)
+    for minute in (1, 30, 32, 90):
+        _lauf(welt, minute)
+    assert len(welt["gesendet"]) == 1 and welt["geloescht"] == ["m1"]
+
+
+def test_ohne_mails_an_inhaber_bleibt_alles_im_posteingang(welt, monkeypatch):
+    """Es käme nie eine Erfolgsmail — dann darf auch nichts verschwinden."""
+    monkeypatch.setattr(ca_mails.settings_store, "get",
+                        lambda k, *a: {"CA_MAILS_ERSETZEN": True, "NOTIFY_USER_CERT": False}.get(k))
+    _vormerken(welt)
+    welt["mails"] = [_mail("m1"), _mail("m2")]
+    for minute in (1, 31):
+        _lauf(welt, minute)
+    assert welt["geloescht"] == [] and welt["gesendet"] == []
 
 
 def test_zweite_fehlt_mail_kommt_nie_nach_dem_fenster_eine_mail_ein_anhang(welt):
     _vormerken(welt)
     welt["mails"] = [_mail("m1")]
-    _lauf(welt, 4)
+    _lauf(welt, 1)
+    _lauf(welt, 29)
     assert welt["gesendet"] == []
-    _lauf(welt, ca_mails.SAMMELFENSTER_MIN)
+    _lauf(welt, 30)
     assert len(welt["gesendet"]) == 1 and len(welt["gesendet"][0][2]) == 1
     assert welt["geloescht"] == ["m1"]
 
@@ -115,48 +178,61 @@ def test_ohne_mail_wird_nichts_gesendet(welt):
     assert welt["gesendet"] == [] and welt["geloescht"] == []
 
 
-# ── Reihenfolge: erst Versand, dann Löschen (Gegenprobe-Test) ────────────────
+# ── Fehlerfälle: Versand, Verschieben ────────────────────────────────────────
 
-def test_versand_scheitert_nichts_wird_geloescht(welt):
+def test_versand_scheitert_wird_wiederholt_mit_allen_originalen(welt, caplog):
+    """Die Originale liegen dann schon in „Gelöschte Elemente“; die Kopien warten im Zustand auf den nächsten Takt."""
     _vormerken(welt)
     welt["mails"] = [_mail("m1"), _mail("m2")]
     welt["versand_ok"] = False
     _lauf(welt, 1)
-    assert welt["geloescht"] == []
+    _lauf(welt, 31)
     z = json.loads(ca_mails._pfad("order1").read_text())
-    assert z["erfolg_gesendet_am"] == ""                         # nächster Takt versucht es erneut
+    assert z["erfolg_gesendet_am"] == "" and len(z["originale"]) == 2
+    assert welt["geloescht"] == ["m1", "m2"] and "nicht versendet" in caplog.text
     welt["versand_ok"] = True
-    _lauf(welt, 2)
-    assert len(welt["gesendet"]) == 1 and sorted(welt["geloescht"]) == ["m1", "m2"]
+    _lauf(welt, 33)
+    assert len(welt["gesendet"]) == 1 and len(welt["gesendet"][0][2]) == 2
+
+
+def test_versand_scheitert_bis_zuletzt_steht_im_protokoll(welt, caplog):
+    _vormerken(welt)
+    welt["mails"] = [_mail("m1")]
+    welt["versand_ok"] = False
+    _lauf(welt, 31)
+    assert _lauf(welt, 24 * 60 + 1) is True and "endgültig nicht versendet" in caplog.text
 
 
 def test_zweiter_durchgang_sendet_und_loescht_nicht_noch_einmal(welt):
     _vormerken(welt)
     welt["mails"] = [_mail("m1"), _mail("m2")]
-    _lauf(welt, 1)
-    _lauf(welt, 2)
-    _lauf(welt, 3)
+    _lauf(welt, 41)
+    _lauf(welt, 42)
+    _lauf(welt, 43)
     assert len(welt["gesendet"]) == 1 and sorted(welt["geloescht"]) == ["m1", "m2"]
 
 
-def test_loeschen_scheitert_erfolgsmail_nicht_doppelt(welt):
+def test_verschieben_scheitert_wird_nachgeholt_ohne_doppelten_anhang(welt):
     _vormerken(welt)
     welt["mails"] = [_mail("m1"), _mail("m2")]
     welt["loeschen_ok"] = False
-    _lauf(welt, 1)
+    for minute in (1, 3, 31):
+        _lauf(welt, minute)
+    assert len(welt["gesendet"]) == 1 and len(welt["gesendet"][0][2]) == 2
     welt["loeschen_ok"] = True
-    _lauf(welt, 2)
-    assert len(welt["gesendet"]) == 1                            # nur eine Erfolgsmail
-    assert sorted(welt["geloescht"]) == ["m1", "m2"]             # Löschen wird nachgeholt
+    _lauf(welt, 33)
+    assert len(welt["gesendet"]) == 1 and sorted(welt["geloescht"]) == ["m1", "m2"]
 
 
-def test_zu_grosse_originale_werden_nicht_angehaengt_und_nicht_geloescht(welt, monkeypatch):
+def test_nicht_angehaengte_originale_bleiben_auf_dauer(welt, monkeypatch):
+    """Der nächste Durchgang darf sie nicht für Nachzügler halten: Sie hängen an keiner Mail."""
     _vormerken(welt)
     welt["mails"] = [_mail("m1"), _mail("m2")]
     monkeypatch.setattr(ca_mails, "MAX_ANHANG_BYTES", 40)
-    _lauf(welt, 1)
-    assert len(welt["gesendet"][0][2]) == 1
-    assert len(welt["geloescht"]) == 1
+    for minute in (1, 31, 33, 90):
+        _lauf(welt, minute)
+    assert len(welt["gesendet"]) == 1 and len(welt["gesendet"][0][2]) == 1
+    assert welt["geloescht"] == ["m1"]
 
 
 # ── Nachzügler ────────────────────────────────────────────────────────
@@ -164,9 +240,9 @@ def test_zu_grosse_originale_werden_nicht_angehaengt_und_nicht_geloescht(welt, m
 def test_nachzuegler_still_entfernt_ohne_neue_mail(welt):
     _vormerken(welt)
     welt["mails"] = [_mail("m1"), _mail("m2")]
-    _lauf(welt, 1)
+    _lauf(welt, 41)
     welt["mails"].append(_mail("m3", wann=T0 + timedelta(minutes=30)))
-    _lauf(welt, 40)
+    _lauf(welt, 80)
     assert len(welt["gesendet"]) == 1                            # keine zweite Meldung
     assert "m3" in welt["geloescht"]
     z = json.loads(ca_mails._pfad("order1").read_text())
@@ -217,7 +293,7 @@ def test_andere_mail_arten_bleiben_stehen(welt, mail):
 def test_positiv_mail_wird_trotz_fremder_mails_erfasst(welt):
     _vormerken(welt)
     welt["mails"] = [_mail("fremd", absender="x@example.org"), _mail("m1"), _mail("m2")]
-    _lauf(welt, 1)
+    _lauf(welt, 11)
     assert sorted(welt["geloescht"]) == ["m1", "m2"]
 
 
@@ -234,7 +310,7 @@ def test_betreff_mit_signaturvermerk_von_exchange_passt(welt):
     _vormerken(welt)
     welt["mails"] = [_mail("m1", betreff=f"[signiert von Beispiel AG] E-mail verification - {REF}"),
                      _mail("m2", betreff=f"[signiert von Beispiel AG] E-mail verification - {REF}")]
-    _lauf(welt, 1)
+    _lauf(welt, 11)
     assert sorted(welt["geloescht"]) == ["m1", "m2"]
 
 
@@ -250,7 +326,7 @@ def test_signaturvermerk_hinten_passt_ebenfalls(welt):
     _vormerken(welt)
     welt["mails"] = [_mail("m1", betreff=f"E-mail verification - {REF} [signiert von Beispiel AG]"),
                      _mail("m2", betreff=f"E-mail verification - {REF} [signiert von Beispiel AG]")]
-    _lauf(welt, 1)
+    _lauf(welt, 11)
     assert sorted(welt["geloescht"]) == ["m1", "m2"]
 
 
@@ -259,13 +335,13 @@ def _erstellt(kennung, betreff=None, absender="autoresponder2@certum.pl", minute
                  betreff=betreff if betreff is not None else f"Certificate has been created - {REF}")
 
 
-def test_ausstellungsmail_kommt_spaeter_und_wird_still_entfernt(welt):
+def test_ausstellungsmail_nach_dem_fenster_kommt_spaeter_und_wird_still_entfernt(welt):
     _vormerken(welt)
     welt["mails"] = [_mail("m1"), _mail("m2")]
-    _lauf(welt, 2)
+    _lauf(welt, 40)
     assert len(welt["gesendet"]) == 1
-    welt["mails"] += [_erstellt("e1", betreff=f"Certificate has been created - {REF} [signiert von Beispiel AG]")]
-    _lauf(welt, 7)
+    welt["mails"] += [_erstellt("e1", minuten=43, betreff=f"Certificate has been created - {REF} [signiert von Beispiel AG]")]
+    _lauf(welt, 44)
     assert len(welt["gesendet"]) == 1                              # keine zweite Erfolgsmail
     assert sorted(welt["geloescht"]) == ["e1", "m1", "m2"]
 
@@ -292,11 +368,11 @@ def test_ausstellungsmail_fremd_bleibt_stehen(welt, mail):
 
 
 def test_ausstellungsmail_allein_loest_den_versand_nicht_vorzeitig_aus(welt):
-    """Die erwartete Zahl zählt nur die Bestätigungsmails."""
+    """Gezählt wird je Mail-Art."""
     _vormerken(welt)
     welt["mails"] = [_mail("m1"), _erstellt("e1", minuten=1)]
     _lauf(welt, 1)
-    assert welt["gesendet"] == [] and welt["geloescht"] == []
+    assert welt["gesendet"] == []
 
 
 # ── Bedingungen ──────────────────────────────────────────────────────────────
@@ -322,7 +398,7 @@ def test_hybrid_mit_anbindung_wird_wie_exo_bearbeitet(welt):
     _vormerken(welt)
     welt["mails"] = [_mail("m1"), _mail("m2")]
     welt["weg"] = "ews"
-    _lauf(welt, 10)
+    _lauf(welt, 40)
     assert len(welt["gesendet"]) == 1 and welt["geloescht"] == ["m1", "m2"]
 
 
@@ -388,10 +464,29 @@ def test_nachholen_arbeitet_die_zustaende_ab(welt, monkeypatch):
     assert welt["geloescht"] == ["m1"]
 
 
+@pytest.mark.parametrize("lage", ["versand scheitert", "ausgeschaltet", "ohne Einwilligung"])
+def test_gesicherte_originale_sind_nach_der_frist_weg(welt, monkeypatch, lage):
+    """Kopien fremder Mails liegen nicht unbegrenzt auf dem Gateway, auch wenn die Erfolgsmail nie hinausging."""
+    monkeypatch.setattr(ca_mails, "_zuletzt", {})
+    _vormerken(welt, wann=datetime.now(timezone.utc) - timedelta(minutes=40))
+    welt["mails"], welt["versand_ok"] = [_mail("m1", wann=datetime.now(timezone.utc))], False
+    asyncio.run(ca_mails.nachholen())
+    z = json.loads(ca_mails._pfad("order1").read_text())
+    assert len(z["originale"]) == 1 and ca_mails._pfad("order1").stat().st_mode & 0o777 == 0o600
+    welt["aktiv"], welt["einwilligung"] = lage != "ausgeschaltet", lage != "ohne Einwilligung"
+    asyncio.run(ca_mails.nachholen())
+    assert ca_mails._pfad("order1").exists(), "innerhalb der Frist bleibt der Zustand"
+    z["bestaetigt_am"] = (datetime.now(timezone.utc) - timedelta(hours=ca_mails.NACHZUEGLER_H, minutes=1)).isoformat()
+    ca_mails._speichern(z)
+    ca_mails._zuletzt.clear()
+    asyncio.run(ca_mails.nachholen())
+    assert not ca_mails._pfad("order1").exists()
+
+
 # ── Struktur ─────────────────────────────────────────────────────────────────
 
 def test_nur_ca_mails_loescht_im_posteingang_der_bestellungen():
-    """Das Löschen von CA-Mails hat EINEN Weg (mit der Reihenfolge Versand → Löschen)."""
+    """Das Löschen von CA-Mails hat EINEN Weg (mit der Reihenfolge Sichern → Verschieben)."""
     import re
     from pathlib import Path
     app = Path(ca_mails.__file__).parent
@@ -400,10 +495,14 @@ def test_nur_ca_mails_loescht_im_posteingang_der_bestellungen():
     assert "ca_mails.vormerken" in quelle
 
 
-def test_loeschen_steht_hinter_dem_versand_im_quelltext():
-    import inspect
-    quelle = inspect.getsource(ca_mails._bearbeiten)
-    assert quelle.index("_versenden") < quelle.index("_loeschen(")
+def test_zustand_einer_aelteren_fassung_laeuft_weiter(welt):
+    _vormerken(welt)
+    z = json.loads(ca_mails._pfad("order1").read_text())
+    del z["originale"]
+    ca_mails._speichern(z)
+    welt["mails"] = [_mail("m1")]
+    _lauf(welt, 31)
+    assert len(welt["gesendet"]) == 1 and welt["geloescht"] == ["m1"]
 
 
 # ── ACME-Challenge-Mail (Ausstellung über ACME) ──────────────────────────────
@@ -579,7 +678,7 @@ def test_mails_70_min_vor_der_bestaetigung_werden_ersetzt(posteingang):
         _mail("v1", wann=T0 - timedelta(minutes=70)), _mail("v2", wann=T0 - timedelta(minutes=69)),
         _mail("andere", betreff=f"E-mail verification - {fremd}", wann=T0 - timedelta(minutes=68)),
         _mail("absender", absender="x@certum.pl.example", wann=T0 - timedelta(minutes=68))]
-    _lauf(posteingang, 1)
+    _lauf(posteingang, 41)
     assert len(posteingang["gesendet"]) == 1 and len(posteingang["gesendet"][0][2]) == 2
     assert sorted(posteingang["geloescht"]) == ["v1", "v2"]                  # fremde Referenz, fremder Absender bleiben
 
@@ -597,7 +696,7 @@ def test_voller_posteingang_zwischen_bestellung_und_bestaetigung(posteingang):
                             _mail("v2", wann=T0 - timedelta(days=3) + timedelta(minutes=2))]
     posteingang["mails"] += [_mail(f"n{i}", betreff="Angebot", absender="a@firma.example",
                                    wann=T0 - timedelta(minutes=i)) for i in range(120)]
-    _lauf(posteingang, 1)
+    _lauf(posteingang, 11)
     assert sorted(posteingang["geloescht"]) == ["v1", "v2"] and posteingang["abrufe"] == 3
 
 

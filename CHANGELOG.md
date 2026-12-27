@@ -5,6 +5,16 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.192 — 2026-12-27 — S/MIME: Mails der Zertifizierungsstelle bleiben nicht mehr im Posteingang liegen
+
+- **Sofort verschoben:** Nach der Bestätigung einer Bestellung verschiebt das Gateway die Mails der Zertifizierungsstelle innerhalb von etwa zwei Minuten nach „Gelöschte Elemente“. Bisher lagen sie bis zur Erfolgsmail im Posteingang.
+- **Vollständige Erfolgsmail:** Sie wartet bei Certum jetzt auch auf „Certificate has been created“ und enthält damit alle Originale. Fehlt eine Mail, geht sie nach 30 Minuten mit den vorhandenen hinaus.
+- **Versand gescheitert:** Das Gateway versucht die Erfolgsmail bis 24 Stunden nach der Bestätigung immer wieder. Die Originale liegen solange lesbar in „Gelöschte Elemente“.
+- **Nicht angehängte Originale:** Eine Mail, die zu groß für den Anhang oder nicht lesbar war, wurde bisher trotzdem entfernt. Jetzt bleibt sie im Posteingang.
+- Das alles gilt nur, wenn „Mails der Zertifizierungsstelle durch eine Erfolgsmail ersetzen“ eingeschaltet ist.
+
+**Zu tun:** Nichts.
+
 ## v1.17.191 — 2026-12-27 — Gesendete Elemente: digital signierte Mails lassen sich erneut senden
 
 - **„In Gesendete Elemente die Fassung mit Signatur behalten“, Mail digital signiert:** Dort bleibt jetzt das Original aus Outlook, ergänzt um Signatur, Banner und Disclaimer. Das Siegel der digitalen Signatur hat nur noch die Mail beim Empfänger. Bisher blieb die digital signierte Kopie. Das klassische Outlook übernahm daraus beim erneuten Senden „digital signieren“ und brach mit „Invalid Certificate“ ab, weil das Zertifikat auf dem Gateway liegt. Schon abgelegte Mails ändern sich nicht.

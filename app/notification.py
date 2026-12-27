@@ -1389,12 +1389,16 @@ def send_user_cert_ready(user_email: str, ca_label: str) -> bool:
     return _sende_nutzer_mail("cert_ready", user_email, ca_label)
 
 
+def mails_an_inhaber() -> bool:
+    """Gehen Mails an Postfachinhaber hinaus? Sonst fasst `ca_mails` ihren Posteingang nicht an."""
+    return _should_notify("NOTIFY_USER_CERT")
+
+
 def send_user_ca_mails_ersetzt(user_email: str, ca_label: str, anhaenge: list[dict]) -> bool:
     """An den POSTFACHINHABER: Erfolgsmail anstelle der Mails der Zertifizierungsstelle,
-    deren Originale als .eml-Anhang beiliegen. True nur, wenn der Versand angenommen wurde —
-    erst danach löscht `ca_mails` die Originale. Folgt NOTIFY_USER_CERT (aus = nichts
-    gesendet = nichts gelöscht)."""
-    if not _should_notify("NOTIFY_USER_CERT"):
+    deren Originale als .eml-Anhang beiliegen. True nur, wenn der Versand angenommen wurde.
+    Folgt NOTIFY_USER_CERT (aus = nichts gesendet, `ca_mails` fasst dann auch nichts an)."""
+    if not mails_an_inhaber():
         return False
     gerendert = _vorlage_rendern("cert_mails_ersetzt", empfaenger=user_email, ca=ca_label or "")
     if gerendert is None:

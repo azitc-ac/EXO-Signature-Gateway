@@ -11,13 +11,20 @@ Ablauf je bestätigter Bestellung (Zustand in `data/hub_orders/ca_mails/`, vom
 Takt `nachholen` vorangetrieben — nicht an die Bestellung gebunden, weil diese
 nach der Ausstellung verschwindet, Nachzügler aber noch kommen können):
 
-1. Sammeln: ab der Bestätigung (bei ACME: ab der Ausstellung) `SAMMELFENSTER_MIN`
-   Minuten, oder bis die je Mail-Art erwartete Zahl verschiedener Mails da ist. Certum schickt zwei Mails je
-   Bestellung im Abstand von 15 s bis 2 min — das Fenster ist ein Schätzwert.
-2. Erfolgsmail senden. NUR wenn der Versand True meldet, werden die Originale
-   gelöscht — scheitert der Versand, bleibt alles stehen.
-3. Nachzügler (Mail trifft nach der Erfolgsmail ein): still entfernen, keine
-   neue Mail, nur bis `NACHZUEGLER_H` Stunden nach der Bestätigung.
+1. Sammeln: ab der Bestätigung (bei ACME: ab der Ausstellung). Jede passende Mail wird beim nächsten
+   Takt in den Zustand übernommen und gleich danach nach „Gelöschte Elemente“ verschoben, damit im
+   Posteingang nichts herumliegt. In dieser Reihenfolge: Der Anhang braucht das Postfach nicht mehr,
+   auch wenn der Inhaber „Gelöschte Elemente“ leert (und Exchange vergibt beim Verschieben eine neue Kennung).
+2. Erfolgsmail senden, sobald die je Mail-Art erwartete Zahl da ist, spätestens nach `SAMMELFENSTER_MIN`
+   Minuten mit dem, was da ist. Certum schickt zwei Mails zur Bestätigung (Abstand 15 s bis 2 min) und rund
+   sechs Minuten nach der Bestätigung „Certificate has been created“.
+   Scheitert der Versand, bleiben die Originale lesbar in „Gelöschte Elemente“, und jeder Takt versucht es
+   erneut, bis `NACHZUEGLER_H` Stunden nach der Bestätigung.
+3. Nachzügler (Mail trifft nach der Erfolgsmail ein): ebenso verschieben, keine neue Mail, nur bis
+   `NACHZUEGLER_H` Stunden nach der Bestätigung.
+
+Was sich nicht anhängen lässt (zu groß, nicht lesbar), bleibt im Posteingang. Sind Mails an Postfachinhaber
+ausgeschaltet, wird nichts angefasst.
 
 ⚠️ POSITIVLISTE statt „alles von der CA“: entfernt wird nur eine genau
 beschriebene Mail-Art (Absender UND Betreffmuster UND Referenz einer eigenen
@@ -25,7 +32,11 @@ bestätigten Bestellung). Erinnerungen, Fehlermeldungen, Widerruf, Mails mit
 fremdem Absender und Mails anderer Anbieter bleiben unberührt — der Mensch muss
 sie sehen. Der Absender wird als Adresse verglichen, nie als Teilstring.
 
-Nur Graph-Postfächer. Hybrid-Postfächer (Exchange lokal) werden nicht angefasst.
+Postfächer in Exchange Online über Graph, in Exchange lokal über EWS, wenn die Anbindung eingerichtet ist (sonst werden
+sie nicht angefasst).
+
+Die Originale liegen nur bis zum Versand auf dem Gateway, längstens bis zum Ende der Frist. Das räumt der Takt auch auf,
+wenn die Funktion inzwischen ausgeschaltet ist.
 """
 from __future__ import annotations
 
@@ -44,7 +55,7 @@ import threading
 
 log = logging.getLogger(__name__)
 
-SAMMELFENSTER_MIN = 5       # Abstand der zweiten Mail laut Beobachtung: 15 s bis 2 min
+SAMMELFENSTER_MIN = 30      # die letzte Mail von Certum kommt rund sechs Minuten nach der Bestätigung
 NACHZUEGLER_H = 24
 # In der ersten Stunde wird bei jedem Lauf nachgesehen, danach je Bestellung seltener: Der Zustand
 # bleibt für Nachzügler 24 h liegen und soll das Postfach nicht alle zwei Minuten abfragen.
@@ -72,8 +83,8 @@ POSITIVLISTE = [
         "erwartet": 2,          # Certum schickt zwei Mails je Bestellung
     },
     {
-        # „Zertifikat ausgestellt“: kommt rund sechs Minuten NACH der Bestätigung, also
-        # meist als Nachzügler; `folgt` = gehört zur Bestellung dieser Mail-Art.
+        # „Zertifikat ausgestellt“: kommt rund sechs Minuten NACH der Bestätigung, die
+        # Erfolgsmail wartet darauf; `folgt` = gehört zur Bestellung dieser Mail-Art.
         "art": "certum_zertifikat_erstellt",
         "folgt": "certum_email_verification",
         "domaenen": ("certum.pl", "certum.eu"),
@@ -144,7 +155,7 @@ def vormerken(order_id: str, email: str, ref: str, ca: str = "", art: str = ART_
             secure_io.write_secret_json(_pfad(order_id), {
                 "order_id": order_id, "email": (email or "").lower(), "ref": ref, "ca": ca, "art": art,
                 "bestellt_am": bestellt_am or "", "bestaetigt_am": datetime.now(timezone.utc).isoformat(),
-                "erfolg_gesendet_am": "", "behandelt": {},
+                "erfolg_gesendet_am": "", "behandelt": {}, "originale": [],
             })
         except Exception as exc:                                   # noqa: BLE001
             log.warning("ca_mails: Zustand für %s nicht geschrieben: %s", order_id, exc)
@@ -303,64 +314,84 @@ def _ab(z: dict) -> datetime:
     return min(bestellt, seit)
 
 
+async def _einsammeln(z: dict, mails: list, jetzt: datetime) -> None:
+    """Originale in den Zustand übernehmen und DANN verschieben. Scheitert das Verschieben, liegt die Mail
+    beim nächsten Takt noch im Posteingang und wird dort als „gesammelt“ wiedererkannt."""
+    email, art = z["email"], z.get("art") or ART_VORGABE
+    for m in mails:
+        if m["id"] not in z["behandelt"]:
+            roh = await _original(email, m["id"])
+            if roh is None:
+                continue                               # nächster Takt versucht es noch einmal
+            daten = base64.b64encode(roh).decode()
+            if sum(len(o["data"]) for o in z["originale"]) + len(daten) > MAX_ANHANG_BYTES * 4 // 3:
+                z["behandelt"][m["id"]] = {"am": jetzt.isoformat(), "art": "nicht_angehaengt"}
+                _speichern(z)
+                continue                               # was nicht anhängt, bleibt im Posteingang
+            z["originale"].append({"art": next(a for a in arten(art) if passt(m, z["ref"], a)), "data": daten,
+                                   "name": _dateiname(m.get("subject", ""), len(z["originale"]) + 1)})
+            z["behandelt"][m["id"]] = {"am": jetzt.isoformat(), "art": "gesammelt"}
+            _speichern(z)                              # vor dem Verschieben: danach ist die Kennung ungültig
+        if z["behandelt"][m["id"]]["art"] == "gesammelt":
+            await _loeschen(email, m["id"])
+
+
+async def _erfolgsmail(z: dict, jetzt: datetime) -> None:
+    """EINE Erfolgsmail mit allen Originalen, sobald sie vollständig sind oder das Fenster zu ist."""
+    da = [o["art"] for o in z["originale"]]
+    vollstaendig = all(da.count(e["art"]) >= e["erwartet"] for e in POSITIVLISTE
+                       if e["art"] in arten(z.get("art") or ART_VORGABE))
+    if not da or not (vollstaendig or jetzt >= _seit(z) + timedelta(minutes=SAMMELFENSTER_MIN)):
+        return
+    anhaenge = [{"name": o["name"], "type": "application/octet-stream", "data": o["data"]} for o in z["originale"]]
+    if not await asyncio.to_thread(_versenden, z["email"], z.get("ca", ""), anhaenge):
+        log.warning("ca_mails: Erfolgsmail an %s nicht versendet — nächster Versuch beim nächsten Takt, die Originale "
+                    "liegen in „Gelöschte Elemente“", z["email"])
+        return
+    z["erfolg_gesendet_am"] = jetzt.isoformat()
+    z["originale"] = []
+    _speichern(z)
+    log.info("ca_mails: Erfolgsmail an %s mit %d Original(en)", z["email"], len(anhaenge))
+
+
 async def _bearbeiten(z: dict, jetzt: datetime) -> bool:
     """Einen Zustand weiterbringen. True, wenn er abgeschlossen ist (Datei kann weg)."""
     import einwilligung
     import ews_onprem
+    import notification
     email = z["email"]
-    seit = _seit(z)
-    ende = seit + timedelta(hours=NACHZUEGLER_H)
+    z.setdefault("originale", [])                      # Zustand aus einer älteren Fassung
+    ende = _seit(z) + timedelta(hours=NACHZUEGLER_H)
     if jetzt > ende:
+        if z["originale"]:
+            log.warning("ca_mails: Erfolgsmail an %s endgültig nicht versendet — %d Original(e) liegen in „Gelöschte "
+                        "Elemente“", email, len(z["originale"]))
         return True
-    if not einwilligung.liegt_vor(email):
+    if not einwilligung.liegt_vor(email) or not notification.mails_an_inhaber():
         return False
     if ews_onprem.postfach_weg(email) == ews_onprem.WEG_GESPERRT:
         return False                                   # Hybrid ohne Anbindung: nicht erreichbar
 
     liste = await _liste(email, _ab(z), z["ref"])
-    if liste is None:
-        return False
-    art = z.get("art") or ART_VORGABE
-    erwartet = next(e["erwartet"] for e in POSITIVLISTE if e["art"] == art)
-    eigene = [m for m in liste if m.get("id") and any(passt(m, z["ref"], a) for a in arten(art))
+    eigene = [m for m in liste or [] if m.get("id")
+              and any(passt(m, z["ref"], a) for a in arten(z.get("art") or ART_VORGABE))
               and (m.get("receivedDateTime") or "") <= ende.strftime("%Y-%m-%dT%H:%M:%SZ")]
-    neu = [m for m in eigene if m["id"] not in z["behandelt"]]
-    if not neu:
-        return False
-    haupt = [m for m in neu if passt(m, z["ref"], art)]
-
     if not z["erfolg_gesendet_am"]:
-        fenster_zu = jetzt >= seit + timedelta(minutes=SAMMELFENSTER_MIN)
-        if not fenster_zu and len(haupt) < erwartet:
-            return False
-        anhaenge, zu_loeschen, groesse = [], [], 0
-        for nr, m in enumerate(neu, 1):
-            roh = await _original(email, m["id"])
-            if roh is None or groesse + len(roh) > MAX_ANHANG_BYTES:
-                continue                               # was nicht anhängt, wird nicht gelöscht
-            groesse += len(roh)
-            anhaenge.append({"name": _dateiname(m.get("subject", ""), nr), "type": "application/octet-stream",
-                             "data": base64.b64encode(roh).decode()})
-            zu_loeschen.append(m)
-        if not anhaenge:
-            return False
-        if not await asyncio.to_thread(_versenden, email, z.get("ca", ""), anhaenge):
-            log.warning("ca_mails: Erfolgsmail an %s nicht versendet — Originale bleiben", email)
-            return False
-        z["erfolg_gesendet_am"] = jetzt.isoformat()
-        for m in zu_loeschen:
-            if await _loeschen(email, m["id"]):
-                z["behandelt"][m["id"]] = {"am": jetzt.isoformat(), "art": "mit_erfolgsmail"}
-        _speichern(z)
-        log.info("ca_mails: Erfolgsmail an %s mit %d Original(en)", email, len(anhaenge))
+        await _einsammeln(z, eigene, jetzt)
+        await _erfolgsmail(z, jetzt)
+        if z["erfolg_gesendet_am"]:
+            for m in eigene:                           # nicht lesbar: hängt nirgends an, bleibt also stehen
+                z["behandelt"].setdefault(m["id"], {"am": jetzt.isoformat(), "art": "nicht_angehaengt"})
+            _speichern(z)
         return False
 
-    # Nachzügler: still entfernen, keine neue Mail.
-    for m in neu:
-        if await _loeschen(email, m["id"]):
+    # Nachzügler: still verschieben, keine neue Mail.
+    for m in eigene:
+        stand = z["behandelt"].get(m["id"], {}).get("art", "")
+        if stand in ("", "gesammelt") and await _loeschen(email, m["id"]) and not stand:
             z["behandelt"][m["id"]] = {"am": jetzt.isoformat(), "art": "nachgezogen"}
-            log.info("ca_mails: Nachzügler in %s entfernt", email)
-    _speichern(z)
+            _speichern(z)
+            log.info("ca_mails: Nachzügler in %s nach „Gelöschte Elemente“ verschoben", email)
     return False
 
 
@@ -373,13 +404,18 @@ def _dran(name: str, z: dict, jetzt: datetime) -> bool:
 
 async def nachholen() -> int:
     """Takt: alle Sammelzustände weiterbringen. Gibt die Zahl der Durchgänge zurück."""
-    if not aktiv() or not _DIR.is_dir():
+    if not _DIR.is_dir():
         return 0
+    an = aktiv()
     n = 0
     jetzt = datetime.now(timezone.utc)
     for datei in sorted(_DIR.glob("*.json")):
         try:
             z = json.loads(datei.read_text())
+            if not an:
+                if jetzt > _seit(z) + timedelta(hours=NACHZUEGLER_H):
+                    datei.unlink(missing_ok=True)
+                continue
             if not _dran(datei.name, z, jetzt):
                 continue
             _zuletzt[datei.name] = jetzt
