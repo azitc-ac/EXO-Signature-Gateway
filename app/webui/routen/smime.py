@@ -802,6 +802,8 @@ async def einwilligung_antwort(request: Request, token: str):
     a = einwilligung.anfrage_beantworten(token, zustimmung=(antwort == "ja"))
     if not a:
         return _einwilligung_seite(request, "ungueltig")
+    await asyncio.to_thread(aenderungsprotokoll.merke, "Zertifikate", "Einwilligung über den Link: "
+                            + ("zugestimmt" if antwort == "ja" else "abgelehnt"), a["email"])
     if antwort != "ja":
         import notification
         asyncio.create_task(asyncio.to_thread(notification.send_einwilligung_abgelehnt, a["email"],
@@ -861,6 +863,8 @@ async def erneuerung_abwahl(request: Request, token: str):
     """Automatische Verlängerung für das Postfach abschalten (einmalig)."""
     import erneuerung_vorankuendigung as ev
     e = ev.abwahl_ausfuehren(token)
+    if e:
+        aenderungsprotokoll.merke("Zertifikate", "Automatische Verlängerung über den Link abgewählt", e["email"])
     return templates.TemplateResponse(request=request, name="erneuerung_abwahl.html", context={
         "zustand": "abgeschaltet" if e else "ungueltig", "email": (e or {}).get("email", ""), "firma": portal_store.firmenname()})
 

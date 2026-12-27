@@ -40,7 +40,7 @@ def speicher(protokoll, tmp_path, monkeypatch):
 
 # ── Vollständigkeit ──────────────────────────────────────────────────────────
 
-def _schreibende() -> dict[str, object]:
+def _schreibende_routen() -> dict[str, object]:
     import importlib
     import pkgutil
 
@@ -52,7 +52,7 @@ def _schreibende() -> dict[str, object]:
         for r in routen:
             if getattr(r, "methods", None):
                 for m in r.methods - {"GET", "HEAD", "OPTIONS"}:
-                    aus[f"{m} {r.path}"] = r.endpoint
+                    aus[f"{m} {r.path}"] = r
             elif hasattr(r, "routes"):
                 geh(r.routes)
     geh(app.routes)
@@ -60,6 +60,10 @@ def _schreibende() -> dict[str, object]:
         router = getattr(importlib.import_module(f"webui.routen.{m.name}"), "router", None)
         geh(router.routes if router else [])
     return aus
+
+
+def _schreibende() -> dict[str, object]:
+    return {k: r.endpoint for k, r in _schreibende_routen().items()}
 
 
 def test_jeder_schreibende_endpunkt_steht_im_protokoll_oder_nennt_einen_grund():
@@ -246,6 +250,95 @@ def test_abgewiesene_anmeldungen_zaehlen_in_einer_zeile(web, monkeypatch):
         c.post("/auth/local", json={"password": PROBE})
     e, = zeilen()
     assert "abgewiesen" in e["was"] and e["anzahl"] >= 1 and e["ip"] and PROBE not in str(e)
+
+
+# ── Ohne Anmeldung erreichbar ────────────────────────────────────────────────
+
+_WACHEN = {"_check_auth", "_require_self", "_entra_postfach"}
+# Ohne zentrale Wache, aber mit eigener Prüfung, die abweist (4xx): test_ohne_konto_entsteht_keine_zeile
+_EIGENE_PRUEFUNG = {"POST /api/smime/renew/{token}", "POST /api/addin/senden/optionen"}
+
+
+def test_zeile_aus_der_middleware_nur_hinter_einer_anmeldung():
+    """Die Middleware sieht nur den Statuscode. Eine Route, die Fremden mit 200 antwortet (ungültiger Link, Abmelden
+    ohne Sitzung), ließe jeden Zeilen ins Protokoll schreiben."""
+    def wachen(d):
+        for u in d.dependencies:
+            yield getattr(u.call, "__name__", "")
+            yield from wachen(u)
+    routen = _schreibende_routen()
+    ohne = {k for k, e in ar.ROUTEN.items()
+            if (isinstance(e, ar.R) or e == ar.EINSTELLUNGEN) and not _WACHEN & set(wachen(routen[k].dependant))}
+    assert ohne == _EIGENE_PRUEFUNG
+
+
+@pytest.mark.parametrize("pfad", ["/einwilligung/x", "/erneuerung/abwahl/x", "/auth/logout", "/notfall/abmelden",
+                                  "/api/smime/renew/x", "/api/addin/senden/optionen"])
+def test_ohne_konto_entsteht_keine_zeile(web, monkeypatch, pfad):
+    import notbetrieb
+    import sso
+    monkeypatch.setattr(notbetrieb, "funktion_aktiv", lambda: True)
+    c, zeilen = web
+    c.cookies.clear()
+    datei = {"p12_file": ("a.p12", b"x")}
+    for keks in ("", "erfunden.und.falsch"):
+        kopf = {"X-Addin-Session": keks, "cookie": f"{sso.SESSION_COOKIE}={keks}; nb_sitzung={keks}"} if keks else {}
+        assert c.post(pfad, json={"antwort": PROBE}, headers=kopf).status_code < 500
+        assert c.post(pfad, data={"antwort": PROBE}, files=datei, headers=kopf).status_code < 500
+    assert zeilen() == []
+
+
+@pytest.mark.parametrize("antwort, erwartet", [("ja", "zugestimmt"), ("nein", "abgelehnt"), (PROBE, "abgelehnt")])
+def test_antwort_ueber_den_link_nennt_postfach_und_ausgang(web, monkeypatch, tmp_path, antwort, erwartet):
+    import einwilligung
+    import notification
+    monkeypatch.setattr(einwilligung, "_pfad", lambda: tmp_path / "einwilligung.json")
+    monkeypatch.setattr(notification, "send_einwilligung_abgelehnt", lambda *a: True)
+    c, zeilen = web
+    c.cookies.clear()
+    link = "/einwilligung/" + einwilligung.anfrage_erstellen("eva@firma.at", "castle_acme")
+    for _ in range(2):                                        # der Link gilt einmal
+        assert c.post(link, data={"antwort": antwort}).status_code == 200
+    (e,) = zeilen()
+    assert (e["was"], e["ziel"]) == (f"Einwilligung über den Link: {erwartet}", "eva@firma.at")
+    assert e["ip"] and PROBE not in str(e)
+
+
+def test_abwahl_ueber_den_link_nennt_das_postfach(web, monkeypatch):
+    import erneuerung_vorankuendigung as ev
+    monkeypatch.setattr(ev, "abwahl_ausfuehren", lambda t: {"email": "eva@firma.at"} if t == "echt" else None)
+    c, zeilen = web
+    c.cookies.clear()
+    c.post("/erneuerung/abwahl/echt")
+    c.post("/erneuerung/abwahl/falsch")
+    (e,) = zeilen()
+    assert e["was"] == "Automatische Verlängerung über den Link abgewählt" and e["ziel"] == "eva@firma.at"
+
+
+@pytest.mark.parametrize("weg", ["keks", "outlook"])
+def test_abmelden_steht_einmal_mit_konto_da(web, weg):
+    import sso
+    c, zeilen = web
+    merkmal = c.cookies.get(sso.SESSION_COOKIE)
+    c.cookies.clear()
+    kopf = {"X-Addin-Session": merkmal} if weg == "outlook" else {"cookie": f"{sso.SESSION_COOKIE}={merkmal}"}
+    for _ in range(3):                                        # danach ist die Sitzung beendet
+        assert c.post("/auth/logout", headers=kopf).json() == {"ok": True}
+    (e,) = zeilen()
+    assert (e["was"], e["wer"]) == ("Abgemeldet", ADMIN)
+
+
+def test_notfall_abmelden_nennt_das_postfach(web, monkeypatch):
+    import notbetrieb
+    from webui.routen import notfall
+    monkeypatch.setattr(notbetrieb, "funktion_aktiv", lambda: True)
+    c, zeilen = web
+    c.cookies.clear()
+    keks = notfall._signierer().dumps({"b": "eva@firma.at"})
+    r = c.post("/notfall/abmelden", headers={"cookie": f"{notfall.COOKIE}={keks}"})
+    assert r.json() == {"ok": True} and notfall.COOKIE in r.headers["set-cookie"]
+    (e,) = zeilen()
+    assert (e["was"], e["wer"]) == ("Vom Notfall-Postfach abgemeldet", "eva@firma.at")
 
 
 def test_konto_ist_auch_im_eigenen_faden_bekannt(protokoll):

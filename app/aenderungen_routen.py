@@ -6,6 +6,8 @@ Jede Route, die nicht nur liest, steht hier genau einmal (tests/test_aenderungsp
   kommt: Teile der Adresse oder des JSON-Rumpfs. Nie ein Feld, das ein Geheimnis oder einen Link-Schlüssel trägt.
 * `EINSTELLUNGEN` — die Route schreibt über `settings_store`; der meldet jeden geänderten Wert mit alt und neu.
   Eine eigene Zeile wäre doppelt und stünde auch da, wenn sich nichts geändert hat.
+* Eine Route, die ohne Anmeldung antwortet, bekommt kein `R(…)`: Die Middleware sieht nur den Statuscode und
+  schriebe auch bei ungültigem Link eine Zeile. Sie schreibt selbst, wenn der Vorgang gewirkt hat.
 * `OHNE` — ändert nichts Dauerhaftes oder gehört nicht hierher, mit Grund.
 """
 from __future__ import annotations
@@ -16,6 +18,7 @@ EINSTELLUNGEN = "Einstellungen"
 _VORSCHAU = "Vorschau oder Prüfung, ändert nichts"
 _MESSUNG = "Zähler oder Meldung eines Programms, keine Änderung durch einen Menschen"
 _SELBST = "schreibt ihre Zeile selbst: Das Ziel steht in einem Formular, nicht im JSON-Rumpf"
+_OHNE_KONTO = "schreibt ihre Zeile selbst: ohne Anmeldung erreichbar, also nur bei gültigem Link oder bestehender Sitzung"
 _POST = "persönliche Post im Notfall-Postfach, keine Verwaltung"
 _FREMD = "Empfänger im E-Mail-Portal; der Verlauf steht an der Nachricht"
 _ANMELDUNG = "Anmeldung: eigener Eintrag an der Anmeldestelle"
@@ -58,7 +61,7 @@ ROUTEN: dict[str, R | str] = {
     # ── Zugang ──
     "POST /auth/local": _ANMELDUNG,
     "POST /auth/id-callback": _ANMELDUNG,
-    "POST /auth/logout": R(ZUGANG, "Abgemeldet"),
+    "POST /auth/logout": _OHNE_KONTO,
     "POST /addin/tab/sitzung": "stille Anmeldung des Add-ins bei jedem Öffnen, keine Verwaltung",
     "POST /api/admin-users": EINSTELLUNGEN,
     "PUT /api/admin-users": EINSTELLUNGEN,
@@ -146,8 +149,8 @@ ROUTEN: dict[str, R | str] = {
     "POST /api/smime/sammel/start": R(ZERT, "Sammelbestellung gestartet", ("anbieter",)),
     "POST /api/smime/sammel/fortsetzen": R(ZERT, "Sammelbestellung fortgesetzt"),
     "POST /api/smime/sammel/abbrechen": R(ZERT, "Sammelbestellung angehalten"),
-    "POST /einwilligung/{token}": R(ZERT, "Einwilligung über den Link beantwortet", ("antwort",)),
-    "POST /erneuerung/abwahl/{token}": R(ZERT, "Automatische Verlängerung über den Link abgewählt"),
+    "POST /einwilligung/{token}": _OHNE_KONTO,
+    "POST /erneuerung/abwahl/{token}": _OHNE_KONTO,
     "POST /api/smime/auto-enroll/vorschau": _VORSCHAU,
     "POST /api/smime/kv-status/refresh": _VORSCHAU,
     "POST /api/smime/sammel/vorschau": _VORSCHAU,
@@ -270,7 +273,7 @@ ROUTEN: dict[str, R | str] = {
     "POST /notfall/anmelden/faktor": _ANMELDUNG,
     "POST /notfall/anmelden/passkey": _ANMELDUNG,
     "POST /notfall/anmelden/passkey/optionen": "erster Teil der Anmeldung mit Passkey, ändert nichts",
-    "POST /notfall/abmelden": R(ZUGANG, "Vom Notfall-Postfach abgemeldet"),
+    "POST /notfall/abmelden": _OHNE_KONTO,
     "POST /notfall/api/faktor/beginnen": "erster Teil der Einrichtung, wirkt erst mit der Bestätigung",
     "POST /notfall/api/faktor/bestaetigen": R(ZUGANG, "Zweiter Faktor eingerichtet"),
     "POST /notfall/api/faktor/codes": R(ZUGANG, "Neue Wiederherstellungscodes erzeugt"),

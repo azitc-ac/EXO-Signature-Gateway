@@ -434,7 +434,13 @@ async def notfall_faktor_codes(postfach: str = Depends(_entra_postfach)):
 
 
 @router.post("/notfall/abmelden")
-async def notfall_abmelden():
+async def notfall_abmelden(request: Request):
+    try:
+        _benutzer(request)
+    except HTTPException:
+        pass                                                # keine gültige Sitzung: nur die Kekse löschen
+    else:
+        await asyncio.to_thread(aenderungsprotokoll.merke, "Zugang", "Vom Notfall-Postfach abgemeldet")
     antwort = JSONResponse({"ok": True})
     antwort.delete_cookie(COOKIE, path="/notfall")
     # Die Variante des Teams-Reiters lebt in ihrer eigenen Partition; löschen

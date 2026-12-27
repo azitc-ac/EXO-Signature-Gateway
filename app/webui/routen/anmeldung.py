@@ -727,17 +727,23 @@ async def auth_local(request: Request):
         return resp
     raise HTTPException(401, "Kennwort falsch")
 
-def _sitzung_beenden(request: Request) -> None:
+def _sitzung_beenden(request: Request) -> dict | None:
+    """Beendet die mitgeschickten Sitzungen. Liefert, wem sie gehörten, oder None, wenn keine gültig war."""
     import sitzung_ende
+    wem = None
     for merkmal in (request.cookies.get(sso_mod.SESSION_COOKIE), request.headers.get("X-Addin-Session")):
-        if merkmal and sso_mod.verify_session_cookie(merkmal):       # nur echte, sonst füllte jeder Aufruf die Liste
+        if merkmal and (p := sso_mod.verify_session_cookie(merkmal)):   # nur echte, sonst füllte jeder Aufruf die Liste
             sitzung_ende.beenden(merkmal, sso_mod.SESSION_TTL)
+            wem = wem or p
+    return wem
 
 
 @router.post("/auth/logout")
 async def auth_logout(request: Request):
     """Sitzung beenden: Keks und, aus Outlook oder Teams, das mitgeschickte Merkmal."""
-    _sitzung_beenden(request)
+    if wem := _sitzung_beenden(request):
+        aenderungsprotokoll.wer(str(wem.get("u") or ""), str(wem.get("r") or ""))
+        await asyncio.to_thread(aenderungsprotokoll.merke, "Zugang", "Abgemeldet")
     resp = JSONResponse({"ok": True})
     resp.delete_cookie(sso_mod.SESSION_COOKIE)
     return resp

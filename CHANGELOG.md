@@ -5,6 +5,14 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.223 — 2026-12-27 — Änderungsprotokoll: keine Einträge mehr ohne gültigen Link oder Sitzung
+
+- **Sicherheit:** Das Änderungsprotokoll nahm auch Aufrufe ohne Anmeldung auf, die nichts bewirkt hatten, etwa mit einem ungültigen Link zur Einwilligung oder ein Abmelden ohne Sitzung. So konnten falsche Einträge entstehen und das Protokoll füllen. Betroffen sind die Fassungen ab Einführung des Änderungsprotokolls. Zugang, Rechte und Zertifikate waren nicht betroffen.
+- Jetzt entsteht ein Eintrag nur, wenn der Link gilt oder eine Sitzung besteht.
+- Antwortet jemand über den Link in der Mail auf die Bitte um Einwilligung, nennt der Eintrag jetzt das Postfach und ob zugestimmt oder abgelehnt wurde. Auch beim Abschalten der automatischen Verlängerung steht das Postfach dabei.
+
+**Zu tun:** Aktualisieren, wenn dein Gateway aus dem Internet erreichbar ist. Ältere Einträge „Einwilligung über den Link beantwortet“ und „Automatische Verlängerung über den Link abgewählt“ belegen für sich allein nichts. Ob eine Einwilligung vorliegt, zeigt die S/MIME-Seite am Postfach.
+
 ## v1.17.222 — 2026-12-27 — Kampagnenwechsel: kein zweiter Banner neben dem neuen
 
 - Wechselte eine Kampagne zwischen Schreiben und Senden, konnte der alte Banner neben dem neuen stehen bleiben, wenn Outlook classic ihn in ein Bild verwandelt hatte. Dasselbe galt für Banner nur aus einem Bild und für reine Textmails. Das Gateway suchte die Vorlage des alten Banners nur unter den Signaturen und fand sie nicht. Jetzt sucht es unter den Bannern.
