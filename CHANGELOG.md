@@ -5,6 +5,13 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.204 — 2026-12-27 — Vermerke wie „[verschlüsselt]“ stehen ab Werk hinter dem Betreff
+
+- **Geändert: Standard der „Indikator-Position“ ist jetzt „Hinten“.** So bleibt der Anfang des Betreffs lesbar, auch in schmalen Listen am Telefon. Das gilt für neue Installationen. Eine bestehende behält ihre Einstellung. Steht sie auf „Vorne“, erscheint daran jetzt „geändert, Standard: Hinten“.
+- **Hilfe für Mitarbeiter:** Beim Vermerk „Absender nicht bestätigt“ hieß es fest „vor dem Betreff“. Jetzt steht dort „im Betreff“, das stimmt bei beiden Einstellungen.
+
+**Zu tun:** Nichts. Wer umstellen möchte: Einstellungen → S/MIME → Erweiterte Einstellungen → „Indikator-Position“.
+
 ## v1.17.203 — 2026-12-27 — „Sicheres E-Mail-Portal“ statt „Secure Message Portal“ und „Nachrichtenportal“
 
 - **Ein Name für eine Sache:** Die Seite, auf der Empfänger ohne Zertifikat verschlüsselte Nachrichten lesen, hatte in der Oberfläche und der Anleitung drei Namen. Jetzt heißt sie in Überschriften „Sicheres E-Mail-Portal“ und im Text „E-Mail-Portal“, auch im Outlook-Add-in, in der Vorlagenliste und in den Mails an Administratoren.

@@ -163,7 +163,7 @@ DEFAULTS: dict = {
     # konnte (Inhalt verändert, Zertifikat unbekannt oder passt nicht zum From).
     # Die Hülle wird dann trotzdem entfernt — der Vermerk übernimmt die Warnung.
     "SMIME_TAG_UNBESTAETIGT": "Absender nicht bestätigt",
-    "SMIME_TAG_POSITION": "prepend",  # "prepend" or "append"
+    "SMIME_TAG_POSITION": "append",   # "append" (hinter dem Betreff) oder "prepend" (davor)
     "SMIME_STRIP_INBOUND": True,      # Strip S/MIME signature wrapper from inbound signed mails
     "SMIME_KEY_ENCRYPT": True,        # Encrypt stored private keys with SMIME_KEY_PASSWORD
     "SMIME_KEY_PASSWORD": "",         # AES-256 password for private key encryption (empty = no encryption)

@@ -73,7 +73,7 @@ ZUSAGEN = [
     # die DEFAULTS liefert — sonst zeigt die Oberflaeche beim ersten Aufruf
     # etwas anderes an, als daneben behauptet wird.
     ("settings_smime.html", "SMIME_TAG_POSITION",
-     "Vorne (Standard)", "prepend"),
+     "Hinten (Standard)", "append"),
     ("_mailfluss_zustellwege.html", "GRAPH_MIXED_FORK_MODE",
      "Vollständige Empfängerliste (Standard, empfohlen)", "send_to_all"),
     ("setup.html", "REINJECT_MODE",

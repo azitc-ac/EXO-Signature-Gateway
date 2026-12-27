@@ -532,8 +532,8 @@
   <div class="settings-row">
     <label for="smime-tag-position">Indikator-Position</label>
     <select id="smime-tag-position" onchange="updateSubjectPreview()">
-      <option value="prepend" {% if s.SMIME_TAG_POSITION != 'append' %}selected{% endif %}>Vorne (Standard)</option>
-      <option value="append"  {% if s.SMIME_TAG_POSITION == 'append'  %}selected{% endif %}>Hinten</option>
+      <option value="prepend" {% if s.SMIME_TAG_POSITION == 'prepend' %}selected{% endif %}>Vorne</option>
+      <option value="append"  {% if s.SMIME_TAG_POSITION != 'prepend' %}selected{% endif %}>Hinten (Standard)</option>
     </select>
   </div>
 

@@ -330,6 +330,13 @@ def _betreff_setzen(msg: email.message.Message, betreff: str) -> None:
         msg["Thread-Topic"] = _encode_subject(_BETREFF_PRAEFIX.sub("", betreff, count=1))
 
 
+def _mit_vermerk(betreff: str, vermerk: str) -> str:
+    """Vermerk an den Betreff setzen: dahinter (Standard, auch ohne Wert) oder davor (SMIME_TAG_POSITION)."""
+    if settings_store.get("SMIME_TAG_POSITION") == "prepend":
+        return f"{vermerk} {betreff}".strip()
+    return f"{betreff} {vermerk}".strip()
+
+
 def _apply_subject_tag(msg: email.message.Message, tag: str, outer_subject: str) -> None:
     if not tag:
         return
@@ -340,10 +347,7 @@ def _apply_subject_tag(msg: email.message.Message, tag: str, outer_subject: str)
         if settings_store.get("STRIP_SUBJECT_TAGS") is not False
         else _decode_subject(outer_subject)
     )
-    if settings_store.get("SMIME_TAG_POSITION") == "append":
-        new_subj = f"{decoded} {tag}".strip()
-    else:
-        new_subj = f"{tag} {decoded}".strip()
+    new_subj = _mit_vermerk(decoded, tag)
     log.debug("Subject tag (inbound): %r → %r", outer_subject, new_subj)
     _betreff_setzen(msg, new_subj)
 
@@ -2567,10 +2571,7 @@ class SignatureHandler:
                     # decrypted inbound mails get the tag in the inbox.
                     _enc_tag = _build_subject_tag(enc=True, signer_name=None)
                     if _enc_tag:
-                        if settings_store.get("SMIME_TAG_POSITION") == "append":
-                            _sent_subject = f"{new_subject} {_enc_tag}".strip()
-                        else:
-                            _sent_subject = f"{_enc_tag} {new_subject}".strip()
+                        _sent_subject = _mit_vermerk(new_subject, _enc_tag)
                     else:
                         _sent_subject = new_subject
                     log.debug(
