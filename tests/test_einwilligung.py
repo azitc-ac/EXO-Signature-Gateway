@@ -296,3 +296,141 @@ def test_sammelbestellung_beschreibt_den_weg_ohne_haken_richtig():
     assert "Link der Zertifizierungsstelle selbst" not in seite
     assert "(CASTLE) bzw." not in seite
     assert seite.count("seine Bestellung startet nach") == 2       # Hinweis + Rückfrage
+
+
+# ── Ablehnung: einmal fragen genügt ──────────────────────────────────────────────────────────────────────────────────
+INHABER = "a@x.example"
+
+
+@pytest.fixture
+def verlaengerung(ablage, monkeypatch):
+    """Täglicher Lauf mit echter Einwilligung, echtem Plan und einem Weg, der die Zustimmung verlangt."""
+    import aussenadresse
+    import ca_backends
+    import erneuerung_vorankuendigung as ev
+    import ews_onprem
+    import mailbox_match
+    import notification
+    import scheduler
+    import settings_store
+    werte = {"CERT_ORDER_DAYS": 14}
+    monkeypatch.setattr(settings_store, "get", lambda k, d=None, *a, **kw: werte.get(k, d))
+    monkeypatch.setattr(settings_store, "force_update", werte.update)
+    monkeypatch.setattr(settings_store, "update", werte.update)
+    lage = {"ablauf": "31.12.2026", "mails": []}
+
+    class _Weg:
+        def get_name(self): return "castle_acme"
+        def can_auto_renew(self): return True
+        def liest_postfach(self): return True
+        def get_kurzname(self): return "CASTLE"
+        async def initiate_renewal(self, email, cfg, extra=None): einwilligung.verlangen(email)
+    monkeypatch.setattr(ca_backends, "get_backend", lambda name: _Weg())
+    monkeypatch.setattr(mailbox_match, "match_sender", lambda cfg, email: {"smime": True})
+    monkeypatch.setattr(ews_onprem, "bezug_sperre", lambda e: "")
+    monkeypatch.setattr(aussenadresse, "basis", lambda: "https://gw.example")
+    monkeypatch.setattr(ev, "aktueller_ablauf", lambda e: lage["ablauf"])
+    monkeypatch.setattr(scheduler, "_bestellung_offen", lambda e: "")
+    monkeypatch.setattr(notification, "send_einwilligung_anfrage",
+                        lambda email, link, weg: lage["mails"].append(link.rsplit("/", 1)[1]) or True)
+
+    def lauf(tage):
+        return scheduler._automatisch_erneuern(INHABER, {"expiry": lage["ablauf"], "days_left": tage},
+                                               {"backend": "castle_acme", "auto_renew": True, "notify_user": True})
+    lage["lauf"] = lauf
+    return lage
+
+
+def test_nach_ablehnung_keine_taeglichen_anfragen(verlaengerung):
+    assert verlaengerung["lauf"](14) == "angefragt"
+    assert einwilligung.anfrage_beantworten(verlaengerung["mails"][0], zustimmung=False)
+    assert einwilligung.zustand(INHABER)["zustand"] == "abgelehnt"
+    # "abgelehnt" statt "": sonst bekäme der Inhaber stattdessen die Erinnerung „läuft ab“.
+    assert {verlaengerung["lauf"](tage) for tage in range(13, -6, -1)} == {"abgelehnt"}
+    assert len(verlaengerung["mails"]) == 1
+
+
+def test_neues_zertifikat_fragt_wieder(verlaengerung):
+    verlaengerung["lauf"](14)
+    einwilligung.anfrage_beantworten(verlaengerung["mails"][0], zustimmung=False)
+    verlaengerung["ablauf"] = "31.12.2027"
+    assert einwilligung.zustand(INHABER)["zustand"] == "fehlt"
+    assert verlaengerung["lauf"](14) == "angefragt" and len(verlaengerung["mails"]) == 2
+
+
+def test_automatik_und_sammellauf_uebergehen_ein_nein(verlaengerung):
+    verlaengerung["lauf"](14)
+    einwilligung.anfrage_beantworten(verlaengerung["mails"][0], zustimmung=False)
+
+    def uebergangen():
+        for von in ("automatik", "admin:chefin"):
+            einwilligung.erteilen_viele([INHABER, "b@x.example"], von)
+        assert einwilligung.liegt_vor(INHABER) is None and einwilligung.liegt_vor("b@x.example")
+        assert einwilligung.zustand(INHABER)["nein_am"]
+    uebergangen()
+    assert einwilligung.anfrage_senden(INHABER, "castle_acme") is False
+    assert einwilligung.anfrage_senden(INHABER, "castle_acme", erneut=True) is True
+    assert einwilligung.zustand(INHABER)["zustand"] == "angefragt"
+    uebergangen()                                                  # die neue Anfrage hebt das Nein nicht auf
+    assert einwilligung.offene_anfrage(INHABER), "der Sammellauf entwertet den neuen Link nicht"
+    verlaengerung["ablauf"] = "31.12.2027"
+    uebergangen()                                                  # ein neues Zertifikat auch nicht
+    assert einwilligung.anfrage_beantworten(verlaengerung["mails"][1], zustimmung=True)
+    einwilligung.widerrufen(INHABER)
+    einwilligung.erteilen_viele([INHABER], "automatik")
+    assert einwilligung.liegt_vor(INHABER), "mit seiner Zustimmung ist das Nein erledigt"
+
+
+def test_unbeantwortete_neue_anfrage_startet_die_taeglichen_nicht_wieder(verlaengerung, monkeypatch):
+    verlaengerung["lauf"](14)
+    einwilligung.anfrage_beantworten(verlaengerung["mails"][0], zustimmung=False)
+    einwilligung.anfrage_senden(INHABER, "castle_acme", erneut=True)
+    assert verlaengerung["lauf"](13) == "angefragt"
+    spaeter = einwilligung._jetzt() + einwilligung.timedelta(days=einwilligung.ANFRAGE_GUELTIG_TAGE + 1)
+    monkeypatch.setattr(einwilligung, "_jetzt", lambda: spaeter)
+    assert verlaengerung["lauf"](5) == "abgelehnt" and len(verlaengerung["mails"]) == 2
+
+
+def test_administrator_kann_ein_nein_uebergehen_und_es_steht_im_protokoll(verlaengerung, caplog):
+    from starlette.testclient import TestClient
+    from webui import app as wa
+    from webui.routen import smime as rs
+    einwilligung.anfrage_beantworten(einwilligung.anfrage_erstellen(INHABER, "castle_acme"), zustimmung=False)
+    wa.app.dependency_overrides[rs._require_admin] = lambda: "chefin"
+    try:
+        with TestClient(wa.app) as c:
+            r = c.post("/api/smime/einwilligung/" + INHABER, json={"aktion": "admin"})
+    finally:
+        wa.app.dependency_overrides.pop(rs._require_admin, None)
+    assert r.json()["zustand"] == "erteilt" and einwilligung.liegt_vor(INHABER)["von"] == "admin:chefin"
+    zeile, = [x.getMessage() for x in caplog.records if "obwohl der Postfachinhaber" in x.getMessage()]
+    assert INHABER in zeile and "admin:chefin" in zeile
+    assert "nein_am" not in einwilligung.zustand(INHABER)
+
+
+def test_ohne_zertifikat_gilt_die_ablehnung_bis_es_eines_gibt(verlaengerung):
+    verlaengerung["ablauf"] = ""
+    einwilligung.anfrage_beantworten(einwilligung.anfrage_erstellen(INHABER, "castle_acme"), zustimmung=False)
+    assert einwilligung.anfrage_senden(INHABER, "castle_acme") is False
+
+
+def test_sammellauf_fragt_nach_ablehnung_nicht_noch_einmal(verlaengerung):
+    import sammelbestellung as sb
+    einwilligung.anfrage_beantworten(einwilligung.anfrage_erstellen(INHABER, "castle_acme"), zustimmung=False)
+    r = asyncio.run(sb._eine_bestellung(INHABER, "castle_acme", ""))
+    assert r["ok"] is False and "abgelehnt" in r["grund"] and not r.get("angefragt") and verlaengerung["mails"] == []
+
+
+def test_ablehnen_auf_der_seite_meldet_es_der_verwaltung_einmal(verlaengerung, monkeypatch):
+    from starlette.testclient import TestClient
+    import notification
+    from webui import app as wa
+    gesendet = []
+    monkeypatch.setattr(notification, "_get_notify_to", lambda: ["it@x.example"])
+    monkeypatch.setattr(notification, "_graph_send", lambda an, betreff, html, **kw: gesendet.append((an, betreff, html)) or True)
+    seite = "/einwilligung/" + einwilligung.anfrage_erstellen(INHABER, "castle_acme")
+    with TestClient(wa.app) as c:
+        assert "Abgelehnt" in c.post(seite, data={"antwort": "nein"}).text
+        c.post(seite, data={"antwort": "nein"})
+    ((an, betreff, html),) = [g for g in gesendet if "abgelehnt" in g[1]]
+    assert an == ["it@x.example"] and INHABER in betreff and "31.12.2026" in html and "CASTLE" in html

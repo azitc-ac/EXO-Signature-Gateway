@@ -204,7 +204,7 @@ def erledigt(email: str) -> None:
         _schreiben(alle)
 
 
-def _aktueller_ablauf(email: str) -> str:
+def aktueller_ablauf(email: str) -> str:
     import smime_store
     certs = smime_store.list_user_certs(email)
     std = next((c for c in certs if c.get("is_default")), certs[0] if certs else None)
@@ -221,7 +221,7 @@ def _zum_token(token: str) -> tuple[str, dict] | None:
     h = _hash(token)
     for email, e in _alle().items():
         if e.get("token") == h:
-            if e.get("bestellt_am") or e.get("ablauf") != _aktueller_ablauf(email):
+            if e.get("bestellt_am") or e.get("ablauf") != aktueller_ablauf(email):
                 return None
             return email, e
     return None

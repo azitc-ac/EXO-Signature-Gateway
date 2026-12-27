@@ -798,6 +798,8 @@ async def einwilligung_antwort(request: Request, token: str):
     if not a:
         return _einwilligung_seite(request, "ungueltig")
     if antwort != "ja":
+        import notification
+        asyncio.create_task(asyncio.to_thread(notification.send_einwilligung_abgelehnt, a["email"], weg.get_kurzname()))
         return _einwilligung_seite(request, "abgelehnt", email=a["email"])
 
     async def _bestellen():

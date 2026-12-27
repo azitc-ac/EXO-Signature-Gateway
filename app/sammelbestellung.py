@@ -709,6 +709,10 @@ async def _eine_bestellung(adresse: str, provider_id: str,
             # Kein Fehler des Laufs: Der Postfachinhaber wird gefragt; nach
             # seiner Zustimmung startet die Bestellung von selbst.
             import einwilligung
+            if n := einwilligung.abgelehnt(adresse):
+                return {"email": adresse, "ok": False,
+                        "grund": f"Der Postfachinhaber hat am {settings_store.ortsdatum(n['am'])} abgelehnt. Neu fragen "
+                                 "kannst du ihn auf der S/MIME-Seite beim Postfach."}
             einwilligung.anfrage_senden(adresse, provider_id, ca_terms_accepted_at,
                                         von=(_lauf or {}).get("gestartet_von", ""))
             return {"email": adresse, "ok": False, "angefragt": True,

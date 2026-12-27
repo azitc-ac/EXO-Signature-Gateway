@@ -390,7 +390,8 @@ def _automatisch_erneuern(email: str, cert_info: dict, user_cfg: dict) -> str:
 
     "" = hier nicht zuständig (Automatik aus, Weg bestellt nicht, S/MIME aus,
     Bestellung gescheitert), sonst was geschah: "wartet", "laeuft",
-    "angekuendigt", "bestellt", "angefragt" (Einwilligung fehlt)."""
+    "angekuendigt", "bestellt", "angefragt" (Einwilligung fehlt), "abgelehnt" (vom
+    Postfachinhaber, für dieses Zertifikat)."""
     import erneuerung_vorankuendigung as ev
     import mailbox_match
     from ca_backends import get_backend
@@ -433,6 +434,10 @@ def _automatisch_erneuern(email: str, cert_info: dict, user_cfg: dict) -> str:
                 import einwilligung
                 ev.versuch_zuruecknehmen(email, vorher)
                 gesendet = einwilligung.anfrage_senden(email, backend_name, "", von="verlaengerung")
+                if not gesendet and einwilligung.abgelehnt(email):
+                    # Kein Rückfall auf die Erinnerung an den Inhaber: Er hat entschieden, die Verwaltung weiß es.
+                    log.info("scheduler: keine Verlängerung für %s — der Postfachinhaber hat abgelehnt", email)
+                    return "abgelehnt"
                 log.warning("scheduler: Verlängerung für %s wartet auf Einwilligung (%s)",
                             email, "Anfrage verschickt" if gesendet else "Anfrage läuft bereits")
                 return "angefragt" if einwilligung.offene_anfrage(email) else ""

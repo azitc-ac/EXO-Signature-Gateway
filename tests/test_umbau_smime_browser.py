@@ -153,6 +153,40 @@ def test_spaet_einschalten_fragt_sofort_und_sagt_es(seite, postfach, monkeypatch
     assert "Bestellt am" in pg.inner_text(".lc-next-renewal")
 
 
+@pytest.mark.parametrize("breite", [393, 1280])
+def test_ablehnung_des_inhabers_steht_da_und_laesst_sich_neu_anfragen(seite, postfach, monkeypatch, tmp_path, breite):  # noqa: F811
+    import aussenadresse
+    import config
+    import einwilligung
+    import notification
+    monkeypatch.setattr(config, "DATA_DIR", str(tmp_path))
+    monkeypatch.setattr(aussenadresse, "basis", lambda: "https://gw.example")
+    gefragt = []
+    monkeypatch.setattr(notification, "send_einwilligung_anfrage", lambda *a: gefragt.append(a[0]) or True)
+    postfach()["backend"] = "castle_acme"
+    einwilligung.anfrage_beantworten(einwilligung.anfrage_erstellen(ADRESSE, "castle_acme"), zustimmung=False)
+    pg = _offen(seite, breite=breite)
+    ew = pg.locator(".einwilligung")
+    assert "Vom Postfachinhaber abgelehnt am" in ew.inner_text() and ew.is_visible()
+    admin = ew.get_by_role("button", name="Als Administrator einwilligen")
+    abfangen = "ja => { window.confirm = t => { sessionStorage.frage = t; return ja; }; sessionStorage.frage = ''; }"
+    pg.evaluate(abfangen, False)
+    admin.click()
+    assert "abgelehnt. Trotzdem einwilligen?" in pg.evaluate("sessionStorage.frage") and einwilligung.liegt_vor(ADRESSE) is None
+    assert pg.evaluate("document.documentElement.scrollWidth") <= breite
+    monkeypatch.setattr(ca_backends, "get_backend", lambda n: type("B", (), {
+        "can_auto_renew": lambda s: True, "is_ready": lambda s: True})())
+    ew.get_by_role("button", name="Erneut anfragen").click()
+    pg.wait_for_function("document.querySelector('.einwilligung')?.dataset.ew === 'angefragt'")
+    assert gefragt == [ADRESSE] and einwilligung.zustand(ADRESSE)["zustand"] == "angefragt"
+    if not ew.is_visible():
+        pg.locator(".smime-user .zeile-mehr").click()
+    pg.evaluate(abfangen, True)
+    admin.click()
+    pg.wait_for_function("document.querySelector('.einwilligung')?.dataset.ew === 'erteilt'")
+    assert "Trotzdem einwilligen?" in pg.evaluate("sessionStorage.frage"), "die neue Anfrage lässt das Nein stehen"
+
+
 @pytest.mark.parametrize("pfad, feld", [("/smime", ".lc-backend"), ("/settings/smime", "#auto-enroll-weg")])
 def test_seltene_wege_stehen_am_ende(seite, postfach, pfad, feld):  # noqa: F811
     pg = seite(pfad, breite=1280)

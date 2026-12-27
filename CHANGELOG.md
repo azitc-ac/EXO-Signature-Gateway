@@ -5,6 +5,16 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.190 — 2026-12-27 — S/MIME: Nach einer Ablehnung wird nicht jeden Tag neu gefragt
+
+- **Zustimmung abgelehnt:** Lehnte ein Postfachinhaber die Zustimmung zu seinem Zertifikat ab, schickte das Gateway ihm bei „Automatisch erneuern“ jeden Tag eine neue Anfrage, auch nach dem Ablauf. Jetzt wird die Ablehnung gespeichert, und das Gateway fragt für dieses Zertifikat nicht mehr von selbst.
+- **Nachricht an die Verwaltung (neu):** Lehnt ein Postfachinhaber ab, bekommen die Empfänger der Benachrichtigungen einmal eine Mail. Sie folgt dem Schalter für Meldungen zu S/MIME-Zertifikaten.
+- **S/MIME-Seite:** Beim Postfach steht unter „Einwilligung“, dass und wann abgelehnt wurde. Mit „Erneut anfragen“ fragst du noch einmal. Mit dem nächsten Zertifikat fragt das Gateway wieder selbst.
+- **Sammelbestellung:** Postfächer, deren Inhaber abgelehnt hat, werden mit Grund übersprungen.
+- **Kein Einwilligen aus Versehen:** Die Automatik beim Aktivieren und die Sammelbestellung willigen nach einer Ablehnung nicht mehr für den Postfachinhaber ein. „Als Administrator einwilligen“ beim einzelnen Postfach nennt die Ablehnung in der Rückfrage; bestätigst du trotzdem, steht das im Protokoll.
+
+**Zu tun:** Nichts.
+
 ## v1.17.189 — 2026-12-27 — Nachrichtentexte: mitgelieferten Text ansehen, bevor er gilt
 
 - **Signaturen → Nachrichten an Postfachinhaber und externe Empfänger, „Mitgelieferten Text laden“ (neu):** Der Knopf holt den mitgelieferten Text in den Editor, ohne ihn zu speichern. Mit „Speichern“ übernimmst du ihn, mit „Verwerfen“ kommt zurück, was vorher dastand. Er ersetzt „Standard wiederherstellen“, das sofort galt.

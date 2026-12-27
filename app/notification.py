@@ -1304,6 +1304,30 @@ def send_renewal_notice_admin(email: str, ablauf: str, anbieter: str, ab: str, l
     return _graph_send(to, f"Ankündigung: S/MIME-Verlängerung für {email} ab {ab or 'demnächst'}", html)
 
 
+def send_einwilligung_abgelehnt(email: str, anbieter: str) -> bool:
+    """An die VERWALTUNG: Der Postfachinhaber hat die Zustimmung abgelehnt. Sie kommt einmal, denn danach fragt das
+    Gateway für dieses Zertifikat nicht mehr von selbst. Folgt NOTIFY_RENEWAL_NOTICE wie die Ankündigung."""
+    if not _should_notify("NOTIFY_RENEWAL_NOTICE"):
+        return False
+    to = _get_notify_to()
+    if not to:
+        log.info("Ablehnung der Zustimmung durch %s: keine Adresse der Verwaltung hinterlegt", email)
+        return False
+    import erneuerung_vorankuendigung
+    ablauf = erneuerung_vorankuendigung.aktueller_ablauf(email)
+    body = (f'<table>'
+            f'{_row("Postfach", email)}'
+            f'{_row("Zertifizierungsstelle", anbieter or "–")}'
+            f'{_row("Zertifikat läuft ab", ablauf or "noch keines vorhanden")}'
+            f'</table>'
+            '<p>Der Postfachinhaber hat die Zustimmung zum Signaturzertifikat abgelehnt. Es wird kein Zertifikat bestellt'
+            + (', und nach dem Ablauf werden die Mails des Postfachs nicht mehr digital signiert' if ablauf else '') +
+            '. Das Gateway fragt für dieses Zertifikat nicht noch einmal von selbst.</p>'
+            '<p>Neu fragen kannst du auf der S/MIME-Seite beim Postfach unter „Einwilligung“.</p>')
+    html = _html_wrap("Zustimmung zum Signaturzertifikat abgelehnt", "#b45309", body)
+    return _graph_send(to, f"S/MIME: {email} hat die Zustimmung abgelehnt", html)
+
+
 def send_renewal_notice_user(email: str, ablauf: str, anbieter: str, ab: str, link: str, zustimmung: bool = True) -> bool:
     """An den POSTFACHINHABER (ohne seine Einwilligung zum Bestellen): Die
     Verlängerung steht bevor, mit Link zum Abwählen. `zustimmung`: Vor der
