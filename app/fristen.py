@@ -14,7 +14,7 @@ WERTE = {
     "LOG_RETENTION_DAYS": (30, 3650, "Log-Aufbewahrung"),
     "KRYPTO_LOG_RETENTION_DAYS": (730, 3650, "Krypto/Fehler-Aufbewahrung"),
     "AENDERUNGEN_RETENTION_DAYS": (365, 3650, "Aufbewahrung des Änderungsprotokolls"),
-    "SECURE_PORTAL_RETENTION_DAYS": (30, 365, "Aufbewahrung im Portal"),
+    "SECURE_PORTAL_RETENTION_DAYS": (30, 365, "Aufbewahrung im E-Mail-Portal"),
     "LE_RENEW_DAYS": (14, 30, "Tage vor Ablauf erneuern"),
     "CERT_WARN_DAYS": (14, 90, "Warnung vor dem Ablauf"),
     "CERT_ORDER_DAYS": (14, 60, "Bestellen vor dem Ablauf"),

@@ -311,7 +311,7 @@
       Empfängerzertifikate gegen Sperrlisten prüfen (CRL)
     </label>
     <span class="hint">
-      Vor dem Verschlüsseln wird geprüft, ob das Zertifikat des Empfängers widerrufen wurde. Ist die Sperrliste nicht erreichbar, geht die Nachricht über das Portal. Abschalten nur, wenn das Gateway keine Verbindungen zu Trustcentern aufbauen darf; dann bleibt der Widerruf ungeprüft. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#widerrufsprüfung-vor-dem-verschlüsseln" target="_blank" rel="noopener">Mehr dazu</a>
+      Vor dem Verschlüsseln wird geprüft, ob das Zertifikat des Empfängers widerrufen wurde. Ist die Sperrliste nicht erreichbar, geht die Nachricht über das E-Mail-Portal. Abschalten nur, wenn das Gateway keine Verbindungen zu Trustcentern aufbauen darf; dann bleibt der Widerruf ungeprüft. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#widerrufsprüfung-vor-dem-verschlüsseln" target="_blank" rel="noopener">Mehr dazu</a>
     </span>
   </div>
   <div class="actions" style="margin-top:14px">
@@ -323,23 +323,23 @@
 </div>
 
 <div class="settings-card" id="portal">
-  <h3 style="margin-top:0;margin-bottom:4px">Secure Message Portal</h3>
+  <h3 style="margin-top:0;margin-bottom:4px">Sicheres E-Mail-Portal</h3>
   <p class="hint" style="margin-bottom:12px">
-    Für Empfänger einer <code>{{ s.ENC_TRIGGER or '#enc' }}</code>-Mail, die kein S/MIME-Zertifikat haben. Mit Portal bekommen sie
+    Für Empfänger einer <code>{{ s.ENC_TRIGGER or '#enc' }}</code>-Mail, die kein S/MIME-Zertifikat haben. Mit E-Mail-Portal bekommen sie
     einen Link und lesen die Nachricht im Browser; entschlüsselt wird nur dort (der Schlüssel steckt im Link, nie auf dem Server).
-    Ohne Portal bekommt der Absender die Mail als unzustellbar zurück.
+    Ohne E-Mail-Portal bekommt der Absender die Mail als unzustellbar zurück.
   </p>
   <div class="settings-row">
     <label class="checkbox-label">
       <input type="checkbox" id="portal-enabled"
           {% if s.SECURE_PORTAL_ENABLED %}checked{% endif %}
           onchange="document.getElementById('portal-optionen').style.display = this.checked ? '' : 'none'">
-      Mails für Empfänger ohne Zertifikat im Portal bereitstellen
+      Mails für Empfänger ohne Zertifikat im E-Mail-Portal bereitstellen
     </label>
     <div class="settings-control" style="flex-basis:100%">
       <span class="hint">Standard: aus — dann bekommt der Absender einen Unzustellbarkeitsbericht.
-        Das Portal ist kein Archiv: Die gesendete Mail bleibt in den Gesendeten Elementen, Antworten
-        aus dem Portal kommen per Mail ins Postfach, und beim ersten Öffnen erhält der Absender eine
+        Das E-Mail-Portal ist kein Archiv: Die gesendete Mail bleibt in den Gesendeten Elementen, Antworten
+        aus dem E-Mail-Portal kommen per Mail ins Postfach, und beim ersten Öffnen erhält der Absender eine
         Lesebestätigung.</span>
     </div>
   </div>
@@ -351,7 +351,7 @@
     </label>
     <div class="settings-control" style="flex-basis:100%">
       <span class="hint">
-      Eingeschaltet stellt das Gateway Mails nur an interne Empfänger S/MIME-signiert, aber unverschlüsselt zu. Ausgeschaltet: Portal oder Abweisung. Mit auch externen Empfängern wird verschlüsselt; ist ein eigenes Postfach dabei, geht die Mail über das Portal. Standard: an. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#rein-interne-mails-signiert-nicht-verschlüsselt" target="_blank" rel="noopener">Mehr dazu</a>
+      Eingeschaltet stellt das Gateway Mails nur an interne Empfänger S/MIME-signiert, aber unverschlüsselt zu. Ausgeschaltet: E-Mail-Portal oder Abweisung. Mit auch externen Empfängern wird verschlüsselt; ist ein eigenes Postfach dabei, geht die Mail über das E-Mail-Portal. Standard: an. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#rein-interne-mails-signiert-nicht-verschlüsselt" target="_blank" rel="noopener">Mehr dazu</a>
     </span>
     </div>
   </div>
@@ -364,8 +364,8 @@
     <div class="settings-control">
       <input type="text" id="portal-brand-name" value="{{ s.PORTAL_BRAND_NAME or '' }}"
         placeholder="z.B. Max Mustermann IT-Beratung" style="width:320px">
-      <span class="hint">Daran erkennt der Empfänger, von wem die Nachricht kommt: im Portal und in den Mails dazu.
-        Auch die Seiten zum Hochladen und Einwilligen zeigen ihn. Leer: Das Portal nennt den Gateway-Namen „{{ gateway_name }}“.</span>
+      <span class="hint">Daran erkennt der Empfänger, von wem die Nachricht kommt: im E-Mail-Portal und in den Mails dazu.
+        Auch die Seiten zum Hochladen und Einwilligen zeigen ihn. Leer: Das E-Mail-Portal nennt den Gateway-Namen „{{ gateway_name }}“.</span>
     </div>
   </div>
   <div class="settings-row" style="margin-top:10px">
@@ -388,14 +388,14 @@
          Logo speichert beim Hochladen selbst (eigener Endpunkt). Deshalb steht
          der Hinweis am Logo, nicht als allgemeine Ansage für die ganze Karte. #}
       <span class="hint">PNG, JPEG oder GIF, max. 512&nbsp;KB. Wird in den Benachrichtigungs- und
-        Zugangscode-Mails sowie im Portal-Kopf angezeigt. Das Logo ist öffentlich unter
+        Zugangscode-Mails sowie im Kopf des E-Mail-Portals angezeigt. Das Logo ist öffentlich unter
         <code>/portal/logo</code> abrufbar. Hochladen und Entfernen wirken sofort — der
         Speichern-Knopf unten gilt für die übrigen Felder.</span>
     </div>
   </div>
   <div data-adv="einstellungen" style="display:none">
   <div class="settings-row" style="margin-top:10px">
-    <label for="portal-base-url">Portal-Basis-URL</label>
+    <label for="portal-base-url">Adresse des E-Mail-Portals</label>
     <div class="settings-control">
       <input type="url" id="portal-base-url" value="{{ s.SECURE_PORTAL_BASE_URL or '' }}"
         placeholder="https://sig.example.com" style="width:320px">
@@ -423,15 +423,15 @@
       <input type="number" id="portal-retention" value="{{ s.SECURE_PORTAL_RETENTION_DAYS or 30 }}"
         min="1" max="365" style="width:90px">
       <span class="hint">Nach Ablauf werden Portal-Nachrichten endgültig gelöscht (täglicher Cleanup). Standard: 30.
-        Das Portal ist kein Archiv: Die gesendete Mail bleibt in den Gesendeten Elementen des Absenders,
-        Antworten aus dem Portal kommen per Mail in sein Postfach.</span>
+        Das E-Mail-Portal ist kein Archiv: Die gesendete Mail bleibt in den Gesendeten Elementen des Absenders,
+        Antworten aus dem E-Mail-Portal kommen per Mail in sein Postfach.</span>
     </div>
   </div>
   </div>
     </div><!-- /portal-optionen -->
 
   <div class="actions" style="margin-top:14px">
-    <button class="btn secondary" id="smime-portal-btn" data-wache-label="Secure Message Portal" data-wache="portal-enabled,enc-intern-normal,portal-base-url,portal-retention,portal-otp,portal-brand-name"
+    <button class="btn secondary" id="smime-portal-btn" data-wache-label="Sicheres E-Mail-Portal" data-wache="portal-enabled,enc-intern-normal,portal-base-url,portal-retention,portal-otp,portal-brand-name"
             data-wache-hinweis="smime-portal-btn-result"
             onclick="smime_portalSpeichern()">Speichern</button>
     <span id="smime-portal-btn-result" style="font-size:12px;margin-left:8px"></span>
@@ -440,7 +440,7 @@
 
 <div class="settings-card" id="addin">
   <h3 style="margin-top:0;margin-bottom:12px">Add-in: S/MIME-Optionen für Nutzer</h3>
-  <p class="hint" style="margin:0 0 8px">Hier legst du fest, was für Nutzer standardmäßig gilt und was sie im Aufgabenbereich „S/MIME-Optionen“ selbst ändern dürfen. „Alle Mails standardmäßig verschlüsseln“ gibt es nur mit eingeschaltetem Portal: Dorthin gehen Mails an Empfänger ohne Zertifikat.</p>
+  <p class="hint" style="margin:0 0 8px">Hier legst du fest, was für Nutzer standardmäßig gilt und was sie im Aufgabenbereich „S/MIME-Optionen“ selbst ändern dürfen. „Alle Mails standardmäßig verschlüsseln“ gibt es nur mit eingeschaltetem E-Mail-Portal: Dorthin gehen Mails an Empfänger ohne Zertifikat.</p>
   <div class="settings-row">
     <label class="checkbox-label">
       <input type="checkbox" id="smime-opt-aktiv" data-schalter="SMIME_OPT_AKTIV" onchange="smimeOptionUmschalten(this, 'SMIME_OPT_AKTIV')" {% if s.SMIME_OPT_AKTIV %}checked{% endif %}>

@@ -3648,9 +3648,10 @@ def test_vorlagen_exportieren_als_zip(seite, monkeypatch, tmp_path):
 # Basis gegen Erweitert: was im einfachen Fall zu
 # entscheiden ist, steht ohne den Schalter da; Technik erst mit ihm.
 _BASIS_ERWEITERT = {
-    "/settings/signature": (["website-url", "nosig-trigger", "nosig-behaelt", "kette-behaelt", "sign-internal-only"],
-                            ["fallback", "loop-header", "sent-items", "skip-duplicate-sig",
-                             "skip-sig-in-thread", "intern-ohne-addin", "antwort-letztes-wort"], "einstellungen"),
+    "/settings/signature": (["website-url", "nosig-trigger", "nosig-behaelt", "kette-behaelt", "sign-internal-only",
+                             "sent-items", "antwort-letztes-wort"],
+                            ["fallback", "loop-header", "sig-image-mode", "skip-duplicate-sig",
+                             "skip-sig-in-thread", "intern-ohne-addin"], "einstellungen"),
     "/settings/smime": (["auto-enroll-weg", "smime-key-encrypt", "smime-signing-enabled", "portal-enabled"],
                         ["crl-check", "kv-url", "enc-trigger", "nodigsig-trigger", "smime-schluesseltyp",
                          "smime-tag-encrypted", "smime-rules-btn", "trust-ms-roots", "smime-ereignisse"], "einstellungen"),

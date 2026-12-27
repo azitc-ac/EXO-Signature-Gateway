@@ -32,12 +32,12 @@ def _text():
 
 def test_knopf_nennt_verschluesseln_statt_enc():
     p = _text()
-    assert p["knopf"] == "Zertifikat: 1 von 1 Empfängern ohne – mit „Verschlüsseln“ geht die Mail über das Portal"
+    assert p["knopf"] == "Zertifikat: 1 von 1 Empfängern ohne – mit „Verschlüsseln“ geht die Mail über das E-Mail-Portal"
     assert "#enc" not in p["knopf"] and "#enc" not in p["knopf_gewaehlt"]
 
 
 def test_schon_gewaehlt_sagt_nicht_mehr_mit():
-    assert _text()["knopf_gewaehlt"] == "Zertifikat: 1 von 1 Empfängern ohne – die Mail geht über das Portal"
+    assert _text()["knopf_gewaehlt"] == "Zertifikat: 1 von 1 Empfängern ohne – die Mail geht über das E-Mail-Portal"
 
 
 def test_ohne_portal_kein_hinweis_auf_den_weg():
@@ -46,5 +46,5 @@ def test_ohne_portal_kein_hinweis_auf_den_weg():
 
 def test_verfassen_behaelt_den_ausloeser():
     p = _text()
-    assert p["verfassen"].endswith("mit #enc geht die Mail über das Portal")
-    assert p["verfassen_verlangt"].endswith("– die Mail geht über das Portal")
+    assert p["verfassen"].endswith("mit #enc geht die Mail über das E-Mail-Portal")
+    assert p["verfassen_verlangt"].endswith("– die Mail geht über das E-Mail-Portal")

@@ -23,7 +23,7 @@ from datetime import datetime
 GESENDET: tuple[tuple[str, str, tuple[str, ...]], ...] = (
     ("verschluesselt", "S/MIME verschlüsselt", ("smime_encrypted", "smime_signiert_verschluesselt")),
     ("smime_signiert", "S/MIME signiert", ("smime_signed",)),
-    ("portal", "Über das Portal", ("portal",)),
+    ("portal", "Über das E-Mail-Portal", ("portal",)),
     ("signatur", "Nur Signatur", ("signed",)),
     ("zustellfehler", "Zustellfehler", ("zustellfehler",)),
 )

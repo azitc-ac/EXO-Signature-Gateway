@@ -17,7 +17,7 @@ _VORSCHAU = "Vorschau oder Prüfung, ändert nichts"
 _MESSUNG = "Zähler oder Meldung eines Programms, keine Änderung durch einen Menschen"
 _SELBST = "schreibt ihre Zeile selbst: Das Ziel steht in einem Formular, nicht im JSON-Rumpf"
 _POST = "persönliche Post im Notfall-Postfach, keine Verwaltung"
-_FREMD = "Empfänger im Nachrichtenportal; der Verlauf steht an der Nachricht"
+_FREMD = "Empfänger im E-Mail-Portal; der Verlauf steht an der Nachricht"
 _ANMELDUNG = "Anmeldung: eigener Eintrag an der Anmeldestelle"
 
 BETRIEB, ZERT, POSTF, VORL, GERAET, NOTF, PORTAL, HUB, ROUTING, EXO, ZUGANG, ADDIN, WACHT = (
@@ -345,7 +345,7 @@ NAMEN = {
     "NOTIFY_CERT_WAITING": "Meldung: Zertifikate warten", "NOTIFY_LE_EVENTS": "Meldung: TLS-Zertifikat",
     "NOTIFY_LOCAL_ADMIN_LOGIN": "Meldung: Anmeldung mit lokalem Konto", "NOTIFY_SMIME_EXPIRY": "Meldung: S/MIME-Zertifikat läuft ab",
     "NOTIFY_STARTUP": "Meldung: Neustart", "NOTIFY_USER_CERT": "Mails an Postfachinhaber", "NOTIFY_DMARC": "Meldung: DMARC",
-    "IT_KONTAKT": "IT-Kontakt in Mails an Mitarbeiter", "PORTAL_BRAND_NAME": "Firmenname in Portal und Mails", "PER_RECIPIENT_ROUTING": "Routing je Empfänger",
+    "IT_KONTAKT": "IT-Kontakt in Mails an Mitarbeiter", "PORTAL_BRAND_NAME": "Firmenname im E-Mail-Portal und in Mails", "PER_RECIPIENT_ROUTING": "Routing je Empfänger",
     "EXTERN_ROUTE": "Route für externe Empfänger", "DIREKT_ENABLED": "Direktversand", "DIREKT_MODUS": "Direktversand: Art",
     "DIREKT_HELO": "Direktversand: Name (HELO)", "DIREKT_SMARTHOST": "Direktversand: Smarthost", "UPDATE_CHANNEL": "Update-Kanal",
     "UPDATE_PRUEFUNG": "Nach Updates sehen", "ABWESENHEIT_AKTIV": "Zentrale Abwesenheit", "OOO_ENABLED": "Abwesenheit steuern",
@@ -366,8 +366,8 @@ NAMEN = {
     "SMTP_MAX_EMPFAENGER": "Höchstzahl Empfänger je Mail", "SMTP_MAX_VERBINDUNGEN": "Höchstzahl Verbindungen",
     "SMTP_MAX_JE_ADRESSE": "Höchstzahl Verbindungen je Adresse", "SMTP_ARBEITER": "Mails gleichzeitig bearbeiten",
     "RELAY_TENANT_CHECK": "Nur Post des eigenen Tenants", "RELAY_TENANT_STRENG": "Post ohne Tenant-Kennung abweisen",
-    "SECURE_PORTAL_ENABLED": "Nachrichtenportal", "SECURE_PORTAL_OTP": "Portal: Zugangscode", "SECURE_PORTAL_BASE_URL": "Portal: Adresse",
-    "SECURE_PORTAL_RETENTION_DAYS": "Portal: Aufbewahrung (Tage)", "ENC_INTERN_NORMAL": "Interne Mails trotz #enc normal zustellen",
+    "SECURE_PORTAL_ENABLED": "E-Mail-Portal", "SECURE_PORTAL_OTP": "E-Mail-Portal: Zugangscode", "SECURE_PORTAL_BASE_URL": "E-Mail-Portal: Adresse",
+    "SECURE_PORTAL_RETENTION_DAYS": "E-Mail-Portal: Aufbewahrung (Tage)", "ENC_INTERN_NORMAL": "Interne Mails trotz #enc normal zustellen",
     "INTERN_VOR_ANTWORT": "Interne Signatur geht der Antwort-Signatur vor", "INTERN_OHNE_ADDIN": "Interne Signatur auch ohne Add-in",
     "RICHTLINIE_STANDARD_FEST": "Vorgaben für alle sind fest", "RICHTLINIE_GRUPPE_FEST": "Gruppen-Regeln sind fest",
     "SIG_IMAGE_MODE": "Bilder in Signaturen", "APP_ACCESS_POLICY_ENABLED": "Zugriff der App einschränken",

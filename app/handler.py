@@ -2526,7 +2526,7 @@ class SignatureHandler:
                             stats.increment("smime_encrypt_fehler")
                             bilanz.eintragen(_portal_fehler, bilanz.ABGEWIESEN,
                                              "Portal fehlgeschlagen, Meldung an den Absender")
-                            _audit("smime_encrypt_fehler", error="Portal fehlgeschlagen: "
+                            _audit("smime_encrypt_fehler", error="E-Mail-Portal fehlgeschlagen: "
                                    + ", ".join(_portal_fehler)[:200])
                         # EINE Protokollzeile je Mail, nicht je Empfänger — sonst
                         # zeigte das Mailprotokoll mehr Zeilen als die Zahl „Verarbeitet“.

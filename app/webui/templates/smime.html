@@ -531,8 +531,8 @@
 <h2 style="margin-top:32px">Verschlüsselungs-Zertifikate (Empfänger)</h2>
 <p class="hint" style="margin-bottom:14px">
   Zertifikate externer Empfänger. Mails mit dem <a href="/settings/smime#enc-trigger">Verschlüsselungs-Schlüsselwort</a> im Betreff werden damit verschlüsselt.
-  {% if portal_an %}Fehlt das Zertifikat, geht die Mail über das Portal.
-  {% else %}Fehlt das Zertifikat, bekommt der Absender eine Meldung, dass die Mail nicht zugestellt wurde. Alternative: das <a href="/settings/smime#portal">Portal einschalten</a>.{% endif %}
+  {% if portal_an %}Fehlt das Zertifikat, geht die Mail über das E-Mail-Portal.
+  {% else %}Fehlt das Zertifikat, bekommt der Absender eine Meldung, dass die Mail nicht zugestellt wurde. Alternative: das <a href="/settings/smime#portal">E-Mail-Portal einschalten</a>.{% endif %}
 </p>
 
 <div class="settings-card">
@@ -556,7 +556,7 @@
   <h3 style="margin-top:0;color:#92400e">Zertifikate, die auf Freigabe warten
     <span style="font-weight:400;font-size:13px">({{ wartende_certs|length }})</span></h3>
   <p class="hint" style="margin-bottom:14px">
-      Aus eingehenden signierten Mails, noch nicht übernommen (Grund unter der Adresse). {% if portal_an %}Verschlüsselte Post an diese Empfänger geht so lange über das Portal.{% else %}Verschlüsselte Post an diese Empfänger wird so lange nicht zugestellt.{% endif %} Passt es nicht zur Absenderadresse, lässt es sich nur verwerfen. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#zertifikate-aus-post-nicht-übernommen" target="_blank" rel="noopener">Mehr dazu</a>
+      Aus eingehenden signierten Mails, noch nicht übernommen (Grund unter der Adresse). {% if portal_an %}Verschlüsselte Post an diese Empfänger geht so lange über das E-Mail-Portal.{% else %}Verschlüsselte Post an diese Empfänger wird so lange nicht zugestellt.{% endif %} Passt es nicht zur Absenderadresse, lässt es sich nur verwerfen. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#zertifikate-aus-post-nicht-übernommen" target="_blank" rel="noopener">Mehr dazu</a>
     </p>
   <div style="overflow-x:auto;-webkit-overflow-scrolling:touch">
   <table class="config-table" style="min-width:340px">
@@ -2082,9 +2082,9 @@ async function migrateSlotToKv(email, slotId, btn) {
 [data-theme="dark"] .pms-replied { background:#1e3a5f; color:#93c5fd; }
 </style>
 <div class="settings-card" id="portal-verwaltung" style="margin-top:24px">
-  <h2>Secure Message Portal <span id="portal-status-badge" class="portal-badge off">–</span></h2>
+  <h2>Sicheres E-Mail-Portal <span id="portal-status-badge" class="portal-badge off">–</span></h2>
   <p class="hint">
-      Für Empfänger ohne eigenes S/MIME-Zertifikat: Die Mail wird AES-256-verschlüsselt hinterlegt, der Empfänger erhält einen befristeten Link. Der Schlüssel steckt im URL-Fragment und erreicht den Server nie; entschlüsselt wird im Browser. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#portal-für-empfänger-ohne-zertifikat" target="_blank" rel="noopener">Mehr dazu</a>
+      Für Empfänger ohne eigenes S/MIME-Zertifikat: Die Mail wird AES-256-verschlüsselt hinterlegt, der Empfänger erhält einen befristeten Link. Der Schlüssel steckt im URL-Fragment und erreicht den Server nie; entschlüsselt wird im Browser. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#sicheres-e-mail-portal-für-empfänger-ohne-zertifikat" target="_blank" rel="noopener">Mehr dazu</a>
     </p>
   <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;margin-bottom:14px">
     <div class="portal-stat"><div class="l">Aktive Nachrichten</div><div class="n" id="portal-stat-active">–</div></div>
@@ -2114,7 +2114,7 @@ async function migrateSlotToKv(email, slotId, btn) {
   </div>
   <div id="portal-empty" class="hint" style="display:none;margin-bottom:12px">Keine aktiven Portal-Nachrichten.</div>
   <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
-    <a class="btn secondary" href="/settings/smime#portal" style="text-decoration:none">Portal konfigurieren</a>
+    <a class="btn secondary" href="/settings/smime#portal" style="text-decoration:none">E-Mail-Portal konfigurieren</a>
     <span id="portal-admin-result" class="fortschritt" hidden></span>
   </div>
 </div>

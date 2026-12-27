@@ -550,7 +550,7 @@ ERKLAERUNG: dict[str, str] = {
     "smime_signiert_verschluesselt": "Das Gateway hat die Mail signiert, verschlüsselt und zugestellt.",
     "smime_decrypted": "Die Mail kam verschlüsselt an. Das Gateway hat sie entschlüsselt und zugestellt.",
     "smime_signiert_empfangen": "Die Mail kam signiert an. Das Gateway hat die Signatur geprüft.",
-    "portal": "Ein Empfänger hat kein Zertifikat. Er bekam einen Link und liest die Nachricht im Portal.",
+    "portal": "Ein Empfänger hat kein Zertifikat. Er bekam einen Link und liest die Nachricht im E-Mail-Portal.",
     "durchgereicht": "Das Gateway hat die Mail unverändert weitergegeben, ohne Signatur und S/MIME.",
     "auto_submitted": "Automatische Mails gibt das Gateway unverändert weiter.",
     "calendar": "Termine und Einladungen gibt das Gateway unverändert weiter.",

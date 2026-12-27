@@ -183,8 +183,8 @@ var ExoAnmeldung = (function () {
     if (ohne.length) {
       text = 'Zertifikat: ' + ohne.length + ' von ' + alle.length + ' Empf\u00e4ngern ohne';
       if (d.portal) {
-        text += verlangt ? ' \u2013 die Mail geht \u00fcber das Portal'
-                         : ' \u2013 mit ' + (knopf ? '\u201eVerschl\u00fcsseln\u201c' : d.trigger) + ' geht die Mail \u00fcber das Portal';
+        text += verlangt ? ' \u2013 die Mail geht \u00fcber das E-Mail-Portal'
+                         : ' \u2013 mit ' + (knopf ? '\u201eVerschl\u00fcsseln\u201c' : d.trigger) + ' geht die Mail \u00fcber das E-Mail-Portal';
       }
     }
     return { text: text, ohne: ohne, alle: alle.length };

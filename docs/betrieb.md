@@ -424,8 +424,8 @@ Sieh unter *Protokolle → Mails* nach, was mit der Mail geschah:
 
 - **S/MIME verschlüsselt:** Der Kunde braucht sein eigenes Zertifikat samt Schlüssel auf genau dem Gerät, auf dem er liest. Oft hat er
   es erneuert oder liest am Handy. Lösche sein hinterlegtes Zertifikat unter *S/MIME → Verschlüsselungs-Zertifikate (Empfänger)*, dann geht die nächste Mail
-  über das Nachrichtenportal, falls es eingeschaltet ist.
-- **Portal:** Er hat eine Mail mit einem Link bekommen. Der Link gilt so lange, wie unter *Einstellungen → S/MIME* (Aufbewahrung, sichtbar bei eingeschaltetem Portal) eingestellt; der
+  über das E-Mail-Portal, falls es eingeschaltet ist.
+- **E-Mail-Portal:** Er hat eine Mail mit einem Link bekommen. Der Link gilt so lange, wie unter *Einstellungen → S/MIME* (Aufbewahrung, sichtbar bei eingeschaltetem E-Mail-Portal) eingestellt; der
   Zugangscode kommt an dieselbe Adresse. Ist er abgelaufen, sendet der Absender die Mail noch einmal.
 - **S/MIME signiert:** Das ist keine Verschlüsselung. Zeigt sein Programm eine Warnung, vertraut es dem Aussteller nicht.
 
@@ -450,7 +450,7 @@ voll ist:
 | Programmprotokoll (`logs/`) und Postfix-Protokoll (`mta/log`) | Protokollstufe und Post je Tag; die tägliche Aufschlüsselung zeigt den Wert deiner Installation | „Log-Aufbewahrung (Tage)“ |
 | Notbetrieb-Kopie (`notbetrieb/`) | die **gesamte** Post der gespiegelten Postfächer (ein- und ausgehend, volle Größe) × Fenster in Tagen — meist der größte Posten, sobald der Notbetrieb eingeschaltet ist | Notbetrieb → Fenster „Mail (Tage zurück)“; die Seite rechnet den Bedarf vor dem Speichern aus |
 | Zurückgehaltene Post (`held_mails/`) | nur bei Störungen; harte Grenze 2.000 Mails | zustellen oder löschen |
-| Secure Portal (`portal/`) | Anzahl und Größe bereitgestellter Nachrichten | Einstellungen → S/MIME → Secure Portal → „Aufbewahrung (Tage)“ |
+| Sicheres E-Mail-Portal (`portal/`) | Anzahl und Größe bereitgestellter Nachrichten | Einstellungen → S/MIME → Sicheres E-Mail-Portal → „Aufbewahrung (Tage)“ |
 | Sicherungsdateien (`backup-tmp/`) | nur während einer Sicherung; liegengebliebene Dateien werden nach einer Stunde gelöscht | — |
 | Docker-Images | jedes Update lädt ein neues Image; das Update-Skript entfernt danach nicht mehr benutzte (`docker image prune -f`) | — |
 
@@ -506,7 +506,7 @@ bildet `443 → 8080` ab. Alle Einstellungen werden in der Oberfläche gepflegt
 | **Signaturen** | Signaturen im Baukasten oder als HTML/Plaintext bearbeiten, Banner & Disclaimer, Abwesenheitsvorlagen, Vorschau; Richtlinien/Gruppen-Zuweisung; Banner-Kampagnen |
 | **Abwesenheit** | Wer gerade abwesend ist, Abwesenheit je Postfach setzen, Vorgaben für Ankündigungen (sichtbar, wenn die Funktion eingeschaltet ist) |
 | **Postfächer** | Aktivierte Postfächer verwalten, nach Typ, Signatur und S/MIME filtern, EXO-Verteilerliste synchronisieren, Zertifikate für mehrere Postfächer auf einmal bestellen (Massenoperationen); Status je Postfach (Exchange, Verteilerliste, Graph-Zugriff, Abwesenheit, Signatur, S/MIME, ausgelieferte Fassung der Outlook-Add-ins) |
-| **S/MIME** | Zertifikat-Import, Empfänger-Zertifikate, Azure-Key-Vault-Migration, CASTLE-ACME-Enrollment, Secure Message Portal |
+| **S/MIME** | Zertifikat-Import, Empfänger-Zertifikate, Azure-Key-Vault-Migration, CASTLE-ACME-Enrollment, Sicheres E-Mail-Portal |
 | **SMTP-Relay** | Geräte im eigenen Netz (Drucker, Scanner) über das Gateway senden lassen — Geräteliste und Lernmodus |
 | **Einstellungen** | Alle Konfigurationsoptionen, Test-Mail, Let's Encrypt, Modus & Funktionen, Entra-App, Lizenz & Konto, Update und Backup |
 | **Protokolle** | Mailprotokoll, Warteschlange, technisches Protokoll, DMARC-Berichte, Änderungen |
@@ -591,7 +591,7 @@ Alle Daten bleiben im eigenen Tenant bzw. auf dem eigenen Host — nichts läuft
 | **Betriebsprotokoll** | technische Logzeilen (rotierend) | `LOG_RETENTION_DAYS` |
 | **Änderungsprotokoll** | wer wann was geändert hat: Konto, IP-Adresse, alter und neuer Wert, Anmeldungen | `AENDERUNGEN_RETENTION_DAYS` (Vorgabe **365 Tage**) |
 | **Wartende Mails** *(bei Störung oder Wartung)* | vollständige Mail mit Inhalt in `data/held_mails/` | bis sie zugestellt oder gelöscht ist |
-| **Secure Message Portal** *(nur wenn genutzt)* | Nachrichteninhalte und Antworten **AES-256-GCM-verschlüsselt**; der Schlüssel liegt im Link-Fragment, nicht in der Datenbank | `SECURE_PORTAL_RETENTION_DAYS` (Vorgabe **30 Tage**), täglicher Cleanup |
+| **Sicheres E-Mail-Portal** *(nur wenn genutzt)* | Nachrichteninhalte und Antworten **AES-256-GCM-verschlüsselt**; der Schlüssel liegt im Link-Fragment, nicht in der Datenbank | `SECURE_PORTAL_RETENTION_DAYS` (Vorgabe **30 Tage**), täglicher Cleanup |
 | **SMTP-Relay** *(nur wenn genutzt)* | IP-Adressen der Geräteliste und abgewiesener Quellen samt Absender/Ziel — für die Betriebsübersicht | bis zur manuellen Entfernung |
 | **Notbetrieb-Kopie** *(nur wenn genutzt)* | Mails, Kontakte, Termine der gespiegelten Postfächer in `data/notbetrieb/`, nur verschlüsselt (SQLCipher, AES-256-GCM je Mail); der Schlüssel liegt nie auf der Platte und ist nicht im Backup | Fenster in Tagen (Seite *Notbetrieb*) |
 
@@ -627,8 +627,8 @@ Ein Container, mehrere Bausteine (Code unter `app/`, Web-Routen unter
 - **Web-UI** (FastAPI) für Einrichtung, Signaturen/Baukasten, Postfächer,
   S/MIME, SMTP-Relay, Dashboard und Protokolle.
 - **S/MIME-Lebenszyklus** über ACME (CASTLE, RFC 8823), Zertifikatsablage
-  (lokal oder Azure Key Vault) und Empfänger-Zertifikat-Harvesting; Secure
-  Message Portal für Empfänger ohne Zertifikat.
+  (lokal oder Azure Key Vault) und Empfänger-Zertifikat-Harvesting; sicheres
+  E-Mail-Portal für Empfänger ohne Zertifikat.
 - **Zeitplaner** für tägliche Prüfungen (Zertifikatsablauf, Benachrichtigungen,
   Postfach-Gesundheit).
 

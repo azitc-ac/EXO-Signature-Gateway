@@ -1603,7 +1603,7 @@ def send_cert_waiting(adresse: str, aussteller: str, grund: str) -> bool:
         f'<strong>Befund:</strong> {_esc(grund)}</p>'
         f'<p>Bis zu einer Entscheidung wird das Zertifikat <strong>nicht</strong> zum '
         f'Verschlüsseln benutzt — Nachrichten an diese Adresse gehen über das '
-        f'Nachrichtenportal hinaus, so als läge kein Zertifikat vor.</p>'
+        f'E-Mail-Portal hinaus, so als läge kein Zertifikat vor.</p>'
         f'<p>Freigeben oder verwerfen lässt sich das unter '
         f'<em>S/MIME → Zertifikate, die auf Freigabe warten</em>.</p>'
         f'<p style="color:#6b7280;font-size:13px">Der häufigste Grund ist eine '

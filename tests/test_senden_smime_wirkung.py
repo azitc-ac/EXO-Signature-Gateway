@@ -110,7 +110,7 @@ def test_empfaenger_zeile_zaehlt_externe_ohne_zertifikat():
     p = _lauf("smimeEmpfaenger")
     assert p["hinweise"] == {"exo-smime": "Wird digital signiert gesendet \u00b7 Zertifikat: 1 von 2 Empf\u00e4ngern ohne"}          # intern zählt nicht
     pt = _lauf("smimeEmpfaenger", zert={**ZERT, "portal": True}, betreff="Vertrag")
-    assert "mit „Verschlüsseln“ geht die Mail über das Portal" in pt["hinweise"]["exo-smime"]
+    assert "mit „Verschlüsseln“ geht die Mail über das E-Mail-Portal" in pt["hinweise"]["exo-smime"]
     assert "#enc" not in pt["hinweise"]["exo-smime"]
     aus = _lauf("smimeEmpfaenger", optionen={**AN, "optionen": {**AN["optionen"], "zertifikatshinweis": {"wert": False, "aenderbar": True}}})
     assert aus["hinweise"] == {"exo-smime": "Wird digital signiert gesendet"} and not [a for a in aus["abrufe"] if a.endswith("/z")]   # kein Abruf, wenn aus

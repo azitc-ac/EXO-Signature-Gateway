@@ -1352,7 +1352,7 @@ LAUF_NAMEN = {
     "regelzustand_pruefen": "Prüfung der Transportregel",
     "refresh_onprem_mailusers": "Lokale Postfächer abgleichen",
     "refresh_domaenen": "Domänen des Tenants auffrischen",
-    "portal_zustellung": "Portal: Benachrichtigungen und Antworten",
+    "portal_zustellung": "E-Mail-Portal: Benachrichtigungen und Antworten",
     "teams_katalog": "Teams-Katalog",
     "zert_bedingungen": "Fassungen der Vertragstexte",
     "rechte": "Prüfung der Anwendungsrechte",

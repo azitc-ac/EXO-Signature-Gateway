@@ -115,7 +115,7 @@ AUFGABEN: tuple[Aufgabe, ...] = (
     Aufgabe("nachrichten-vorgabe", "Eigene Nachrichtentexte prüfen",
             abnahme._nachrichten_vorgabe, "/template"),
     # Dauerzustand, kein Nachholschritt nach einem Update → ohne `seit`.
-    Aufgabe("portal-zustellung", "Zustellungen des Portals prüfen",
+    Aufgabe("portal-zustellung", "Zustellungen des E-Mail-Portals prüfen",
             abnahme._portal_zustellung, "/smime#portal-verwaltung", dringend=True, link_text="Ansehen"),
     # Seit v1.12.113 heißt die Standardvorlage in der Oberfläche „Standard“.
     Aufgabe("vorlage-standard-doppelt", "Eigene Vorlage „Standard“ umbenennen",

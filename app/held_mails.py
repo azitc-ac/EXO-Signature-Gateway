@@ -388,7 +388,7 @@ def freigabe_sperre(mail_id: str) -> str | None:
                     "Absender sendet neu.")
         return ("Die Mail verlangte Verschlüsselung und liegt unverarbeitet hier. Eine Freigabe würde sie "
                 "im Klartext senden — das tut das Gateway nie. Wähle „Neu verarbeiten“ (Verschlüsselung, "
-                "Portal und Meldung wie beim ersten Mal) oder lösche sie.")
+                "E-Mail-Portal und Meldung wie beim ersten Mal) oder lösche sie.")
     return None
 
 

@@ -379,7 +379,7 @@ def _nachrichten_vorgabe() -> dict:
 def _portal_zustellung() -> dict:
     """Portal: Benachrichtigung aufgegeben, oder eine Antwort liegt nicht nachweislich im Postfach?"""
     import portal_zustellung
-    name = "Portal-Nachrichten und Antworten sind zugestellt"
+    name = "Nachrichten und Antworten des E-Mail-Portals sind zugestellt"
     offen = portal_zustellung.probleme()
     if not offen:
         return _punkt(name, OK, "Keine offene Zustellung.")
@@ -387,12 +387,12 @@ def _portal_zustellung() -> dict:
     rest = len(offen) - antworten
     teile = []
     if antworten:
-        teile.append(f"{antworten} Antwort{'en' if antworten != 1 else ''} aus dem Portal "
+        teile.append(f"{antworten} Antwort{'en' if antworten != 1 else ''} aus dem E-Mail-Portal "
                      f"{'liegen' if antworten != 1 else 'liegt'} nicht nachweislich im Postfach des Absenders")
     if rest:
         teile.append(f"{rest} Benachrichtigung{'en' if rest != 1 else ''} an Empfänger "
                      f"{'waren' if rest != 1 else 'war'} nicht zustellbar, der Absender ist informiert")
-    return _punkt(name, OFFEN, "; ".join(teile) + ".", "S/MIME → Secure Message Portal: die Einträge ansehen.")
+    return _punkt(name, OFFEN, "; ".join(teile) + ".", "S/MIME → Sicheres E-Mail-Portal: die Einträge ansehen.")
 
 
 def _signaturvorlage() -> dict:

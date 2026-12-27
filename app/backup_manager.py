@@ -351,7 +351,7 @@ _BEREICHE: list[tuple[str, str, str]] = [
     ("auth", "Exchange-Anmeldezertifikat",
      "auth.pfx für die PowerShell-Verbindung"),
     ("datenbanken", "Datenbanken",
-     "Protokolle, Portal, Zustimmungen"),
+     "Protokolle, E-Mail-Portal, Zustimmungen"),
     ("sonstiges", "Weitere Betriebsdaten",
      "Statistiken, Merker, Zwischenstände"),
 ]

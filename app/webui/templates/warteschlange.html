@@ -159,7 +159,7 @@
   window.releaseSingle = async function(id, btn, weg) {
     weg = weg || 'release';
     var frage = weg === 'reprocess'
-      ? 'Mail neu verarbeiten? Sie wird verschlüsselt bzw. über das Portal zugestellt — nie im Klartext.'
+      ? 'Mail neu verarbeiten? Sie wird verschlüsselt bzw. über das E-Mail-Portal zugestellt — nie im Klartext.'
       : 'Mail jetzt zustellen?';
     if (!confirm(frage)) return;
     var d = await knopfAktion(btn, null, function() {

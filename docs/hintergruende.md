@@ -214,7 +214,7 @@ Welches Postfach wohin gehört, stellst du nicht ein. Exchange Online nennt für
 
 Teilen sich mehrere Firmen einen Tenant, gelten Mails zwischen ihnen zunächst als intern. Unter *Einstellungen → Signatur → Mehrere Firmen in einem Tenant* trägst du je Firma ihre Mail-Domänen ein und wählst, ob ihre Post an die anderen als intern oder extern gilt.
 
-„Extern“ heißt: Die Mail bekommt die normale Signatur samt Banner und Disclaimer statt der internen, und ein Wunsch nach Verschlüsselung wird wie bei Post nach außen behandelt, also mit dem Zertifikat des Empfängers, über das Portal oder mit einer Meldung an dich. Sobald ein Empfänger einer anderen Firma dabei ist, gilt das für die ganze Mail. Add-in und Gateway entscheiden gleich.
+„Extern“ heißt: Die Mail bekommt die normale Signatur samt Banner und Disclaimer statt der internen, und ein Wunsch nach Verschlüsselung wird wie bei Post nach außen behandelt, also mit dem Zertifikat des Empfängers, über das E-Mail-Portal oder mit einer Meldung an dich. Sobald ein Empfänger einer anderen Firma dabei ist, gilt das für die ganze Mail. Add-in und Gateway entscheiden gleich.
 
 - Es zählt die Firma des Absenders. Beide Richtungen stellst du getrennt ein.
 - Domänen ohne Firma gelten für alle als intern; die Karte nennt sie.
@@ -289,7 +289,7 @@ Unter Postfächer gibt es zwei Ebenen: die **Standardrichtlinie** für alle und 
 
 ## Widerrufsprüfung vor dem Verschlüsseln
 
-Vor dem Verschlüsseln wird geprüft, ob das Zertifikat des Empfängers widerrufen wurde. Ist die Sperrliste des Trustcenters nicht erreichbar, gilt das Zertifikat als nicht verwendbar — die Nachricht geht dann über das Portal hinaus statt verschlüsselt. Sie fällt also nicht aus, nimmt aber einen anderen Weg.
+Vor dem Verschlüsseln wird geprüft, ob das Zertifikat des Empfängers widerrufen wurde. Ist die Sperrliste des Trustcenters nicht erreichbar, gilt das Zertifikat als nicht verwendbar — die Nachricht geht dann über das E-Mail-Portal hinaus statt verschlüsselt. Sie fällt also nicht aus, nimmt aber einen anderen Weg.
 
 Abschalten nur, wenn dieses Gateway keine ausgehenden Verbindungen zu Trustcentern aufbauen darf; dann bleibt der Widerruf ungeprüft.
 
@@ -303,7 +303,7 @@ Für den Alltag nicht nötig: Aus jeder eingehenden signierten Nachricht wird da
 
 ## Rein interne Mails: signiert, nicht verschlüsselt
 
-Eingeschaltet stellt das Gateway solche Mails S/MIME-signiert, aber unverschlüsselt zu — sie verlassen die eigene Organisation nicht. Ausgeschaltet gehen sie ins Portal (oder werden abgewiesen). Gilt nur, wenn ALLE Empfänger intern sind. Bei auch externen Empfängern wird verschlüsselt — ist ein eigenes Postfach dabei (dessen Schlüssel nur im Gateway liegt), geht die Mail an alle über das Portal. Standard: an.
+Eingeschaltet stellt das Gateway solche Mails S/MIME-signiert, aber unverschlüsselt zu — sie verlassen die eigene Organisation nicht. Ausgeschaltet gehen sie ins E-Mail-Portal (oder werden abgewiesen). Gilt nur, wenn ALLE Empfänger intern sind. Bei auch externen Empfängern wird verschlüsselt — ist ein eigenes Postfach dabei (dessen Schlüssel nur im Gateway liegt), geht die Mail an alle über das E-Mail-Portal. Standard: an.
 
 ## S/MIME-Regeln
 
@@ -351,7 +351,7 @@ Ein eigenes Add-in neben dem Knopf: Es fügt beim Verfassen die Gateway-Signatur
 
 ## Add-in „Senden und S/MIME“
 
-Im Admin Center heißt es *S/MIME-Optionen*. Es bringt die Outlook-Knöpfe *Verschlüsseln*, *Signieren* und *Einstellungen* und die persönlichen S/MIME-Optionen eines Nutzers: Hinweise in der Infoleiste (abwählbar, mit Symbol je Art) und die Vorgabe, Mails standardmäßig zu verschlüsseln (nur mit aktiviertem Gateway-Portal wählbar). Die Fassung des Manifests ist wie bei den anderen Add-ins die Gateway-Version der letzten inhaltlichen Änderung; nach einer neuen Fassung wählst du das Add-in in *Integrierte Apps* und tippst auf *Aktualisieren*.
+Im Admin Center heißt es *S/MIME-Optionen*. Es bringt die Outlook-Knöpfe *Verschlüsseln*, *Signieren* und *Einstellungen* und die persönlichen S/MIME-Optionen eines Nutzers: Hinweise in der Infoleiste (abwählbar, mit Symbol je Art) und die Vorgabe, Mails standardmäßig zu verschlüsseln (nur mit aktiviertem E-Mail-Portal wählbar). Die Fassung des Manifests ist wie bei den anderen Add-ins die Gateway-Version der letzten inhaltlichen Änderung; nach einer neuen Fassung wählst du das Add-in in *Integrierte Apps* und tippst auf *Aktualisieren*.
 
 **Verschlüsseln und Betreff:** Trägt der Betreff einer Antwort oder Weiterleitung den Vermerk einer entschlüsselten Mail (Vorgabe „[verschlüsselt]“), schaltet das Add-in „Verschlüsseln“ sichtbar vor, entfernt den Vermerk aus dem Betreff, und der Nutzer kann es mit dem Knopf abwählen. Das Gateway entfernt die Vermerke auch selbst bei jeder ausgehenden Mail. Es verschlüsselt nur bei `#enc`, Knopf, Regel oder der Vorgabe „standardmäßig verschlüsseln“; ohne Add-in (Handy, andere Clients) schreibt der Nutzer `#enc`.
 
@@ -399,7 +399,7 @@ Import per Zertifikatsdatei (.p12 / .pfx) oder über die gewählte Zertifizierun
 
 ## Zertifikate aus Post: nicht übernommen
 
-Diese Zertifikate kamen aus eingehenden signierten Nachrichten, wurden aber nicht übernommen. Der Grund steht unter der Adresse. Sie werden **nicht** zum Verschlüsseln benutzt: Verschlüsselte Nachrichten an diese Empfänger gehen über das Portal, und ist es ausgeschaltet, bekommt der Absender eine Unzustellbarkeitsmeldung.
+Diese Zertifikate kamen aus eingehenden signierten Nachrichten, wurden aber nicht übernommen. Der Grund steht unter der Adresse. Sie werden **nicht** zum Verschlüsseln benutzt: Verschlüsselte Nachrichten an diese Empfänger gehen über das E-Mail-Portal, und ist es ausgeschaltet, bekommt der Absender eine Unzustellbarkeitsmeldung.
 
 Der häufigste Grund ist eine firmeneigene Zertifizierungsstelle beim Partner. Lautet ein Zertifikat auf eine andere Adresse als den Absender oder ist es kein Personenzertifikat, lässt es sich nicht freigeben — nur verwerfen. **Trotzdem prüfen:** Die Absenderadresse einer Mail ist keine geprüfte Angabe — im Zweifel beim Partner nachfragen, ob das Zertifikat von ihm stammt.
 
@@ -413,7 +413,7 @@ Diese Empfängerzertifikate liegen seit der Zeit vor der Signaturprüfung im Bes
 
 Das Gateway widerruft das Zertifikat bei CASTLE. Das lässt sich **nicht zurücknehmen**. Danach signiert das Gateway damit nicht mehr; der Schlüssel bleibt, damit verschlüsselte Mails lesbar bleiben. Bei „ersetzt“ und „kompromittiert“ bestellt das Gateway gleich ein neues (wenn „Automatisch erneuern“ an ist); bei den anderen Gründen schaltet es „Automatisch erneuern“ für das Postfach ab — ein neues bestellst du dann selbst.
 
-## Portal für Empfänger ohne Zertifikat
+## Sicheres E-Mail-Portal für Empfänger ohne Zertifikat
 
 Für Empfänger ohne eigenes S/MIME-Zertifikat: Die Mail wird AES-256-verschlüsselt hinterlegt, der Empfänger erhält einen zeitlich befristeten Link. Der Entschlüsselungsschlüssel steckt im URL-Fragment und erreicht den Server nie — die Entschlüsselung erfolgt clientseitig im Browser. Lesebestätigung und Antworten landen als E-Mail beim Absender.
 

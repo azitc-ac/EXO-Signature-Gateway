@@ -69,7 +69,7 @@ def _ohne_sig(p):
 def test_completed_erst_nach_der_zertifikatszeile():
     p = _lauf(verzoegerung_ms=300)            # der Abruf ist langsamer als die Signatur
     assert p["reihenfolge"][-2:] == ["hinweis", "completed"]
-    assert p["hinweis"] == "Zertifikat: 1 von 1 Empf\u00e4ngern ohne \u2013 die Mail geht \u00fcber das Portal"
+    assert p["hinweis"] == "Zertifikat: 1 von 1 Empf\u00e4ngern ohne \u2013 die Mail geht \u00fcber das E-Mail-Portal"
 
 
 def test_scheiternder_abruf_haelt_completed_nicht_auf():
@@ -81,7 +81,7 @@ def test_scheiternder_abruf_haelt_completed_nicht_auf():
 
 def test_hinweis_auch_ohne_ausloeser_nennt_den_weg_ueber_das_portal():
     p = _lauf(verzoegerung_ms=50, betreff="Angebot")
-    assert p["hinweis"] == "Zertifikat: 1 von 1 Empf\u00e4ngern ohne \u2013 mit #enc geht die Mail \u00fcber das Portal"
+    assert p["hinweis"] == "Zertifikat: 1 von 1 Empf\u00e4ngern ohne \u2013 mit #enc geht die Mail \u00fcber das E-Mail-Portal"
 
 
 def test_alle_empfaenger_mit_zertifikat():

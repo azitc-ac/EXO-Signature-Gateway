@@ -168,8 +168,8 @@
   <span>Oder die Platte vergrößern (Betreiber-Dokumentation, Abschnitt „Speicherplatz“).</span>
   {# Dorthin, wo sich der größte Posten verkleinern lässt (plattenplatz.HEBEL). #}
   {% set _posten = _platz.posten[0].name if _platz.posten else '' %}
-  {% set _ziel = {'portal': ('/settings/smime#portal', 'Zu den Portal-Einstellungen'),
-                  'portal.db': ('/settings/smime#portal', 'Zu den Portal-Einstellungen'),
+  {% set _ziel = {'portal': ('/settings/smime#portal', 'Zu den Einstellungen des E-Mail-Portals'),
+                  'portal.db': ('/settings/smime#portal', 'Zu den Einstellungen des E-Mail-Portals'),
                   'held_mails': ('/log/warteschlange', 'Zur Warteschlange'),
                   'notbetrieb': ('/notbetrieb', 'Zum EXO-Ausfallschutz')}.get(
                   _posten, ('/settings/betrieb#log-retention', 'Zur Log-Aufbewahrung')) %}

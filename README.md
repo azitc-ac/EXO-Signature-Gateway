@@ -106,7 +106,7 @@ im selben Abschnitt.
 Signieren und verschlüsseln je Absender. Private Schlüssel können im Azure
 Key Vault liegen. Zertifikate externer Partner sammelt das Gateway aus
 eingehender Post. Hat ein Empfänger kein Zertifikat, geht die Mail über ein
-sicheres Web-Portal.
+sicheres E-Mail-Portal.
 
 Woher die Zertifikate kommen:
 

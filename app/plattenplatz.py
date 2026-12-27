@@ -162,8 +162,8 @@ HEBEL = {
     "mta": "Einstellungen → Betrieb → Protokollierung → „Log-Aufbewahrung (Tage)“ senken",
     "logs": "Einstellungen → Betrieb → Protokollierung → „Log-Aufbewahrung (Tage)“ senken",
     "mail_audit.db": "Einstellungen → Betrieb → Protokollierung → „Log-Aufbewahrung (Tage)“ und „Krypto/Fehler-Aufbewahrung (Tage)“ senken",
-    "portal": "Einstellungen → S/MIME → Secure Portal → „Aufbewahrung (Tage)“ senken",
-    "portal.db": "Einstellungen → S/MIME → Secure Portal → „Aufbewahrung (Tage)“ senken",
+    "portal": "Einstellungen → S/MIME → Sicheres E-Mail-Portal → „Aufbewahrung (Tage)“ senken",
+    "portal.db": "Einstellungen → S/MIME → Sicheres E-Mail-Portal → „Aufbewahrung (Tage)“ senken",
     "held_mails": "Zurückgehaltene Post abarbeiten (zustellen oder löschen)",
     "backup-tmp": "Liegengebliebene Sicherungsdateien werden nach einer Stunde automatisch gelöscht",
 }

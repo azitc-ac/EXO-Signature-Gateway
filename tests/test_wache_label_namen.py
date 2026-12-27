@@ -13,7 +13,7 @@ KNOEPFE = [
     ("settings.html", "notif-dg-btn", "Empfänger und Absender der Benachrichtigungen"),
     ("exchange_lokal.html", "ews-bereich-btn", "Zugriffsbereich"),
     ("settings_smime.html", "smime-signieren-btn", "Signieren &amp; Verschlüsseln"),
-    ("settings_smime.html", "smime-portal-btn", "Secure Message Portal"),
+    ("settings_smime.html", "smime-portal-btn", "Sicheres E-Mail-Portal"),
     ("settings_smime.html", "key-pw-btn", "Schlüsselpasswort"),
     ("settings_signature.html", "bq-btn", "Quelle der Bausteine"),
 ]

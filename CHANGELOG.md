@@ -5,6 +5,13 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.203 — 2026-12-27 — „Sicheres E-Mail-Portal“ statt „Secure Message Portal“ und „Nachrichtenportal“
+
+- **Ein Name für eine Sache:** Die Seite, auf der Empfänger ohne Zertifikat verschlüsselte Nachrichten lesen, hatte in der Oberfläche und der Anleitung drei Namen. Jetzt heißt sie in Überschriften „Sicheres E-Mail-Portal“ und im Text „E-Mail-Portal“, auch im Outlook-Add-in, in der Vorlagenliste und in den Mails an Administratoren.
+- **Unverändert:** Adressen, Links, Einstellungen und die Mails an Empfänger bleiben, wie sie sind. Das „Notfall-Webmail“ des Ausfallschutzes ist etwas anderes und behält seinen Namen.
+
+**Zu tun:** Nichts.
+
 ## v1.17.202 — 2026-12-27 — Geänderte Einstellungen sind auf jeder Seite markiert
 
 - **„… Einstellungen weichen vom Standard ab“:** Diesen Hinweis gibt es jetzt auf jeder Einstellungsseite, auch bei Signatur, S/MIME, Abwesenheit und Postfächern. Ein Klick führt zum ersten geänderten Feld. An jedem steht, was der Standard ist, auch an Feldern, die immer zu sehen sind. Angaben, die jeder selbst einträgt, etwa Adressen und Namen, zählen nicht als Abweichung.

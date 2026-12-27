@@ -223,7 +223,7 @@ VORLAGEN: dict[str, dict] = {
         ],
     },
     "portal_notification": {
-        "anzeige": "Portal: verschlüsselte Nachricht bereit",
+        "anzeige": "E-Mail-Portal: verschlüsselte Nachricht bereit",
         "gruppe": "extern",
         "ueberschrift": False,
         # ⚠️ Diese Nachricht geht an einen GESCHÄFTSPARTNER, der weder das
@@ -233,13 +233,13 @@ VORLAGEN: dict[str, dict] = {
         # Entschlüsselung im Browser geschieht. Wer umformuliert, sollte beides
         # behalten.
         "zweck": ("Geht an einen EXTERNEN Empfänger ohne Zertifikat, wenn eine "
-                  "verschlüsselte Nachricht für ihn im Portal liegt. Versand aus "
+                  "verschlüsselte Nachricht für ihn im E-Mail-Portal liegt. Versand aus "
                   "dem Postfach des Absenders."),
         "platzhalter": {
             "absender": "Name und Adresse des Absenders",
             "absender_name": "nur der Name des Absenders (sonst seine Adresse)",
             "betreff": "Betreff der Nachricht; steht unverschlüsselt in dieser Mail, wenn du ihn einsetzt",
-            "link": "Adresse der Nachricht im Portal — gehört in den Knopf",
+            "link": "Adresse der Nachricht im E-Mail-Portal — gehört in den Knopf",
             "tage": "wie viele Tage der Link gültig ist",
             "host": "Adresse, zu der der Link führt",
             "zugangscode": "wahr, wenn beim Öffnen ein Zugangscode verlangt wird",
@@ -284,7 +284,7 @@ VORLAGEN: dict[str, dict] = {
         ],
     },
     "portal_otp": {
-        "anzeige": "Portal: Zugangscode",
+        "anzeige": "E-Mail-Portal: Zugangscode",
         "gruppe": "extern",
         "ueberschrift": False,
         "zweck": ("Geht an den externen Empfänger, wenn er eine Portal-Nachricht "
@@ -317,7 +317,7 @@ VORLAGEN: dict[str, dict] = {
         ],
     },
     "portal_read_receipt": {
-        "anzeige": "Portal: Lesebestätigung",
+        "anzeige": "E-Mail-Portal: Lesebestätigung",
         "gruppe": "intern",
         "ueberschrift": False,
         "zweck": ("Geht an den Absender einer Portal-Nachricht, sobald der "
@@ -343,7 +343,7 @@ VORLAGEN: dict[str, dict] = {
         ],
     },
     "portal_ablauf": {
-        "anzeige": "Portal: nicht abgerufen, läuft ab",
+        "anzeige": "E-Mail-Portal: nicht abgerufen, läuft ab",
         "gruppe": "intern",
         "ueberschrift": False,
         "zweck": ("Geht an den Absender einer Portal-Nachricht, wenn der Empfänger sie kurz vor Ablauf "
@@ -370,7 +370,7 @@ VORLAGEN: dict[str, dict] = {
         ],
     },
     "portal_reply": {
-        "anzeige": "Portal: Antwort des Empfängers",
+        "anzeige": "E-Mail-Portal: Antwort des Empfängers",
         "gruppe": "intern",
         "ueberschrift": False,
         # ⚠️ Der Antworttext ist KEIN Platzhalter, sondern wird unter der
@@ -381,7 +381,7 @@ VORLAGEN: dict[str, dict] = {
         # Betreff, nicht die Vorlage: Er ist die Anzeige, an der das Add-in bei der Antwort
         # „Verschlüsseln“ vorschaltet (das Gateway selbst verschlüsselt nur bei #enc, Knopf oder Regel).
         "zweck": ("Geht an den Absender einer Portal-Nachricht, wenn der Empfänger "
-                  "im Portal antwortet. Der Antworttext wird unter diesem Text "
+                  "im E-Mail-Portal antwortet. Der Antworttext wird unter diesem Text "
                   "angefügt, das Verschlüsselungs-Kennwort vor den Betreff."),
         "platzhalter": {
             "von": "Name des Antwortenden (sonst seine Adresse)",
