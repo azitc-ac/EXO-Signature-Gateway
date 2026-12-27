@@ -235,6 +235,10 @@ AUFGABEN: tuple[Aufgabe, ...] = (
     Aufgabe("regel-auto-ausnahme", "Auto-Antwort-Ausnahme an den Routing-Regeln ergänzen",
             abnahme._regel_auto_ausnahme, "/setup#exo-auto-ausnahme",
             seit="1.12.39", laeuft=_auto_ausnahme_laeuft),
+    # Name geändert, Exchange nicht: Das Gateway findet seine Regel nicht mehr.
+    Aufgabe("gateway-name", "Gateway-Name passt nicht zu den Objekten in Exchange",
+            abnahme._gateway_name_passt, "/settings#gateway-name-karte", dringend=True,
+            seit="1.17.201", laeuft=_auto_ausnahme_laeuft),
     # Von SMTP auf einen Graph-Modus umgestellt: Der Eingangs-Connector steht noch in Exchange.
     Aufgabe("eingang-connector-altlast", "Nicht mehr gebrauchten Eingangs-Connector entfernen",
             abnahme._eingang_connector_altlast, "/setup#exo-eingang-connector",

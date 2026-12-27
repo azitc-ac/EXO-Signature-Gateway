@@ -482,6 +482,11 @@ async def settings_save(request: Request, user: str = Depends(_require_admin)):
     import aufgaben
     aufgaben.vergessen()        # der Sammelpunkt soll die Änderung gleich zeigen
     log.info("Settings updated by %s: %s", user, list(clean.keys()))
+    if "GATEWAY_NAME" in clean and settings_store.get("EXO_CONNECTOR_CREATED") and not settings_store.nur_notbetrieb():
+        # Findet das Gateway seine Regel unter dem neuen Namen noch? Der Befund speist die Aufgabe „gateway-name“.
+        import threading
+        import regel_auto_ausnahme
+        threading.Thread(target=regel_auto_ausnahme.nach_namensaenderung, daemon=True).start()
     if settings_store.reinject_mode() != weg_vorher and not settings_store.nur_notbetrieb():
         # Zurück zu SMTP braucht den Eingangs-Connector, in den Graph-Modi ist er eine Altlast.
         import threading

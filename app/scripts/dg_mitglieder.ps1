@@ -37,6 +37,13 @@ function Get-DgIst([string]$Identity) {
     return ,$ist
 }
 
+# Vor jedem Anlegen aufrufen: Die Einrichtung ist fertig, also muss es die Signatur-Regel geben. Fehlt sie (Gateway-Name
+# geändert, Regel gelöscht), wirkte die Verteilerliste auf nichts.
+function Assert-Signaturregel([string[]]$Namen) {
+    $da = @(Get-TransportRule -ResultSize Unlimited -ErrorAction Stop | ForEach-Object { [string]$_.Name })
+    if (-not @($Namen | Where-Object { $_ -and $da -contains $_ }).Count) { throw "REGEL-FEHLT" }
+}
+
 function Sync-DgMitglieder {
     param(
         [Parameter(Mandatory)][string]$Identity,

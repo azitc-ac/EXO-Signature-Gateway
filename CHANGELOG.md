@@ -5,6 +5,15 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.201 — 2026-12-27 — Geänderter Gateway-Name fällt sofort auf
+
+- **Worum es geht:** Das Gateway sucht seine Regeln, Connectors und Verteilerlisten in Exchange unter dem Gateway-Namen. Eine Änderung in den Einstellungen benennt sie dort nicht um. Danach wirkten Änderungen an den Postfächern nicht mehr, und trotzdem stand dort „gespeichert“.
+- **Rückfrage:** Auf einer eingerichteten Anlage fragt die Seite vor dem Speichern des Namens nach und nennt die Folgen.
+- **Neue dringende Aufgabe „Gateway-Name passt nicht zu den Objekten in Exchange“:** Sie erscheint kurz nach dem Speichern und einmal nach jedem Update. Sie nennt die Regel, die in Exchange wirklich zum Gateway leitet, und den Namen, den du wieder eintragen solltest. Bisher meldeten die Prüfungen nur, es sei noch keine Regel angelegt.
+- **Postfächer speichern:** Fehlt die Regel in Exchange, meldet die Seite jetzt einen Fehler. Eine zweite Verteilerliste unter dem neuen Namen entsteht nicht mehr.
+
+**Zu tun:** Nur, wenn die Aufgabe erscheint: Trag unter Einstellungen → Gateway-Name den Namen ein, den sie nennt.
+
 ## v1.17.200 — 2026-12-27 — Graph-Modi: Mails mancher Postfächer kamen zum Gateway zurück und warteten
 
 - **Ursache gefunden:** In Graph-only und Graph++ gibt das Gateway Mails mit einer eigenen Kopfzeile an Exchange zurück, damit die Transportregel sie nicht noch einmal umleitet. Exchange verwirft diese Kopfzeile, wenn das Postfach sie noch nicht kennt. Die Mail kam dann zum Gateway zurück und wartete in der Warteschlange mit dem Grund „von Exchange zurückgekommen“. Bei einem betroffenen Postfach passierte das mit jeder Mail.

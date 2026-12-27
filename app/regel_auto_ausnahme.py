@@ -86,7 +86,10 @@ def _merken(befund: dict) -> None:
         settings_store.force_update({KEY: {
             "zustand": befund["zustand"],
             "fehlt": [r["name"] for r in befund["regeln"] if not r.get("ok")],
+            "gesucht": waechter_regel.regelname(), "andere": befund.get("andere") or [],
             "fassung": config.VERSION, "geprueft": _jetzt()}})
+        import aufgaben
+        aufgaben.vergessen()
     except Exception as exc:                                # noqa: BLE001
         log.warning("Befund Auto-Antwort-Ausnahme nicht gemerkt: %s", exc)
 
@@ -96,7 +99,8 @@ def pruefen() -> dict:
 
     {"zustand": ok|fehlt|keine|unbekannt, "regeln": [{name, header, words, ok}]}
     """
-    data = waechter_regel.ps_regelskript(_LESEN, regeln=",".join(regelnamen()))
+    data = waechter_regel.ps_regelskript(_LESEN, regeln=",".join(regelnamen()),
+                                         extra=("-Hostname", (settings_store.get("PUBLIC_HOSTNAME") or "").strip()))
     if not data or not data.get("ok"):
         log.info("Auto-Antwort-Ausnahme nicht lesbar: %s", (data or {}).get("error") or "unbekannt")
         return {"zustand": UNBEKANNT, "regeln": []}
@@ -104,7 +108,8 @@ def pruefen() -> dict:
     for r in regeln:
         r["ok"] = ist_soll(r)
     if not regeln:
-        befund = {"zustand": KEINE, "regeln": []}
+        andere = data.get("andere") or []
+        befund = {"zustand": KEINE, "regeln": [], "andere": [andere] if isinstance(andere, str) else [str(a) for a in andere]}
     else:
         befund = {"zustand": OK if all(r["ok"] for r in regeln) else FEHLT, "regeln": regeln}
     _merken(befund)
@@ -155,6 +160,18 @@ def nach_update() -> None:
         pruefen()
     except Exception as exc:                                # noqa: BLE001
         log.warning("Auto-Antwort-Ausnahme: Prüfung nach Update fehlgeschlagen: %s", exc)
+    finally:
+        _laeuft = False
+
+
+def nach_namensaenderung() -> None:
+    """Gateway-Name gespeichert: sofort nachsehen, ob es die Regel unter ihm gibt. Wirft nie."""
+    global _laeuft
+    try:
+        _laeuft = True
+        pruefen()
+    except Exception as exc:                                # noqa: BLE001
+        log.warning("Regel nach geändertem Gateway-Namen nicht geprüft: %s", exc)
     finally:
         _laeuft = False
 

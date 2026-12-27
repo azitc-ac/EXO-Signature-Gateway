@@ -261,7 +261,7 @@ var ExoAnmeldung = (function () {
         : Promise.resolve(null)
     ]).then(function (w) {
       // inReplyTo (Mailbox 1.14) nennt die beantwortete Mail genau; wo es
-      // fehlt (Outlook mobil bis 1.5), schätzt das Gateway aus den übrigen Angaben.
+      // fehlt (Outlook mobil bis 1.5), sucht das Gateway sie über Unterhaltung, Betreff und Empfänger heraus.
       var bezug = '';
       try { bezug = item.inReplyTo || ''; } catch (e) { /* ältere Clients */ }
       return { art: art, bezug: bezug, konversation: item.conversationId || '',

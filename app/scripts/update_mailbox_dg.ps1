@@ -20,7 +20,9 @@ param(
     # einen tenant-weiten IMAP-Grant gibt es nicht. Beim Aktivieren wird der
     # Grant deshalb gleich mitgesetzt, sonst fiele ein neues Postfach beim
     # IMAP-APPEND-Reinject still durch.
-    [switch]$GrantImapFullAccess
+    [switch]$GrantImapFullAccess,
+    # Die Einrichtung ist abgeschlossen: Fehlt die Signatur-Regel, ist das ein Fehler (dg_mitglieder.ps1).
+    [switch]$RegelErwartet
 )
 
 Set-StrictMode -Version Latest
@@ -65,6 +67,8 @@ Connect-ExchangeOnline -AppId $AppId -Certificate $cert -Organization $Organizat
 Write-OK "Connected"
 
 try {
+    if ($RegelErwartet) { Assert-Signaturregel @($ruleName, $RuleNameOld) }
+
     # ── Distribution Group ────────────────────────────────────────────────────
     Write-Step "Checking Distribution Group '$dgName'..."
     $dg = Get-DistributionGroup -Identity $dgName -ErrorAction SilentlyContinue

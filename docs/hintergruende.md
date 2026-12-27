@@ -4,7 +4,7 @@ Die Hinweise in der Oberfläche sind kurz gehalten. Hier steht die Langfassung. 
 
 ## Name und Prefix der EXO-Objekte
 
-Präfix für die Objekte, die das Gateway in Exchange anlegt (Connectors, Transportregeln, Verteilerlisten). Vorhandene Objekte benennt es nicht um: Nach einer Änderung legt „Connector neu einrichten“ neue unter dem neuen Namen an, die Regel zunächst ausgeschaltet und mit leerer Verteilerliste, und die alten bleiben stehen. Setz den Namen deshalb vor der Einrichtung und ändere ihn auf einer laufenden Anlage besser nicht. Der Name steht auch in den Outlook-Add-ins und der Teams-App: Nach einer Änderung erscheint die Aufgabe, beide Add-ins im Admin Center und die Teams-App im Katalog zu aktualisieren (danach bis zu 72 Stunden Verteilung).
+Präfix für die Objekte, die das Gateway in Exchange anlegt (Connectors, Transportregeln, Verteilerlisten). Vorhandene Objekte benennt es nicht um: Nach einer Änderung legt „Connector neu einrichten“ neue unter dem neuen Namen an, die Regel zunächst ausgeschaltet und mit leerer Verteilerliste, und die alten bleiben stehen. Setz den Namen deshalb vor der Einrichtung und ändere ihn auf einer laufenden Anlage besser nicht. Findet das Gateway seine Regel unter dem eingestellten Namen nicht, erscheint eine dringende Aufgabe. Sie nennt den Namen, unter dem die Objekte in Exchange stehen. Der Name steht auch in den Outlook-Add-ins und der Teams-App: Nach einer Änderung erscheint die Aufgabe, beide Add-ins im Admin Center und die Teams-App im Katalog zu aktualisieren (danach bis zu 72 Stunden Verteilung).
 
 ## Hosts-Einträge
 
@@ -281,7 +281,7 @@ Mails, bei denen **alle** Empfänger intern sind (Postfach dieses Tenants oder A
 
 ## Antwort-Signatur: Add-in und Gateway
 
-Das Add-in „Signatur automatisch einfügen“ wählt bei Antworten schon beim Schreiben zwischen voller und Antwort-Signatur. Outlook nennt ihm die beantwortete Mail aber nicht überall (iPhone, Android); dort schätzt es sie. Das Gateway kennt sie beim Versand genau. Entscheiden beide verschieden, gilt hier die Wahl. Über den Knopf eingefügte Signaturen bleiben immer unberührt.
+Das Add-in „Signatur automatisch einfügen“ wählt bei Antworten schon beim Schreiben zwischen voller und Antwort-Signatur. Auf iPhone und Android nennt Outlook dem Add-in die beantwortete Mail nicht; das Gateway sucht sie dort über die Unterhaltung, den Betreff und die Empfänger heraus. Das Gateway kennt sie beim Versand genau. Entscheiden beide verschieden, gilt hier die Wahl. Über den Knopf eingefügte Signaturen bleiben immer unberührt.
 
 ## Richtlinien: Standard und Gruppen
 

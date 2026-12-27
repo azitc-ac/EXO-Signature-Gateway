@@ -31,6 +31,7 @@ diese Prüfung schickt keine Testnachricht.
 from __future__ import annotations
 
 import logging
+import re
 
 log = logging.getLogger(__name__)
 
@@ -1007,6 +1008,37 @@ def _regel_empfaenger() -> dict:
     return _punkt(name, OK, f"Regel „{p['regel']}“ ohne Empfängerbedingung")
 
 
+_REGELNAME = re.compile(r"^Route via (.+?)(?: \((?:Signatur|S/MIME)\))?$")
+
+
+def _gateway_name_passt() -> dict:
+    """Findet das Gateway seine Signatur-Regel unter dem eingestellten Namen? Nach einer Namensänderung stehen die Objekte
+    in Exchange noch unter dem alten, und jede Postfachänderung liefe ins Leere. Liest nur den gemerkten Befund
+    (regel_auto_ausnahme); er entsteht beim Start jeder Fassung und nach dem Speichern des Namens."""
+    import regel_auto_ausnahme as raa
+    import settings_store
+    import waechter_regel
+    name = "Gateway-Name passt zu den Objekten in Exchange"
+    if not settings_store.get("EXO_CONNECTOR_CREATED"):
+        return _punkt(name, ENTFAELLT, "Exchange-Connector noch nicht eingerichtet.")
+    g, soll = raa.gemerkt() or {}, waechter_regel.regelname()
+    if g.get("gesucht", soll) != soll or g.get("zustand") in (None, raa.UNBEKANNT):
+        return _punkt(name, UNBEKANNT, "Unter dem heutigen Namen noch nicht geprüft.",
+                      "Einrichtung → EXO Outbound Connector + Transport Rule → „Regeln prüfen“.")
+    if g["zustand"] != raa.KEINE:
+        return _punkt(name, OK, f"Regel „{soll}“ gefunden.")
+    andere = [str(a) for a in g.get("andere") or []]
+    frueher = next((m.group(1) for a in andere if (m := _REGELNAME.match(a))), "")
+    befund = (f"In Exchange gibt es keine Regel „{soll}“. "
+              + (f"Zum Gateway leitet dort „{andere[0]}“. " if andere else "Es leitet dort auch keine andere Regel zum Gateway. ")
+              + "Wer jetzt Postfächer aktiviert oder ausschaltet, ändert am Weg der Mails nichts.")
+    if andere:
+        return _punkt(name, OFFEN, befund, "Einstellungen → Gateway-Name: "
+                      + (f"wieder „{frueher}“ eintragen." if frueher else "den früheren Namen wieder eintragen."))
+    return _punkt(name, OFFEN, befund, "Hast du den Gateway-Namen geändert, trag unter Einstellungen → Gateway-Name den früheren "
+                  "wieder ein. Sonst: Einrichtung → EXO Outbound Connector + Transport Rule → „Connector neu einrichten“.")
+
+
 def _regel_kennung() -> dict:
     """Nehmen die Gateway-Regeln GENAU die eigene Markierung aus? Vor v1.10.44
     war sie überall `1` — Post eines anderen Gateways umging dadurch die
@@ -1018,6 +1050,10 @@ def _regel_kennung() -> dict:
         return _punkt(name, UNBEKANNT, "Die Regeln ließen sich nicht lesen.",
                       "Exchange-Zugang prüfen: in der Einrichtung beim Schritt „EXO Outbound Connector + Transport Rule“ auf ↻ klicken.")
     if p["zustand"] == regel_kennung.KEINE:
+        import settings_store
+        if settings_store.get("EXO_CONNECTOR_CREATED"):
+            return _punkt(name, UNBEKANNT, "Unter dem heutigen Gateway-Namen ist keine Regel zu finden.",
+                          "Zuerst den Punkt „Gateway-Name passt zu den Objekten in Exchange“ klären.")
         return _punkt(name, ENTFAELLT, "Noch keine Gateway-Regel angelegt.")
     falsch = [r["name"] for r in p["regeln"] if not r["ok"]]
     if falsch:
@@ -1051,6 +1087,9 @@ def _regel_auto_ausnahme() -> dict:
         return _punkt(name, UNBEKANNT, "Die Regeln wurden noch nicht gelesen.",
                       "Einrichtung → EXO Outbound Connector + Transport Rule → „Regeln prüfen“.")
     if g["zustand"] == raa.KEINE:
+        if settings_store.get("EXO_CONNECTOR_CREATED"):
+            return _punkt(name, UNBEKANNT, "Unter dem heutigen Gateway-Namen ist keine Regel zu finden.",
+                          "Zuerst den Punkt „Gateway-Name passt zu den Objekten in Exchange“ klären.")
         return _punkt(name, ENTFAELLT, "Keine Gateway-Routing-Regel gefunden.")
     if g["zustand"] == raa.FEHLT:
         return _punkt(name, OFFEN,
@@ -1924,7 +1963,7 @@ def _quell_ip_liste_leer() -> dict:
 
 PRUEFUNGEN = (_aussenadresse, _tls, _listener_zertifikate, _tls_neustart, _anmeldung, _naa, _exchange,
               _postfaecher, _signaturvorlage, _nachrichten_vorgabe, _neue_preisliste, _portal_zustellung, _vorlage_standard_doppelt, _rueckweg, _regel_empfaenger, _regel_kennung,
-              _regel_auto_ausnahme, _eingang_connector_altlast, _eingang_connector_fehlt, _implicit_anmeldung,
+              _regel_auto_ausnahme, _gateway_name_passt, _eingang_connector_altlast, _eingang_connector_fehlt, _implicit_anmeldung,
               _rechte_fehlen, _app_bereich, _gruppen_bezuege, _aenderungsprotokoll, _absender_unbestaetigt, _addin_rollen, _addin_bereitgestellt, _addin_fassung, _addin_umstieg, _addin_knopf_fassung, _addin_senden_fassung, _addin_senden_bereitgestellt, _ews_anbindung, _ews_zuordnung, _ews_bereich, _ews_gruppe, _ews_kontowechsel, _dynamische_gruppen_stand, _richtlinien_ruhend, _waechter_code, _key_vault_zugriff, _benachrichtigung, _anmeldenachweis,
               _smime_schluessel, _vertragsbedingungen, _erneuerung_unentschieden,
               _ablauf_ohne_erneuerung, _postfach_abgleich, _erneuerung_gescheitert,
@@ -1947,6 +1986,7 @@ NUR_MIT_GATEWAY = {
     "_regel_empfaenger": "Signatur-Regel ohne Empfängerbedingung",
     "_regel_kennung": "Regel erkennt bearbeitete Post",
     "_regel_auto_ausnahme": "Regel lässt automatische Post aus",
+    "_gateway_name_passt": "Gateway-Name passt zu Exchange",
     "_eingang_connector_altlast": "Eingangs-Connector ohne Aufgabe",
     "_eingang_connector_fehlt": "Eingangs-Connector für SMTP",
     "_waechter_code": "Azure-Wächter: Programmstand",

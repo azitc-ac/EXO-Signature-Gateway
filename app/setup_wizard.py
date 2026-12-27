@@ -1364,6 +1364,21 @@ def dg_zeitlimit(basis: int, mitglieder: int) -> int:
     return max(basis, 120 + 2 * mitglieder)
 
 
+def _regel_erwartet() -> list[str]:
+    """Nach der Einrichtung muss es die Signatur-Regel geben. Ohne sie wirkte die Verteilerliste auf nichts, und der
+    Abgleich meldete trotzdem Erfolg."""
+    return ["-RegelErwartet"] if settings_store.get("EXO_CONNECTOR_CREATED") else []
+
+
+def _dg_fehlertext(output: str) -> str:
+    """Fehlt die Regel, ein Satz für den Betreiber statt der PowerShell-Ausgabe."""
+    if "REGEL-FEHLT" not in output:
+        return output
+    import waechter_regel
+    return (f"In Exchange gibt es keine Regel „{waechter_regel.regelname()}“. An Exchange wurde nichts geändert. Hast du den "
+            "Gateway-Namen geändert? Dann trag unter Einstellungen → Gateway-Name den früheren wieder ein und speichere hier noch einmal.")
+
+
 @tenant_schreiben
 def run_mailbox_dg_update(app_id: str, tenant_domain: str, members: list[str]) -> dict:
     """
@@ -1395,6 +1410,7 @@ def run_mailbox_dg_update(app_id: str, tenant_domain: str, members: list[str]) -
         "-GatewayName", gateway_name,
         "-RuleName", waechter_regel.regelname(),
         "-RuleNameOld", waechter_regel.basis_regelname(),
+        *_regel_erwartet(),
     ]
     # Im imap-Modus den IMAP-FullAccess gleich mit aktivieren, damit neu
     # aktivierte Postfächer nicht ohne IMAP-Zugriff bleiben (still durchfallen).
@@ -1415,7 +1431,7 @@ def run_mailbox_dg_update(app_id: str, tenant_domain: str, members: list[str]) -
             waechter_regel.regel_umgeschaltet()
             return {"ok": True, "output": output}
         log.error("Mailbox DG update failed rc=%d: %s", proc.returncode, output)
-        return {"ok": False, "output": output}
+        return {"ok": False, "output": _dg_fehlertext(output)}
     except Exception as exc:
         log.error("Mailbox DG update error: %s", exc)
         return {"ok": False, "output": str(exc)}
@@ -1446,6 +1462,7 @@ def run_rule_split_setup(app_id: str, tenant_domain: str,
         "-SigRuleName", regel_split.signatur_regelname(),
         "-SigRuleNameOld", waechter_regel.basis_regelname(),
         "-SmimeRuleName", regel_split.smime_regelname(),
+        *_regel_erwartet(),
     ]
     try:
         # Listen per Datei: ein Argument ist unter Linux auf 128 KiB begrenzt (ps_text.listendatei).
@@ -1463,7 +1480,7 @@ def run_rule_split_setup(app_id: str, tenant_domain: str,
             waechter_regel.regel_umgeschaltet()
             return {"ok": True, "output": output}
         log.error("Rule split failed rc=%d: %s", proc.returncode, output)
-        return {"ok": False, "output": output}
+        return {"ok": False, "output": _dg_fehlertext(output)}
     except Exception as exc:
         log.error("Rule split error: %s", exc)
         return {"ok": False, "output": str(exc)}

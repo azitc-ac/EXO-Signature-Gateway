@@ -38,7 +38,9 @@ param(
     [string]$LoopHeader = "X-Sig-Applied",
     # Muster der Loop-Ausnahme: je Installation eigen (loop_detector.marker_muster).
     # Vorgabe "1" nur für Aufrufe ohne Parameter (alte Fassung).
-    [string]$LoopPattern = "1"
+    [string]$LoopPattern = "1",
+    # Die Einrichtung ist abgeschlossen: Fehlt die Signatur-Regel, ist das ein Fehler (dg_mitglieder.ps1).
+    [switch]$RegelErwartet
 )
 
 Set-StrictMode -Version Latest
@@ -106,6 +108,7 @@ Connect-ExchangeOnline -AppId $AppId -Certificate $cert -Organization $Organizat
     -ShowBanner:$false -ShowProgress:$false | Out-Null
 
 try {
+    if ($RegelErwartet) { Assert-Signaturregel @($sigRule, $SigRuleNameOld) }
     $outConn = Get-OutboundConnector -Identity $connector -ErrorAction SilentlyContinue
     if (-not $outConn) { throw "Outbound Connector '$connector' not found — run connector setup first." }
 

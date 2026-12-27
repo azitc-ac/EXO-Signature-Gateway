@@ -142,3 +142,17 @@ def test_eingangs_connector_entfernen_fragt_nach_und_meldet_den_grund(anlage, se
     pg.locator("#eingang-connector-btn").click()
     pg.wait_for_function("document.getElementById('eingang-connector-result').textContent.includes('kam noch Post')")
     assert gesendet == [1] and pg.locator("#eingang-connector-btn").is_enabled()
+
+
+@pytest.mark.parametrize("eingerichtet, zugesagt, gespeichert", [(True, False, 0), (True, True, 1), (False, False, 1)])
+def test_gateway_name_fragt_auf_eingerichteter_anlage_nach(anlage, seite, eingerichtet, zugesagt, gespeichert):  # noqa: F811
+    settings_store.update({"SETUP_COMPLETE": True, "EXO_CONNECTOR_CREATED": eingerichtet, "GATEWAY_NAME": "Alt"})
+    pg = seite("/settings", breite=1280)
+    gesendet = []
+    pg.route("**/settings", lambda r: (gesendet.append(r.request.post_data_json), r.fulfill(json={"ok": True}))
+             if r.request.method == "POST" else r.fallback())
+    pg.evaluate("z => { window.gefragt = ''; window.confirm = t => { window.gefragt = t; return z; }; }", zugesagt)
+    pg.locator("#gateway-name").fill("Neu")
+    pg.locator("#gateway-name-btn").click()
+    pg.wait_for_timeout(300)
+    assert len(gesendet) == gespeichert and ("wirkt nicht mehr" in pg.evaluate("window.gefragt")) is eingerichtet
