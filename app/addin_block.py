@@ -275,8 +275,12 @@ def _entfernen(msg: email.message.Message, slots: set[str], ganze_huelle: bool =
 
 
 def _name_zur_kennung(kennung: str) -> str:
-    return next((n for n in signature_engine.list_templates()
-                 if sig_thread.vorlage_kennung(n) == kennung), "") if kennung else ""
+    """Name des Banners zu seiner Kennung. Banner stehen unter ihrer eigenen Art; von Hand abgelegte Dateien ohne Angabe
+    gelten als Signatur, deshalb danach auch dort."""
+    if not kennung:
+        return ""
+    return next((n for art in ("banner", "signatur") for n in signature_engine.list_templates(art)
+                 if sig_thread.vorlage_kennung(n) == kennung), "")
 
 
 def banner_abgleichen(msg: email.message.Message, gueltig: dict | None, regulaer: str, user,

@@ -88,7 +88,9 @@ def kampagne(anlage, monkeypatch):  # noqa: F811
     anlage.update(BAUSTEIN_BANNER_ADDIN=True, BAUSTEIN_DISCLAIMER_ADDIN=True,
                   BANNER_CAMPAIGNS=[{"name": "Messe", "banner": "Alt", "enabled": False}])
     monkeypatch.setattr(signature_engine, "vorlage_da", lambda n: True)
-    monkeypatch.setattr(signature_engine, "list_templates", lambda: ["Alt", "Weg", "StdBan", "StdDis", "StdSig"])
+    # Wie im Betrieb: Ohne Angabe liefert die Liste nur Signaturen, Banner stehen unter ihrer eigenen Art.
+    monkeypatch.setattr(signature_engine, "list_templates", lambda art="signatur": {
+        "signatur": ["StdSig"], "banner": ["Alt", "Weg", "StdBan"], "disclaimer": ["StdDis"]}.get(art, []))
     return anlage
 
 
@@ -297,6 +299,18 @@ def test_kopf_eines_anderen_banners_belegt_keinen_aus_bild(kampagne, monkeypatch
                         (inhalt[template_name], "") if template_name in inhalt else echt(u, template_name, **kw))
     html, k = _entwurf(_teil("banner", "Alt", MESSE))
     assert _versenden(kampagne, html[:html.index("<!-- exo-zusatz")], k)[1].count("neu.png") == 1
+
+
+@pytest.mark.parametrize("art", ["banner", "signatur", None], ids=["Banner", "alte Art", "ohne Angabe"])
+def test_banner_wird_an_seiner_kennung_unter_echten_vorlagen_gefunden(monkeypatch, tmp_path, art):
+    """Mit echten Dateien statt einer nachgebauten Liste: Banner stehen nicht unter den Signaturen."""
+    import config
+    monkeypatch.setattr(config, "TEMPLATE_DIR", str(tmp_path))
+    (tmp_path / "Messe.html").write_text(MESSE, encoding="utf-8")
+    if art:
+        (tmp_path / "Messe.meta.json").write_text(json.dumps({"kind": art}), encoding="utf-8")
+    assert addin_block._name_zur_kennung(sig_thread.vorlage_kennung("Messe")) == "Messe"
+    assert addin_block._name_zur_kennung("0123456789") == "" and addin_block._name_zur_kennung("") == ""
 
 
 def test_bild_des_alten_banners_geht_mit_seinem_anhang():
@@ -566,7 +580,8 @@ def lage(umgebung, rendern, monkeypatch):  # noqa: F811
                     INTERN_BEHAELT="disclaimer")
     umgebung["MAILBOX_CONFIG"][ERIKA]["addin_templates"] = ["Kurz"]
     monkeypatch.setattr(signature_engine, "vorlage_da", lambda n: True)
-    monkeypatch.setattr(signature_engine, "list_templates", lambda: ["default", "Kurz", "Logo", "Ban", "Dis"])
+    monkeypatch.setattr(signature_engine, "list_templates", lambda art="signatur": {
+        "signatur": ["default", "Kurz", "Logo"], "banner": ["Ban"], "disclaimer": ["Dis"]}.get(art, []))
     monkeypatch.setattr(intern, "alle_intern", lambda a, absender: bool(a) and all("extern" not in x for x in a))
     return umgebung
 

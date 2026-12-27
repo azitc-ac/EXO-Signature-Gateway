@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.222 — 2026-12-27 — Kampagnenwechsel: kein zweiter Banner neben dem neuen
+
+- Wechselte eine Kampagne zwischen Schreiben und Senden, konnte der alte Banner neben dem neuen stehen bleiben, wenn Outlook classic ihn in ein Bild verwandelt hatte. Dasselbe galt für Banner nur aus einem Bild und für reine Textmails. Das Gateway suchte die Vorlage des alten Banners nur unter den Signaturen und fand sie nicht. Jetzt sucht es unter den Bannern.
+
+**Zu tun:** Nichts.
+
 ## v1.17.221 — 2026-12-27 — Regel „Verschlüsseln“ gilt auch für Mails, die Outlook selbst signiert hat
 
 - **Vertraulichkeit:** Ist in Outlook ein eigenes Zertifikat eingerichtet, kommt die Mail schon signiert am Gateway an und lässt sich dort nicht mehr verschlüsseln. Verlangte eine automatische S/MIME-Regel die Verschlüsselung, ging sie bisher trotzdem lesbar hinaus. Jetzt wird sie nicht gesendet, und der Absender bekommt eine Nachricht mit dem Grund und dem Weg zur Lösung. Bei `#enc` und „Verschlüsseln“ gilt das schon seit v1.17.213.
