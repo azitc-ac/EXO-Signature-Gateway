@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.197 — 2026-12-27 — Gescheiterte Entschlüsselung auch bei EC-Zertifikaten erkennen
+
+- **Entschlüsselung bei Zertifikaten mit EC-Schlüssel (z. B. CASTLE):** Scheiterte sie, hieß es immer, die Mail sei „an ein fremdes Zertifikat verschlüsselt“, auch wenn es das eigene war und nur der Schlüssel im Gateway nicht dazu passte. Der Fehler stand dadurch nicht unter „Entschlüsselung fehlgeschlagen“ und nicht im Tagesbericht. Jetzt nennt das Gateway die richtige Ursache. Geprüft wurde bisher nur die Empfängerangabe von RSA-Zertifikaten. Zugestellt wurden diese Mails immer, unverändert verschlüsselt, und das Entschlüsseln mit passendem Schlüssel war nicht betroffen.
+
+**Zu tun:** Nichts.
+
 ## v1.17.196 — 2026-12-27 — Gesendete Elemente: signierte Kopie wird sicher erkannt
 
 - **Digital signierte Mails in „Gesendete Elemente“:** Ob ein Element das Original aus Outlook oder die signierte Kopie des Versands ist, sagt Exchange über die Nachrichtenklasse. Graph nennt diese Angabe in der Antwort anders als in der Anfrage, dadurch blieb die Kopie unerkannt. Lag sie zuerst da, wäre sie statt des Originals geändert worden, und ihre digitale Signatur wäre ungültig. Betroffen ist nur die Einstellung „In Gesendete Elemente die Fassung mit Signatur behalten“ in den Graph-Modi.

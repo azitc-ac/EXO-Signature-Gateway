@@ -136,42 +136,49 @@ def empfaenger_passt(message_bytes: bytes, recipient: str) -> bool | None:
             continue
     if not certs:
         return False
-    return _empfaengereintrag_finden(env, certs) is not None
+    return next(_empfaenger(env, certs), None) is not None
 
 
-def _empfaengereintrag_finden(env, certs):
-    """(Zertifikat, verschlüsselter Sitzungsschlüssel) des ersten Empfängereintrags,
-    der zu einem der Zertifikate passt — Aussteller UND Seriennummer, oder SKI."""
-    from asn1crypto import x509 as _ax509
+def _nennt(rid, cert, asn1_cert) -> bool:
+    """Meint diese Empfängerangabe das Zertifikat? Aussteller UND Seriennummer, oder SKI."""
     from cryptography import x509 as _x509
+    if rid.name == "issuer_and_serial_number":
+        return (asn1_cert is not None and rid.chosen["serial_number"].native == cert.serial_number
+                and rid.chosen["issuer"] == asn1_cert.issuer)
+    if rid.name == "subject_key_identifier":
+        kennung = bytes(rid.chosen)
+    elif rid.name == "r_key_id":
+        kennung = rid.chosen[0].native                      # nach Position: asn1crypto benennt das Feld zweierlei
+    else:
+        return False
+    try:
+        return cert.extensions.get_extension_for_class(_x509.SubjectKeyIdentifier).value.digest == kennung
+    except Exception:                                       # noqa: BLE001
+        return False
+
+
+def _empfaenger(env, certs):
+    """Alle Empfängereinträge, die zu einem der Zertifikate passen: (Zertifikat, Art, verschlüsselter Schlüssel).
+
+    Art `ktri` = RSA, `kari` = Schlüsselaustausch (EC, z. B. CASTLE). Bei `kari` steht die Empfängerangabe eine
+    Ebene tiefer, und ein Eintrag kann mehrere Empfänger nennen."""
+    from asn1crypto import x509 as _ax509
     from cryptography.hazmat.primitives import serialization
     adern = []
     for c in certs:
         try:
             adern.append(_ax509.Certificate.load(c.public_bytes(serialization.Encoding.DER)))
-        except Exception:
+        except Exception:                                   # noqa: BLE001
             adern.append(None)
     for ri in env["recipient_infos"]:
-        if ri.name != "ktri":
-            continue
-        ktri = ri.chosen
-        rid = ktri["rid"]
         try:
-            for c, ac in zip(certs, adern):
-                if rid.name == "issuer_and_serial_number" and ac is not None:
-                    if (rid.chosen["serial_number"].native == c.serial_number
-                            and rid.chosen["issuer"] == ac.issuer):
-                        return c, ktri["encrypted_key"].native
-                elif rid.name == "subject_key_identifier":
-                    try:
-                        ext = c.extensions.get_extension_for_class(_x509.SubjectKeyIdentifier)
-                    except Exception:
-                        continue
-                    if ext.value.digest == bytes(rid.chosen):
-                        return c, ktri["encrypted_key"].native
-        except Exception:
+            angaben = ([ri.chosen] if ri.name == "ktri"
+                       else list(ri.chosen["recipient_encrypted_keys"]) if ri.name == "kari" else [])
+            treffer = [(c, ri.name, a["encrypted_key"].native)
+                       for a in angaben for c, ac in zip(certs, adern) if _nennt(a["rid"], c, ac)]
+        except Exception:                                   # noqa: BLE001
             continue
-    return None
+        yield from treffer
 
 
 async def _decrypt_keyvault(message_bytes: bytes, recipient: str) -> bytes | None:
@@ -235,7 +242,11 @@ async def _decrypt_keyvault(message_bytes: bytes, recipient: str) -> bytes | Non
         return None
 
     # ── 4. Passenden Empfängereintrag (Aussteller + Seriennummer bzw. SKI) ───
-    treffer = _empfaengereintrag_finden(env, certs)
+    passend = list(_empfaenger(env, certs))
+    treffer = next(((c, k) for c, art, k in passend if art == "ktri"), None)
+    if treffer is None and passend:
+        log.info("KV decrypt: Zertifikat von %s hat einen EC-Schlüssel, der Key Vault entschlüsselt hier nur RSA", recipient)
+        return None
     if treffer is None:
         log.warning("KV decrypt: Mail für %s ist an ein fremdes Zertifikat verschlüsselt "
                     "(%d Zertifikat(e) geprüft)", recipient, len(certs))

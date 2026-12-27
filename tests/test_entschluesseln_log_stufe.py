@@ -13,7 +13,7 @@ from pathlib import Path
 import pytest
 from cryptography import x509
 from cryptography.hazmat.primitives import hashes, serialization
-from cryptography.hazmat.primitives.asymmetric import rsa
+from cryptography.hazmat.primitives.asymmetric import ec, rsa
 from cryptography.x509.oid import NameOID
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "app"))
@@ -24,13 +24,15 @@ import smime_store  # noqa: E402
 EMAIL = "erika.mustermann@firma.example"
 
 
-def _paar():
-    key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+def _paar(art="rsa"):
+    key = (ec.generate_private_key(ec.SECP256R1()) if art == "ec"
+           else rsa.generate_private_key(public_exponent=65537, key_size=2048))
     jetzt = datetime.now(timezone.utc)
     name = x509.Name([x509.NameAttribute(NameOID.EMAIL_ADDRESS, EMAIL)])
     cert = (x509.CertificateBuilder().subject_name(name).issuer_name(name)
             .public_key(key.public_key()).serial_number(x509.random_serial_number())
             .not_valid_before(jetzt - timedelta(days=1)).not_valid_after(jetzt + timedelta(days=300))
+            .add_extension(x509.SubjectKeyIdentifier.from_public_key(key.public_key()), critical=False)
             .sign(key, hashes.SHA256()))
     return key, cert
 
@@ -44,10 +46,10 @@ def _ablegen(basis: Path, key, cert, schluessel_key=None):
     (basis / EMAIL / "default").write_text("slot1")
 
 
-def _mail_an(cert, tmp_path) -> bytes:
+def _mail_an(cert, tmp_path, *schalter) -> bytes:
     pfad = tmp_path / f"{cert.serial_number}.pem"
     pfad.write_bytes(cert.public_bytes(serialization.Encoding.PEM))
-    r = subprocess.run(["openssl", "cms", "-encrypt", "-aes256", str(pfad)],
+    r = subprocess.run(["openssl", "cms", "-encrypt", "-aes256", *schalter, str(pfad)],
                        input=b"Content-Type: text/plain\r\n\r\nGeheim\r\n", capture_output=True, check=True)
     return b"From: a@fremd.example\r\nTo: " + EMAIL.encode() + b"\r\nSubject: x\r\n" + r.stdout
 
@@ -63,13 +65,15 @@ def post(tmp_path, monkeypatch):
     return smime_dir, tmp_path
 
 
-def test_empfaenger_passt_zu_eigenem_und_nicht_zu_fremdem_zertifikat(post):
+@pytest.mark.parametrize("schalter", [(), ("-keyid",)])           # Aussteller + Seriennummer bzw. SKI
+@pytest.mark.parametrize("art", ["rsa", "ec"])
+def test_empfaenger_passt_zu_eigenem_und_nicht_zu_fremdem_zertifikat(post, art, schalter):
     smime_dir, tmp = post
-    key, cert = _paar()
+    key, cert = _paar(art)
     _ablegen(smime_dir, key, cert)
-    _, fremd = _paar()
-    assert smime_decrypt.empfaenger_passt(_mail_an(cert, tmp), EMAIL) is True
-    assert smime_decrypt.empfaenger_passt(_mail_an(fremd, tmp), EMAIL) is False
+    _, fremd = _paar(art)
+    assert smime_decrypt.empfaenger_passt(_mail_an(cert, tmp, *schalter), EMAIL) is True
+    assert smime_decrypt.empfaenger_passt(_mail_an(fremd, tmp, *schalter), EMAIL) is False
     assert smime_decrypt.empfaenger_passt(b"Subject: x\r\n\r\nkein CMS\r\n", EMAIL) is None
 
 
@@ -84,15 +88,17 @@ def test_fremdes_zertifikat_ist_warnung_kein_fehler(post, caplog):
     assert any("fremdes" in r.getMessage() or "nicht führt" in r.getMessage() for r in caplog.records)
 
 
-def test_passendes_zertifikat_mit_kaputtem_schluessel_bleibt_fehler(post, caplog):
+@pytest.mark.parametrize("art", ["rsa", "ec"])
+def test_passendes_zertifikat_mit_kaputtem_schluessel_bleibt_fehler(post, caplog, art):
     """Gegenprobe: Das Zertifikat passt, der Schlüssel dazu nicht — dann ist bei uns etwas kaputt."""
     smime_dir, tmp = post
-    key, cert = _paar()
-    falscher, _ = _paar()
+    key, cert = _paar(art)
+    falscher, _ = _paar(art)
     _ablegen(smime_dir, key, cert, schluessel_key=falscher)
     with caplog.at_level(logging.INFO):
         assert asyncio.run(smime_decrypt.decrypt(_mail_an(cert, tmp), EMAIL)) is None
     assert [r for r in caplog.records if r.levelno >= logging.ERROR], caplog.text
+    assert "Schlüssel passt nicht zum Zertifikat" in caplog.text
 
 
 # ── Protokollzeile im Handler ────────────────────────────────────────────────
@@ -136,10 +142,11 @@ def test_handler_fremdes_zertifikat_ist_durchgereicht(post, monkeypatch):
     assert aktion == "durchgereicht" and "fremdes Zertifikat" in grund
 
 
-def test_handler_passendes_zertifikat_mit_kaputtem_schluessel_ist_entschluesselungsfehler(post, monkeypatch):
+@pytest.mark.parametrize("art", ["rsa", "ec"])
+def test_handler_passendes_zertifikat_mit_kaputtem_schluessel_ist_entschluesselungsfehler(post, monkeypatch, art):
     smime_dir, tmp = post
-    key, cert = _paar()
-    falscher, _ = _paar()
+    key, cert = _paar(art)
+    falscher, _ = _paar(art)
     _ablegen(smime_dir, key, cert, schluessel_key=falscher)
     (aktion, _), = _lauf(post, monkeypatch, _mail_an(cert, tmp))
     assert aktion == "smime_decrypt_fehler"
