@@ -285,7 +285,7 @@ Das Add-in „Signatur automatisch einfügen“ wählt bei Antworten schon beim 
 
 ## Richtlinien: Standard und Gruppen
 
-Unter Postfächer gibt es zwei Ebenen: die **Standardrichtlinie** für alle und darunter **benutzerdefinierte Richtlinien** je Gruppe, die Vorrang haben. Für jede Vorlage — Signatur, Antwort-, interne Signatur, Banner, Disclaimer, Abwesenheit und Add-in-Auswahl — entscheidet die Ebene, die für das Postfach greift: Ist sie fest, ist die Auswahl am Postfach und im Self-Service gesperrt; sonst ist ihr Wert der Ausgangspunkt, von dem das Postfach abweichen kann. Eine gesperrte eigene Wahl ruht und gilt wieder, sobald die Sperre entfällt.
+Unter Postfächer gibt es zwei Ebenen: die **Standardrichtlinie** für alle und darunter **benutzerdefinierte Richtlinien** je Gruppe, die Vorrang haben. Für jede Vorlage — Signatur, Antwort-, interne Signatur, Banner, Disclaimer, Abwesenheit und Add-in-Auswahl — entscheidet die Ebene, die für das Postfach greift: Ist sie fest, ist die Auswahl am Postfach und im Self-Service gesperrt; sonst ist ihr Wert der Ausgangspunkt, von dem das Postfach abweichen kann. Eine gesperrte Zuweisung am Postfach ruht und gilt wieder, sobald die Sperre entfällt.
 
 ## Widerrufsprüfung vor dem Verschlüsseln
 
@@ -395,7 +395,7 @@ Die Teams-App gehört nicht dazu, sie lädst du als Paket hoch.
 
 ## Zertifikat importieren
 
-Import per Zertifikatsdatei (.p12 / .pfx) oder über die gewählte Zertifizierungsstelle mit „Zertifikat bestellen“. Ausgehende Mails werden signiert, sobald ein Standardzertifikat vorliegt. Auf Wunsch legst du die Schlüssel in **Azure Key Vault** ab (Einstellungen → S/MIME, Erweiterte Einstellungen). Auslesen lassen sie sich dort nicht mehr. Im Modus „Mit Sicherung“ bleibt eine Kopie auf dem Gateway, im Modus „Strikt“ nicht. Benutzer werden unter Postfächer aktiviert.
+Import per Zertifikatsdatei (.p12 / .pfx) oder über die gewählte Zertifizierungsstelle mit „Zertifikat bestellen“. Ausgehende Mails werden signiert, sobald ein Standardzertifikat vorliegt und der Hauptschalter „Ausgehende Mails signieren, wenn ein Zertifikat vorliegt“ (Einstellungen → S/MIME) an ist. Nicht signiert wird trotzdem bei „#nodigsig“ im Betreff, wenn die digitale Signatur im Add-in abgewählt ist, bei einer Regel „Nicht signieren“ oder wenn es die Standardwahl des Postfachs so vorsieht. Die Wahl im Add-in geht dieser Standardwahl vor. Ist der Hauptschalter aus, wird nur noch signiert, wo eine Regel „Signieren“ greift. Auf Wunsch legst du die Schlüssel in **Azure Key Vault** ab (Einstellungen → S/MIME, Erweiterte Einstellungen). Auslesen lassen sie sich dort nicht mehr. Im Modus „Mit Sicherung“ bleibt eine Kopie auf dem Gateway, im Modus „Strikt“ nicht. Benutzer werden unter Postfächer aktiviert.
 
 ## Zertifikate aus Post: nicht übernommen
 
@@ -469,7 +469,7 @@ Zwei gleichwertige Wege zur Lizenz: **online** über die Hub-Anbindung oder **of
 
 ## Eigene Variablen
 
-Jede eigene Variable gibt es zweimal: `{{ custom_u.varname }}` für das Postfach und `{{ custom_b.varname }}` für die schreibende Person (gleichwertig: `user.custom.varname` und `bearbeiter.custom.varname`). Variablenname: nur Buchstaben, Ziffern, Underscore.
+Jede eigene Variable gibt es zweimal: `{{ custom_u.varname }}` für die Angaben des Postfachs und `{{ custom_b.varname }}` für die Angaben des Bearbeiters (gleichwertig: `user.custom.varname` und `bearbeiter.custom.varname`). Im eigenen Postfach sind beide dieselbe Person. Verschieden sind sie nur, wenn jemand in einem fremden oder geteilten Postfach schreibt. Variablenname: nur Buchstaben, Ziffern, Underscore.
 
 Ein Entra-Feld füllt die Variable automatisch aus dem Verzeichnis; steht es auf „Von Hand“, kommt der Wert aus „Abweichende Angaben für einzelne Personen“ oder einer Gruppen-Zuweisung (z. B. Vertreter je Team).
 
@@ -503,7 +503,7 @@ Das Add-in fügt die Signatur dann nicht ein. Ob das Gateway sie beim Versand an
 
 ## Signatur-Variablen
 
-**Vier Namensräume:** `user` (Postfach) und `bearbeiter` (wer schreibt — bei „im Auftrag von“ die Person, sonst der Inhaber) mit denselben Feldern, eigene Variablen als `custom_u` (Postfach) und `custom_b` (wer schreibt), gleichwertig `user.custom.…` und `bearbeiter.custom.…`; `custom` ist der alte Name für `custom_u`.
+**Vier Namensräume:** `user` (Angaben des Postfachs) und `bearbeiter` (Angaben des Bearbeiters) mit denselben Feldern, eigene Variablen als `custom_u` (Angaben des Postfachs) und `custom_b` (Angaben des Bearbeiters), gleichwertig `user.custom.…` und `bearbeiter.custom.…`; `custom` ist der alte Name für `custom_u`. Im eigenen Postfach sind beide dieselbe Person. Verschieden sind sie nur, wenn jemand in einem fremden oder geteilten Postfach schreibt.
 
 **Verfügbare Variablen:** `user.displayName`, `user.givenName`, `user.surname`, `user.jobTitle`, `user.department`, `user.companyName`, `user.mail`, `user.phone`, `user.mobilePhone`, `user.officeLocation`, `user.website`, `user.bookingsUrl`, eigene Variablen als `custom_u.<Name>` / `custom_b.<Name>`, `bearbeiter.displayName` u. a.
 

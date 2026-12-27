@@ -30,12 +30,11 @@ router = APIRouter()
 @router.get("/settings/routing", response_class=HTMLResponse)
 async def settings_routing_page(request: Request, user: str = Depends(_require_admin)):
     import ews_organisation
-    from einstellungen_register import abweichend
     s = settings_store.public_view()
     return templates.TemplateResponse(
         request=request, name="settings_routing.html",
         context={"active": "settings-routing", "gateway_name": _gateway_name(),
-                 "s": s, "adv_abweichend": abweichend("mailfluss", s),
+                 "s": s,
                  # Hinweis am Haken „Hybrid-Nutzer einbeziehen“, solange keine Anbindung besteht
                  "ews_orgs": await asyncio.to_thread(ews_organisation.uebersicht),
                  # Domänen- und Externregeln wirken nur im Rückweg smtp (reinject._senden),

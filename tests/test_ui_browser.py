@@ -1885,7 +1885,7 @@ def test_festgelegte_auswahl_zeigt_nur_die_quelle_als_farbchip(seite, thema):
     assert [(c["text"], c["farbe"]) for c in r["min"]] == [("Standardrichtlinie", "standard")]
     assert [c["text"] for c in r["addin"]] == ["Vertrieb", "Technik"]
     assert r["addin"][0]["farbe"] == r["sig"][0]["farbe"], "gleiche Gruppe, gleiche Farbe"
-    assert r["ruht"].startswith("eigene Wahl „x“ ruht")
+    assert r["ruht"].startswith("Zuweisung „x“ ruht")
     for c in r["sig"] + r["min"] + r["addin"]:
         if thema == "dark":
             assert c["hell"] < 90, f"Chip leuchtet im Dunkelmodus: {c}"

@@ -207,4 +207,4 @@ def test_wiederherstellung_eines_backups_mit_aelterer_schemaversion_migriert(tmp
     datei = json.loads((daten / "settings.json").read_text())
     assert datei["_SCHEMA_VERSION"] == settings_store.SETTINGS_SCHEMA_VERSION
     assert "GATEWAY_EXTERNAL_URL" not in datei and datei["ADDIN_BASE_URL"] == "https://gw.firma.example"
-    assert "STRIP_CLIENT_SIGS" not in datei and datei["STRIP_CLIENT_SIGS_DESKTOP"] is True
+    assert "STRIP_CLIENT_SIGS" not in datei and "STRIP_CLIENT_SIGS_DESKTOP" not in datei and datei["STRIP_CLIENT_SIGS_MOBILE"] is True

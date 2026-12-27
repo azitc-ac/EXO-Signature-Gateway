@@ -396,8 +396,8 @@ async function ankerAnwenden() {
         <input type="checkbox" id="mb-ausnahme-filter" onchange="filterMailboxes()"> nur Abweichungen
       </label>
       <label class="checkbox-label" id="ruhend" style="font-size:13px;margin:0" hidden
-             title="Nur Postfächer mit einer eigenen Wahl, die gerade ruht: Die Vorlage ist festgelegt (Gruppen-Regel oder Standardrichtlinie), die Wahl bleibt gespeichert und gilt wieder, sobald die Festlegung entfällt.">
-        <input type="checkbox" id="mb-ruhend-filter" onchange="filterMailboxes()"> nur ruhende Wahl
+             title="Nur Postfächer mit einer Zuweisung, die gerade ruht: Die Vorlage ist festgelegt (Gruppen-Regel oder Standardrichtlinie), die Zuweisung am Postfach bleibt gespeichert und gilt wieder, sobald die Festlegung entfällt.">
+        <input type="checkbox" id="mb-ruhend-filter" onchange="filterMailboxes()"> nur ruhende Zuweisungen
       </label>
     </div>
     <div id="mb-aktionen-feld" class="mb-klappfeld mb-aktionen" hidden>
@@ -464,7 +464,7 @@ async function ankerAnwenden() {
           {% if abwesenheit_aktiv() %}<th class="mb-sp-mehr" style="text-align:center;padding:6px 8px;font-weight:600;color:#555;width:130px">Abwesenheit</th>{% endif %}
           <th class="mb-sp-mehr" style="text-align:center;padding:6px 8px;font-weight:600;color:#555;width:130px">Outlook Add-In</th>
           <th class="mb-sp-grund" style="text-align:left;padding:6px 8px;font-weight:600;color:#555"
-              title="Vorlagen, bei denen dieses Postfach eine eigene Wahl hat und nicht der Vorgabe folgt">Abweichungen</th>
+              title="Vorlagen, die am Postfach zugewiesen sind und nicht der Vorgabe folgen">Abweichungen</th>
           <th class="mb-sp-grund" style="width:100px"></th>
         </tr>
       </thead>
@@ -677,7 +677,7 @@ async function ankerAnwenden() {
       keine Vorlage.
     </p>
     <p class="hint" style="margin:0 0 6px">
-      {% if richtlinie_gruppe_fest %}Benutzerdefinierte Richtlinien schreiben <strong>fest</strong>: Was eine Regel festlegt, gilt für ihre Gruppe auch gegen die eigene Wahl des Postfachs; diese ruht, bis keine Regel mehr gilt.{% else %}Benutzerdefinierte Richtlinien schreiben derzeit <strong>nicht</strong> fest: Was eine Regel festlegt, ist die Vorgabe, von der ein Postfach abweichen kann.{% endif %}
+      {% if richtlinie_gruppe_fest %}Benutzerdefinierte Richtlinien schreiben <strong>fest</strong>: Was eine Regel festlegt, gilt für ihre Gruppe auch gegen die Zuweisung am Postfach; diese ruht, bis keine Regel mehr gilt.{% else %}Benutzerdefinierte Richtlinien schreiben derzeit <strong>nicht</strong> fest: Was eine Regel festlegt, ist die Vorgabe, von der ein Postfach abweichen kann.{% endif %}
       Umstellen: <a href="/settings/signature#festschreiben">Einstellungen → Signatur → Erweitert</a>. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#richtlinien-standard-und-gruppen" target="_blank" rel="noopener">Mehr dazu</a>
     </p>
     <p class="hint" style="margin:0 0 6px">
@@ -735,7 +735,7 @@ async function ankerAnwenden() {
   {% for kat, text in [("sig", "Signatur"), ("min", "Antwort-Signatur"), ("oof", "Abwesenheitsnotiz")] if kat != "oof" or abwesenheit_aktiv() %}
   <div class="settings-row">
     <label class="checkbox-label">
-      <input type="checkbox" class="self-tpl-kat" value="{{ kat }}" data-text="{{ text }}"
+      <input type="checkbox" class="self-tpl-kat" id="self-tpl-kat-{{ kat }}" value="{{ kat }}" data-text="{{ text }}"
              onchange="saveSelfTplKategorien()"
              {% if kat in self_template_kategorien %}checked{% endif %}> {{ text }}
     </label>
@@ -832,8 +832,8 @@ async function ankerAnwenden() {
     <h2 id="vars-modal-title" style="margin-top:0;font-size:15px;margin-bottom:4px"></h2>
     <p style="font-size:11px;color:#64748b;margin-top:0;margin-bottom:12px">
       Wert je Variable für alle Postfächer dieser Gruppe. In Vorlagen als
-      <code>{{ '{{' }} custom_u.NAME {{ '}}' }}</code> (Postfach) bzw. <code>{{ '{{' }} custom_b.NAME {{ '}}' }}</code>
-      (wer schreibt) nutzbar. Rang: ein Postfach-eigener Wert
+      <code>{{ '{{' }} custom_u.NAME {{ '}}' }}</code> (Angaben des Postfachs) bzw. <code>{{ '{{' }} custom_b.NAME {{ '}}' }}</code>
+      (Angaben des Bearbeiters) nutzbar. Rang: ein Postfach-eigener Wert
       schlägt den Gruppenwert, dieser schlägt den Vorgabewert aus dem Verzeichnis.
     </p>
     <div id="vars-modal-list" style="display:flex;flex-direction:column;gap:6px"></div>
@@ -1289,7 +1289,7 @@ function _wahlInZelle(td, sel, mb, slot, feld, o_nachMarke) {
   var marke = document.createElement('span');
   marke.className = 'wahl-ausnahme';
   marke.textContent = 'Abweichung';
-  marke.title = 'Eigene Wahl dieses Postfachs — folgt nicht der Vorgabe (für alle oder für seine Gruppe).';
+  marke.title = 'Zuweisung am Postfach: folgt nicht der Vorgabe (für alle oder für seine Gruppe).';
   td.appendChild(marke);
   if (o_nachMarke) td.appendChild(o_nachMarke);
   _festHinweis(td, mb, slot, feld);
@@ -1384,11 +1384,11 @@ function _festHinweis(td, mb, slot, feld) {
   if (eigen !== null && eigen !== undefined) {
     var ruht = document.createElement('span');
     ruht.className = 'wahl-ruht';
-    ruht.textContent = 'eigene Wahl „' + _wertText(slot, eigen) + '“ ruht';
+    ruht.textContent = 'Zuweisung „' + _wertText(slot, eigen) + '“ ruht';
     span.appendChild(ruht);
     var lbl = document.createElement('label');
     lbl.style.cssText = 'display:inline-flex;align-items:center;gap:3px;cursor:pointer';
-    lbl.title = 'Die ruhende eigene Wahl beim Speichern entfernen';
+    lbl.title = 'Die ruhende Zuweisung am Postfach beim Speichern entfernen';
     var cb = document.createElement('input');
     cb.type = 'checkbox';
     cb.className = 'mb-ruht-weg';
@@ -2095,7 +2095,7 @@ var MB_AKTIONEN = {
   erneuern_aus: 'Zertifikat automatisch erneuern: aus',
   melden_an: 'Postfachinhaber vor Ablauf benachrichtigen: an',
   melden_aus: 'Postfachinhaber vor Ablauf benachrichtigen: aus',
-  ruhend_verwerfen: 'Ruhende Wahl verwerfen'
+  ruhend_verwerfen: 'Ruhende Zuweisungen verwerfen'
 };
 function _mbAktionName(aktion) {
   return MB_AKTIONEN[aktion];

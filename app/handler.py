@@ -2093,8 +2093,8 @@ class SignatureHandler:
                 _sig_wieder = _policies_mod.wieder_einfuegen("sig")
                 log.info("SIGNATUR: vom Nutzer im Entwurf gelöscht → %s für %s",
                          "wieder eingefügt" if _sig_wieder else "gelassen", sender)
-            # Das Add-in muss die beantwortete Mail oft schätzen (Outlook nennt
-            # sie ihm nicht überall); das Gateway kennt sie hier aus References.
+            # Auf iPhone und Android sucht das Gateway dem Add-in die beantwortete Mail heraus
+            # (Outlook nennt sie dort nicht); hier kennt es sie aus References.
             # Weicht die Wahl ab und hat das Gateway das letzte Wort, wird die
             # Signatur des Add-ins ersetzt. Nur mit Kopf — eine über den Knopf
             # eingefügte Signatur trägt keinen und bleibt unangetastet.

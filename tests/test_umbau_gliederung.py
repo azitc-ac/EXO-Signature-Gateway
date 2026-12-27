@@ -79,35 +79,25 @@ def test_jeder_weitergeleitete_anker_hat_ein_ziel():
     assert not fehlt, fehlt
 
 
-def test_verborgenes_abweichendes_wird_gezaehlt(monkeypatch):
+def test_abweichendes_wird_gezaehlt(monkeypatch):
     grund = dict(settings_store.DEFAULTS)
-    for seite in reg.ERWEITERT:
-        assert reg.abweichend(seite, grund) == {}, seite
-    assert reg.abweichend("allgemein", {**grund, "NOTIFY_STARTUP": True}) == {}          # ab Werk an
-    assert reg.abweichend("allgemein", {**grund, "NOTIFY_STARTUP": False}) == {"notify-startup": True}
+    monkeypatch.setattr(settings_store, "get_all", lambda: dict(grund))
+
+    def weicht(werte):
+        return {f: v["standard"] for f, v in reg.standards(werte).items() if v["weicht"]}
+    assert weicht({}) == {}
+    assert weicht({"NOTIFY_STARTUP": True}) == {}          # ab Werk an
+    assert weicht({"NOTIFY_STARTUP": False}) == {"notify-startup": True}
     # Drei Einstellungen, ein Kästchen: zählt einmal.
-    assert reg.abweichend("allgemein", {**grund, "NOTIFY_SMIME_EXPIRY": False, "NOTIFY_CERT_RENEWAL": False}) == {"notify-smime": True}
-    assert reg.abweichend("allgemein", {**grund, "NOTIFICATION_MAILBOX": "gateway@firma.at"}) == {}, "notwendige Angabe, kein Standard"
-    assert reg.abweichend("lizenz", {**grund, "HUB_BASE_URL": reg.HUB_STANDARD}) == {}, "verbunden ist keine Abweichung"
+    assert weicht({"NOTIFY_SMIME_EXPIRY": False, "NOTIFY_CERT_RENEWAL": False}) == {"notify-smime": True}
+    assert weicht({"NOTIFICATION_MAILBOX": "gateway@firma.at"}) == {}, "notwendige Angabe, kein Standard"
+    assert weicht({"HUB_BASE_URL": reg.HUB_STANDARD}) == {}, "verbunden ist keine Abweichung"
+    # Ein Wert mit mehreren Feldern: nur der abweichende Teil.
+    assert weicht({"NOTBETRIEB_FENSTER": {**grund["NOTBETRIEB_FENSTER"], "mail": 9}}) == {"nb-std-mail": grund["NOTBETRIEB_FENSTER"]["mail"]}
+    assert weicht({"SELF_TEMPLATE_KATEGORIEN": ["sig"]}) == {"self-tpl-kat-oof": True}
     verbinden = (Path(__file__).resolve().parent.parent / "app/webui/templates/settings_connect.html").read_text(encoding="utf-8")
     assert f"const HUB_DEFAULT_BASE='{reg.HUB_STANDARD}'" in verbinden
-    werte = {**grund, "SMTP_ARBEITER": 64, "GRAPH_SMTP_FALLBACK": True}
-    monkeypatch.setattr(settings_store, "reinject_mode", lambda: "smtp")
-    assert reg.abweichend("mailfluss", werte) == {"smtp-arbeiter": 32}       # der Graph-Haken ist in diesem Rückweg nicht zu sehen
-    monkeypatch.setattr(settings_store, "reinject_mode", lambda: "graph")
-    assert len(reg.abweichend("mailfluss", werte)) == 2
 
-
-@pytest.mark.parametrize("weg,da,fehlt", [
-    ("smtp", ["exo-port", "gruppen-graph", "weitere-wege"], ["mixed-fork-select", "graph-plus-eingang", "smtp-submit-host"]),
-    ("graph", ["mixed-fork-select", "graph-smtp-fallback"], ["exo-port", "gruppen-graph", "graph-plus-eingang", "smtp-submit-host"]),
-    ("graph_plus", ["mixed-fork-select", "graph-plus-eingang", "smtp-submit-host"], ["exo-port", "gruppen-graph"]),
-])
-def test_zustellwege_zeigen_nur_was_wirkt(client, monkeypatch, weg, da, fehlt):
-    monkeypatch.setitem(settings_store._data, "REINJECT_MODE", weg)
-    html = client.get("/settings/routing").text
-    assert [i for i in da if f'id="{i}"' not in html] == []
-    assert [i for i in fehlt if f'id="{i}"' in html] == []
 
 
 def test_digicert_nur_mit_schluessel_oder_erweitert(client, monkeypatch):

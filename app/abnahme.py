@@ -1723,7 +1723,7 @@ def _richtlinien_ruhend() -> dict:
     Nur lokal."""
     import policies
     import settings_store
-    name = "Keine ruhende Postfach-Wahl aus der Umstellung"
+    name = "Keine ruhende Zuweisung aus der Umstellung"
     erfasst = settings_store.get("RICHTLINIE_RUHT_SEIT_UMSTELLUNG") or {}
     if not isinstance(erfasst, dict) or not erfasst:
         return _punkt(name, ENTFAELLT, "Die Umstellung hat keine wirksame Wahl gesperrt.")
@@ -1735,15 +1735,15 @@ def _richtlinien_ruhend() -> dict:
         if ruht:
             offen.append(f"{mc[key].get('primary') or key} ({', '.join(ruht)})")
     if not offen:
-        return _punkt(name, OK, "Alle bei der Umstellung gesperrten Wahlen sind geklärt.")
+        return _punkt(name, OK, "Alle bei der Umstellung gesperrten Zuweisungen sind geklärt.")
     return _punkt(name, OFFEN,
-                  f"{_zahl(len(offen), 'Postfach', 'Postfächer')}: eigene Wahl galt bis v1.12.98, ruht seither "
+                  f"{_zahl(len(offen), 'Postfach', 'Postfächer')}: Zuweisung am Postfach galt bis v1.12.98, ruht seither "
                   f"unter einer Gruppen-Regel — {', '.join(offen[:5])}"
                   + (" …" if len(offen) > 5 else ""),
-                  "Postfächer → Filter „nur ruhende Wahl“: die Postfächer ankreuzen, als Aktion "
-                  "„Ruhende Wahl verwerfen“ wählen und speichern, oder die Gruppen-Regel anpassen — oder "
+                  "Postfächer → Filter „nur ruhende Zuweisungen“: die Postfächer ankreuzen, als Aktion "
+                  "„Ruhende Zuweisungen verwerfen“ wählen und speichern, oder die Gruppen-Regel anpassen — oder "
                   "Einstellungen → Signatur → Erweitert: „Gruppen-Regeln "
-                  "sperren die eigene Wahl“ ausschalten.")
+                  "sperren die Zuweisung am Postfach“ ausschalten.")
 
 
 def _waechter_code() -> dict:

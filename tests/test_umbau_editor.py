@@ -170,5 +170,5 @@ def test_feldnamen_deutsch_und_vollstaendig():
     aus = subprocess.run(["node", "-e", js], capture_output=True, text=True, timeout=30)
     assert aus.returncode == 0, aus.stderr
     assert json.loads(aus.stdout) == [[], [
-        "Position", "Position (wer schreibt)", "team (eigene Variable)", "team (eigene Variable)",
-        "team (eigene Variable, wer schreibt)", "fax"], "Telefon"]
+        "Position", "Position (Bearbeiter)", "team (eigene Variable)", "team (eigene Variable)",
+        "team (eigene Variable, Bearbeiter)", "fax"], "Telefon"]

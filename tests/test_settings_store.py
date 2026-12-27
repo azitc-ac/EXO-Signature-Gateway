@@ -212,41 +212,24 @@ def test_lesen_ohne_init_liefert_die_datei_nicht_die_vorgaben(data_dir, monkeypa
     assert len(ss.get_all()) > 1
 
 
-# ── Migration v2 → v3: STRIP_CLIENT_SIGS aufgeteilt ───────────────────────────
+# ── Migration v2 → v3: STRIP_CLIENT_SIGS → STRIP_CLIENT_SIGS_MOBILE ────────────
 
-def test_migration_strip_client_sigs_an_wird_desktop(store, monkeypatch):
-    """Ein gespeichertes STRIP_CLIENT_SIGS=True war die bewusste Wahl für die
-    Heuristik → landet in _DESKTOP; _MOBILE kommt auf True; alter Schlüssel weg."""
-    daten = {"STRIP_CLIENT_SIGS": True}
-    aus = ss._migrate_v2_to_v3(daten)
-    assert aus["STRIP_CLIENT_SIGS_DESKTOP"] is True
-    assert aus["STRIP_CLIENT_SIGS_MOBILE"] is True
-    assert "STRIP_CLIENT_SIGS" not in aus
-
-
-def test_migration_strip_client_sigs_aus_bleibt_desktop_aus(store):
-    aus = ss._migrate_v2_to_v3({"STRIP_CLIENT_SIGS": False})
-    assert aus["STRIP_CLIENT_SIGS_DESKTOP"] is False
-    assert aus["STRIP_CLIENT_SIGS_MOBILE"] is True
-    assert "STRIP_CLIENT_SIGS" not in aus
+@pytest.mark.parametrize("alt", [True, False])
+def test_migration_strip_client_sigs_wird_mobile(store, alt):
+    aus = ss._migrate_v2_to_v3({"STRIP_CLIENT_SIGS": alt})
+    assert aus == {"STRIP_CLIENT_SIGS_MOBILE": True}
 
 
 def test_migration_ohne_alten_schluessel_aendert_nichts(store):
-    """Wer den Schlüssel nie gespeichert hatte, bekommt nur die neuen Vorgaben
-    (Mobile an, Desktop aus) — die Migration fasst nichts an."""
-    aus = ss._migrate_v2_to_v3({"CLIENT_ID": "x"})
-    assert "STRIP_CLIENT_SIGS_DESKTOP" not in aus
-    assert "STRIP_CLIENT_SIGS_MOBILE" not in aus
+    assert ss._migrate_v2_to_v3({"CLIENT_ID": "x"}) == {"CLIENT_ID": "x"}
 
 
-def test_migrationskette_setzt_desktop_und_entfernt_alt(store):
-    """Über die volle Kette (_run_migrations): alte Datei mit STRIP_CLIENT_SIGS
-    kommt mit _DESKTOP heraus, ohne den alten Schlüssel, auf aktueller Version."""
-    daten, geaendert = ss._run_migrations({"STRIP_CLIENT_SIGS": True})
-    assert geaendert
-    assert daten["STRIP_CLIENT_SIGS_DESKTOP"] is True
-    assert "STRIP_CLIENT_SIGS" not in daten
-    assert daten["_SCHEMA_VERSION"] == ss.SETTINGS_SCHEMA_VERSION
+def test_entfernte_desktop_erkennung_verschwindet_aus_der_datei(store):
+    """Gespeicherte Werte einer entfernten Funktion bleiben nicht liegen."""
+    ss._data.update({"STRIP_CLIENT_SIGS_DESKTOP": True, "SIG_STRIP_MIN_MATCH_PCT": 60, "STRIP_CLIENT_SIGS_MOBILE": False})
+    assert {"STRIP_CLIENT_SIGS_DESKTOP", "SIG_STRIP_MIN_MATCH_PCT"} <= set(ss.purge_obsolete())
+    assert "STRIP_CLIENT_SIGS_DESKTOP" not in ss._data and "SIG_STRIP_MIN_MATCH_PCT" not in ss._data
+    assert ss._data["STRIP_CLIENT_SIGS_MOBILE"] is False, "die Wahl zur Outlook-App bleibt"
 
 
 def test_schemaversion_folgt_der_letzten_migration():

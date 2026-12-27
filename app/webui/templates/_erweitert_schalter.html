@@ -15,52 +15,80 @@
   Alle Seiten benutzen denselben Bereich „einstellungen“: common.js merkt den Stand je
   Bereich, deshalb gilt der Schalter, einmal eingeschaltet, überall.
 
-  `adv_abweichend` (optional, aus der Route: `einstellungen_register.abweichend()`):
-  {id des Felds: Standard} der verborgenen Einstellungen, die nicht auf dem Standard stehen. Der Schalter nennt ihre
-  Zahl, ein Klick darauf blendet sie ein, und an jedem Feld steht, was der Standard wäre.
+  Dazu markiert er jede Einstellung der Seite, die nicht auf dem Standard steht, auch die immer sichtbaren:
+  `einstellungen_register.standards()` liefert je Feld den Standard, die Seite muss nichts mitgeben. Der Knopf
+  nennt die Zahl und führt zum ersten Feld. Eine neue Einstellung bekommt ihre Marke über `FELD` im Register.
 #}
+<style>/* Neben Auswahlknöpfen steht die Marke als eigenes Kind einer Flex- oder Rasterfläche: nur so breit wie ihr Text */
+  .abweichend-marke { width: fit-content; align-self: flex-start; justify-self: start }</style>
 <div class="erweitert-schalter">
   <label>
     <input type="checkbox" id="adv-cb-{{ adv_id }}"
            onchange="_toggleAdv({{ adv_id|tojson|forceescape }}, this.checked)">
     Erweiterte Einstellungen
-  </label>{% if adv_abweichend %}
-  <button type="button" class="abweichend-knopf" onclick="abweichendeZeigen()">{% if adv_abweichend|length == 1 %}1 Einstellung weicht{% else %}{{ adv_abweichend|length }} Einstellungen weichen{% endif %} vom Standard ab</button>{% endif %}
+  </label>
+  <button type="button" class="abweichend-knopf" id="abweichend-knopf" onclick="abweichendeZeigen()" hidden></button>
 </div>
-{% if adv_abweichend %}
 <script>
 (function () {
-  var standard = {{ adv_abweichend|tojson }};
-  function wert(el) { return el.type === 'checkbox' ? el.checked : el.value.trim(); }
-  function name(el, w) {
+  const STANDARDS = {{ standards(s if s is defined else none)|tojson }};
+  const marken = [];
+  // Ein Feld ist ein Element oder, bei "name=…", eine Gruppe von Auswahlknöpfen.
+  function gruppe(id) {
+    return id.startsWith('name=') ? Array.from(document.getElementsByName(id.slice(5))) : [document.getElementById(id)].filter(Boolean);
+  }
+  function wert(felder) {
+    if (felder[0].type === 'radio') return (felder.find(f => f.checked) || {}).value;
+    return felder[0].type === 'checkbox' ? felder[0].checked : felder[0].value.trim();
+  }
+  function kurz(text) { return text.trim().split(' – ')[0].replace(/ \((Standard|empfohlen)\)$/, ''); }
+  function name(felder, w) {
+    const el = felder[0];
     if (el.type === 'checkbox') return w ? 'an' : 'aus';
-    var o = el.options && Array.prototype.find.call(el.options, function (x) { return x.value === String(w); });
-    if (o) return o.textContent.trim().replace(/ \((Standard|empfohlen)\)$/, '');
-    return String(w) || 'leer';
+    if (el.type === 'radio') {
+      const f = felder.find(x => x.value === String(w)), l = f && f.closest('label');
+      return l ? kurz((l.querySelector('strong') || l).textContent) : String(w);
+    }
+    const o = el.options && Array.from(el.options).find(x => x.value === String(w));
+    return o ? kurz(o.textContent) : String(w ?? '') || 'leer';
+  }
+  function zaehlen() {
+    const n = marken.filter(m => !m.hidden).length, knopf = document.getElementById('abweichend-knopf');
+    knopf.hidden = !n;
+    knopf.textContent = (n === 1 ? '1 Einstellung weicht' : n + ' Einstellungen weichen') + ' vom Standard ab';
   }
   document.addEventListener('DOMContentLoaded', function () {
-    Object.keys(standard).forEach(function (id) {
-      var el = document.getElementById(id);
-      if (!el) return;
-      var marke = document.createElement('span');
+    Object.entries(STANDARDS).forEach(([id, {standard, weicht}]) => {
+      const felder = gruppe(id);
+      if (!felder.length) return;
+      const marke = document.createElement('span');
       marke.className = 'abweichend-marke';
-      marke.textContent = 'geändert, Standard: ' + name(el, standard[id]);
-      var schild = el.closest('label') || document.querySelector('label[for="' + id + '"]');
-      if (schild) schild.appendChild(marke); else el.insertAdjacentElement('afterend', marke);
-      // Zurück auf dem Standard: Die Marke stimmt nicht mehr, auch ohne Neuladen.
-      el.addEventListener('change', function () { marke.hidden = String(wert(el)) === String(standard[id]); });
+      marke.dataset.feld = id;
+      marke.textContent = 'geändert, Standard: ' + name(felder, standard);
+      marke.hidden = !weicht;
+      const el = felder.find(f => f.checked) || felder[0];
+      const schild = felder.length > 1 ? null : el.closest('label') || document.querySelector('label[for="' + id + '"]');
+      if (schild) schild.appendChild(marke);
+      else (el.closest('label') || el).insertAdjacentElement('afterend', marke);
+      marken.push(marke);
+      felder.forEach(f => f.addEventListener('change', () => {
+        marke.hidden = String(wert(felder)) === String(standard ?? '');
+        zaehlen();
+      }));
     });
+    zaehlen();
   });
   window.abweichendeZeigen = function () {
     document.getElementById('adv-cb-{{ adv_id }}').checked = true;
     _toggleAdv({{ adv_id|tojson }}, true);
-    var marken = Array.prototype.slice.call(document.querySelectorAll('.abweichend-marke'));
-    marken.forEach(function (m) {
-      for (var d = m.closest('details'); d; d = d.parentElement && d.parentElement.closest('details')) d.open = true;
+    const offen = marken.filter(m => !m.hidden);
+    offen.forEach(m => {
+      for (let d = m.closest('details'); d; d = d.parentElement && d.parentElement.closest('details')) d.open = true;
     });
-    var erste = marken.find(function (m) { return m.getClientRects().length; });
+    // In der Reihenfolge der Seite, nicht des Registers.
+    offen.sort((a, b) => a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1);
+    const erste = offen.find(m => m.getClientRects().length);
     if (erste) erste.scrollIntoView({behavior: 'smooth', block: 'center'});
   };
 })();
 </script>
-{% endif %}

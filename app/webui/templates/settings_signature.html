@@ -150,7 +150,7 @@
 <!-- Signatur -->
 <div class="settings-card">
   <h3 style="margin-top:0;margin-bottom:12px">Signatur einsetzen</h3>
-  {# Basis: was im einfachen Fall zu entscheiden ist. Alles andere unter „Erweiterte
+  {# Basis: was im einfachen Fall zu entscheiden ist. Seltenes steht unter „Erweiterte
      Einstellungen“; die Schalter wirken unabhängig von der Sichtbarkeit. #}
   <div class="settings-row">
     <label for="website-url">Webseite der Firma</label>
@@ -203,9 +203,16 @@
     </div>
   </div>
 
-  <div style="border-top:1px solid #f0f0f0;margin:14px 0 12px"></div>
+  <div class="actions" style="margin-top:14px">
+    <button class="btn secondary" id="signatur-btn" data-wache-label="Signatur einsetzen" data-wache="website-url,nosig-trigger,nosig-behaelt,kette-behaelt"
+            data-wache-hinweis="signatur-btn-result"
+            onclick="saveSignatur()">Speichern</button>
+    <span id="signatur-btn-result" style="font-size:12px;margin-left:8px"></span>
+  </div>
+</div>
 
-  <h4 id="interne-mails" style="margin:10px 0 8px">Interne Mails</h4>
+<div class="settings-card" id="interne-mails">
+  <h3 style="margin-top:0;margin-bottom:12px">Interne Mails</h3>
   <div class="settings-row">
     <label class="checkbox-label">
       <input type="checkbox" id="sign-internal-only" onchange="internZeigen()"
@@ -281,17 +288,25 @@
   </div>
   </div>
 
-  <div data-adv="einstellungen" style="display:none">
-  <div style="border-top:1px solid #f0f0f0;margin:14px 0 12px"></div>
-  <h4 style="margin:10px 0 8px">Weitere Einstellungen</h4>
+  <div class="actions" style="margin-top:14px">
+    <button class="btn secondary" id="intern-btn" data-wache-label="Interne Mails" data-wache="sign-internal-only,intern-behaelt,intern-ohne-addin,intern-vor-antwort"
+            data-wache-hinweis="intern-btn-result"
+            onclick="saveIntern()">Speichern</button>
+    <span id="intern-btn-result" style="font-size:12px;margin-left:8px"></span>
+  </div>
+</div>
+
+<div class="settings-card" id="weitere-einstellungen">
+  <h3 style="margin-top:0;margin-bottom:12px">Weitere Einstellungen</h3>
   <div class="settings-row">
     <label class="checkbox-label">
-      <input type="checkbox" id="senden-pruefung" onchange="saveSendenPruefung(this)" {% if s.SENDEN_PRUEFUNG_AKTIV %}checked{% endif %}>
-      Signatur beim Senden noch einmal prüfen
-      <span id="senden-pruefung-result" style="font-weight:400;font-size:12px;margin-left:8px"></span>
+      <input type="checkbox" id="sent-items" {% if s.SENT_ITEMS_UPDATE %}checked{% endif %}>
+      In Gesendete Elemente die Fassung mit Signatur behalten
     </label>
-    <span class="hint">Gilt nach dem Einfügen wegen anderer Empfänger eine andere Signatur, tauscht das Add-in sie beim Senden aus. Gesendet wird immer. Braucht das Add-in „S/MIME-Optionen“. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#add-in-senden-und-smime" target="_blank" rel="noopener">Grenzen</a></span>
+    <span class="hint">Digital signierte Mails liegen dort ohne das Siegel der digitalen Signatur. Aus: Das Original ohne Signatur
+      bleibt. Benötigt die App-Berechtigung <code>Mail.ReadWrite</code>. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/funktionen.md#gesendete-elemente-sent-items" target="_blank" rel="noopener">Mehr dazu</a></span>
   </div>
+
   <div class="settings-row">
     <label for="antwort-letztes-wort">Letztes Wort bei Antworten</label>
     <div class="settings-control">
@@ -308,22 +323,23 @@
     </div>
   </div>
 
+  <div data-adv="einstellungen" style="display:none">
   <div class="settings-row">
     <label class="checkbox-label">
-      <input type="checkbox" id="sent-items" {% if s.SENT_ITEMS_UPDATE %}checked{% endif %}>
-      In Gesendete Elemente die Fassung mit Signatur behalten
+      <input type="checkbox" id="senden-pruefung" onchange="saveSendenPruefung(this)" {% if s.SENDEN_PRUEFUNG_AKTIV %}checked{% endif %}>
+      Signatur beim Senden noch einmal prüfen
+      <span id="senden-pruefung-result" style="font-weight:400;font-size:12px;margin-left:8px"></span>
     </label>
-    <span class="hint">Digital signierte Mails liegen dort ohne das Siegel der digitalen Signatur. Aus: Das Original ohne Signatur
-      bleibt. Benötigt die App-Berechtigung <code>Mail.ReadWrite</code>. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/funktionen.md#gesendete-elemente-sent-items" target="_blank" rel="noopener">Mehr dazu</a></span>
+    <span class="hint">Gilt nach dem Einfügen wegen anderer Empfänger eine andere Signatur, tauscht das Add-in sie beim Senden aus. Gesendet wird immer. Braucht das Add-in „S/MIME-Optionen“. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#add-in-senden-und-smime" target="_blank" rel="noopener">Grenzen</a></span>
   </div>
 
   <div class="settings-row">
     <label class="checkbox-label">
-      <input type="checkbox" id="fallback" {% if s.FALLBACK_ON_ERROR %}checked{% endif %}>
-      Bei einem Fehler die Mail ohne Signatur zustellen (gilt nicht für verschlüsselte Mails)
+      <input type="checkbox" id="strip-client-sigs-mobile"
+             {% if s.STRIP_CLIENT_SIGS_MOBILE is not false %}checked{% endif %}>
+      Outlook-App-Signatur (iPhone, Android) entfernen
     </label>
-    <span class="hint">Aus: Das Gateway bittet Exchange, es später noch einmal zu versuchen. Bleibt der Fehler, bekommt der Absender
-      die Mail als unzustellbar zurück.</span>
+    <span class="hint">Die App hängt oft ihre eigene Signatur an. Das Gateway nimmt sie heraus, bevor es seine anhängt. Sie ist eindeutig zu erkennen, anderer Text bleibt unberührt.</span>
   </div>
 
   <div class="settings-row">
@@ -338,51 +354,20 @@
     </div>
   </div>
 
-  <!-- (1) Outlook-Mobile-Signatur — sicher (bekannte Div-IDs), kein Warnhinweis -->
   <div class="settings-row">
     <label class="checkbox-label">
-      <input type="checkbox" id="strip-client-sigs-mobile"
-             {% if s.STRIP_CLIENT_SIGS_MOBILE is not false %}checked{% endif %}>
-      Outlook-App-Signatur (iPhone, Android) entfernen
+      <input type="checkbox" id="fallback" {% if s.FALLBACK_ON_ERROR %}checked{% endif %}>
+      Bei einem Fehler die Mail ohne Signatur zustellen (gilt nicht für verschlüsselte Mails)
     </label>
-    <span class="hint">Die App hängt oft ihre eigene Signatur an. Das Gateway nimmt sie heraus, bevor es seine anhängt. Sie ist eindeutig zu erkennen, anderer Text bleibt unberührt.</span>
-  </div>
-
-  <!-- (3) Outlook-Desktop-Heuristik — experimentell; Warnhinweis + Regler nur sichtbar, wenn an -->
-  <div class="settings-row">
-    <label class="checkbox-label">
-      <input type="checkbox" id="strip-client-sigs-desktop"
-             {% if s.STRIP_CLIENT_SIGS_DESKTOP %}checked{% endif %}
-             onchange="toggleSigStripConfig(this.checked)">
-      Selbsterstellte Desktop-Signaturen entfernen <span style="color:#b45309;font-weight:600">(experimentell)</span>
-    </label>
-  </div>
-
-  <div id="sig-strip-config" {% if not s.STRIP_CLIENT_SIGS_DESKTOP %}style="display:none"{% endif %}>
-    <p class="hint" style="margin:0 0 10px">
-      <strong style="color:#b45309">⚠ Auf eigene Gefahr — Feature in Entwicklung:</strong>
-      Das Gateway erkennt solche Signaturen an ihrem Aufbau und entfernt sie, bevor es
-      die eigene anhängt; das kann Mails im Einzelfall fehlerhaft zuschneiden. Im Zweifel deaktiviert lassen.
-    </p>
-    <div class="settings-row">
-      <label for="sig-strip-pct">Erkennungs-Schwellenwert</label>
-      <div class="settings-control" style="display:flex;align-items:center;gap:12px">
-        <input type="range" id="sig-strip-pct"
-               min="20" max="80" step="5"
-               value="{{ s.SIG_STRIP_MIN_MATCH_PCT or 50 }}"
-               oninput="document.getElementById('sig-strip-pct-val').textContent = this.value + ' %'"
-               style="width:180px">
-        <span id="sig-strip-pct-val" style="font-size:13px;font-weight:600;min-width:40px">{{ s.SIG_STRIP_MIN_MATCH_PCT or 50 }} %</span>
-        <span class="hint" style="margin:0">So viel vom Text der Signatur muss übereinstimmen, damit das Gateway sie entfernt</span>
-      </div>
-    </div>
+    <span class="hint">Aus: Das Gateway bittet Exchange, es später noch einmal zu versuchen. Bleibt der Fehler, bekommt der Absender
+      die Mail als unzustellbar zurück.</span>
   </div>
   </div>
   <div class="actions" style="margin-top:14px">
-    <button class="btn secondary" id="signatur-btn" data-wache-label="Signatur einsetzen" data-wache="website-url,fallback,sent-items,strip-client-sigs-mobile,strip-client-sigs-desktop,sig-strip-pct,sig-image-mode,nosig-trigger,nosig-behaelt,kette-behaelt,antwort-letztes-wort,sign-internal-only,intern-ohne-addin,intern-vor-antwort,intern-behaelt"
-            data-wache-hinweis="signatur-btn-result"
-            onclick="saveSignatur()">Speichern</button>
-    <span id="signatur-btn-result" style="font-size:12px;margin-left:8px"></span>
+    <button class="btn secondary" id="weitere-btn" data-wache-label="Weitere Einstellungen" data-wache="sent-items,antwort-letztes-wort,strip-client-sigs-mobile,sig-image-mode,fallback"
+            data-wache-hinweis="weitere-btn-result"
+            onclick="saveWeitere()">Speichern</button>
+    <span id="weitere-btn-result" style="font-size:12px;margin-left:8px"></span>
   </div>
 </div>
 
@@ -398,22 +383,22 @@
       <input type="checkbox" id="richtlinie-gruppe-fest"
              {% if s.RICHTLINIE_GRUPPE_FEST is not false %}checked{% endif %}
              onchange="saveRichtlinieGruppeFest(this.checked)">
-      Gruppen-Regeln sperren die eigene Wahl
+      Gruppen-Regeln sperren die Zuweisung am Postfach
       <span id="richtlinie-gruppe-fest-result" style="font-weight:400;font-size:12px;margin-left:8px"></span>
     </label>
     <span class="hint">Was eine Gruppen-Regel festlegt, gilt für die Mitglieder der Gruppe. Wer selbst wählen
-      soll, darf in keiner Gruppe mit einer Regel für diese Vorlage sein.</span>
+      soll, darf in keiner Gruppe mit einer Regel für diese Vorlage sein. Das gilt auch für die Wahl im Self-Service.</span>
   </div>
   <div class="settings-row">
     <label class="checkbox-label">
       <input type="checkbox" id="richtlinie-standard-fest"
              {% if s.RICHTLINIE_STANDARD_FEST %}checked{% endif %}
              onchange="saveRichtlinieStandardFest(this.checked)">
-      Die Standardrichtlinie sperrt die eigene Wahl
+      Die Standardrichtlinie sperrt die Zuweisung am Postfach
       <span id="richtlinie-standard-fest-result" style="font-weight:400;font-size:12px;margin-left:8px"></span>
     </label>
     <span class="hint">Gilt für Postfächer, für die keine Gruppen-Regel greift. Aus: Die Standardrichtlinie
-      ist nur der Ausgangspunkt, jedes Postfach kann abweichen.</span>
+      ist nur der Ausgangspunkt, jedes Postfach kann abweichen. Das gilt auch für die Wahl im Self-Service.</span>
   </div>
 </div>
 
@@ -464,7 +449,7 @@
 <div class="settings-card" data-adv="einstellungen" style="display:none">
   <h3 id="variablen-uebersicht" style="margin-top:0;margin-bottom:8px">Variablen für Vorlagen</h3>
   <p class="hint" style="margin-bottom:10px">
-    So steht sie in der Vorlage: <code>{{ "{{" }} user.displayName {{ "}}" }}</code>. <code>user</code> ist das Postfach. Schreibt jemand für ein geteiltes Postfach, bekommst du die Angaben dieser Person mit <code>bearbeiter</code> statt <code>user</code>.
+    So steht sie in der Vorlage: <code>{{ "{{" }} user.displayName {{ "}}" }}</code>. <code>user</code> steht für die Angaben des Postfachs, <code>bearbeiter</code> für die Angaben des Bearbeiters. Im eigenen Postfach sind beide dieselbe Person. Verschieden sind sie nur, wenn jemand in einem fremden oder geteilten Postfach schreibt.
   </p>
   <div class="tabellen-rollbereich"><table class="kv-table var-tabelle">
     <thead><tr><th>Angabe</th><th>Variable</th></tr></thead>
@@ -618,25 +603,28 @@ async function bausteinquelleSpeichern(bestaetigt) {
   }
 }
 
+// Einstellung → Wert ihres Felds.
+function _feldwerte(felder) {
+  return Object.fromEntries(Object.entries(felder).map(([k, id]) => {
+    const el = document.getElementById(id);
+    return [k, el.type === 'checkbox' ? el.checked : el.value.trim()];
+  }));
+}
 async function saveSignatur() {
-  const _ok = await savePartial({
-    WEBSITE_URL: feldWert('website-url'),
-    FALLBACK_ON_ERROR: document.getElementById('fallback').checked,
-    SENT_ITEMS_UPDATE: document.getElementById('sent-items').checked,
-    STRIP_CLIENT_SIGS_MOBILE: document.getElementById('strip-client-sigs-mobile').checked,
-    STRIP_CLIENT_SIGS_DESKTOP: document.getElementById('strip-client-sigs-desktop').checked,
-    SIG_STRIP_MIN_MATCH_PCT: parseInt(document.getElementById('sig-strip-pct').value, 10),
-    SIG_IMAGE_MODE: document.getElementById('sig-image-mode').value,
-    NOSIG_TRIGGER: feldWert('nosig-trigger') || '#nosig',
-    NOSIG_BEHAELT: document.getElementById('nosig-behaelt').value,
-    KETTE_BEHAELT: document.getElementById('kette-behaelt').value,
-    INTERN_BEHAELT: document.getElementById('intern-behaelt').value,
-    ANTWORT_LETZTES_WORT: document.getElementById('antwort-letztes-wort').value,
-    SIGN_INTERNAL_ONLY_MAIL: document.getElementById('sign-internal-only').checked,
-    INTERN_OHNE_ADDIN: document.getElementById('intern-ohne-addin').checked,
-    INTERN_VOR_ANTWORT: document.getElementById('intern-vor-antwort').checked,
-  }, 'signatur-result');
-  wacheFertig('signatur-btn', _ok);
+  const werte = _feldwerte({WEBSITE_URL: 'website-url', NOSIG_TRIGGER: 'nosig-trigger', NOSIG_BEHAELT: 'nosig-behaelt',
+                            KETTE_BEHAELT: 'kette-behaelt'});
+  werte.NOSIG_TRIGGER = werte.NOSIG_TRIGGER || '#nosig';
+  wacheFertig('signatur-btn', await savePartial(werte, 'signatur-btn-result'));
+}
+async function saveIntern() {
+  wacheFertig('intern-btn', await savePartial(_feldwerte({
+    SIGN_INTERNAL_ONLY_MAIL: 'sign-internal-only', INTERN_BEHAELT: 'intern-behaelt', INTERN_OHNE_ADDIN: 'intern-ohne-addin',
+    INTERN_VOR_ANTWORT: 'intern-vor-antwort'}), 'intern-btn-result'));
+}
+async function saveWeitere() {
+  wacheFertig('weitere-btn', await savePartial(_feldwerte({
+    SENT_ITEMS_UPDATE: 'sent-items', ANTWORT_LETZTES_WORT: 'antwort-letztes-wort', STRIP_CLIENT_SIGS_MOBILE: 'strip-client-sigs-mobile',
+    SIG_IMAGE_MODE: 'sig-image-mode', FALLBACK_ON_ERROR: 'fallback'}), 'weitere-btn-result'));
 }
 
 // Banner und Disclaimer in internen Mails nur zeigen, wenn das Gateway interne Post signiert.
@@ -729,10 +717,6 @@ async function regelBedingungEntfernen(btn) {
   showMsg(el, d.geaendert ? '✓ entfernt — wirkt nach 5–15 Minuten' : '✓ war schon entfernt', true);
 }
 
-function toggleSigStripConfig(enabled) {
-  document.getElementById('sig-strip-config').style.display = enabled ? '' : 'none';
-}
-
 // ── Custom Template Vars ──────────────────────────────────────────────────────
 const _ENTRA_FIELDS = {{ custom_var_entra_fields | tojson }};
 
@@ -763,7 +747,7 @@ function _customVarRow(name, entraField) {
 function _cvNamenZeigen(row) {
   const n = row.querySelector('.cv-name').value.trim();
   row.querySelector('.cv-namen').innerHTML = n
-    ? `<code>custom_u.${esc(n)}</code> Postfach · <code>custom_b.${esc(n)}</code> wer schreibt`
+    ? `<code>custom_u.${esc(n)}</code> Angaben des Postfachs · <code>custom_b.${esc(n)}</code> Angaben des Bearbeiters`
     : '';
 }
 

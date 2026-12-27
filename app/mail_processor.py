@@ -805,7 +805,7 @@ def inject(
         src_charset = msg.get_content_charset() or "utf-8"
         payload = msg.get_payload(decode=True).decode(src_charset, errors="replace")
         if not zusatz:
-            payload = _strip_client_sig_divs(payload, sig_html_cid)
+            payload = _strip_client_sig_divs(payload)
             payload = _ohne_schon_vorhandene(payload, sig_html_cid)
         payload = _fix_lexware_format(payload, lexware=ist_lexware(msg))
         msg.set_param("charset", "utf-8")
@@ -960,7 +960,7 @@ def _inject_into_multipart(msg: email.message.Message, sig_html: str, sig_txt: s
         src_charset = html_part.get_content_charset() or "utf-8"
         payload = html_part.get_payload(decode=True).decode(src_charset, errors="replace")
         if not zusatz:
-            payload = _strip_client_sig_divs(payload, sig_html)
+            payload = _strip_client_sig_divs(payload)
             ohne = _ohne_schon_vorhandene(payload, sig_html)
             if ohne != payload and txt_part is not None:
                 from signature_engine import html_zu_text           # der Textteil ist das Abbild des HTML
@@ -1008,26 +1008,6 @@ def _sig_fingerprint(sig_html: str) -> frozenset[str]:
     """Distil a set of distinctive tokens from the rendered signature HTML."""
     tokens = re.findall(r'[a-zA-Z0-9äöüÄÖÜß@.\-+]{4,}', _html_to_text(sig_html))
     return frozenset(t for t in tokens if t not in _SIG_FP_STOP)
-
-
-def _matches_sig_fp(candidate_html: str, fp: frozenset[str]) -> bool:
-    """Return True if *candidate_html* looks like the sender's signature template.
-
-    If the fingerprint is too small to be reliable (< _MIN_FP_MATCH_COUNT tokens)
-    we fall back to trusting the structural heuristic unconditionally.
-    """
-    if len(fp) < _MIN_FP_MATCH_COUNT:
-        return True
-    threshold = float(settings_store.get("SIG_STRIP_MIN_MATCH_PCT") or 50) / 100.0
-    cand = set(re.findall(r'[a-zA-Z0-9äöüÄÖÜß@.\-+]{4,}', _html_to_text(candidate_html)))
-    matches = fp & cand
-    ratio = len(matches) / len(fp)
-    log.info(
-        "_strip_sig fp: %d/%d template tokens found in candidate (%.0f%% vs threshold %.0f%%) — %s",
-        len(matches), len(fp), ratio * 100, threshold * 100,
-        "STRIP" if ratio >= threshold else "KEEP (no match)",
-    )
-    return ratio >= threshold and len(matches) >= _MIN_FP_MATCH_COUNT
 
 
 _LEXWARE_MARKER_RE = re.compile(r'id=["\']?templateBody["\']?', re.IGNORECASE)
@@ -1465,25 +1445,23 @@ def _fix_lexware_format(html: str, lexware: bool = False) -> str:
     return html
 
 
-def _strip_client_sig_divs(html: str, sig_html: str = "") -> str:
+def _strip_client_sig_divs(html: str) -> str:
     """Signaturen entfernen, damit keine zwei untereinander stehen.
 
-    Drei Aufgaben, und sie sind NICHT gleich riskant:
+    Zwei Aufgaben:
 
     1. Outlook **Mobile** — an bekannten Div-IDs, eindeutig. Schalter
        `STRIP_CLIENT_SIGS_MOBILE` (Vorgabe an — sicher).
     2. Eine **früher vom Gateway selbst** gesetzte Signatur — an unseren eigenen
        Markern, exakt.
-    3. Outlook **Desktop** — Heuristik „der letzte namenlose Block ist wohl die
-       Signatur". Die kann danebengreifen, deshalb Schalter
-       `STRIP_CLIENT_SIGS_DESKTOP` (Vorgabe aus — „experimentell").
 
-    ⚠️ Schritt 2 hängt bewusst an KEINEM der beiden Schalter. Er beschriftet das Entfernen
-    fremder, geratener Signaturen — die eigene erkennen wir dagegen an einem
-    Merkmal, das wir selbst gesetzt haben; dabei ist nichts zu raten und nichts
-    falsch zuzuschneiden. Läge die Prüfung ganz oben, schaltete sie Schritt 2
-    stillschweigend mit ab, obwohl die Beschriftung nur von Client-Signaturen
-    spricht.
+    Eine selbst erstellte Signatur aus Outlook am PC bleibt stehen: Sie trägt kein
+    Merkmal, und eine Vermutung nach dem Aufbau träfe auch eigenen Text oder Zitat.
+
+    ⚠️ Schritt 2 hängt bewusst NICHT am Schalter. Der beschriftet das Entfernen
+    fremder Signaturen — die eigene erkennen wir an einem Merkmal, das wir selbst
+    gesetzt haben. Läge die Prüfung ganz oben, schaltete sie Schritt 2
+    stillschweigend mit ab.
 
     Folgenlos wäre das, weil `inject()` vorher `SKIP_SIG_IN_THREAD` prüft und
     eine Nachricht mit vorhandenem Gateway-Merkmal gar nicht erst verarbeitet.
@@ -1491,7 +1469,6 @@ def _strip_client_sig_divs(html: str, sig_html: str = "") -> str:
     weg, Aufräumen dahinter weg.
     """
     mobile_an = settings_store.get("STRIP_CLIENT_SIGS_MOBILE") is not False
-    desktop_an = settings_store.get("STRIP_CLIENT_SIGS_DESKTOP") is True
     lower = html.lower()
     # Outlook Mobile: divs with known IDs
     if mobile_an:
@@ -1537,7 +1514,7 @@ def _strip_client_sig_divs(html: str, sig_html: str = "") -> str:
                 )
                 return html[:marker_pos] + html[end_pos:]
             log.warning(
-                "_strip_sig: start marker at %d without end marker — falling back to heuristic",
+                "_strip_sig: start marker at %d without end marker — left in place",
                 marker_pos,
             )
     else:
@@ -1561,23 +1538,10 @@ def _strip_client_sig_divs(html: str, sig_html: str = "") -> str:
                             )
                             return html[:div_start] + html[end_pos:]
 
-    # Ab hier nur noch die ratende Desktop-Heuristik (3) — sie hängt am eigenen
-    # Schalter STRIP_CLIENT_SIGS_DESKTOP. Schritt 2 oben ist bereits gelaufen.
-    if not desktop_an:
-        return html
-
-    # Outlook desktop (Word editor): signature is the last top-level <div> inside
-    # <div class="WordSection1"> that is NOT a known quote/forward wrapper.
-    # Pass the sender's signature fingerprint so only divs that actually resemble
-    # the expected signature are removed (guards against stripping user content).
-    fp = _sig_fingerprint(sig_html) if sig_html else frozenset()
-    html = _strip_wordsection_sig(html, fp)
     return html
 
 
-# Top-level div IDs inside WordSection1 that are quote/forward wrappers,
-# NOT the Outlook client signature.  Skip them so the actual trailing sig div
-# is found and removed, and the quote block survives for _append_html_sig.
+# Div-IDs, mit denen Outlook ein Zitat oder eine Weiterleitung einleitet.
 _QUOTE_WRAPPER_IDS = {"divrplyfwdmsg", "divtagdefaultwrapper", "divfwdmsg"}
 
 # Marker comments injected around our signature so future gateway passes can
@@ -1728,153 +1692,6 @@ def _find_first_quote_wrapper_pos(html: str) -> int | None:
     if m:
         best = m.start() if best is None else min(best, m.start())
     return best
-
-
-_TRENNER_STIL = re.compile(
-    r'style=["\']'
-    r'(?=[^"\']*\bborder\s*:\s*none\b)'
-    r'(?=[^"\']*\bborder-top\s*:\s*solid\s+#[0-9a-fA-F]{3,6}\s+1[.\d]*pt\b)',
-    re.IGNORECASE)
-
-
-def _zitatblock_erkannt(html: str, pos: int) -> str | None:
-    """Begründung, wenn das Div an *pos* ein Zitatblock oder Antworttrenner ist.
-
-    Geprüft wird das Tag SELBST **und sein erstes Kind-Div**. Letzteres ist der
-    Punkt: Outlook liefert den Trenner regelmässig eingepackt —
-
-        <div><div style="border:none; border-top:solid #E1E1E1 1.0pt; …">
-
-    — und das äussere Div ist dabei attributlos. Wer nur das äussere Tag ansieht,
-    hält den ganzen Block für einen Signaturkandidaten. Da `_strip_wordsection_sig()`
-    den LETZTEN unbenannten Block entfernt, verschwindet dann der zitierte Text
-    des Gegenübers mit.
-
-    ⚠️ Der Fingerprint-Abgleich rettet das NICHT verlässlich. Er prüft, ob ≥50 %
-    der Signatur-Merkmale im Kandidaten vorkommen — nicht, ob der Kandidat
-    überwiegend Signatur IST. Ein zitierter Block, in dem die eigene Signatur
-    steht (Antwort auf die eigene Mail, also der Normalfall in einer Kette),
-    erfüllt das mühelos. Bei Nachrichten mit `WordSection1` wählt die
-    Struktur-Erkennung dann oft den falschen Block; der Fingerprint fängt nur
-    einen Teil davon ab, im Rest würden zitierte Zeilen mit gelöscht.
-
-    Eine Ebene genügt: Vor dem Trenner öffnet in solchen Nachrichten entweder
-    kein Div oder genau eines; tiefere Verschachtelung ist nicht üblich.
-    """
-    for _ebene in (0, 1):
-        ende = html.find(">", pos)
-        if ende == -1:
-            return None
-        tag = html[pos:ende + 1]
-        id_m = re.search(r'\bid=["\']([^"\']*)["\']', tag, re.IGNORECASE)
-        if id_m:
-            # `x_`-Präfix: das setzt Exchange beim Zitieren vor fremde IDs.
-            div_id = id_m.group(1).lower()
-            if div_id.removeprefix("x_") in _QUOTE_WRAPPER_IDS:
-                return f"quote/forward div id={div_id!r}"
-        if _TRENNER_STIL.search(tag):
-            return "Outlook Desktop separator div"
-        # Nächste Ebene nur, wenn unmittelbar ein Kind-Div folgt (nur Leerraum
-        # dazwischen). Steht dort Text, ist es kein blosser Umschlag.
-        kind = re.match(r'\s*<div\b', html[ende + 1:], re.IGNORECASE)
-        if not kind:
-            return None
-        pos = ende + 1 + kind.start()
-    return None
-
-
-def _strip_wordsection_sig(html: str, sig_fingerprint: frozenset[str] = frozenset()) -> str:
-    """Strip Outlook desktop signature from inside <div class="WordSection1">.
-
-    Outlook always appends the signature as the LAST top-level <div> inside
-    WordSection1.  Earlier unnamed divs may contain user content (e.g. text
-    after a --- horizontal rule).  We therefore scan ALL top-level divs and
-    remember the last unnamed one as the signature candidate.
-
-    If *sig_fingerprint* is provided the candidate is only removed when its
-    content matches ≥_MIN_FP_MATCH_RATIO of the template tokens — preventing
-    accidental removal of user content that happens to sit in an unnamed div.
-    """
-    lower = html.lower()
-    m = re.search(r'<div\b[^>]*\bclass=["\'][^"\']*wordsection1[^"\']*["\'][^>]*>',
-                  lower)
-    if not m:
-        log.info("_strip_wordsection_sig: WordSection1 not found in %d-char HTML", len(html))
-        return html
-
-    inner_start = m.end()
-    depth = 0
-    pos = inner_start
-
-    # Track the last unnamed (non-quote-wrapper) top-level div as the sig candidate.
-    # Variables hold the open-tag position and close position of that candidate.
-    cand_open: int | None = None       # position of the <div ...> opening tag
-    cand_close: int | None = None      # position just past the matching </div>
-    current_top_open: int | None = None  # open pos of the top-level div currently being scanned
-
-    while pos < len(html):
-        next_open = lower.find('<div', pos)
-        next_close = lower.find('</div>', pos)
-        if next_close == -1:
-            break
-        if next_open != -1 and next_open < next_close:
-            if depth == 0:
-                grund = _zitatblock_erkannt(html, next_open)
-                if grund:
-                    log.info("_strip_wordsection_sig: skipping %s at pos %d",
-                             grund, next_open)
-                    current_top_open = None  # not a sig candidate
-                else:
-                    current_top_open = next_open  # potential sig candidate
-            depth += 1
-            pos = next_open + 4
-        else:
-            if depth == 0:
-                break  # closing tag of WordSection1 itself
-            depth -= 1
-            if depth == 0:
-                # Just closed a top-level div
-                if current_top_open is not None:
-                    # This unnamed top-level div is now the most recent candidate
-                    cand_open = current_top_open
-                    cand_close = next_close + 6
-                current_top_open = None
-            pos = next_close + 6
-
-    if cand_open is None:
-        log.info("_strip_wordsection_sig: no sig candidate found in %d-char HTML", len(html))
-        return html
-
-    log.info(
-        "_strip_wordsection_sig: sig candidate (last unnamed top-level div) at pos %d (WordSection1 end=%d)",
-        cand_open, m.end(),
-    )
-
-    # Fingerprint guard: only remove the candidate if its content actually
-    # resembles the sender's signature template.  Without a fingerprint (first
-    # gateway pass with no sig_html supplied) we trust the structural heuristic.
-    if sig_fingerprint and not _matches_sig_fp(html[cand_open:cand_close], sig_fingerprint):
-        log.info(
-            "_strip_wordsection_sig: candidate at %d does not match sig template — keeping (user content?)",
-            cand_open,
-        )
-        return html
-
-    # Also remove the immediately preceding empty MsoNormal paragraph
-    sig_start = cand_open
-    before = html[:sig_start]
-    empty_p = re.search(
-        r'<p\b[^>]*class=["\'][^"\']*MsoNormal[^"\']*["\'][^>]*>'
-        r'\s*(?:<[^>]+>)*\s*(?:&nbsp;| )\s*(?:</[^>]+>\s*)*</p>\s*$',
-        before, re.IGNORECASE)
-    if empty_p:
-        sig_start = empty_p.start()
-
-    log.info(
-        "_strip_wordsection_sig: removing %d chars (pos %d..%d)",
-        cand_close - sig_start, sig_start, cand_close,
-    )
-    return html[:sig_start] + html[cand_close:]
 
 
 def _insert_txt_sig(body: str, sig_txt: str) -> str:

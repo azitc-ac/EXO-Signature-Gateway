@@ -100,6 +100,9 @@ def ortszeit_kurz(iso: str | None) -> str:
 templates.env.filters["ortszeit"] = ortszeit_kurz
 templates.env.filters["ortsdatum"] = settings_store.ortsdatum
 # Zeitzone für Zeitangaben im Browser: die Anzeige-Zeitzone der Einstellungen (LOG_TIMEZONE), nie die des Browsers.
+# _erweitert_schalter.html: markiert auf jeder Seite, was vom Standard abweicht
+import einstellungen_register as _einstellungen_register  # noqa: E402
+templates.env.globals["standards"] = _einstellungen_register.standards
 templates.env.globals["zeitzone"] = lambda: str(settings_store.anzeige_zone())
 # Rechte der Administrator-Anmeldung im Assistenten (_bootstrap_rechte.html).
 import pkce as _pkce  # noqa: E402

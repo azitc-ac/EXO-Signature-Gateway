@@ -521,7 +521,7 @@
 
   {% if not usermail_key %}
   <div class="hint" style="margin-top:16px">
-      <strong>Vier Namensräume:</strong> <code>user</code> (Postfach) und <code>bearbeiter</code> (wer schreibt) mit denselben Feldern, eigene Variablen als <code>custom_u</code> und <code>custom_b</code>. Ein Vorschlag aus der Liste setzt <code>{{ "{{ }}" }}</code> selbst. Alle Variablen: <a href="/settings/signature#eigene-variablen">Einstellungen → Signaturen</a>. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#signatur-variablen" target="_blank" rel="noopener">Mehr dazu</a>
+      <strong>Vier Namensräume:</strong> <code>user</code> (Angaben des Postfachs) und <code>bearbeiter</code> (Angaben des Bearbeiters) mit denselben Feldern, eigene Variablen als <code>custom_u</code> und <code>custom_b</code>. Ein Vorschlag aus der Liste setzt <code>{{ "{{ }}" }}</code> selbst. Alle Variablen: <a href="/settings/signature#eigene-variablen">Einstellungen → Signaturen</a>. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#signatur-variablen" target="_blank" rel="noopener">Mehr dazu</a>
     </div>
   {% endif %}
 </div>
@@ -747,9 +747,9 @@ function varLabel(f, fallback) {
   const name = v.slice(punkt + 1);
   switch (v.slice(0, punkt + 1)) {
     case '':                       return FELD_TEXT[name] || v;
-    case 'bearbeiter.':            return FELD_TEXT[name] ? `${FELD_TEXT[name]} (wer schreibt)` : v;
+    case 'bearbeiter.':            return FELD_TEXT[name] ? `${FELD_TEXT[name]} (Bearbeiter)` : v;
     case 'custom.': case 'custom_u.': return `${name} (eigene Variable)`;
-    case 'custom_b.':              return `${name} (eigene Variable, wer schreibt)`;
+    case 'custom_b.':              return `${name} (eigene Variable, Bearbeiter)`;
     default:                       return v;
   }
 }
@@ -869,7 +869,7 @@ function fieldSelect(val, name, bid) {
   // Ist die gewählte Variable nachträglich gelöscht worden oder steht sie noch
   // unter dem alten Namen "custom.NAME", bleibt sie als Auswahl erhalten (sonst
   // würde das Feld stillschweigend auf displayName springen und den Block verändern).
-  // Der Zusatz „eigene Variable“/„wer schreibt“ steht schon über der Gruppe.
+  // Der Zusatz „eigene Variable“/„Bearbeiter“ steht schon über der Gruppe.
   const gruppe = (titel, liste) => liste.length
     ? `<optgroup label="${escAttr(titel)}">` + liste.map(f =>
         `<option value="${escAttr(f)}"${f===val?' selected':''}>${esc(varLabel(f).replace(/ \([^)]*\)$/, ''))}</option>`).join('') + `</optgroup>`
@@ -878,12 +878,12 @@ function fieldSelect(val, name, bid) {
   const customB = CUSTOM_VARS.map(cv => `custom_b.${cv}`);
   if (val && /^custom(_u)?\./.test(val) && !customU.includes(val)) customU.push(val);
   if (val && val.startsWith('custom_b.') && !customB.includes(val)) customB.push(val);
-  const cOpts = gruppe('Eigene Variablen (Postfach)', customU)
-    + gruppe('Eigene Variablen (wer schreibt)', customB);
+  const cOpts = gruppe('Eigene Variablen: Angaben des Postfachs', customU)
+    + gruppe('Eigene Variablen: Angaben des Bearbeiters', customB);
   // Schreibende Person — bei „im Auftrag von“ eines geteilten Postfachs die
   // Person, sonst der Postfachinhaber (template_builder._BEARBEITER_PREFIX).
   const bearbeiter = USER_FIELDS.map(f => `bearbeiter.${f}`);
-  const bOpts = gruppe('Schreibende Person (geteiltes Postfach)', bearbeiter);
+  const bOpts = gruppe('Angaben des Bearbeiters', bearbeiter);
   // Ein gespeicherter Wert, den keine Gruppe kennt, bleibt sichtbar statt als erstes Feld zu erscheinen.
   const fremd = val && ![...USER_FIELDS, ...customU, ...customB, ...bearbeiter].includes(val)
     ? `<option value="${escAttr(val)}" selected>${esc(varLabel(val))}</option>` : '';

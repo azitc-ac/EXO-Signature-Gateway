@@ -330,7 +330,6 @@ REGISTER: dict[str, E] = {
     # Ruhende Postfach-Wahlen nach der Richtlinien-Umstellung (v1.12.99); Aufgabe „richtlinien-ruhend“.
     "RICHTLINIE_RUHT_SEIT_UMSTELLUNG": E(art=ZUSTAND),
     "SIG_IMAGE_MODE": E(art=OPTION, ort="settings_signature.html"),
-    "SIG_STRIP_MIN_MATCH_PCT": E(art=OPTION, ort="settings_signature.html"),
     # Bypass-Wächter: vom Wizard/Heartbeat gesetzt, kein direktes Bedienfeld.
     "WATCHDOG_ENABLED": E(art=ZUSTAND),
     "WATCHDOG_KIND": E(art=OPTION, ort="/api/watchdog/config"),
@@ -384,7 +383,6 @@ REGISTER: dict[str, E] = {
     "SMTP_SUBMIT_USER": E(art=OPTION, ort="_mailfluss_zustellwege.html"),
     "SSO_SESSION_SECRET": E(art=GEHEIMNIS),
     "STRIP_CLIENT_SIGS_MOBILE": E(art=OPTION, ort="settings_signature.html"),
-    "STRIP_CLIENT_SIGS_DESKTOP": E(art=OPTION, ort="settings_signature.html"),
     "TEMPLATE_POLICIES": E(art=STRUKTUR, ort="mailboxes.html"),
     "TENANT_DOMAIN": E(art=OPTION, ort="/api/setup/exo-connector"),
     "TENANT_ID": E(art=OPTION, ort="/api/license/hub/{aktion}"),
@@ -414,35 +412,100 @@ def _dns01_katalog_felder() -> dict[str, E]:
 REGISTER.update(_dns01_katalog_felder())
 
 
-# Je Seite, was hinter „Erweiterte Einstellungen“ steht, mit der id seines Felds: Weicht etwas davon vom Standard ab,
-# sagt der Schalter es dazu und markiert das Feld — verborgen darf es sein, übersehen werden nicht.
-# Nicht dabei: NOTIFICATION_MAILBOX. Das Postfach muss jeder eintragen, einen Standard gibt es dafür nicht.
-ERWEITERT: dict[str, dict[str, str]] = {
-    "allgemein": {
-        "NOTIFICATION_DG_ACCEPT_EXTERNAL": "notif-dg-external", "NOTIFY_STARTUP": "notify-startup", "NOTIFY_SMIME_EXPIRY": "notify-smime",
-        "NOTIFY_CERT_RENEWAL": "notify-smime", "NOTIFY_RENEWAL_NOTICE": "notify-smime", "NOTIFY_LE_EVENTS": "notify-le-events",
-        "NOTIFY_CERT_WAITING": "notify-cert-waiting", "NOTIFY_DMARC": "notify-dmarc", "NOTIFY_LOCAL_ADMIN_LOGIN": "notify-local-admin-login",
-        "NOTIFY_USER_CERT": "notify-user-cert", "CERT_WARN_DAYS": "cert-warn-days"},
-    "mailfluss": {
-        "RELAY_TENANT_STRENG": "tenant-streng", "EXO_ERKENNUNG": "exo-erkennung", "SMTP_PROXY_QUELLEN": "proxy-quellen",
-        "SMTP_ARBEITER": "smtp-arbeiter", "SMTP_MAX_EMPFAENGER": "grenze-empfaenger", "SMTP_MAX_VERBINDUNGEN": "grenze-verbindungen",
-        "SMTP_MAX_JE_ADRESSE": "grenze-adresse", "HOSTS_EINTRAEGE": "hosts-text", "DIREKT_HELO": "direkt-helo",
-        "DIREKT_AUSSEN_IP": "direkt-ip", "DIREKTVERSAND_PROBE_POSTFACH": "probe-postfach", "DIREKTVERSAND_PROBE_EXTERN": "probe-extern"},
-    "exchange-lokal": {"EWS_ONPREM_VERBINDEN": "ews-verbinden", "EWS_ONPREM_CA": "ews-ca", "EWS_LDAP_BASIS": "ews-ldap-basis",
-                       "EWS_BEREICH_OU": "ews-bereich-ou"},
-    "lizenz": {"HUB_BASE_URL": "hub-base-select"},
-    "betrieb": {"UPDATE_CHANNEL": "upd-channel", "LOG_LEVEL": "log-level", "LOG_TIMEZONE": "log-timezone",
-                "WEBUI_HINTER_TLS_PROXY": "hinter-tls-proxy", "WEBUI_VERTRAUTE_PROXYS": "vertraute-proxys-feld"},
+# Je OPTION die id ihres Felds: Weicht sie vom Standard ab, markiert der gemeinsame Schalter (_erweitert_schalter.html) das
+# Feld und nennt den Standard. Jede OPTION steht hier oder in OHNE_STANDARD (tests/test_einstellungen_register.py).
+# Statt einer id: "name=…" für eine Gruppe von Auswahlknöpfen; ein dict {Teil: id}, wenn der Wert mehrere Felder hat
+# (bei einem dict-Wert der Schlüssel, bei einer Liste das Element, dessen Kästchen es ist).
+FELD: dict[str, str | dict[str, str]] = {
+    # Allgemein
+    "NOTIFICATIONS_ENABLED": "notif-enabled", "DAILY_REPORT_ENABLED": "daily-report-enabled", "DAILY_REPORT_TIME": "daily-report-time",
+    "NOTIFICATION_DG_ACCEPT_EXTERNAL": "notif-dg-external", "NOTIFY_STARTUP": "notify-startup", "NOTIFY_SMIME_EXPIRY": "notify-smime",
+    "NOTIFY_CERT_RENEWAL": "notify-smime", "NOTIFY_RENEWAL_NOTICE": "notify-smime", "NOTIFY_LE_EVENTS": "notify-le-events",
+    "NOTIFY_CERT_WAITING": "notify-cert-waiting", "NOTIFY_DMARC": "notify-dmarc", "NOTIFY_LOCAL_ADMIN_LOGIN": "notify-local-admin-login",
+    "NOTIFY_USER_CERT": "notify-user-cert", "CERT_WARN_DAYS": "cert-warn-days",
+    # Mailfluss (Zustellwege stehen nur im jeweiligen Rückweg auf der Seite, _mailfluss_zustellwege.html)
+    "SMTP_SOURCE_ACL_ENABLED": "acl-enabled", "RELAY_TENANT_STRENG": "tenant-streng", "EXO_ERKENNUNG": "exo-erkennung",
+    "SMTP_PROXY_QUELLEN": "proxy-quellen", "SMTP_ARBEITER": "smtp-arbeiter", "SMTP_MAX_EMPFAENGER": "grenze-empfaenger",
+    "SMTP_MAX_VERBINDUNGEN": "grenze-verbindungen", "SMTP_MAX_JE_ADRESSE": "grenze-adresse", "HOSTS_EINTRAEGE": "hosts-text",
+    "EXO_PORT": "exo-port", "GRUPPEN_VIA_GRAPH": "gruppen-graph", "GRAPH_MIXED_FORK_MODE": "mixed-fork-select",
+    "GRAPH_SMTP_FALLBACK": "graph-smtp-fallback", "GRAPH_PLUS_EINGANG": "graph-plus-eingang-select",
+    "SMTP_SUBMIT_HOST": "smtp-submit-host", "SMTP_SUBMIT_PORT": "smtp-submit-port", "SMTP_SUBMIT_CLIENT_ID": "smtp-submit-clientid",
+    "SMTP_SUBMIT_USER": "smtp-submit-user", "HYBRID_POSTFAECHER": "hybrid-postfaecher", "IDENT_DELIVER_VIA_GRAPH": "ident-graph",
+    "DIREKT_ENABLED": "direkt-aktiv", "DIREKT_MODUS": "direkt-modus", "DIREKT_SMARTHOST_PORT": "direkt-sh-port", "DIREKT_HELO": "direkt-helo",
+    "DIREKT_AUSSEN_IP": "direkt-ip", "DIREKTVERSAND_PROBE_POSTFACH": "probe-postfach", "DIREKTVERSAND_PROBE_EXTERN": "probe-extern",
+    # Exchange vor Ort
+    "EWS_ONPREM_VERBINDEN": "ews-verbinden", "EWS_ONPREM_CA": "ews-ca", "EWS_LDAP_BASIS": "ews-ldap-basis", "EWS_BEREICH_OU": "ews-bereich-ou",
+    "EWS_BEREICH_AUTO": "ews-bereich-auto", "OWA_SIGNATUR_LOKAL": "owa-signatur-lokal", "PER_RECIPIENT_ROUTING": "per-recipient",
+    # Betrieb und Verbindung
+    "HUB_BASE_URL": "hub-base-select", "UPDATE_CHANNEL": "upd-channel", "UPDATE_PRUEFUNG": "upd-pruefung", "LOG_LEVEL": "log-level",
+    "LOG_TIMEZONE": "log-timezone", "LOG_RETENTION_DAYS": "log-retention", "KRYPTO_LOG_RETENTION_DAYS": "krypto-retention",
+    "AENDERUNGEN_RETENTION_DAYS": "aenderungen-retention", "WEBUI_HINTER_TLS_PROXY": "hinter-tls-proxy",
+    "WEBUI_VERTRAUTE_PROXYS": "vertraute-proxys-feld", "LE_AUTO_RENEW": "le-auto-renew", "LE_RENEW_DAYS": "le-renew-days",
+    "DNS01_WARTEN_S": "DNS01_WARTEN_S", "VERFASSEN_HINWEIS_PC": "verfassen-hinweis-pc",
+    # Signatur
+    "ANTWORT_LETZTES_WORT": "antwort-letztes-wort", "FALLBACK_ON_ERROR": "fallback", "INTERN_BEHAELT": "intern-behaelt",
+    "INTERN_OHNE_ADDIN": "intern-ohne-addin", "INTERN_VOR_ANTWORT": "intern-vor-antwort", "KETTE_BEHAELT": "kette-behaelt",
+    "NOSIG_BEHAELT": "nosig-behaelt", "NOSIG_TRIGGER": "nosig-trigger", "RICHTLINIE_GRUPPE_FEST": "richtlinie-gruppe-fest",
+    "RICHTLINIE_STANDARD_FEST": "richtlinie-standard-fest", "SENDEN_PRUEFUNG_AKTIV": "senden-pruefung", "SENT_ITEMS_UPDATE": "sent-items",
+    "SIGN_INTERNAL_ONLY_MAIL": "sign-internal-only", "SIG_IMAGE_MODE": "sig-image-mode", "SKIP_DUPLICATE_SIG": "skip-duplicate-sig",
+    "SKIP_SIG_IN_THREAD": "skip-sig-in-thread", "STRIP_CLIENT_SIGS_MOBILE": "strip-client-sigs-mobile",
+    "LEXWARE_FIX_FORMAT": "lexware-fix-toggle", "ORGANISATION_ANDERE": "firma-andere",
+    "BAUSTEIN_SIG_ADDIN": "bq-sig-addin", "BAUSTEIN_SIG_GATEWAY": "bq-sig-gateway", "BAUSTEIN_SIG_WIEDER_EINFUEGEN": "bq-sig-wieder",
+    "BAUSTEIN_BANNER_ADDIN": "bq-banner-addin", "BAUSTEIN_BANNER_GATEWAY": "bq-banner-gateway",
+    "BAUSTEIN_BANNER_WIEDER_EINFUEGEN": "bq-banner-wieder", "BAUSTEIN_DISCLAIMER_ADDIN": "bq-disclaimer-addin",
+    "BAUSTEIN_DISCLAIMER_GATEWAY": "bq-disclaimer-gateway", "BAUSTEIN_DISCLAIMER_WIEDER_EINFUEGEN": "bq-disclaimer-wieder",
+    # Postfächer und Relay
+    "SELF_SERVICE_ENABLED": "self-service",
+    "SELF_TEMPLATE_KATEGORIEN": {k: f"self-tpl-kat-{k}" for k in ("sig", "min", "oof")},
+    "SUBMISSION_ENABLED": "submission-an", "SMTP_RELAY_EXTERN_VORGABE": "lern-extern",
+    # S/MIME
+    "ACME_HTTP_PROXY": "acme-proxy-input", "ACME_REPLY_METHOD": "acme-method-select",
+    "DIGICERT_PAYMENT_METHOD": "dc-payment", "DIGICERT_VALIDITY_DAYS": "dc-validity",
+    "CA_MAILS_ERSETZEN": "ca-mails-ersetzen", "CERT_ORDER_DAYS": "cert-order-days", "CRL_CHECK": "crl-check",
+    "ENC_INTERN_NORMAL": "enc-intern-normal", "ENC_TRIGGER": "enc-trigger", "KV_KEY_MODE": "name=kv-key-mode",
+    "NODIGSIG_TRIGGER": "nodigsig-trigger", "SECURE_PORTAL_ENABLED": "portal-enabled", "SECURE_PORTAL_OTP": "portal-otp",
+    "SECURE_PORTAL_RETENTION_DAYS": "portal-retention", "SMIME_AUTO_ENROLL": "auto-enroll", "SMIME_KEY_ENCRYPT": "smime-key-encrypt",
+    "SMIME_OPT_AKTIV": "smime-opt-aktiv", "SMIME_OPT_HINWEIS": "smime-opt-hinweis", "SMIME_OPT_HINWEIS_AENDERN": "smime-opt-hinweis-aendern",
+    "SMIME_OPT_SIGNIEREN": "smime-opt-signieren", "SMIME_OPT_SIGNIEREN_AENDERN": "smime-opt-signieren-aendern",
+    "SMIME_SCHLUESSELTYP": "smime-schluesseltyp", "SMIME_SIGNING_ENABLED": "smime-signing-enabled", "SMIME_STRIP_INBOUND": "smime-strip-inbound",
+    "SMIME_TAG_ENCRYPTED": "smime-tag-encrypted", "SMIME_TAG_ENCRYPTED_ENABLED": "smime-tag-enc-enabled",
+    "SMIME_TAG_POSITION": "smime-tag-position", "SMIME_TAG_SIGNED": "smime-tag-signed", "SMIME_TAG_SIGNED_ENABLED": "smime-tag-sig-enabled",
+    "SMIME_TAG_UNBESTAETIGT": "smime-tag-unbestaetigt", "STRIP_SUBJECT_TAGS": "strip-subject-tags", "TRUST_AUTO_KNOWN": "trust-auto-known",
+    "TRUST_MS_ROOTS": "trust-ms-roots", "TRUST_UNKNOWN_MODE": "name=trust-unknown",
+    # Abwesenheit
+    "OOO_ANNOUNCE_EXTERN": "ann-extern", "OOO_ANNOUNCE_MODE": "ann-mode", "OOO_ANNOUNCE_PRIVAT": "ann-privat", "OOO_ANNOUNCE_X": "ann-x",
+    "OOO_APPEND_BANNER": "ooo-append-banner", "OOO_APPEND_DISCLAIMER": "ooo-append-disclaimer", "OOO_APPEND_SIGNATURE": "ooo-append-sig",
+    "OOO_CALENDAR_AUTO": "ooo-cal-auto", "OOO_CALENDAR_MIN_HOURS": "ooo-cal-hours", "OOO_CALENDAR_READ": "ooo-cal-read",
+    "OOO_CALENDAR_REFRESH_HOURS": "ooo-cal-refresh", "OOO_ENABLED": "ooo-enabled",
+    # Notfall-Postfach
+    "NOTBETRIEB_EINGANG_GREYLIST": "nb-eingang-grey", "NOTBETRIEB_EINGANG_JE_STUNDE": "nb-eingang-stunde",
+    "NOTBETRIEB_EINGANG_MAX_EMPF": "nb-eingang-empf", "NOTBETRIEB_EINGANG_MAX_MB": "nb-eingang-mb",
+    "NOTBETRIEB_FENSTER": {k: f"nb-std-{k}" for k in ("mail", "kal_zurueck", "kal_vor")},
+    "NOTBETRIEB_LESEN_ALLE": "nb-lesen-alle", "NOTBETRIEB_SENDEN_ALLE": "nb-senden-alle", "NOTBETRIEB_UMFANG": "name=nb-umfang",
+    "NOTBETRIEB_ZWEITFAKTOR": "nb-zweitfaktor", "NOTBETRIEB_ZWEITFAKTOR_NOTFALL_OHNE": "nb-zf-notfall",
 }
 
-# Zustellwege: nur im jeweiligen Rückweg zu sehen (_mailfluss_zustellwege.html).
-_NUR_GRAPH = {"GRAPH_MIXED_FORK_MODE": "mixed-fork-select", "GRAPH_SMTP_FALLBACK": "graph-smtp-fallback"}
-ERWEITERT_JE_RUECKWEG: dict[str, dict[str, str]] = {
-    "smtp": {"EXO_PORT": "exo-port", "GRUPPEN_VIA_GRAPH": "gruppen-graph"},
-    "graph": _NUR_GRAPH,
-    "graph_plus": {**_NUR_GRAPH, "GRAPH_PLUS_EINGANG": "graph-plus-eingang-select", "SMTP_SUBMIT_HOST": "smtp-submit-host",
-                   "SMTP_SUBMIT_PORT": "smtp-submit-port", "SMTP_SUBMIT_CLIENT_ID": "smtp-submit-clientid",
-                   "SMTP_SUBMIT_USER": "smtp-submit-user"},
+_ANGABE = "eigene Angabe der Installation, einen Standard gibt es dafür nicht"
+_UMFANG = "wählt den Umfang des Gateways, keine der Möglichkeiten ist die normale"
+_BETRIEBSLAGE = "vorübergehende Betriebslage mit eigenem Band oben auf jeder Seite"
+OHNE_STANDARD: dict[str, str] = {
+    **dict.fromkeys((
+        "GATEWAY_NAME", "IT_KONTAKT", "NOTIFICATION_MAILBOX", "WEBSITE_URL", "ORGANISATION_DOMAENEN", "SELF_DATENSCHUTZ_URL",
+        "SELF_NUTZUNGSBEDINGUNGEN_URL", "TENANT_ID", "TENANT_DOMAIN", "CLIENT_ID", "BOOTSTRAP_CLIENT_ID", "EXO_SMARTHOST", "PUBLIC_HOSTNAME",
+        "ADDIN_BASE_URL", "KEYVAULT_URL", "KEYVAULT_RESOURCE_ID", "HUB_CUSTOMER_COMPANY", "HUB_CUSTOMER_EMAIL", "HUB_CUSTOMER_NAME",
+        "RELAY_IDENT_DEFAULT_DOMAIN", "DMARC_POSTFACH", "DIREKT_SMARTHOST", "DIREKT_SMARTHOST_USER", "DIGICERT_ORG_ID", "SMIME_HARVEST_RCPT",
+        "PORTAL_BRAND_NAME", "SECURE_PORTAL_BASE_URL", "LE_DOMAIN", "LE_EMAIL", "DNS01_PROVIDER", "EWS_BEREICH_GRUPPE", "EWS_LDAP_SERVER",
+        "EWS_ONPREM_KONTO", "EWS_ONPREM_NAME", "EWS_ONPREM_URL", "NOTBETRIEB_LDAP_BASIS", "NOTBETRIEB_LDAP_CA", "NOTBETRIEB_LDAP_DOMAENEN",
+        "NOTBETRIEB_LDAP_SERVER", "NOTBETRIEB_ONPREM_ZIEL"), _ANGABE),
+    **{k: _ANGABE for k, e in _dns01_katalog_felder().items() if e.art == OPTION},
+    **dict.fromkeys(("REINJECT_MODE", "SMIME_ENABLED", "SMTP_RELAY_ENABLED", "ABWESENHEIT_AKTIV", "NOTBETRIEB_AKTIV", "NOTBETRIEB_NUR",
+                     "ADDIN_ENABLED", "TEAMS_APP_AKTIV"), _UMFANG),
+    "MAINTENANCE_MODE": _BETRIEBSLAGE,
+    "NOTBETRIEB_AUSGERUFEN": _BETRIEBSLAGE,
+    "SMIME_AUTO_ENROLL_CA": "hängt davon ab, welche Zertifizierungsstellen eingerichtet sind",
+    "DIGICERT_API_BASE": "folgt dem Zugang bei DigiCert und steht auf keiner Seite",
+    "WATCHDOG_KIND": "ohne Wächter leer; welcher passt, hängt vom Standort ab",
+    "APP_ACCESS_POLICY_ENABLED": "Ergebnis eines Einrichtungsschritts mit eigener Anzeige",
 }
 
 
@@ -450,22 +513,31 @@ ERWEITERT_JE_RUECKWEG: dict[str, dict[str, str]] = {
 HUB_STANDARD = "https://sighub.zarenko.net"
 
 
-def abweichend(seite: str, werte: dict) -> dict:
-    """{id des Felds: Standard} je Einstellung hinter dem Schalter, die nicht auf dem Standard steht. Hängen mehrere
-    Einstellungen an einem Kästchen, zählt es einmal."""
+def _je_feld(schluessel: str, wert) -> dict:
+    """{id des Felds: Wert} — ein Wert mit mehreren Feldern aufgeteilt."""
+    feld = FELD[schluessel]
+    if isinstance(feld, str):
+        return {feld: ", ".join(wert) if isinstance(wert, list) else wert}
+    return {i: (wert or {}).get(k) if isinstance(wert, dict) else k in (wert or []) for k, i in feld.items()}
+
+
+def standards(werte=None) -> dict:
+    """{id des Felds: {"standard": …, "weicht": bool}} für alle Einstellungen mit Standard. Welche davon auf der Seite
+    stehen, sieht erst der Browser. `werte` (das `s` der Seite) geht vor den gespeicherten: Bei einer weiteren
+    Exchange-Organisation gelten deren Angaben. Hängen mehrere Einstellungen an einem Kästchen, zählt es einmal."""
     import settings_store
-    felder = dict(ERWEITERT[seite])
-    if seite == "mailfluss":
-        felder |= ERWEITERT_JE_RUECKWEG.get(settings_store.reinject_mode(), {})
-    aus = {}
-    for k, feld in felder.items():
+    stand = {**settings_store.get_all(), **(werte if isinstance(werte, dict) else {})}
+    aus: dict = {}
+    for k in FELD:
         vorgabe = settings_store.DEFAULTS[k]
         vorgabe = True if vorgabe is None else vorgabe      # NOTIFY_*: ohne Eintrag an
-        wert = vorgabe if werte.get(k) is None else werte[k]
+        wert = vorgabe if stand.get(k) is None else stand[k]
         if k == "HUB_BASE_URL":
             vorgabe, wert = HUB_STANDARD, wert or HUB_STANDARD
-        if (wert or None) != (vorgabe or None):             # leer, 0 und aus sind gleichwertig
-            aus[feld] = ", ".join(vorgabe) if isinstance(vorgabe, list) else vorgabe
+        soll, ist = _je_feld(k, vorgabe), _je_feld(k, wert)
+        for feld, v in soll.items():
+            weicht = (ist[feld] or None) != (v or None)     # leer, 0 und aus sind gleichwertig
+            aus[feld] = {"standard": v, "weicht": weicht or aus.get(feld, {}).get("weicht", False)}
     return aus
 
 

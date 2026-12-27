@@ -155,7 +155,7 @@ def test_outlook_desktop_zweiter_durchlauf_kein_zweiter_leerabsatz(monkeypatch):
     monkeypatch.setattr(mp.settings_store, "get", lambda k, *a, **kw:
                         None if k == "STRIP_CLIENT_SIGS_MOBILE" else False)
     vorher = OUTLOOK_DESKTOP.count(mp._DESKTOP_ABSTAND)
-    zurueck = mp._strip_client_sig_divs(_einfuegen(OUTLOOK_DESKTOP), SIG)
+    zurueck = mp._strip_client_sig_divs(_einfuegen(OUTLOOK_DESKTOP))
     assert zurueck.count(mp._DESKTOP_ABSTAND) == vorher
     assert _einfuegen(zurueck).count(mp._DESKTOP_ABSTAND) == vorher + 1
 
@@ -248,6 +248,6 @@ def test_zweiter_durchlauf_erzeugt_keine_zweite_linie(monkeypatch):
     monkeypatch.setattr(mp.settings_store, "get", lambda k, *a, **kw:
                         None if k == "STRIP_CLIENT_SIGS_MOBILE" else False)
     einmal = _einfuegen(APPLE_MAIL)
-    zurueck = mp._strip_client_sig_divs(einmal, SIG)
+    zurueck = mp._strip_client_sig_divs(einmal)
     assert "<hr" not in zurueck, "Die eigene Linie wurde beim Entfernen nicht mitgenommen"
     assert _einfuegen(zurueck).count("<hr") == 1

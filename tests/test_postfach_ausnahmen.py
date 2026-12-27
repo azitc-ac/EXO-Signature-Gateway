@@ -299,7 +299,7 @@ def test_ruhende_wahl_zeigt_verwerfen_und_filter():
     """)
     assert r["weg"] == [0, 1, 0]
     assert r["b"] == {"titel": "Festgelegt durch Gruppe „G“", "chips": [["G", r["farbeG"]]],
-                      "ruht": "eigene Wahl „lang“ ruht"}
+                      "ruht": "Zuweisung „lang“ ruht"}
     assert r["c"] == {"titel": "Festgelegt durch Standardrichtlinie",
                       "chips": [["Standardrichtlinie", "standard"]], "ruht": None}
     assert r["feld"] == ["template"]
@@ -316,7 +316,7 @@ def test_ruhend_filter_und_knopf_stehen_auf_der_seite():
     zeile = t[t.index('id="mb-filter-feld"'):t.index('id="mb-aktionen-feld"')]
     assert 'id="mb-ruhend-filter" onchange="filterMailboxes()"' in zeile
     assert 'id="ruhend"' in zeile, "Sprungziel der Aufgabe richtlinien-ruhend"
-    assert "ruhend_verwerfen: 'Ruhende Wahl verwerfen'" in t
+    assert "ruhend_verwerfen: 'Ruhende Zuweisungen verwerfen'" in t
     # Speichern schickt die angehakten Felder mit.
     assert "ruhend_verwerfen: verwerfen," in _funktion(t, "_mbPayload")
 

@@ -5,6 +5,16 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.202 — 2026-12-27 — Geänderte Einstellungen sind auf jeder Seite markiert
+
+- **„… Einstellungen weichen vom Standard ab“:** Diesen Hinweis gibt es jetzt auf jeder Einstellungsseite, auch bei Signatur, S/MIME, Abwesenheit und Postfächern. Ein Klick führt zum ersten geänderten Feld. An jedem steht, was der Standard ist, auch an Feldern, die immer zu sehen sind. Angaben, die jeder selbst einträgt, etwa Adressen und Namen, zählen nicht als Abweichung.
+- **Einstellungen → Signatur ist neu gegliedert:** Aus der langen Karte „Signatur einsetzen“ sind drei geworden: „Signatur einsetzen“, „Interne Mails“ und „Weitere Einstellungen“, jede mit eigenem Speichern-Knopf. „In Gesendete Elemente die Fassung mit Signatur behalten“ und „Letztes Wort bei Antworten“ sind ohne „Erweiterte Einstellungen“ zu sehen. Lehnt das Gateway das Speichern ab, steht der Grund jetzt neben dem Knopf.
+- **Entfernt: „Selbsterstellte Desktop-Signaturen entfernen (experimentell)“.** Solche Signaturen tragen kein Merkmal, an dem sie sicher zu erkennen sind. Hatte jemand die Funktion eingeschaltet, bleibt eine in Outlook am PC selbst angelegte Signatur jetzt in der Mail stehen. Die Signatur der Outlook-App auf iPhone und Android entfernt das Gateway weiterhin.
+- **Einstellungen → S/MIME:** Unter „Ausgehende Mails signieren, wenn ein Zertifikat vorliegt“ steht jetzt, was dem Schalter vorgeht: das Wort im Betreff, die Wahl im Add-in, Regeln und die Standardwahl des Postfachs.
+- **Klarere Bezeichnungen:** Eine Vorlage, die du einem Postfach selbst gibst, heißt überall „Zuweisung am Postfach“ statt „eigene Wahl“. Bei den Variablen steht jetzt „Angaben des Postfachs“ (`user`, `custom_u`) und „Angaben des Bearbeiters“ (`bearbeiter`, `custom_b`). Im eigenen Postfach sind beide dieselbe Person.
+
+**Zu tun:** Nur, wenn „Selbsterstellte Desktop-Signaturen entfernen“ eingeschaltet war: Bitte die Mitarbeiter, ihre eigene Signatur in Outlook am PC zu löschen, sonst steht sie zusätzlich zur Signatur des Gateways in der Mail.
+
 ## v1.17.201 — 2026-12-27 — Geänderter Gateway-Name fällt sofort auf
 
 - **Worum es geht:** Das Gateway sucht seine Regeln, Connectors und Verteilerlisten in Exchange unter dem Gateway-Namen. Eine Änderung in den Einstellungen benennt sie dort nicht um. Danach wirkten Änderungen an den Postfächern nicht mehr, und trotzdem stand dort „gespeichert“.

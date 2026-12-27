@@ -5,7 +5,7 @@
 ## Signaturen
 - **Live-Absenderdaten über Graph** — Anzeigename, Position, Abteilung, Telefon/Mobil, Büro, Firma, Website, Bookings-Link und eigene `extensionAttributes`, je Absender zum Sendezeitpunkt abgerufen.
 - **Volles HTML** über Jinja2-Vorlagen — ohne die Grenzen der EXO-Transportregeln.
-- **Signatur-Baukasten** — Signaturen aus Bausteinen zusammensetzen (Name, Kontaktzeilen, Logo, Trennlinie, Zwei-Spalten, Kasten mit runden Ecken, Social-Links, Anschrift, Badge, freies HTML) mit Vorschau der bearbeiteten Vorlage für ein gewähltes Postfach und die schreibende Person.
+- **Signatur-Baukasten** — Signaturen aus Bausteinen zusammensetzen (Name, Kontaktzeilen, Logo, Trennlinie, Zwei-Spalten, Kasten mit runden Ecken, Social-Links, Anschrift, Badge, freies HTML) mit Vorschau der bearbeiteten Vorlage für ein gewähltes Postfach und einen gewählten Bearbeiter.
 - **Richtlinienergebnis** — eigene Seite unter Signaturen: was das Gateway einem Postfach je Fall (neue Mail, Antwort in der Kette, rein intern, `#nosig`) wirklich anhängt — Signatur, Banner (auch aus Kampagnen), Disclaimer —, je Teil mit Herkunft (Standard, Gruppe, Postfach, Kampagne, festgeschrieben) und dem Grund, wenn etwas entfällt. Frei zusammenstellen lässt sich in der Was-wäre-wenn-Vorschau.
 - **Schrift und Bedingungen im Baukasten** — die Schriftart als Auswahl gängiger Schriften, jeweils mit Ersatzschriften für Empfänger, bei denen sie fehlt (oder frei eingetragen). Jeder Baustein hat **„Anzeigen wenn“**: *immer*, *Verfasser im eigenen Postfach* oder *Verfasser im fremden Postfach* — etwa für geteilte Postfächer, in denen die schreibende Person (`{{ bearbeiter.displayName }}`) neben dem Postfachnamen steht.
 - **Interne Signatur** — eigene, meist kürzere Signatur, wenn alle Empfänger intern sind; auch für geteilte Postfächer. Wer in einer rein internen Mail die externe Signatur stehen lässt, behält sie: Das Gateway tauscht sie nicht. Umgekehrt geht eine interne Signatur nie nach außen. Ob rein interne Mails Banner und Disclaimer bekommen, ist einstellbar: ohne beides (Vorgabe), nur Disclaimer, nur Banner oder beides.
@@ -221,18 +221,19 @@ Postfach oder per **Richtlinie/Gruppe** (interne Postfach-Gruppen,
 | `user.website` | `USER_WEBSITES`-Override → `businessHomePage` → `extensionAttribute1` |
 | `user.bookingsUrl` | `USER_BOOKINGS`-Override → `extensionAttribute2` |
 
-**Wer schreibt:** Dieselben Felder gibt es als `{{ bearbeiter.* }}` für die
-Person, die die Mail schreibt — bei „im Auftrag von“ eines geteilten Postfachs
-die Person, sonst der Postfachinhaber selbst.
+**Angaben des Bearbeiters:** `{{ user.* }}` steht für die Angaben des Postfachs.
+Dieselben Felder gibt es als `{{ bearbeiter.* }}` für die Angaben des Bearbeiters.
+Im eigenen Postfach sind beide dieselbe Person. Verschieden sind sie nur, wenn
+jemand in einem fremden oder geteilten Postfach schreibt.
 
 **Eigene Variablen:** Zusätzlich lassen sich in der Oberfläche eigene Felder
 definieren, die aus einem beliebigen Entra-Attribut, einer Gruppen-Zuweisung
 oder einem Benutzer-Override gefüllt werden. Jede gibt es zweimal:
 
-| Variable | Wert von |
+| Variable | Inhalt |
 |---|---|
-| `custom_u.<name>` | Postfachinhaber (wie `user.*`) |
-| `custom_b.<name>` | schreibende Person (wie `bearbeiter.*`) |
+| `custom_u.<name>` | Angaben des Postfachs (wie `user.*`) |
+| `custom_b.<name>` | Angaben des Bearbeiters (wie `bearbeiter.*`) |
 | `custom.<name>` | alter Name für `custom_u.<name>`, gilt weiter |
 
 Einzelne Werte können pro Postfach überschrieben werden; ein Override gilt für

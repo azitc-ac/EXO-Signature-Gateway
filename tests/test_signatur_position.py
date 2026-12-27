@@ -341,20 +341,6 @@ def test_no_false_skip_on_client_sig() -> None:
     return _ok(name, f"Korrekt injiziert bei pos {sp} — kein falscher SKIP ✓", html_in, html_out)
 
 
-def test_client_sig_stripped(monkeypatch) -> None:
-    name = "Outlook-Desktop-Sig wird vor Injection gestrippt"
-    monkeypatch.setitem(settings_store._data, "STRIP_CLIENT_SIGS_DESKTOP", True)     # Vorgabe aus
-    html_in = _outlook_html(include_client_sig=True)
-    _, html_out = _run(_multipart(html_in))
-    sp = _sig_pos(html_out)
-    if sp is None:
-        return _fail(name, "Gateway-Sig nicht gefunden", html_in, html_out)
-    count = html_out.count(mail_processor._SIG_MARKER_START)
-    if count != 1:
-        return _fail(name, f"Erwartet 1 Sig-Marker, gefunden: {count}", html_in, html_out)
-    return _ok(name, f"Gateway-Sig korrekt bei pos {sp}, Client-Sig gestrippt ✓", html_in, html_out)
-
-
 def test_outlook_separator_not_stripped() -> None:
     name = "Outlook-Separator wird NICHT als Sig-Kandidat gestrippt"
     html_in = _outlook_html(include_client_sig=False)

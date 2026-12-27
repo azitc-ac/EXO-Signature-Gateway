@@ -242,7 +242,6 @@ async def api_create_notification_shared_mailbox(user: str = Depends(_require_ad
 async def settings_page(request: Request, user: str = Depends(_require_admin)):
     import asyncio
     import exo_mailboxes
-    from einstellungen_register import abweichend
     try:
         await asyncio.to_thread(exo_mailboxes.list_mailboxes)
         sender_mailboxes = await asyncio.to_thread(exo_mailboxes.as_sender_list)
@@ -253,7 +252,6 @@ async def settings_page(request: Request, user: str = Depends(_require_admin)):
         request=request, name="settings.html",
         context={
             "s": s,
-            "adv_abweichend": abweichend("allgemein", s),
             "active": "settings",
             "saved": request.query_params.get("saved"),
             "gateway_name": _gateway_name(),
@@ -269,7 +267,6 @@ async def exchange_lokal_page(request: Request, user: str = Depends(_require_adm
     import ews_bereich
     import ews_organisation
     import owa_signatur
-    from einstellungen_register import abweichend
     org = str(request.query_params.get("org") or ews_organisation.ERSTE)
     if org not in ews_organisation.alle():
         org = ews_organisation.ERSTE            # veraltetes Lesezeichen
@@ -280,7 +277,6 @@ async def exchange_lokal_page(request: Request, user: str = Depends(_require_adm
         request=request, name="exchange_lokal.html",
         context={
             "s": s,
-            "adv_abweichend": abweichend("exchange-lokal", s),
             "ews_org": org, "ews_orgs": await asyncio.to_thread(ews_organisation.uebersicht),
             "active": "settings",
             "gateway_name": _gateway_name(),
@@ -323,7 +319,8 @@ async def settings_signature_page(request: Request, user: str = Depends(_require
                          "liste": [{"id": o, "name": ews_organisation.name(o)} for o in ews_organisation.alle()]},
             "firma": {"domaenen": str(ews_organisation.wert("ORGANISATION_DOMAENEN", org) or ""),
                       "andere": str(ews_organisation.wert("ORGANISATION_ANDERE", org) or "")},
-            "s": settings_store.public_view(),
+            # Diese Angabe gilt je Exchange-Organisation; die Marke „weicht vom Standard ab“ richtet sich nach der gewählten.
+            "s": {**settings_store.public_view(), "ORGANISATION_ANDERE": ews_organisation.wert("ORGANISATION_ANDERE", org) or "intern"},
             "active": "settings-signature",
             "saved": request.query_params.get("saved"),
             "gateway_name": _gateway_name(),
@@ -381,13 +378,11 @@ async def settings_smime_page(request: Request, user: str = Depends(_require_adm
 @router.get("/settings/connect", response_class=HTMLResponse)
 async def settings_connect_page(request: Request, user: str = Depends(_require_admin)):
     import hub_client
-    from einstellungen_register import abweichend
     s = settings_store.public_view()
     return templates.TemplateResponse(
         request=request, name="settings_connect.html",
         context={
             "s": s,
-            "adv_abweichend": abweichend("lizenz", s),
             "active": "settings-connect",
             "gateway_name": _gateway_name(),
             "hub_registered": hub_client.is_registered(),

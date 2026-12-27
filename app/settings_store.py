@@ -541,9 +541,7 @@ DEFAULTS: dict = {
     "TEAMS_APP_AKTIV": False,
     "VERFASSEN_HINWEIS_PC": False,     # Verfassen-Add-in: Hinweiszeile „Signatur … eingefügt“ auch am PC (mobil immer)
     "ADDIN_BASE_URL": "",               # External public URL override (e.g. https://gateway.contoso.com)
-    "STRIP_CLIENT_SIGS_MOBILE": True,   # (1) Outlook-Mobile-Signatur entfernen — sicher (bekannte Div-IDs)
-    "STRIP_CLIENT_SIGS_DESKTOP": False,  # (3) Outlook-Desktop-Heuristik — experimentell, Vorgabe aus
-    "SIG_STRIP_MIN_MATCH_PCT": 50,      # Fingerprint match threshold % for signature stripping
+    "STRIP_CLIENT_SIGS_MOBILE": True,   # Outlook-Mobile-Signatur entfernen — sicher (bekannte Div-IDs)
     # ── Bypass-Wächter (Transportregel-Failover) ──────────────────────────────
     "WATCHDOG_ENABLED": False,          # Wizard-Schritt abgeschlossen
     "WATCHDOG_KIND": "",                # Legacy-Anzeige der Art; je Wächter im Register (data/watchdog_watchers.json)
@@ -710,7 +708,9 @@ OBSOLETE_KEYS = {
     "_DMARC_GRUPPE":               "Rollen-Soll für Group-Conversation.Read.All wird seit v1.12.146 beim Lesen abgeleitet (dmarc_berichte.gruppen_rolle_noetig) — der gespeicherte Wert folgte dem Umschalten der Eingrenzung nicht",
     "SMTP_CLIENTZERT_BEOBACHTEN":  "Messschalter — durch EXO_ERKENNUNG ersetzt (v1.11.24), das das Client-Zertifikat nur anfordert, wo die Adresse nicht reicht",
     "WEBUI_USERNAME":              "örtliche Anmeldung nur mit Kennwort (v1.10.77) — es gibt genau ein örtliches Konto",
-    "STRIP_CLIENT_SIGS":           "in STRIP_CLIENT_SIGS_MOBILE (sicher, an) und _DESKTOP (experimentell, aus) aufgeteilt (v1.8.56); Migration v2→v3 übernimmt den Wert nach _DESKTOP",
+    "STRIP_CLIENT_SIGS":           "jetzt STRIP_CLIENT_SIGS_MOBILE — Migration v2→v3",
+    "STRIP_CLIENT_SIGS_DESKTOP":   "Entfernen selbst erstellter Desktop-Signaturen (experimentell) — entfernt",
+    "SIG_STRIP_MIN_MATCH_PCT":     "Schwellenwert dazu — entfernt",
     "DOMAIN_ROUTING_ENABLED":      "blendete nur die Routing-Karten auf der Relay-Seite ein — seit v1.12.18 eigener Reiter Einstellungen → Mail-Routing, immer sichtbar",
     "COEX_ENABLED":                "blendete nur die Karte Hybrid-Koexistenz ein — seit v1.12.18 immer sichtbar unter Einstellungen → Mail-Routing",
     "SMTP_ACL_EXTRA_CIDRS":        "Zusatzliste erlaubter Quellnetze — durch das SMTP-Relay ersetzt (v1.8.15), das Absender und Ziel mitprüft",
@@ -857,25 +857,13 @@ def _migrate_v1_to_v2(data: dict) -> dict:
 
 
 def _migrate_v2_to_v3(data: dict) -> dict:
-    """STRIP_CLIENT_SIGS in zwei Schalter aufgeteilt.
-
-    Der eine Schalter gatete zwei verschieden riskante Dinge: das sichere
-    Entfernen der Outlook-Mobile-Signatur (an bekannten Div-IDs) und die
-    experimentelle Desktop-Heuristik. Für die Heuristik empfiehlt die
-    Oberfläche „im Zweifel deaktiviert lassen“; die Vorgabe folgt dem.
-
-    Ein GESPEICHERTER Wert war die bewusste Wahl für die Heuristik → nach
-    `_DESKTOP`. `_MOBILE` kommt neu auf True (sicher). Wer nie speicherte, hat
-    den Schlüssel nicht in der Datei; für den greifen die neuen Vorgaben
-    (Mobile an, Desktop aus) — er verliert die Heuristik, die er nur per Vorgabe
-    anhatte.
-    """
+    """STRIP_CLIENT_SIGS → STRIP_CLIENT_SIGS_MOBILE: Entfernt wird nur noch die Signatur der Outlook-App, an ihren
+    bekannten Kennungen. Das ist sicher und deshalb an, unabhängig vom alten Wert. Wer nie speicherte, hat den Schlüssel
+    nicht in der Datei; für den gilt die Vorgabe."""
     if "STRIP_CLIENT_SIGS" in data:
-        data["STRIP_CLIENT_SIGS_DESKTOP"] = bool(data.get("STRIP_CLIENT_SIGS"))
         data["STRIP_CLIENT_SIGS_MOBILE"] = True
         data.pop("STRIP_CLIENT_SIGS", None)
-        log.info("settings_store: STRIP_CLIENT_SIGS → _DESKTOP=%s, _MOBILE=True",
-                 data["STRIP_CLIENT_SIGS_DESKTOP"])
+        log.info("settings_store: STRIP_CLIENT_SIGS → STRIP_CLIENT_SIGS_MOBILE=True")
     return data
 
 

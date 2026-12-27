@@ -72,7 +72,7 @@ def test_rueckfrage_ist_seitenelement(client):
     html = _seite(client)
     assert 'id="bq-rueckfrage"' in html and 'id="bq-bestaetigen"' in html and 'id="bq-abbrechen"' in html
     js = html[html.index("async function bausteinquelleSpeichern"):]
-    js = js[:js.index("async function saveSignatur")]
+    js = js[:js.index("function _feldwerte")]
     assert "confirm(" not in js
     # Speichern geht erst nach „Bestätigen“, sobald IRGENDEIN Baustein nicht mehr vom Gateway kommt
     assert "aus.length && !bestaetigt" in js and "_bqNeuAus()" in js

@@ -379,7 +379,7 @@ NAMEN = {
     "SMIME_TAG_ENCRYPTED": "Vermerk für verschlüsselte Mails", "SMIME_TAG_ENCRYPTED_ENABLED": "Vermerk „verschlüsselt“ im Betreff",
     "SMIME_TAG_SIGNED": "Vermerk für signierte Mails", "SMIME_TAG_SIGNED_ENABLED": "Vermerk „signiert“ im Betreff",
     "SMIME_TAG_UNBESTAETIGT": "Vermerk für unbestätigte Signaturen", "STRIP_CLIENT_SIGS_MOBILE": "Signaturen vom Handy entfernen",
-    "STRIP_CLIENT_SIGS_DESKTOP": "Signaturen des Mailprogramms entfernen", "TENANT_DOMAIN": "Tenant-Domäne",
+    "TENANT_DOMAIN": "Tenant-Domäne",
     "TRUST_AUTO_KNOWN": "Bekannten Ausstellern vertrauen", "TRUST_MS_ROOTS": "Microsofts Wurzelzertifikaten vertrauen",
     "TRUST_UNKNOWN_MODE": "Umgang mit unbekannten Ausstellern", "WEBSITE_URL": "Webseite der Firma", "KV_KEY_MODE": "Key Vault: Betriebsart",
 }

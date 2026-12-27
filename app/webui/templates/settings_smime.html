@@ -266,7 +266,8 @@
       Ausgehende Mails signieren, wenn ein Zertifikat vorliegt
     </label>
     <div class="settings-control" style="flex-basis:100%">
-      <span class="hint">Standard: eingeschaltet. Deaktivieren stoppt die automatische Signierung für alle Nutzer. Verschlüsseln mit dem Wort im Betreff bleibt möglich, sofern S/MIME für das Postfach freigegeben ist.</span>
+      <span class="hint">Hauptschalter, ab Werk an. Nicht signiert wird trotzdem bei <code>{{ s.NODIGSIG_TRIGGER or '#nodigsig' }}</code> im Betreff, wenn die digitale Signatur im Add-in abgewählt ist, bei einer Regel „Nicht signieren“ oder wenn es die Standardwahl des Postfachs so vorsieht. Die Wahl im Add-in geht dieser Standardwahl vor.</span>
+      <span class="hint">Aus: Signiert wird nur noch, wo eine Regel „Signieren“ greift. Verschlüsseln mit dem Wort im Betreff bleibt möglich, sofern S/MIME für das Postfach freigegeben ist.</span>
     </div>
   </div>
 

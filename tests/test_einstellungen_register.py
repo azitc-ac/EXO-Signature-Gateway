@@ -17,6 +17,7 @@ import pytest
 WURZEL = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(WURZEL / "app"))
 
+import einstellungen_register as reg  # noqa: E402
 import settings_store  # noqa: E402
 from einstellungen_register import (  # noqa: E402
     GEHEIMNIS, NOTNAGEL, OFFEN, OPTION, REGISTER, STRUKTUR, ZUSTAND, nach_art,
@@ -197,3 +198,24 @@ def test_geheimnisse_stimmen_mit_dem_speicher_ueberein():
         f"Nur in SECRET_KEYS: {sorted(im_speicher - im_register)}\n"
         "Beide müssen übereinstimmen, sonst wird ein Geheimnis irgendwann "
         "angezeigt oder exportiert.")
+
+
+def test_jede_option_hat_ein_feld_oder_eine_begruendung():
+    """Ohne Eintrag in FELD fehlt die Marke „weicht vom Standard ab“ still."""
+    optionen = {k for k, e in reg.REGISTER.items() if e.art == reg.OPTION}
+    feld, ohne = set(reg.FELD), set(reg.OHNE_STANDARD)
+    assert not optionen - feld - ohne, "weder Feld (FELD) noch Begründung (OHNE_STANDARD)"
+    assert not (feld | ohne) - optionen, "Eintrag ohne Einstellung"
+    assert not feld & ohne
+    assert all(len(g) > 20 for g in reg.OHNE_STANDARD.values())
+
+
+def test_jedes_feld_gehoert_zu_einer_einstellung():
+    """Ein Feld bei zwei Einstellungen nennt für eine davon den falschen Standard. Nur das Kästchen für
+    Zertifikatsmeldungen steht bewusst für drei."""
+    je_feld: dict[str, set] = {}
+    for k, wert in reg.FELD.items():
+        for f in (wert.values() if isinstance(wert, dict) else [wert]):
+            je_feld.setdefault(f, set()).add(k)
+    mehrfach = {f: k for f, k in je_feld.items() if len(k) > 1}
+    assert mehrfach == {"notify-smime": {"NOTIFY_SMIME_EXPIRY", "NOTIFY_CERT_RENEWAL", "NOTIFY_RENEWAL_NOTICE"}}

@@ -90,3 +90,33 @@ def test_neue_eigene_variable_ist_gleich_als_angabe_waehlbar(seite):  # noqa: F8
     pg.wait_for_function("document.querySelector('.or-var option[value=\"custom.vertreter\"]')")
     assert json.dumps(settings_store.get("CUSTOM_TEMPLATE_VARS")).count("vertreter") == 1
     pg.context.close()
+
+
+@pytest.mark.parametrize("knopf, feld, schluessel", [
+    ("signatur-btn", "kette-behaelt", "KETTE_BEHAELT"), ("intern-btn", "sign-internal-only", "SIGN_INTERNAL_ONLY_MAIL"),
+    ("weitere-btn", "sent-items", "SENT_ITEMS_UPDATE")])
+def test_jede_karte_speichert_nur_ihre_felder(seite, knopf, feld, schluessel):  # noqa: F811
+    vorher = settings_store.get(schluessel)
+    pg = seite(PFAD, breite=1280)
+    gesendet = []
+    pg.on("request", lambda r: gesendet.append(json.loads(r.post_data)) if r.method == "POST" and r.url.endswith("/settings") else None)
+    if pg.locator(f"#{feld}").get_attribute("type") == "checkbox":
+        pg.set_checked(f"#{feld}", not vorher)
+    else:
+        pg.select_option(f"#{feld}", "beide")
+    offen = pg.evaluate("['signatur-btn','intern-btn','weitere-btn'].filter(i => !document.getElementById(i).disabled)")
+    assert offen == [knopf]
+    pg.click(f"#{knopf}")
+    pg.wait_for_function("i => document.getElementById(i + '-result').dataset.zustand === 'fertig'", arg=knopf)
+    assert len(gesendet) == 1 and settings_store.get(schluessel) != vorher
+    pg.context.close()
+    settings_store.update({schluessel: vorher})
+
+
+def test_abgelehntes_speichern_nennt_den_grund_neben_dem_knopf(seite):  # noqa: F811
+    pg = seite(PFAD, breite=1280, vorher=lambda p: p.route("**/settings", lambda r: r.fulfill(
+        status=400, content_type="application/json", body='{"error": "Wert nicht erlaubt"}') if r.request.method == "POST" else r.continue_()))
+    pg.set_checked("#sent-items", not pg.is_checked("#sent-items"))
+    pg.click("#weitere-btn")
+    pg.wait_for_function("document.getElementById('weitere-btn-result').textContent.includes('Wert nicht erlaubt')", timeout=4000)
+    pg.context.close()

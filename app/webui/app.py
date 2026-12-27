@@ -1124,10 +1124,8 @@ def _betrieb_debug_context() -> dict:
 
 @app.get("/settings/betrieb", response_class=HTMLResponse)
 async def betrieb_page(request: Request, user: str = Depends(_require_admin)):
-    from einstellungen_register import abweichend
     ctx = _betrieb_debug_context()
     ctx["active"] = "advanced"
-    ctx["adv_abweichend"] = abweichend("betrieb", ctx["s"])
     return templates.TemplateResponse(request=request, name="betrieb.html", context=ctx)
 
 
