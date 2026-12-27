@@ -823,12 +823,14 @@ function _lcResultEl(email) {
 const _ACME_LABELS = {
   bestellung_wiederholen: {icon:'⏳', text:'CASTLE antwortet gerade nicht — neuer Versuch folgt von selbst…'},
   waiting_challenge: {icon:'⏳', text:'Warte auf Challenge-E-Mail…'},
+  processing_challenge: {icon:'📤', text:'Challenge wird beantwortet…'},
   challenge_replied: {icon:'📤', text:'Challenge beantwortet…'},
+  antwort_wartet:    {icon:'⏳', text:'Die Antwort an CASTLE ist noch nicht zugestellt. Das Gateway wiederholt die Zustellung, danach geht die Bestellung von selbst weiter.'},
   validating:        {icon:'🔄', text:'CASTLE validiert…'},
   finalizing:        {icon:'🔄', text:'Zertifikat wird ausgestellt…'},
   error:             {icon:'❌', text:'Fehler'},
 };
-const _ACME_ACTIVE = new Set(['bestellung_wiederholen','waiting_challenge','challenge_replied','validating','finalizing']);
+const _ACME_ACTIVE = new Set(['bestellung_wiederholen','waiting_challenge','processing_challenge','challenge_replied','antwort_wartet','validating','finalizing']);
 const _acmeTimers = {};
 
 function _acmeKey(email) { return email.replace(/@/g,'_').replace(/\./g,'_'); }
@@ -875,9 +877,10 @@ function _renderAcmeStatus(email, data) {
 
   const errRoh  = s === 'error' && data.error ? String(data.error) : '';
   const kurz    = errRoh ? _acmeFehlerKurz(errRoh) : '';
-  const lang    = errRoh && errRoh.length > kurz.length + 20
-    ? `<details><summary>Vollständige Antwort der Zertifizierungsstelle</summary>`
-      + `<pre>${esc(errRoh)}</pre></details>`
+  // Vorgänge aus älteren Fassungen haben den Rohtext noch in `error`.
+  const roh     = s !== 'error' ? '' : (data.detail || (errRoh.length > kurz.length + 20 ? errRoh : ''));
+  const lang    = roh
+    ? `<details><summary>Technische Einzelheiten</summary><pre>${esc(roh)}</pre></details>`
     : '';
 
   el.innerHTML =
@@ -885,6 +888,7 @@ function _renderAcmeStatus(email, data) {
     + `<div style="flex:1;min-width:0">`
     + `<strong>${lbl.icon} ${esc(lbl.text)}</strong>`
     + (kurz ? `<br><span style="overflow-wrap:anywhere">${esc(kurz)}</span>` : '')
+    + (s === 'error' ? '<br>Klicke auf „Zurücksetzen“ und danach auf „Zertifikat bestellen“.' : '')
     + lang
     + `</div>`
     + (s === 'error'
@@ -1395,9 +1399,9 @@ document.addEventListener('DOMContentLoaded', () => {
   {% if acme_orders.get(u.email) %}
   {% set ao = acme_orders[u.email] %}
   (function(){
-    const data = {active:true, status:'{{ ao.status }}', error:{{ (ao.get('error') or '')|tojson }}};
+    const data = {active:true, status:'{{ ao.status }}', error:{{ (ao.get('error') or '')|tojson }}, detail:{{ (ao.get('error_detail') or '')|tojson }}};
     _renderAcmeStatus('{{ u.email }}', data);
-    {% if ao.status in ['bestellung_wiederholen','waiting_challenge','challenge_replied','validating','finalizing'] %}
+    {% if ao.status in ['bestellung_wiederholen','waiting_challenge','processing_challenge','challenge_replied','antwort_wartet','validating','finalizing'] %}
     _startAcmePolling('{{ u.email }}');
     {% endif %}
   })();

@@ -626,6 +626,7 @@ async def api_acme_status(email: str, user: str = Depends(_require_admin)):
         "active": True,
         "status": order.get("status"),
         "error": order.get("error"),
+        "detail": order.get("error_detail"),
         "created": order.get("created"),
     })
 

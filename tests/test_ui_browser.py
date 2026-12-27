@@ -745,6 +745,36 @@ def test_sammelbestellung_zugeklappt_und_nach_dem_aufklappen_vollstaendig(seite,
     assert pg.get_by_role("button", name="Vorschau anzeigen").is_visible()
 
 
+# ── Stand einer CASTLE-Bestellung ────────────────────────────────────────────
+
+@pytest.mark.parametrize("breite,thema", [(1280, "light"), (393, "dark")])
+def test_castle_bestellung_nennt_grund_und_naechsten_schritt(seite, monkeypatch, breite, thema):
+    """Gescheitert: deutscher Grund, die Knöpfe beim Namen, Rohtext nur zugeklappt. Antwort in der Warteschlange: kein Fehler."""
+    import acme_state
+    import settings_store
+    echt = settings_store.get
+    monkeypatch.setattr(settings_store, "get", lambda k, *a, **kw: (
+        {"probe-guid": {"smime": True, "sig": True, "primary": "probe@example.org",
+                        "known_addresses": ["probe@example.org"]}}
+        if k == "MAILBOX_CONFIG" else echt(k, *a, **kw)))
+    order = {"email": "probe@example.org", "status": "error", "flow_id": "t", "error": "CASTLE war nicht erreichbar.",
+             "error_detail": "connection <b>refused</b>"}
+    monkeypatch.setattr(acme_state, "get_order", lambda e: order if e == "probe@example.org" else None)
+    pg = seite("/smime", breite=breite, thema=thema)
+    pg.evaluate("async () => _renderAcmeStatus('probe@example.org', await _fetchAcmeStatus('probe@example.org'))")
+    feld = pg.locator("#acme-status-probe_example_org")
+    text = feld.inner_text()
+    assert "CASTLE war nicht erreichbar." in text and "„Zertifikat bestellen“" in text and "refused" not in text, text
+    assert feld.get_by_role("button", name="Zurücksetzen").is_visible()
+    feld.get_by_text("Technische Einzelheiten").click()
+    assert "connection <b>refused</b>" in feld.inner_text()
+    assert pg.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    order.update(status="antwort_wartet")
+    pg.evaluate("async () => _renderAcmeStatus('probe@example.org', await _fetchAcmeStatus('probe@example.org'))")
+    text = feld.inner_text()
+    assert "noch nicht zugestellt" in text and "Zurücksetzen" not in text and "Technische" not in text, text
+
+
 # ── Hinweis auf nicht erprobte Bereiche ──────────────────────────────────────
 
 # /mailboxes trägt keinen solchen Hinweis mehr (Gruppen und Richtlinien gelten

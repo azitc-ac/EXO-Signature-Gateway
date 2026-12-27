@@ -743,7 +743,7 @@ def _erneuerung_gescheitert() -> dict:
                   "; ".join(f"Postfach {e} ohne Zertifikat, Erneuerung gescheitert: {g[:160]}" for e, g in offen[:5])
                   + (f" … und {len(offen) - 5} weitere" if len(offen) > 5 else "")
                   + ". Mails dieser Postfächer gehen unsigniert hinaus.",
-                  "S/MIME → beim Postfach „Zurücksetzen“, dann das Zertifikat neu bestellen.")
+                  "S/MIME → beim Postfach „Zurücksetzen“, dann „Zertifikat bestellen“.")
 
 
 def _ausnahmen_wirkungslos() -> dict:

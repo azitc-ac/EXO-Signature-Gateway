@@ -330,7 +330,8 @@ def _erneuerung_starten(coro, timeout: float = 180):
     return asyncio.run(_samt_folgeaufgaben(coro))
 
 
-_ACME_LAEUFT = ("bestellung_wiederholen", "waiting_challenge", "processing_challenge", "challenge_replied", "validating", "finalizing")
+_ACME_LAEUFT = ("bestellung_wiederholen", "waiting_challenge", "processing_challenge", "challenge_replied", "antwort_wartet", "validating",
+                "finalizing")
 
 
 def _bestellung_offen(email: str) -> str:

@@ -221,6 +221,11 @@ def _rebuild_acme_reply(msg: email.message.Message) -> email.message.EmailMessag
     out["From"] = msg.get("From", "")
     out["To"] = msg.get("To", "")
     out["Subject"] = msg.get("Subject", "")
+    # Eigene Date/Message-ID: Unter ihr findet sich die Antwort im Postfix-Protokoll wieder (acme_antwort). NICHT die
+    # der eingegangenen Fassung — unter der gilt die Mail beim Doppelschutz schon als zugestellt.
+    out["Date"] = email.utils.formatdate(usegmt=True)
+    out["Message-ID"] = email.utils.make_msgid(
+        domain=email.utils.parseaddr(str(msg.get("From", "")))[1].rsplit("@", 1)[-1] or None)
     out["Auto-Submitted"] = "auto-generated"
     in_reply_to = (msg.get("In-Reply-To") or "").strip()
     references  = (msg.get("References") or in_reply_to).strip()

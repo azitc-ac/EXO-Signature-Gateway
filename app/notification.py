@@ -1150,8 +1150,8 @@ def send_erneuerung_gescheitert(user_email: str, grund: str, ohne_zertifikat: bo
         f'<p>Die Ausstellung eines S/MIME-Zertifikats für <strong>{_esc(user_email)}</strong> über CASTLE '
         f'ist gescheitert.</p><p>{folge}</p>'
         f'<table>{_row("Grund", grund, "#e74c3c")}</table>'
-        f'<p style="margin-top:12px">Nächster Schritt: unter S/MIME beim Postfach „Zurücksetzen“ und das Zertifikat '
-        f'neu bestellen.</p>'
+        f'<p style="margin-top:12px">Nächster Schritt: unter S/MIME beim Postfach auf „Zurücksetzen“ und danach auf '
+        f'„Zertifikat bestellen“ klicken.</p>'
     )
     titel = "Postfach ohne Zertifikat, Erneuerung gescheitert" if ohne_zertifikat else "Zertifikatsausstellung gescheitert"
     return _graph_send(to, f"✗ {titel} – {user_email}", _html_wrap(f"✗ {titel}", "#e74c3c", body))

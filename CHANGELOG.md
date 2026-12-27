@@ -5,6 +5,15 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.226 — 2026-12-27 — CASTLE: Bestellung wartet, bis die Antwort zugestellt ist
+
+- **CASTLE:** Konnte das Gateway die Antwort auf die Prüfmail nicht gleich zustellen, legte es sie in die Warteschlange und ließ CASTLE trotzdem sofort prüfen. Die Bestellung scheiterte dann, und bei einer Erneuerung war das alte Zertifikat schon widerrufen: Das Postfach signierte nicht mehr. Jetzt wartet die Bestellung, solange die Antwort in der Warteschlange des Gateways oder des Direktversands liegt, und geht danach von selbst weiter, auch nach einem Neustart. Die S/MIME-Seite zeigt das beim Postfach an.
+- Nimmt kein Zustellweg die Antwort an, versucht es das Gateway mehrmals, statt die Bestellung sofort aufzugeben.
+- **Grenze:** Nimmt Exchange Online die Antwort an und kann sie danach nicht zustellen, erkennt das Gateway das nicht. Die Bestellung kann dann weiterhin scheitern.
+- **Meldungen:** Scheitert eine Bestellung, nennen S/MIME-Seite und Mail an die Administration den Grund als deutschen Satz und die beiden Knöpfe für den neuen Versuch. Die Antwort der Zertifizierungsstelle steht auf der Seite unter „Technische Einzelheiten“.
+
+**Zu tun:** Nichts.
+
 ## v1.17.225 — 2026-12-27 — Anmeldebild mit Koffer
 
 - **Anmeldeseite:** Das animierte Bild zeigt neben Siegel und Schloss jetzt auch den Koffer für die Abwesenheit, wie das Symbol des Add-ins. Er sitzt oben rechts, das Schloss gespiegelt darunter und näher am Umschlag.

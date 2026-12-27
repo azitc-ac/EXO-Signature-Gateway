@@ -432,6 +432,8 @@ def _zustellen_und_festhalten(mail_from: str, rcpt_tos: list[str], content_bytes
     if endgueltig:
         import ablehnung
         ablehnung.behandeln(mail_from, endgueltig, content_bytes)
+    import acme_antwort
+    acme_antwort.nach_versand(content_bytes, rcpt_tos, eingereiht, endgueltig)
     zugestellt = [r for r in rcpt_tos
                   if r.strip().lower() not in eingereiht and r.strip().lower() not in endgueltig]
     # Empfänger-Bilanz: eingereihte hat `held_mails.hold` schon eingetragen.

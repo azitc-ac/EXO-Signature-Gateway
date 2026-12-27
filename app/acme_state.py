@@ -14,10 +14,12 @@ Legacy global files (account_key.pem etc.) are migrated on first access per user
 import asyncio
 import json
 import logging
+import re
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from threading import RLock
 
+import httpx
 from cryptography import x509
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import ec
@@ -25,7 +27,8 @@ from cryptography.hazmat.primitives.serialization import Encoding, NoEncryption,
 from cryptography.x509.oid import NameOID
 
 import settings_store
-from acme_client import AcmeClient, b64url, compute_key_authorization, voruebergehend
+import acme_antwort
+from acme_client import AcmeClient, AcmeFehler, b64url, compute_key_authorization, voruebergehend
 import secure_io
 import config
 
@@ -190,13 +193,36 @@ def _register_task(email: str, task: "asyncio.Task") -> None:
     task.add_done_callback(lambda _t: _running_tasks.pop(email, None))
 
 
-async def _gescheitert(email: str, order: dict, grund: str) -> None:
+def fehlergrund(exc: Exception) -> str:
+    """Der Grund für Oberfläche und Mail an die Administration: ein deutscher Satz ohne Rohtext. Die Antwort der
+    Zertifizierungsstelle steht daneben im Vorgang (`error_detail`) und im Protokoll."""
+    antwort = getattr(exc, "response", None)
+    status = int(getattr(exc, "status", 0) or getattr(antwort, "status_code", 0) or 0)
+    if not status:
+        # acme_client (gemeinsam mit dem Relay) nennt den HTTP-Status nur bei der Bestellung als Feld, sonst im Text.
+        m = re.match(r"ACME [\w-]+(?: \w+)* failed: (\d{3})\b", str(exc))
+        status = int(m.group(1)) if m else 0
+    if status >= 500:
+        return f"CASTLE meldet einen Serverfehler (HTTP {status})."
+    if status:
+        return f"CASTLE hat die Bestellung abgelehnt (HTTP {status})."
+    if isinstance(exc, TimeoutError):
+        return "CASTLE hat die Bestellung nicht rechtzeitig abgeschlossen."
+    if isinstance(exc, httpx.TransportError):
+        return "CASTLE war nicht erreichbar."
+    return "Die Bestellung brach mit einem unerwarteten Fehler ab. Einzelheiten stehen im Protokoll."
+
+
+async def _gescheitert(email: str, order: dict, grund: str, detail: str = "") -> None:
     """Endgültiges Ende eines Ablaufs: Zustand festhalten und die Administration informieren.
 
     EIN Weg für jeden Ausgang: Bei einer Erneuerung ist das alte Zertifikat schon widerrufen, das
     Postfach signiert ab dann nicht mehr. Dieselbe Lage meldet die Aufgabe „Gescheiterte
-    Zertifikatserneuerung nachholen“ (abnahme._erneuerung_gescheitert)."""
-    save_order(email, {**order, "status": "error", "error": grund})
+    Zertifikatserneuerung nachholen“ (abnahme._erneuerung_gescheitert).
+
+    `grund` steht in der Mail und der Oberfläche: ein deutscher Satz. Rohtext (Antwort der
+    Zertifizierungsstelle oder eines Mailservers) gehört in `detail`, die Oberfläche klappt ihn auf Wunsch auf."""
+    save_order(email, {**order, "status": "error", "error": grund, "error_detail": detail[:2000]})
     if settings_store.get("NOTIFY_CERT_RENEWAL") is False:
         return
     try:
@@ -401,9 +427,12 @@ async def _send_challenge_reply(
     log.info("ACME: sending challenge reply via %s from %s → %s", method, from_email, to_email)
 
     if method == "direct_smtp":
-        return await asyncio.get_event_loop().run_in_executor(
+        ok = await asyncio.get_event_loop().run_in_executor(
             None, _send_reply_direct_smtp, from_email, to_email, raw_mime
         )
+        if ok:                                   # 250 vom Mailserver der Zertifizierungsstelle selbst
+            acme_antwort.eintragen(acme_antwort.kennung(re_subject), acme_antwort.ZUGESTELLT)
+        return ok
 
     if method == "auto":
         try:
@@ -412,7 +441,8 @@ async def _send_challenge_reply(
             await asyncio.get_event_loop().run_in_executor(
                 None, functools.partial(reinject.send, from_email, [to_email], raw_mime, force_mime=True)
             )
-            log.info("ACME challenge reply sent (reinject/%s) from %s to %s",
+            # Zugestellt oder in der Warteschlange: das hält reinject in acme_antwort fest.
+            log.info("ACME challenge reply handed over (reinject/%s) from %s to %s",
                       settings_store.reinject_mode(), from_email, to_email)
             return True
         except Exception as exc:
@@ -426,6 +456,7 @@ async def _send_challenge_reply(
             None, graph_reinject.send_via_graph_mime, from_email, [to_email], raw_mime
         )
         if ok:
+            acme_antwort.eintragen(acme_antwort.kennung(re_subject), acme_antwort.UNTERWEGS)
             log.info("ACME challenge reply sent (Graph API) from %s to %s", from_email, to_email)
         else:
             log.error("ACME challenge reply Graph API send failed for %s", to_email)
@@ -436,6 +467,52 @@ async def _send_challenge_reply(
 
 
 # ── Post-challenge background flow ────────────────────────────────────────────
+
+ANTWORT_WARTET = "antwort_wartet"                # Antwort liegt in einer Warteschlange, die Challenge ist nicht ausgelöst
+_ANTWORT_TAKT_S = 15
+_ZWEITER_DURCHLAUF_S = 180                       # so lange auf den zweiten Durchlauf durchs Gateway warten
+
+
+async def _antwort_abwarten(order: dict) -> tuple[str, str]:
+    """Erst zurückkehren, wenn die Challenge ausgelöst werden darf: ("", "") — oder (Grund, Einzelheit), wenn die
+    Antwort CASTLE nicht mehr erreichen wird.
+
+    CASTLE prüft beim Auslösen, ob die Antwort da ist. Zu früh ausgelöst scheitert die Bestellung, und bei einer
+    Erneuerung ist das alte Zertifikat dann schon widerrufen. Liegt die Antwort in der Warteschlange, wird deshalb
+    gewartet, solange die Bestellung gilt; die Warteschlange wiederholt von selbst."""
+    email, fid = order["email"], order.get("flow_id", "?")
+    kennung = order.get("token_part1", "")
+    try:
+        ende = datetime.fromisoformat(order["expires"])
+    except (KeyError, TypeError, ValueError):
+        ende = datetime.now(timezone.utc) + timedelta(hours=24)
+    unterwegs, gemeldet = 0, False
+    while True:
+        stand, detail = await asyncio.to_thread(acme_antwort.stand, kennung)
+        if stand == acme_antwort.ABGELEHNT:
+            return "Der Mailserver hat die Antwort an CASTLE abgelehnt.", detail
+        if stand == acme_antwort.GELOESCHT:
+            return "Die Antwort an CASTLE wurde aus der Warteschlange gelöscht, bevor sie zugestellt war.", ""
+        if stand == acme_antwort.WARTET:
+            unterwegs = 0
+            if not gemeldet:
+                gemeldet = True
+                log.warning("[acme:%s] Antwort an CASTLE für %s liegt in der Warteschlange — Challenge wird erst nach "
+                            "der Zustellung ausgelöst (%s)", fid, email, detail or "Wiederholung läuft")
+                save_order(email, {**order, "status": ANTWORT_WARTET})
+        elif stand == acme_antwort.UNTERWEGS and unterwegs < _ZWEITER_DURCHLAUF_S:
+            unterwegs += _ANTWORT_TAKT_S
+        else:
+            if stand == acme_antwort.UNTERWEGS:
+                log.info("[acme:%s] kein Zustellnachweis für die Antwort an CASTLE (%s) nach %d s — Challenge wird "
+                         "trotzdem ausgelöst", fid, email, unterwegs)
+            else:
+                log.info("[acme:%s] Antwort an CASTLE für %s: %s", fid, email, stand)
+            return "", ""
+        if datetime.now(timezone.utc) >= ende:
+            return "Die Antwort an CASTLE ließ sich nicht zustellen, solange die Bestellung gültig war.", detail
+        await asyncio.sleep(_ANTWORT_TAKT_S)
+
 
 async def complete_order_after_challenge(order: dict) -> None:
     """
@@ -458,9 +535,13 @@ async def complete_order_after_challenge(order: dict) -> None:
         # validating/finalizing (nach Neustart wieder aufgenommen): Die Challenge
         # ist schon ausgelöst — nicht erneut warten und auslösen.
         if order.get("status") not in ("validating", "finalizing"):
-            # Wait for CASTLE's MX (Cloudflare Email Routing) to deliver our reply.
-            # We send direct SMTP to castle.cloud MX — typically <5s delivery.
-            # 30s buffer is conservative; triggering too early → CASTLE marks "invalid".
+            grund, detail = await _antwort_abwarten(order)
+            if grund:
+                log.error("[acme:%s] Antwort an CASTLE für %s nicht zugestellt: %s %s", fid, email, grund, detail)
+                await _gescheitert(email, order, grund, detail)
+                return
+            # Der Mailserver von CASTLE (Cloudflare Email Routing) leitet noch weiter; zu früh
+            # ausgelöst gilt die Challenge als „invalid“. 30 s Puffer.
             await asyncio.sleep(30)
             # Trigger challenge validation on ACME server side
             await client.trigger_challenge(order["challenge_url"])
@@ -473,7 +554,8 @@ async def complete_order_after_challenge(order: dict) -> None:
         status = order_data.get("status")
         if status not in ("ready", "valid"):
             log.error("[acme:%s] order for %s ended with status=%s", fid, email, status)
-            await _gescheitert(email, order, f"Bestellung endete mit dem Zustand „{status}“")
+            await _gescheitert(email, order, "CASTLE hat die Bestellung für ungültig erklärt." if status == "invalid"
+                               else f"Die Bestellung endete bei CASTLE im Zustand „{status}“.")
             return
         if status == "valid":
             # Finalize lief schon vor einem Neustart durch (Zustand „finalizing“):
@@ -490,7 +572,7 @@ async def complete_order_after_challenge(order: dict) -> None:
 
     except Exception as exc:
         log.error("[acme:%s] order completion failed for %s: %s", fid, email, exc)
-        await _gescheitert(email, order, str(exc) or type(exc).__name__)
+        await _gescheitert(email, order, fehlergrund(exc), str(exc) or type(exc).__name__)
 
 
 async def _finalisieren(client, order: dict, order_data: dict, email: str, fid: str) -> str:
@@ -752,21 +834,28 @@ async def handle_challenge_email(order: dict, token_part1: str) -> None:
     re_subject = f"Re: ACME: {token_part1}"
     ca_email = order.get("from_address", "")
     internet_message_id = order.get("challenge_internet_msg_id", "")
-    # Vor der Antwort IM NAMEN des Postfachinhabers. Auch der SMTP-Abfangweg
-    # (handler.py) kommt hier vorbei.
+    # Scheitert die Übergabe selbst (kein Weg nahm die Antwort an, auch keine Warteschlange): mit Abstand
+    # wiederholen. Ein Neustart dazwischen setzt bei der Postfachabfrage wieder auf (resume_pending_polls).
     import einwilligung
-    if not einwilligung.liegt_vor(email):
-        log.warning("[acme:%s] challenge reply for %s NOT sent — keine Einwilligung", fid, email)
-        await _gescheitert(email, order, "Einwilligung fehlt oder wurde widerrufen — nicht geantwortet.")
-        return
-    log.info("[acme:%s] sending challenge reply from %s to %s", fid, email, ca_email)
-    ok = await _send_challenge_reply(email, ca_email, re_subject, digest, internet_message_id)
-    if not ok:
+    for abstand in (0, *WIEDERHOLUNG_ABSTAND_S):
+        if abstand:
+            log.warning("[acme:%s] Antwort an CASTLE für %s nicht übergeben — neuer Versuch in %d s", fid, email, abstand)
+            await asyncio.sleep(abstand)
+        # Vor JEDER Antwort IM NAMEN des Postfachinhabers. Auch der SMTP-Abfangweg
+        # (handler.py) kommt hier vorbei.
+        if not einwilligung.liegt_vor(email):
+            log.warning("[acme:%s] challenge reply for %s NOT sent — keine Einwilligung", fid, email)
+            await _gescheitert(email, order, "Einwilligung fehlt oder wurde widerrufen — nicht geantwortet.")
+            return
+        log.info("[acme:%s] sending challenge reply from %s to %s", fid, email, ca_email)
+        if await _send_challenge_reply(email, ca_email, re_subject, digest, internet_message_id):
+            break
+    else:
         log.error("[acme:%s] challenge reply failed for %s", fid, email)
-        await _gescheitert(email, order, "Die Antwort an CASTLE ließ sich nicht senden (challenge reply send failed)")
+        await _gescheitert(email, order, "Die Antwort an CASTLE ließ sich nicht senden.")
         return
 
-    log.info("[acme:%s] challenge reply sent for %s — waiting for CA validation", fid, email)
+    log.info("[acme:%s] challenge reply handed over for %s — waiting for delivery", fid, email)
     # token_part1 bleibt am Vorgang: Nach der Ausstellung erkennt ca_mails daran die Challenge-Mail.
     order = {**order, "token_part1": token_part1}
     save_order(email, {**order, "status": "challenge_replied"})
@@ -917,7 +1006,7 @@ async def _poll_mailbox_for_challenge(email: str) -> None:
     log.error("[acme:%s] challenge email not received within 20 min for %s", fid, email)
     order = get_order(email)
     if order and order.get("status") == "waiting_challenge":
-        await _gescheitert(email, order, "Challenge-E-Mail nicht empfangen (Timeout 20 min)")
+        await _gescheitert(email, order, "Die Prüfmail von CASTLE kam nicht innerhalb von 20 Minuten im Postfach an.")
 
 
 async def _challenge_ueber_ews(email: str, fid: str, ab, weg: str) -> tuple[list | None, str]:
@@ -1011,7 +1100,11 @@ async def initiate_acme_order(
     # Ensure account
     if not account_url:
         contact = settings_store.get("NOTIFICATION_MAILBOX") or email
-        account_url = await client.ensure_account(contact_email=contact)
+        try:
+            account_url = await client.ensure_account(contact_email=contact)
+        except Exception as exc:
+            log.error("[acme:%s] account registration failed for %s: %s", flow_id, email, exc)
+            raise AcmeFehler(fehlergrund(exc), getattr(exc, "status", 0)) from exc
         save_account_url(account_url, email, staging=staging)
         log.info("[acme:%s] account registered: %s", flow_id, account_url)
 
@@ -1032,11 +1125,13 @@ async def initiate_acme_order(
         if not voruebergehend(exc):
             # Abgelehnt: kein neuer Versuch. Das alte Zertifikat ist womöglich schon widerrufen,
             # deshalb auch dann melden, wenn niemand vor der Seite sitzt.
-            await _gescheitert(email, vorgang, str(exc))
-            raise
+            log.error("[acme:%s] Bestellung für %s abgelehnt: %s", flow_id, email, exc)
+            await _gescheitert(email, vorgang, fehlergrund(exc), str(exc))
+            raise AcmeFehler(fehlergrund(exc), getattr(exc, "status", 0)) from exc
         log.warning("[acme:%s] Bestellung für %s vorübergehend gescheitert (%s) — neuer Versuch in %d s",
                     flow_id, email, exc, WIEDERHOLUNG_ABSTAND_S[0])
-        save_order(email, {**vorgang, "versuche": 1, "error": str(exc) or type(exc).__name__})
+        save_order(email, {**vorgang, "versuche": 1, "error": fehlergrund(exc),
+                           "error_detail": str(exc) or type(exc).__name__})
         _register_task(email, asyncio.create_task(_bestellung_wiederholen(email)))
 
 
@@ -1057,7 +1152,8 @@ async def _bestellung_wiederholen(email: str) -> None:
         fid, n = vorgang.get("flow_id", "?"), int(vorgang.get("versuche") or 1)
         if n > len(WIEDERHOLUNG_ABSTAND_S):
             log.error("[acme:%s] Bestellung für %s nach %d Versuchen gescheitert", fid, email, n)
-            await _gescheitert(email, vorgang, f"Bestellung nach {n} Versuchen gescheitert: {vorgang.get('error', '')}")
+            await _gescheitert(email, vorgang, f"Nach {n} Versuchen aufgegeben: {vorgang.get('error', '')}",
+                               vorgang.get("error_detail", ""))
             return
         await asyncio.sleep(WIEDERHOLUNG_ABSTAND_S[n - 1])
         vorgang = get_order(email)                                 # inzwischen zurückgesetzt?
@@ -1073,10 +1169,11 @@ async def _bestellung_wiederholen(email: str) -> None:
         except Exception as exc:                                   # noqa: BLE001
             if not voruebergehend(exc):
                 log.error("[acme:%s] Bestellung für %s abgelehnt: %s", fid, email, exc)
-                await _gescheitert(email, vorgang, str(exc))
+                await _gescheitert(email, vorgang, fehlergrund(exc), str(exc))
                 return
             log.warning("[acme:%s] Versuch %d für %s gescheitert: %s", fid, n + 1, email, exc)
-            save_order(email, {**vorgang, "versuche": n + 1, "error": str(exc) or type(exc).__name__})
+            save_order(email, {**vorgang, "versuche": n + 1, "error": fehlergrund(exc),
+                               "error_detail": str(exc) or type(exc).__name__})
 
 
 async def _bestellung_aufgeben(email: str, client: "AcmeClient", vorgang: dict) -> None:
@@ -1132,7 +1229,8 @@ def resume_pending_polls() -> None:
     """
     On startup: restart any in-flight ACME tasks that were killed by a container restart.
     - waiting_challenge → restart mailbox poller
-    - challenge_replied → restart completion (wait + trigger challenge)
+    - processing_challenge → back to waiting_challenge: ob die Antwort hinausging, ist offen; eine zweite schadet nicht
+    - challenge_replied, antwort_wartet → restart completion (wait for delivery + trigger challenge)
     - validating        → restart post-challenge completion (skip sleep+trigger)
     - finalizing        → poll; already „valid“ → only download (no second finalize)
     """
@@ -1146,10 +1244,12 @@ def resume_pending_polls() -> None:
         if status == BESTELLUNG_WIEDERHOLEN:
             log.info("[acme:%s] neue Versuche der Bestellung für %s nach Neustart", fid, email)
             _register_task(email, asyncio.create_task(_bestellung_wiederholen(email)))
-        elif status == "waiting_challenge":
+        elif status in ("waiting_challenge", "processing_challenge"):
+            if status == "processing_challenge":
+                save_order(email, {**order, "status": "waiting_challenge"})
             log.info("[acme:%s] resuming mailbox poll for %s after restart", fid, email)
             _register_task(email, asyncio.create_task(_poll_mailbox_for_challenge(email)))
-        elif status in ("validating", "challenge_replied", "finalizing"):
+        elif status in ("validating", "challenge_replied", ANTWORT_WARTET, "finalizing"):
             # Auch challenge_replied/finalizing wieder aufnehmen: Bleiben sie nach
             # einem Neustart liegen, gibt es keine Aufgabe, keine Fehlermail, eine
             # Neubestellung ist einen Tag gesperrt — und das alte Zertifikat ist
