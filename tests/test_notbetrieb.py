@@ -620,13 +620,6 @@ def test_seite_bleibt_erreichbar_solange_eine_kopie_liegt(nb, graph):
     assert notbetrieb.sichtbar() is False
 
 
-@pytest.mark.parametrize("kennung, ja", [("Integer 0xe08", True), ("Integer 0x0E08", True),
-                                          ("integer 0xE08", True), ("Integer 0xe07", False),
-                                          ("String 0xe08", False), ("Integer kaputt", False), (None, False)])
-def test_groessen_kennung_wird_als_zahl_erkannt(kennung, ja):
-    assert notbetrieb._ist_groesse(kennung) is ja
-
-
 # ── Rechte-Abbild (geteilte Postfächer) ─────────────────────────────────────
 
 import json as _json

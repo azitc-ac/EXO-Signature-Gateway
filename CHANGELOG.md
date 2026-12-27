@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.196 — 2026-12-27 — Gesendete Elemente: signierte Kopie wird sicher erkannt
+
+- **Digital signierte Mails in „Gesendete Elemente“:** Ob ein Element das Original aus Outlook oder die signierte Kopie des Versands ist, sagt Exchange über die Nachrichtenklasse. Graph nennt diese Angabe in der Antwort anders als in der Anfrage, dadurch blieb die Kopie unerkannt. Lag sie zuerst da, wäre sie statt des Originals geändert worden, und ihre digitale Signatur wäre ungültig. Betroffen ist nur die Einstellung „In Gesendete Elemente die Fassung mit Signatur behalten“ in den Graph-Modi.
+
+**Zu tun:** Nichts.
+
 ## v1.17.195 — 2026-12-27 — Texte für Mitarbeiter überarbeitet, Zustimmung selbst widerrufen
 
 - **Zustimmung widerrufen (neu):** Mitarbeiter sehen auf ihrer Seite („Meine Abwesenheit & Signatur“), wozu sie oder die IT beim Signaturzertifikat zugestimmt haben, und können es dort widerrufen. Danach wird nicht mehr von selbst verlängert und nicht mehr von selbst gefragt, und die Verwaltung bekommt eine Mail. Willst du trotzdem für das Postfach einwilligen, fragt die S/MIME-Seite nach und nennt den Widerruf.

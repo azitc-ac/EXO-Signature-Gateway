@@ -187,7 +187,7 @@ def test_genau_eine_fassung_bleibt(monkeypatch, behalten, geloescht):
 
 
 # ── Digital signierte Mails: Outlooks Original bleibt und wird ergänzt ───────────────────────────────────────────────
-_KL = "String 0x001A"
+_KL = "String 0x1a"          # so antwortet Graph, angefragt wird „String 0x001A“
 
 
 def _el(kennung, sekunde, klasse="IPM.Note"):

@@ -1128,10 +1128,29 @@ _KLASSE = "String 0x001A"
 _MIT_KLASSE = "&$expand=singleValueExtendedProperties($filter=" + urllib.parse.quote(f"id eq '{_KLASSE}'") + ")"
 
 
+def _eigenschaft_teile(kennung) -> tuple[str, int] | None:
+    typ, _, nummer = str(kennung or "").strip().partition(" ")
+    try:
+        return typ.lower(), int(nummer, 16)
+    except ValueError:                          # benannte Eigenschaft („String {GUID} Name …“) oder Unsinn
+        return None
+
+
+def eigenschaft(item: dict, kennung: str) -> str | None:
+    """Wert einer nummerierten Exchange-Eigenschaft (`String 0x001A`) aus einer Graph-Antwort, None = nicht dabei.
+
+    Graph antwortet nicht in der angefragten Schreibweise: Auf „String 0x001A“ kommt „String 0x1a“, auf
+    „Integer 0x0E08“ kommt „Integer 0xe08“. Deshalb zählen Typ und Zahlenwert, nie der Text."""
+    gesucht = _eigenschaft_teile(kennung)
+    if gesucht is None:
+        raise ValueError(f"keine nummerierte Eigenschaft: {kennung!r}")
+    return next((str(e.get("value") or "") for e in item.get("singleValueExtendedProperties") or []
+                 if _eigenschaft_teile(e.get("id")) == gesucht), None)
+
+
 def _ist_smime(item: dict) -> bool:
     """Trägt dieses Element S/MIME? Ohne Angabe: nein."""
-    return any(str(e.get("id") or "").lower() == _KLASSE.lower() and ".smime" in str(e.get("value") or "").lower()
-               for e in item.get("singleValueExtendedProperties") or [])
+    return ".smime" in (eigenschaft(item, _KLASSE) or "").lower()
 
 
 async def cleanup_sent_items(
