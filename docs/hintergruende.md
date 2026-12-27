@@ -311,6 +311,12 @@ Ausgehende Mails automatisch verschlüsseln oder (nicht) signieren — abhängig
 
 Eine Regel „Verschlüsseln“ gilt auch für Mails, die Outlook mit einem eigenen Zertifikat schon signiert hat. Das Gateway kann sie nicht zusätzlich verschlüsseln, ohne die Signatur zu zerstören. Es sendet sie deshalb nicht, und der Absender bekommt eine Nachricht mit dem Weg zur Lösung. Termine und Einladungen sind ausgenommen: Sie gehen unverschlüsselt hinaus, sonst käme beim Empfänger keine Einladung mehr an.
 
+Automatisch erzeugte Mails verschlüsselt eine Regel nicht:
+
+- **Abwesenheitsnotizen** aus Exchange laufen nicht über das Gateway. Die Transportregel nimmt sie aus, Exchange stellt sie direkt zu.
+- **Mails mit der Kopfzeile `Auto-Submitted`**, etwa aus einer Fachanwendung, gibt das Gateway unverändert weiter. Brauchst du dort Verschlüsselung, stell das Programm so ein, dass es die Kopfzeile nicht setzt.
+- **Automatische Weiterleitungen nach außen** (Posteingangsregel oder Weiterleitung am Postfach) verwirft Exchange Online in der Voreinstellung selbst, sie erreichen das Gateway nicht. Bei älteren Tenants, die sie schon genutzt haben, kann das anders sein. Hast du sie in der [Richtlinie für ausgehende Spamfilterung](https://learn.microsoft.com/en-us/defender-office-365/outbound-spam-policies-external-email-forwarding) erlaubt, prüfe mit einer Testmail, wie sie beim Empfänger ankommen.
+
 ## Zertifikat ohne offenen Port 80 (DNS-Prüfung)
 
 Ohne offenen Port 80: Let's Encrypt prüft einen TXT-Record im DNS. Mit einem DNS-Provider legt das Gateway ihn selbst an, wartet, bis er auf allen autoritativen Nameservern steht, und entfernt ihn danach wieder — auch bei der automatischen Erneuerung. Fremde TXT-Records bleiben unberührt. Ohne Provider setzt du ihn von Hand.
