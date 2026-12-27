@@ -1900,25 +1900,23 @@ def test_sammellauf_anzeige_mit_echten_zustaenden(seite):
     'LAEUFT', bleibt der Text roh („laeuft“), ohne Knöpfe und OHNE Nachladen —
     „0 von 1 erledigt“ bis zum Neuladen der Seite."""
     import sammelbestellung as sb
-    pg = seite("/smime", breite=1280)
+    import json
+    stand = {"lauf": None}
+    # Antwort am Netz statt einer ersetzten Funktion: Sie gilt auch, wenn die Seite zwischendurch neu lädt.
+    pg = seite("/smime", breite=1280, vorher=lambda p: p.route("**/api/smime/sammel/lauf", lambda r: r.fulfill(
+        status=200, content_type="application/json", body=json.dumps({"ok": True, "lauf": stand["lauf"]}))))
     pg.wait_for_load_state("networkidle")
-    pg.evaluate("""() => {
-      if (!document.getElementById('sammel-lauf')) {
-        const d = document.createElement('div'); d.id = 'sammel-lauf'; d.className = 'sammel-lauf';
-        document.body.appendChild(d);
-      }
-      window.__lauf = null;
-      const echt = getJSON;
-      window.getJSON = async (url) => url.includes('/api/smime/sammel/lauf')
-        ? {ok: true, lauf: window.__lauf} : echt(url);
-    }""")
 
     def zeige(lauf):
-        # In EINEM Schritt anzeigen und ablesen: Dazwischen kann die erste Abfrage der Seite noch antworten
-        # („kein Lauf“) und den Kasten wieder ausblenden.
-        return pg.evaluate("""async l => { window.__lauf = l; await sammelLaufPollen();
+        # In EINEM Schritt anzeigen und ablesen: Dazwischen kann eine andere Abfrage der Seite antworten.
+        stand["lauf"] = lauf
+        return pg.evaluate("""async () => {
+          if (!document.getElementById('sammel-lauf')) {
+            const d = document.createElement('div'); d.id = 'sammel-lauf'; d.className = 'sammel-lauf'; document.body.appendChild(d);
+          }
+          await sammelLaufPollen();
           const z = document.getElementById('sammel-lauf');
-          return [z.innerText, z.dataset.zustand, _sammelTimer !== null && _sammelTimer !== undefined]; }""", lauf)
+          return [z.innerText, z.dataset.zustand, _sammelTimer !== null && _sammelTimer !== undefined]; }""")
 
     text, zustand, timer = zeige({"status": sb.LAEUFT, "gesamt": 2, "aktuell": "b@x.example", "meldung": "",
                                   "erledigt": [{"email": "a@x.example", "ok": True, "phase": "waiting_challenge"}]})
@@ -4281,11 +4279,6 @@ def test_update_seite_rueckmeldungen(seite):
     assert "Läuft wieder mit v1." in offen and "Traceback" not in offen
     pg.click("#upd-status summary")
     assert "Kanal „Beta“: x" in pg.locator("#upd-status pre").inner_text()
-    # Escape schließt „Neuerungen in …“
-    pg.evaluate("showWhatsNew()")
-    assert pg.locator("#whats-new-overlay").is_visible()
-    pg.keyboard.press("Escape")
-    assert not pg.locator("#whats-new-overlay").is_visible()
 
 
 def test_neustart_meldet_sich_und_laedt_nach_rueckkehr_neu(seite):

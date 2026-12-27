@@ -52,12 +52,65 @@ def test_schalter_gilt_auf_allen_seiten(einstellungen, seite):  # noqa: F811
     assert pg.locator("#hosts-eintraege").is_visible()
 
 
+def _aenderungen(pg):
+    pg.route("**/api/system/changelog*", lambda r: r.fulfill(status=200, content_type="application/json", body=json.dumps(
+        {"entries": [f"## v1.0.{n} — Fassung {n}\n\n- **Neu:** <b>x</b> {n}" for n in range(8, 0, -1)]})))
+
+
+def test_was_ist_neu_ist_ein_fenster_mit_den_letzten_acht(einstellungen, seite):  # noqa: F811
+    pg = seite("/settings/betrieb", breite=1200, vorher=_aenderungen)
+    gefragt = []
+    pg.on("request", lambda r: gefragt.append(r.url) if "system/changelog" in r.url else None)
+    knopf, fenster = pg.locator("#cl-btn"), pg.locator("#whats-new-overlay")
+    # Dreimal öffnen, je ein anderer Weg hinaus. Der Knopf bleibt, was er ist.
+    for zu in (lambda: pg.keyboard.press("Escape"), lambda: pg.mouse.click(5, 400), lambda: pg.click("#whats-new-zu")):
+        knopf.click()
+        fenster.wait_for(state="visible")
+        assert knopf.inner_text().strip() == "Was ist neu?"
+        assert pg.locator("#whats-new-title").inner_text() == "Letzte Änderungen"
+        assert pg.locator("#whats-new-body > div").count() == 8 and "<b>x</b> 8" in pg.locator("#whats-new-body").inner_text()
+        zu()
+        fenster.wait_for(state="hidden")
+    assert len(gefragt) == 3 and all(u.endswith("n=8") for u in gefragt)
+    # Klick im Fenster schließt nicht.
+    knopf.click()
+    pg.click("#whats-new-title")
+    assert fenster.is_visible()
+    pg.context.close()
+
+
+def test_verweis_beim_update_nutzt_dasselbe_fenster(einstellungen, seite):  # noqa: F811
+    def vorher(pg):
+        _aenderungen(pg)
+        pg.route("**/api/system/update/check*", lambda r: r.fulfill(status=200, content_type="application/json", body=json.dumps(
+            {"available": True, "latest": "v9.9.9", "changelog_entries": [{"header": "## v9.9.9 — Neu", "body": "Text"}]})))
+    pg = seite("/settings/betrieb", breite=1200, vorher=vorher)
+    pg.evaluate("checkUpdate()")
+    pg.locator("#upd-check-result a", has_text="Was ist neu?").click()
+    assert pg.locator("#whats-new-title").inner_text() == "Neuerungen in v9.9.9"
+    assert pg.locator("#whats-new-body > div").count() == 1
+    pg.context.close()
+
+
+def test_nicht_abrufbare_aenderungen_nennen_den_grund(einstellungen, seite):  # noqa: F811
+    pg = seite("/settings/betrieb", breite=1200, vorher=lambda p: p.route("**/api/system/changelog*", lambda r: r.abort()))
+    pg.click("#cl-btn")
+    pg.locator("#whats-new-body", has_text="Nicht abrufbar").wait_for()
+    pg.context.close()
+
+
 def test_fassung_in_der_fusszeile_oeffnet_was_ist_neu(einstellungen, seite):  # noqa: F811
     pg = seite("/log/warteschlange", breite=1200)
     pg.locator("#ueber-fuss a", has=pg.locator("#ueber-version")).click()
     pg.wait_for_url("**/settings/betrieb#neuerungen")
-    pg.wait_for_selector("#upd-changelog", state="visible")
-    assert pg.locator("#cl-btn").inner_text().strip() == "Neuerungen ausblenden"
+    fenster = pg.locator("#whats-new-overlay")
+    fenster.wait_for(state="visible")
+    pg.keyboard.press("Escape")
+    fenster.wait_for(state="hidden")
+    # Auf derselben Seite noch einmal: Der Klick öffnet wieder.
+    pg.locator("#ueber-fuss a", has=pg.locator("#ueber-version")).click()
+    fenster.wait_for(state="visible")
+    pg.context.close()
 
 
 def test_schalter_gilt_auch_auf_den_uebrigen_seiten(einstellungen, seite):  # noqa: F811

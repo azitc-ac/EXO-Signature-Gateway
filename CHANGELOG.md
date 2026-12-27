@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.207 — 2026-12-27 — „Was ist neu?“ öffnet immer dasselbe Fenster
+
+- **Einstellungen → Betrieb:** Der Knopf „Was ist neu?“ klappte bisher weiter unten auf der Seite eine Liste auf und mit demselben Klick wieder zu. Jetzt öffnet er ein Fenster mit den letzten acht Fassungen. Es ist dasselbe, das der Verweis bei einem verfügbaren Update und die Fassungsnummer in der Fußzeile öffnen. Es schließt mit Esc, mit einem Klick daneben oder mit ✕.
+
+**Zu tun:** Nichts.
+
 ## v1.17.206 — 2026-12-27 — Mailfluss: „Ausnahmen“ zeigt nur, was in der Betriebsart wirkt
 
 - **Graph-only und Graph++:** Die Karte „Ausnahmen“ zeigte dort immer eine gelbe Warnung, auch ohne eine einzige Ausnahme. Jetzt bietet sie nur an, was in diesen Betriebsarten wirkt: die Post eines fremden Tenants weiterreichen. Ein Satz sagt, dass es die beiden anderen Arten nur mit „SMTP Port 25“ gibt.
