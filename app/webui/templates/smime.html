@@ -903,11 +903,10 @@ async function _fetchAcmeStatus(email) {
 
 // ── Laufende Bestellung bei einer Zertifizierungsstelle ─────────────────────
 // Nachgefasst wird ENGMASCHIG und dann immer seltener: 5s, 10s, 20s, 30s, 60s.
-// Der Hintergrundlauf holt Bestellungen alle 15 Minuten ab — als alleinige
-// Rückmeldung ist das unbrauchbar, wenn jemand gerade eben bestätigt hat.
+// Nur für die Anzeige: Bestätigt und eingespielt wird auf dem Server, im selben
+// Takt und auch ohne offene Seite (hub_orders.nachfassen).
 const _HUB_ABSTAENDE = [5000, 10000, 20000, 30000, 60000];
 const _hubTimer = {};
-const _hubConfirmed = {};   // je Postfach nur einmal bestätigen
 
 function _hubOrderEl(email) {
   return document.getElementById('hub-order-' + email.replace(/[@.]/g, '_'));
@@ -1032,17 +1031,8 @@ async function _pollHubOrder(email, versuch) {
   if (!d.ok) return;
   _renderHubOrder(email, d);
   if (!d || !d.aktiv) { delete _hubTimer[email]; return; }
-  // Automatik: EINMAL je Wartezustand auslösen, nicht bei jedem Nachfassen —
-  // sonst ruft eine offene Seite im Minutentakt bei der Zertifizierungsstelle
-  // an. Bewusst hier und nicht in der Textfunktion: Diese erzeugt Anzeige,
-  // keine Wirkung nach aussen.
-  if (d.wartet_auf_nutzer && d.einwilligung && d.bestaetigungslink && !_hubConfirmed[email]) {
-    _hubConfirmed[email] = true;
-    sendJSON('POST', '/api/smime/hub-order/' + encodeURIComponent(email) + '/bestaetigen');
-  }
   if (d.status === 'issued') {
-    // Nicht auf den Hintergrundlauf warten (bis zu 15 Minuten): Das Zertifikat
-    // liegt bereit, das Einspielen dauert Sekunden.
+    // Das Zertifikat liegt bereit, das Einspielen dauert Sekunden: nicht auf den nächsten Takt warten.
     await sendJSON('POST', '/api/smime/hub-order/' + encodeURIComponent(email) + '/abholen');
     setTimeout(() => location.reload(), 1500);
     return;

@@ -402,10 +402,21 @@ def _dran(name: str, z: dict, jetzt: datetime) -> bool:
     return zuletzt is None or jetzt >= zuletzt + timedelta(minutes=RUHIG_ABSTAND_MIN)
 
 
+_durchgang = threading.Lock()
+
+
 async def nachholen() -> int:
-    """Takt: alle Sammelzustände weiterbringen. Gibt die Zahl der Durchgänge zurück."""
-    if not _DIR.is_dir():
+    """Alle Sammelzustände weiterbringen: im Takt und gleich nach einer Bestätigung (hub_orders.nachfassen).
+    Nie zwei zugleich, sonst ginge die Erfolgsmail doppelt hinaus. Gibt die Zahl der Durchgänge zurück."""
+    if not _DIR.is_dir() or not _durchgang.acquire(blocking=False):
         return 0
+    try:
+        return await _nachholen()
+    finally:
+        _durchgang.release()
+
+
+async def _nachholen() -> int:
     an = aktiv()
     n = 0
     jetzt = datetime.now(timezone.utc)

@@ -5,6 +5,15 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.194 — 2026-12-27 — S/MIME: Bestellungen kommen auch ohne offene Seite zügig voran
+
+- **Certum und andere Bestellungen über den Hub:** In der ersten Stunde nach der Bestellung fragt das Gateway den Stand jetzt selbst engmaschig ab (sofort, nach 5, 10, 20 und 30 Sekunden, dann jede Minute), bestätigt mit der Einwilligung des Postfachinhabers und spielt das Zertifikat ein. Bisher ging das nur so schnell, solange die S/MIME-Seite offen war, sonst alle 15 Minuten. Das gilt auch für Sammelbestellungen, automatische Bestellungen und Verlängerungen.
+- **Sammelbestellungen:** Abgefragt wird nacheinander, höchstens 30-mal in der Minute. Bei 100 offenen Bestellungen ist jede etwa alle drei bis vier Minuten dran.
+- **S/MIME-Seite:** Sie zeigt den Stand nur noch an und löst die Bestätigung nicht mehr selbst aus.
+- **Mails der Zertifizierungsstelle:** Die Mail mit dem Bestätigungslink wird gleich nach der Bestätigung verschoben (bei eingeschalteter Erfolgsmail).
+
+**Zu tun:** Nichts.
+
 ## v1.17.193 — 2026-12-27 — S/MIME: Ankündigung der Verlängerung und Bitte um Zustimmung in einer Mail
 
 - **Eine Mail statt zwei (CASTLE und Hub):** Fehlt die Zustimmung des Postfachinhabers, enthält die Ankündigung der Verlängerung gleich den Link zum Zustimmen oder Ablehnen. Bisher kam 14 Tage später eine zweite Mail. Der Link gilt bis zum Bestelltag, mindestens 14 Tage (bisher 7), und das Datum steht in der Mail. Kommt keine Antwort, fragt das Gateway erst nach Ablauf des Links erneut.

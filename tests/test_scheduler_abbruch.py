@@ -83,7 +83,7 @@ def test_band_zeigt_abgebrochene_laeufe(monkeypatch):
 
 
 def test_jeder_lauf_hat_einen_anzeigenamen():
-    rumpf = inspect.getsource(scheduler._loop)
+    rumpf = inspect.getsource(scheduler._loop) + inspect.getsource(scheduler._nachfass_schleife)
     namen = set(re.findall(r"_job\('_([a-z_]+)'", rumpf))
     assert len(namen) >= 20
     assert namen == set(scheduler.LAUF_NAMEN), namen ^ set(scheduler.LAUF_NAMEN)

@@ -1125,51 +1125,18 @@ async def api_smime_durchsicht(request: Request, _=Depends(_require_admin)):
 _WARTET_AUF_BESTAETIGUNG = {"submitted", "pending", "waiting"}
 
 
-@router.post("/api/smime/hub-order/{email}/bestaetigen")
-async def api_hub_order_bestaetigen(email: str, user: str = Depends(_require_admin)):
-    """Die Bestätigung bei der Zertifizierungsstelle selbst auslösen.
-
-    Getrennt von der Statusabfrage, obwohl beide denselben Link brauchen: Die
-    Abfrage ist eine Anzeige und läuft alle paar Sekunden; dies hier greift nach
-    aussen und darf nicht als Nebenwirkung eines Blicks passieren.
-    """
-    import hub_orders
-
-    import einwilligung
-    adresse = (email or "").strip().lower()
-    if not einwilligung.liegt_vor(adresse):
-        raise HTTPException(400, "Für dieses Postfach fehlt die Einwilligung, in seinem Namen "
-                                 "zu bestätigen — bei dieser Bestellung klickt der Postfachinhaber den Link selbst.")
-
-    offen = [m for m in hub_orders.list_pending()
-             if (m.get("email") or "").lower() == adresse]
-    if not offen:
-        return JSONResponse({"ok": True, "aktiv": False})
-    meta = sorted(offen, key=lambda m: m.get("created") or "")[-1]
-    if hub_orders.ist_vorab(meta):
-        return JSONResponse({"ok": False, "message": "Der Hub hat die Bestellung noch nicht bestätigt."})
-    if meta.get("bestaetigt_am"):
-        return JSONResponse({"ok": True, "message": "Bereits bestätigt."})
-
-    ok, meldung = await hub_orders.bestaetigen(meta)
-    log.info("Bestätigung für %s ausgelöst durch %s: %s", adresse, user, meldung)
-    return JSONResponse({"ok": ok, "message": meldung})
-
-
 @router.post("/api/smime/hub-order/{email}/abholen")
 async def api_hub_order_abholen(email: str, user: str = Depends(_require_admin)):
     """Ein bereitliegendes Zertifikat sofort einspielen.
 
-    Sonst spielt erst der Hintergrundlauf ein, der in Abständen von 15 Minuten
-    arbeitet: Die Oberfläche zeigte „ausgestellt — wird eingespielt", und nach
-    dem Bestätigen verginge bis zu eine Viertelstunde, obwohl das Zertifikat
-    bereitliegt.
+    Sonst spielt es erst der nächste Takt des Servers ein (hub_orders.nachfassen,
+    nach einer Stunde alle 15 Minuten).
 
     `poll_all()` ist idempotent — es holt genau die Vorgänge, die offen sind, und
     entfernt sie danach. Ein zusätzlicher Aufruf schadet deshalb nicht.
     """
     import hub_orders
-    fertig = await hub_orders.poll_all()
+    fertig = await hub_orders.poll_all(email.strip().lower())
     return JSONResponse({"ok": True, "eingespielt": fertig})
 
 

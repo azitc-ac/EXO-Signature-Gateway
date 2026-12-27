@@ -270,9 +270,9 @@ def _remove(order_id: str) -> None:
     (_DIR / f"{order_id}.key").unlink(missing_ok=True)
 
 
-async def poll_all() -> int:
-    """Alle offenen Orders abfragen (Hub bzw. DigiCert-Direkt je nach source).
-    Rückgabe: Anzahl abgeschlossener.
+async def poll_all(email: str = "") -> int:
+    """Alle offenen Orders abfragen (Hub bzw. DigiCert-Direkt je nach source), mit
+    `email` nur die dieses Postfachs. Rückgabe: Anzahl abgeschlossener.
 
     ⚠️ Je Bestellung höchstens ein Abholen zugleich. Seite (`/abholen`) und
     Hintergrundlauf können dieselbe ausgestellte Bestellung gleichzeitig
@@ -283,17 +283,20 @@ async def poll_all() -> int:
     """
     done = await _alle_vorab_klaeren()
     for meta in list_pending():
-        order_id = meta["order_id"]
-        if ist_vorab(meta):
+        if ist_vorab(meta) or (email and (meta.get("email") or "").strip().lower() != email):
             continue
-        if not _beanspruchen("abholen", order_id):
-            continue
-        try:
-            if (_DIR / f"{order_id}.json").exists():
-                done += await _abholen(meta)
-        finally:
-            _freigeben("abholen", order_id)
+        done += await _abholen_gesperrt(meta)
     return done
+
+
+async def _abholen_gesperrt(meta: dict) -> int:
+    order_id = meta["order_id"]
+    if not _beanspruchen("abholen", order_id):
+        return 0
+    try:
+        return await _abholen(meta) if (_DIR / f"{order_id}.json").exists() else 0
+    finally:
+        _freigeben("abholen", order_id)
 
 
 async def _abholen(meta: dict) -> int:
@@ -359,6 +362,83 @@ async def _abholen(meta: dict) -> int:
         except (KeyError, ValueError):
             pass
     return 0
+
+
+# ── Nachfassen gleich nach der Bestellung ────────────────────────────────────
+# Zustand abfragen, bestätigen, einspielen — für jede offene Bestellung, ob eine Seite offen ist oder nicht
+# (Sammellauf, automatische Bestellung, Verlängerung). Eigener Faden (scheduler._nachfass_schleife): Die Schleife des
+# Zeitplaners dreht sich nur einmal je Minute und wartet auf ihre übrigen Läufe.
+ABSTAENDE_S = (0, 5, 10, 20, 30, 60)     # vor der 1., 2., … Abfrage; danach bleibt es beim letzten
+# Certum schickt die Mail nach Sekunden bis zwei Minuten und stellt rund sechs Minuten nach der Bestätigung aus. Was
+# nach einer Stunde noch offen ist, wartet auf einen Menschen oder hängt: Dafür genügt der Lauf alle 15 Minuten.
+NACHFASSEN_BIS = timedelta(hours=1)
+# Nacheinander, höchstens eine Bestellung je RUNDE_S: Jede Abfrage kostet Aufrufe beim Hub, bei der Stelle dahinter und
+# im Postfach. 100 Bestellungen eines Sammellaufs ergeben so höchstens 30 Abfragen in der Minute statt 100
+# gleichzeitiger; jede ist alle drei bis vier Minuten dran, und eine neue kommt vor
+# denen, die schon abgefragt wurden.
+RUNDE_S = 2
+_nachfassen_stand: dict[str, tuple[int, float]] = {}      # Kennung → (Zahl der Abfragen, nächste fällig: monotonic)
+
+
+def _nachfassen_faellig(jetzt: float) -> dict | None:
+    """Die nächste Bestellung, die dran ist: die mit den wenigsten Abfragen, darunter die am längsten fällige."""
+    import einwilligung
+    faellig, gesehen = [], set()
+    for meta in list_pending():
+        oid = meta["order_id"]
+        beginn = [meta.get("created") or ""]
+        if e := einwilligung.liegt_vor(meta.get("email") or ""):
+            beginn.append(e.get("am") or "")       # kam die Einwilligung später, beginnt die Stunde dort
+        try:
+            alter = datetime.now(timezone.utc) - max(datetime.fromisoformat(b) for b in beginn if b)
+        except (ValueError, TypeError):
+            continue
+        if alter > NACHFASSEN_BIS:
+            continue
+        gesehen.add(oid)
+        n, wann = _nachfassen_stand.setdefault(oid, (0, jetzt + ABSTAENDE_S[0]))
+        if wann <= jetzt:
+            faellig.append((n, wann, oid, meta))
+    for oid in set(_nachfassen_stand) - gesehen:
+        del _nachfassen_stand[oid]
+    return min(faellig, key=lambda f: f[:3])[3] if faellig else None
+
+
+async def nachfassen(jetzt: float) -> bool:
+    """EINE fällige Bestellung weiterbringen. False, wenn keine dran war."""
+    meta = _nachfassen_faellig(jetzt)
+    if not meta:
+        return False
+    oid = meta["order_id"]
+    n = _nachfassen_stand[oid][0] + 1
+    # Vor der Abfrage weiterstellen: Auch eine gescheiterte rückt nach hinten.
+    _nachfassen_stand[oid] = (n, jetzt + ABSTAENDE_S[min(n, len(ABSTAENDE_S) - 1)])
+    if ist_vorab(meta):
+        await vorab_klaeren(meta)
+        return True
+    if _selbst_bestaetigen(meta) and not meta.get("bestaetigung_fehler_am"):
+        # Nach einem Fehlschlag nicht jede Minute wieder bei der Stelle anklopfen, das macht der 15-Minuten-Lauf.
+        ok, meldung = await bestaetigen(meta)
+        if ok:
+            await _ca_mails_gleich()
+        if ok or meldung == KEINE_MAIL:
+            return True
+    await _abholen_gesperrt(meta)
+    return True
+
+
+def _selbst_bestaetigen(meta: dict) -> bool:
+    import einwilligung
+    return (meta.get("source") != "digicert_direct" and not ist_vorab(meta) and not meta.get("bestaetigt_am")
+            and bool(einwilligung.liegt_vor(meta.get("email") or "")))
+
+
+async def _ca_mails_gleich() -> None:
+    """Gerade bestätigt: Die Mail mit dem Link gleich verschieben statt beim nächsten Takt."""
+    import ca_mails
+    import settings_store
+    if not settings_store.nur_notbetrieb():
+        await ca_mails.nachholen()
 
 
 def poll_all_sync() -> int:
@@ -540,6 +620,7 @@ async def _posteingang_ews(email: str, ref: str, seit: str) -> list | None:
 
 async def bestaetigungen_nachholen() -> int:
     """Offene Bestellungen bestätigen, sofern die Automatik dafür aktiviert ist.
+    In der ersten Stunde macht das schon `nachfassen`; hier kommt der Rest dran.
 
     ⚠️ WARUM SERVERSEITIG. Liefe die automatische Bestätigung nur aus einer
     geöffneten Browser-Seite heraus (der Fortschritts-Abruf der S/MIME-Seite
@@ -560,17 +641,11 @@ async def bestaetigungen_nachholen() -> int:
 
     Gibt die Anzahl der ausgelösten Bestätigungen zurück.
     """
-    import einwilligung
-
     n = 0
     await _alle_vorab_klaeren()      # eine eben gefundene Bestellung gleich mit bestätigen
     for meta in list_pending():
         adresse = (meta.get("email") or "").lower()
-        if ist_vorab(meta):
-            continue
-        if meta.get("bestaetigt_am") or not adresse:
-            continue
-        if not einwilligung.liegt_vor(adresse):
+        if not _selbst_bestaetigen(meta):
             continue
         try:
             ok, _ = await bestaetigen(meta)
@@ -585,14 +660,13 @@ async def bestaetigen(meta: dict) -> tuple[bool, str]:
     """Eine offene Bestellung bei der Zertifizierungsstelle bestätigen und das
     Ergebnis in der Metadatei festhalten.
 
-    ⚠️ EIN Weg für den Hintergrundlauf UND den Knopf/die Automatik der
-    S/MIME-Seite. Eine eigene Kopie, die `bestaetigt_am` nicht setzt, ließe die
+    ⚠️ EIN Weg für das Nachfassen und den 15-Minuten-Lauf; die S/MIME-Seite
+    zeigt nur an. Eine eigene Kopie, die `bestaetigt_am` nicht setzt, ließe die
     Anzeige eine längst bestätigte Bestellung weiter für „wartet auf den
     Postfachinhaber“ halten und den Link anbieten — ein zweiter Klick endet bei
     Certum mit „The order is being processed“.
 
-    ⚠️ HÖCHSTENS EIN AUFRUF JE BESTELLUNG ZUGLEICH. Lesen Seite und
-    Hintergrundlauf beide `bestaetigt_am` als leer und schicken je einen POST,
+    ⚠️ HÖCHSTENS EIN AUFRUF JE BESTELLUNG ZUGLEICH. Lesen beide Läufe `bestaetigt_am` als leer und schicken je einen POST,
     bekommt der zweite von Certum HTTP 400 („being processed“), und wer ihn
     ausgelöst hat, sieht „abgelehnt“ — obwohl der erste mit 202 bestätigt
     hat. Wer zu spät kommt, ruft nicht mehr nach aussen, und
@@ -620,6 +694,9 @@ def _bestaetigt_am(order_id: str) -> str:
         return ""
 
 
+KEINE_MAIL = "Keine Bestätigungsmail gefunden."
+
+
 async def _bestaetigen(meta: dict) -> tuple[bool, str]:
     import ca_bestaetigung
     import hub_client
@@ -638,7 +715,7 @@ async def _bestaetigen(meta: dict) -> tuple[bool, str]:
         return True, "Bereits bestätigt (Zertifizierungsstelle hat angenommen)."
     link = await bestaetigungslink(adresse, res.get("ref", ""), meta.get("created", ""))
     if not link:
-        return False, "Keine Bestätigungsmail gefunden."
+        return False, KEINE_MAIL
     ok, meldung = await ca_bestaetigung.bestaetigen(link)
     log.info("hub_orders: Bestätigung für %s (%s): %s", adresse, meta["order_id"], meldung)
     if ok:

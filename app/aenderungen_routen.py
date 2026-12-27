@@ -132,7 +132,6 @@ ROUTEN: dict[str, R | str] = {
     "POST /api/smime/einwilligung/{email}": R(ZERT, "Einwilligung bearbeitet", ("email", "aktion")),
     "POST /api/smime/hub-order/{email}/abbrechen": R(ZERT, "Bestellung abgebrochen", ("email",)),
     "POST /api/smime/hub-order/{email}/abholen": R(ZERT, "Bestelltes Zertifikat abgeholt", ("email",)),
-    "POST /api/smime/hub-order/{email}/bestaetigen": R(ZERT, "Bestellung bei der Zertifizierungsstelle bestätigt", ("email",)),
     "POST /api/smime/renewal/initiate/{email}": R(ZERT, "Zertifikat bestellt", ("email",)),
     "POST /api/smime/renewal/clear/{email}": R(ZERT, "Laufende Bestellung verworfen", ("email",)),
     "POST /api/smime/renewal/notify/{email}": R(ZERT, "Hinweis zur Erneuerung verschickt", ("email",)),

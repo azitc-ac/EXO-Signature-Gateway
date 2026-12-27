@@ -1342,6 +1342,7 @@ LAUF_NAMEN = {
     "refresh_mailbox_cache": "Postfachliste aktualisieren",
     "refresh_smtp_acl": "Zugriffsliste der Microsoft-Adressen",
     "poll_hub_orders": "Bestellungen beim Hub abfragen",
+    "hub_nachfassen": "Frische Zertifikatsbestellungen weiterbringen",
     "ca_mails_nachholen": "Mails der Zertifizierungsstelle ersetzen",
     "refresh_mailbox_health": "Statusprüfung der Postfächer",
     "retry_held_deliveries": "Zurückgehaltene Post nachstellen",
@@ -1378,7 +1379,7 @@ _abgebrochen: dict[str, tuple[float, str]] = {}
 # Quell-IP-Liste), Zustellung an die Kopie, Direktversand samt Probe, Plattenplatz. Alles andere liest oder
 # schreibt Objekte im Tenant (Postfächer, Gruppen, Regeln, Katalog, Abwesenheit, Berichte) und ruht.
 NUR_NOTBETRIEB_ERLAUBT = frozenset({
-    "_run_daily", "_refresh_smtp_acl", "_poll_hub_orders", "_retry_held_deliveries", "_sync_notbetrieb",
+    "_run_daily", "_refresh_smtp_acl", "_poll_hub_orders", "_hub_nachfassen", "_retry_held_deliveries", "_sync_notbetrieb",
     "_direktversand_probe", "_dkim_wechsel", "_plattenplatz", "_zert_bedingungen",
     "_portal_zustellung", "_update_pruefung",
 })
@@ -1497,9 +1498,23 @@ def _loop() -> None:
         time.sleep(60)
 
 
+def _hub_nachfassen() -> None:
+    import hub_orders
+    asyncio.run(hub_orders.nachfassen(time.monotonic()))
+
+
+def _nachfass_schleife() -> None:
+    """Eigener Faden, weil `_loop` nur einmal je Minute dreht und auf ihre übrigen Läufe wartet."""
+    import hub_orders
+    while True:
+        _job('_hub_nachfassen', _hub_nachfassen)
+        time.sleep(hub_orders.RUNDE_S)
+
+
 def start() -> None:
     t = threading.Thread(target=_loop, daemon=True, name="scheduler")
     t.start()
+    threading.Thread(target=_nachfass_schleife, daemon=True, name="scheduler-nachfassen").start()
     log.info("Scheduler started")
 
 

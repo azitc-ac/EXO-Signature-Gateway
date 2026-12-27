@@ -183,27 +183,15 @@ def test_zeitplaner_bestaetigt_vor_dem_abfragen(monkeypatch):
         f"Zeitplaner ruft nicht beides in dieser Reihenfolge: {ablauf}")
 
 
-# ── Bestätigung über die S/MIME-Seite: derselbe Weg ──────────────────────────
+# ── Bestätigt wird an einer Stelle, die S/MIME-Seite zeigt nur an ────────────
 # Eine eigene Kopie, die `bestaetigt_am` nicht setzt, ließe die Anzeige weiter
 # „Wartet auf Bestätigung“ samt Link anbieten; ein zweiter Klick endet bei der
 # CA mit „The order is being processed or has been canceled“.
 
-def test_seite_bestaetigt_ueber_denselben_weg(offen):
-    import asyncio
-    from webui.routen import smime
-    tmp, aufgerufen = offen
-    asyncio.run(smime.api_hub_order_bestaetigen("mit@x.example", user="admin"))
-    assert len(aufgerufen) == 1
-    assert json.loads((tmp / "o1.json").read_text()).get("bestaetigt_am"), (
-        "Bestätigung über die Seite hinterlässt keinen Merkposten")
-    asyncio.run(smime.api_hub_order_bestaetigen("mit@x.example", user="admin"))
-    assert len(aufgerufen) == 1, "zweiter Aufruf klopfte erneut bei der CA an"
-
-
 def test_status_nach_bestaetigung_wartet_nicht_mehr(offen):
     import asyncio
     from webui.routen import smime
-    asyncio.run(smime.api_hub_order_bestaetigen("mit@x.example", user="admin"))
+    assert _lauf() == 1
     d = json.loads(asyncio.run(smime.api_hub_order_status("mit@x.example", user="admin")).body)
     assert d["wartet_auf_nutzer"] is False
     assert d["bestaetigt_am"] and not d["bestaetigungslink"]
@@ -218,8 +206,7 @@ def test_nur_hub_orders_ruft_die_ca_bestaetigung():
 
 
 def test_gleichzeitige_aufrufe_bestaetigen_nur_einmal(offen, monkeypatch):
-    """Seite (Webserver-Schleife) und Hintergrundlauf (Scheduler-Thread mit
-    eigener Schleife) zugleich: nur EIN POST bei der Zertifizierungsstelle.
+    """Nachfassen und 15-Minuten-Lauf (zwei Fäden, je eigene Schleife) zugleich: nur EIN POST bei der Zertifizierungsstelle.
 
     Ohne Sperre lesen beide `bestaetigt_am` leer und POSTen beide; der zweite
     bekommt HTTP 400, und die Oberfläche meldet „abgelehnt“.
