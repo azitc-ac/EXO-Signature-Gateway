@@ -1497,22 +1497,13 @@ class SignatureHandler:
                 return "250 OK"
 
             # ── Calendar item passthrough (Termine, Einladungen, iCalendar) ────
-            # Mails mit text/calendar-Teil (Besprechungsanfragen, Absagen, Updates)
-            # werden unverändert weitergeleitet — keine Signatur, kein S/MIME.
-            def _has_calendar_part(m: email.message.Message) -> bool:
-                if m.get_content_type().lower() == "text/calendar":
-                    return True
-                if m.is_multipart():
-                    for part in m.walk():
-                        if part.get_content_type().lower() == "text/calendar":
-                            return True
-                return False
-
-            if _has_calendar_part(msg):
+            # Besprechungsanfragen, Absagen und Updates werden unverändert weitergeleitet — keine Signatur, kein
+            # S/MIME. Eine Mail mit angehängter Kalenderdatei ist keine Einladung und läuft normal weiter.
+            if client_smime.hat_einladung(msg):
                 if _durchreichen_unerlaubt(msg, sender, recipients, _von_aussen):
-                    _durchreichen_melden(sender, recipients, "Termine, Einladungen und Mails mit Kalenderdatei",
+                    _durchreichen_melden(sender, recipients, "Termine und Einladungen",
                                          "Sende den Termin ohne Verschlüsselung und schreib Vertrauliches in eine eigene Mail.")
-                    _audit("smime_encrypt_fehler", error="Termin oder Kalenderdatei, Verschlüsselung nicht möglich")
+                    _audit("smime_encrypt_fehler", error="Termin oder Einladung, Verschlüsselung nicht möglich")
                     return "250 OK"
                 log.info("Calendar item (text/calendar) from=%s — forwarding as-is", sender)
                 reinject.send(sender, recipients, loop_detector.mark_as_signed_bytes(raw))

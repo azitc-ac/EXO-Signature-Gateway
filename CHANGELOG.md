@@ -5,6 +5,13 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.227 — 2026-12-28 — Verschlüsselungsregel gilt auch bei angehängter Kalenderdatei
+
+- **Sicherheit:** Hing an einer Mail eine Kalenderdatei (`.ics`) oder eine Mail mit einer Einladung, hielt das Gateway die ganze Mail für einen Termin und gab sie unverändert weiter: ohne Signatur und trotz S/MIME-Regel „Verschlüsseln“ offen, ohne Hinweis an den Absender. Mit `#enc` im Betreff oder dem Knopf im Add-in wurde sie angehalten. Betroffen sind auch frühere Fassungen, darunter 1.17.1.
+- Jetzt gelten für solche Mails dieselben Regeln wie für jede andere Mail mit Anhang, auch mit `#enc` und dem Knopf. Einladungen, Absagen und Antworten darauf bleiben unverändert.
+
+**Zu tun:** Nichts.
+
 ## v1.17.226 — 2026-12-27 — CASTLE: Bestellung wartet, bis die Antwort zugestellt ist
 
 - **CASTLE:** Konnte das Gateway die Antwort auf die Prüfmail nicht gleich zustellen, legte es sie in die Warteschlange und ließ CASTLE trotzdem sofort prüfen. Die Bestellung scheiterte dann, und bei einer Erneuerung war das alte Zertifikat schon widerrufen: Das Postfach signierte nicht mehr. Jetzt wartet die Bestellung, solange die Antwort in der Warteschlange des Gateways oder des Direktversands liegt, und geht danach von selbst weiter, auch nach einem Neustart. Die S/MIME-Seite zeigt das beim Postfach an.

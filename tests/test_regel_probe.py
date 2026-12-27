@@ -212,7 +212,7 @@ def test_handler_erkennung_vor_jedem_zustellweg():
     assert src.index('"tenant_fremd"') < probe
     assert src.count("regel_probe.erkennen(") == 1
     for spaeter in ('settings_store.get("SMIME_HARVEST_RCPT")', 'decoded_subject.startswith("ACME: ")',
-                    '(msg.get("Auto-Submitted")', "if _has_calendar_part(msg):",
+                    '(msg.get("Auto-Submitted")', "if client_smime.hat_einladung(msg):",
                     "smime_decrypt.decrypt(", "# ── Loop detection",
                     # erster Rückweg in handle_DATA (die Tenant-Weiterleitung davor
                     # gilt nur FREMDEN Tenants und nutzt _relay_to_target)

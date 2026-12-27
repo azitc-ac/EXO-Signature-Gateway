@@ -539,6 +539,53 @@ def test_termin_geht_trotz_regel_durch(anlage, tmp_path, art):
     assert meldungen == [] and len(anlage["zugestellt"]) == 1
 
 
+_VCAL = b"BEGIN:VCALENDAR\r\nEND:VCALENDAR\r\n"
+_ICS = b'Content-Type: text/calendar; name="t.ics"\r\nContent-Disposition: attachment; filename="t.ics"\r\n\r\n' + _VCAL
+_GEMISCHT = b'Content-Type: multipart/mixed; boundary="M"\r\n\r\n--M\r\nContent-Type: text/plain\r\n\r\nGehalt\r\n--M\r\n%s--M--\r\n'
+ICS_ANHANG = _GEMISCHT % _ICS
+EINLADUNG_ALS_EML = _GEMISCHT % (b"Content-Type: message/rfc822\r\nContent-Disposition: attachment\r\n\r\nSubject: x\r\n"
+                                 + KALENDER.replace(b'"M"', b'"K"').replace(b"--M", b"--K") + b"\r\n")
+
+
+@pytest.mark.parametrize("koerper", [ICS_ANHANG, EINLADUNG_ALS_EML], ids=["ics", "eml"])
+@pytest.mark.parametrize("wunsch", ["regel", "enc"])
+def test_kalenderdatei_im_anhang_umgeht_die_verschluesselung_nicht(anlage, koerper, wunsch):
+    """Eine angehängte Kalenderdatei macht aus der Mail keinen Termin. Ohne Zertifikat des Empfängers: nicht zugestellt."""
+    anlage["werte"]["SMIME_AUTO_RULES"] = REGEL if wunsch == "regel" else []
+    _mit_meldung(anlage)
+    inhalt = _wunsch(koerper, betreff="Unterlagen") if wunsch == "regel" else _wunsch(koerper)
+    assert _lauf("max@firma.example", "erika@extern.example", inhalt).startswith("250")
+    assert not any(b"Gehalt" in z for z in (a[2] for a in anlage["zugestellt"])), "offen hinausgegangen"
+    assert "calendar" not in [z[0] for z in _zeilen(anlage)]
+
+
+def test_signierte_mail_mit_kalenderdatei_wird_von_der_regel_angehalten(anlage):
+    """Klar signiert, wie Outlook es tut, mit einer .ics-Datei als Anhang: Das Gateway kann nicht zusätzlich verschlüsseln."""
+    anlage["werte"]["SMIME_AUTO_RULES"] = REGEL
+    meldungen = _mit_meldung(anlage)
+    klar = (b'Content-Type: multipart/signed; protocol="application/x-pkcs7-signature"; micalg=SHA1; boundary="S"\r\n\r\n--S\r\n'
+            + ICS_ANHANG + b'\r\n--S\r\nContent-Type: application/x-pkcs7-signature; name="smime.p7s"\r\n'
+            b"Content-Transfer-Encoding: base64\r\n\r\nAAAA\r\n--S--\r\n")
+    assert _lauf("max@firma.example", "erika@extern.example", _wunsch(klar, betreff="Unterlagen")).startswith("250")
+    assert anlage["zugestellt"] == [] and len(meldungen) == 1
+
+
+@pytest.mark.parametrize("koerper,erwartet", [
+    (KALENDER, True), (ICS_ANHANG, False), (EINLADUNG_ALS_EML, False),
+    (b"Content-Type: text/calendar; charset=utf-8; method=REPLY\r\n\r\n" + _VCAL, True),
+    (b"Content-Type: text/calendar\r\n\r\n" + _VCAL, True),
+    # Buchungssysteme: Einladung nur als Anhang, aber mit method
+    (_GEMISCHT % _ICS.replace(b"calendar;", b"calendar; method=REQUEST;"), True),
+    # Einladung mit derselben Datei zusätzlich als Anhang
+    (_GEMISCHT % (b'Content-Type: multipart/alternative; boundary="A"\r\n\r\n--A\r\nContent-Type: text/calendar; '
+                  b"method=REQUEST\r\n\r\n" + _VCAL + b"--A--\r\n--M\r\n" + _ICS), True),
+    (_ICS, False),
+], ids=["einladung", "ics", "eml", "antwort", "nackt", "anhang mit method", "beides", "nur datei"])
+def test_was_als_einladung_gilt(koerper, erwartet):
+    assert client_smime.hat_einladung(message_from_bytes(_mail(koerper))) is erwartet
+    assert client_smime.ist_termin(message_from_bytes(_mail(koerper))) is erwartet
+
+
 def test_signierter_termin_mit_ausdruecklichem_wunsch_wird_angehalten(anlage, tmp_path):
     """Die Ausnahme gilt nur gegenüber der Regel, nicht gegenüber #enc."""
     anlage["werte"]["SMIME_AUTO_RULES"] = REGEL

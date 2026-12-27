@@ -133,14 +133,22 @@ def grund(msg: email.message.Message) -> str:
     return ""
 
 
-def _hat_kalender(msg: email.message.Message) -> bool:
-    return any(t.get_content_type().lower() == "text/calendar" for t in msg.walk())
+def hat_einladung(msg: email.message.Message) -> bool:
+    """Ist die Mail SELBST eine Einladung, Absage oder Antwort darauf? Eine nur angehängte Kalenderdatei oder eine
+    Einladung in einer angehängten Mail zählt nicht: Das ist gewöhnliche Post mit Anhang, für sie gelten Signatur und
+    Verschlüsselungsregeln. Eine Einladung nennt den Vorgang im Kopf (`method=REQUEST`, RFC 6047) oder steht als Fassung
+    des Textes da; Mailprogramme hängen eine Datei ohne `method` und mit `Content-Disposition: attachment` an."""
+    if msg.get_content_type().lower() == "text/calendar":
+        return bool(msg.get_param("method")) or msg.get_content_disposition() != "attachment"
+    if msg.get_content_maintype().lower() == "message" or not msg.is_multipart():
+        return False
+    return any(hat_einladung(t) for t in msg.get_payload())
 
 
 def ist_termin(msg: email.message.Message) -> bool:
     """Termin, Einladung oder Antwort darauf, auch in einer Signatur des Absenders verpackt: offen, in der CMS-Hülle oder als
     TNEF-Anhang. Im Zweifel (nicht lesbar) False."""
-    if "calendarmessage" in str(msg.get("Content-Class") or "").lower() or _hat_kalender(msg):
+    if "calendarmessage" in str(msg.get("Content-Class") or "").lower() or hat_einladung(msg):
         return True
     for teil in msg.walk():
         ct = teil.get_content_type().lower()
@@ -155,7 +163,7 @@ def ist_termin(msg: email.message.Message) -> bool:
                 huellen = [daten]
         except Exception:                                   # noqa: BLE001
             continue
-        if any(_hat_kalender(email.message_from_bytes(h)) for roh in huellen for h in (roh, _cms_inhalt(roh))):
+        if any(hat_einladung(email.message_from_bytes(h)) for roh in huellen for h in (roh, _cms_inhalt(roh))):
             return True
     return False
 
