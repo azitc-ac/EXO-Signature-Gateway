@@ -218,6 +218,18 @@ def test_skript_ohne_post_und_mit_grenze(skript, lage):
     assert d["ohne_details"] == 1
 
 
+def test_skript_liest_wirklich_die_neuesten(skript):
+    """Mehr Mails als gelesen werden, Kennungen ohne Bezug zur Zeit, je Mail zwei Empfänger: Die neueste lief über den
+    Connector und muss unter den gelesenen sein."""
+    kennungen = [f"{(n * 7919) % 100000:05d}-{n}" for n in range(40)]
+    mails = [{**_mail(n, [UEBER] if n == 0 else [DIREKT]), "MessageTraceId": k} for n, k in enumerate(kennungen)]
+    mails[0]["MessageTraceId"] = "zzz"                                  # alphabetisch die letzte, zeitlich die neueste
+    doppelt = [{**m, "RecipientAddress": "b@firma.example"} for m in mails]
+    d, _ = skript([EIGEN], [m for paar in zip(mails, doppelt) for m in paar][::-1])
+    assert (d["gesamt"], d["gelesen"], d["treffer"]) == (40, 30, 1), d
+    assert d["letzter"] == mails[0]["Received"] and ec._bewerten(d, "192.0.2.7")[0] == ec.BENUTZT
+
+
 def test_skript_unterscheidet_fehlt_von_nicht_lesbar(skript):
     assert skript([{**EIGEN, "Name": "Anderes - Inbound"}])[0] == {"ok": True, "found": False}
     assert skript([EIGEN], kaputt=True)[0]["ok"] is False

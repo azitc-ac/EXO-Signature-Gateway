@@ -48,7 +48,10 @@ try {
     if ($vermerk -and $Ip) {
         $bis = (Get-Date).ToUniversalTime()
         $mails = @(Get-MessageTraceV2 -StartDate $bis.AddDays(-$Tage) -EndDate $bis -FromIP $Ip -ResultSize 5000 -ErrorAction Stop |
-            Sort-Object Received -Descending | Group-Object { [string]$_.MessageTraceId } | ForEach-Object { $_.Group[0] })
+            Group-Object { [string]$_.MessageTraceId } |
+            ForEach-Object { $_.Group | Sort-Object Received -Descending | Select-Object -First 1 } |
+            # Zuletzt sortieren: Group-Object gibt die Gruppen nicht in der Reihenfolge der Eingabe zurück.
+            Sort-Object Received -Descending)
         $aus.gesamt = $mails.Count
         $gesucht = @("InboundConnectorData=Name=$RuleName", "InboundConnectorData=Name=$([System.Security.SecurityElement]::Escape($RuleName))")
         foreach ($m in @($mails | Select-Object -First $Hoechstens)) {

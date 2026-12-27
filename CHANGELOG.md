@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.208 — 2026-12-27 — Eingangs-Connector: Die Prüfung liest wirklich die neuesten Mails
+
+- **Einrichtung → EXO Outbound Connector → „Connector prüfen“:** Kommt von der Adresse des Gateways viel Post, liest die Prüfung nur 30 Mails. Das waren nicht die neuesten, sondern beliebige der letzten sieben Tage. Lief kurz vorher Post über den Connector, hieß es deshalb oft „nicht zu klären“ statt „wird noch benutzt“. Jetzt sind es die neuesten 30. Zum Entfernen angeboten wurde der Connector in diesem Fall auch bisher nicht.
+
+**Zu tun:** Nichts.
+
 ## v1.17.207 — 2026-12-27 — „Was ist neu?“ öffnet immer dasselbe Fenster
 
 - **Einstellungen → Betrieb:** Der Knopf „Was ist neu?“ klappte bisher weiter unten auf der Seite eine Liste auf und mit demselben Klick wieder zu. Jetzt öffnet er ein Fenster mit den letzten acht Fassungen. Es ist dasselbe, das der Verweis bei einem verfügbaren Update und die Fassungsnummer in der Fußzeile öffnen. Es schließt mit Esc, mit einem Klick daneben oder mit ✕.
