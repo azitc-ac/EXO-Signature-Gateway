@@ -265,12 +265,12 @@
   // Speicher der Laufzeit gehalten. Ohne Anmeldung, ohne Antwort, bei Fehler: null — dann geschieht
   // nichts. Der Handler öffnet nie ein Fenster; ein Nutzer, der sich nie angemeldet hat, wird nie
   // aufgehalten (das Gateway bleibt der Schutz). Fehlschläge werden 2 min lang nicht erneut versucht.
-  var EREIGNIS_GRENZE_MS = 2500, KONF_MS = 15 * 60 * 1000, KONF_FEHLER_MS = 2 * 60 * 1000;
+  var EREIGNIS_GRENZE_MS = 2500, KONF_MS = 15 * 60 * 1000, KONF_FRISCH_MS = 60 * 1000, KONF_FEHLER_MS = 2 * 60 * 1000;
   var SMIME_ID = 'exo-smime';
   var konfSpeicher = null, konfHolt = null, konfFehlerBis = 0;
-  function konfig() {
+  function konfig(neu) {
     var jetzt = Date.now();
-    if (konfSpeicher && jetzt - konfSpeicher.t < KONF_MS) return Promise.resolve(konfSpeicher.d);
+    if (!neu && konfSpeicher && jetzt - konfSpeicher.t < KONF_MS) return Promise.resolve(konfSpeicher.d);
     if (jetzt < konfFehlerBis || !EXO_SENDEN.optionen) return Promise.resolve(null);
     if (konfHolt) return konfHolt;
     function aus() { konfHolt = null; }
@@ -285,6 +285,15 @@
     }, function () { konfFehlerBis = Date.now() + KONF_FEHLER_MS; return null; });
     konfHolt.then(aus, aus);
     return konfHolt;
+  }
+  // Der Nutzer kann die Optionen auf seiner Seite geändert haben. Beim Öffnen einer Mail steht die Leiste sofort mit dem
+  // gemerkten Stand; ist er älter als eine Minute, wird nachgefragt und die Leiste berichtigt. → true, wenn er sich geändert hat.
+  function konfigAuffrischen() {
+    var alt = konfSpeicher;
+    if (!alt || Date.now() - alt.t < KONF_FRISCH_MS) return Promise.resolve(false);
+    return konfig(true).then(function (d) {
+      return !!d && JSON.stringify([d.aktiv, d.optionen]) !== JSON.stringify([alt.d.aktiv, alt.d.optionen]);
+    });
   }
   // Standard des Nutzers für die Art des Sendens: bei ausgeschalteten Optionen oder ohne Auskunft das heutige
   // Verhalten (signieren), sonst der wirksame Wert von „Alle Mails signieren“.
@@ -415,7 +424,10 @@
 
   var WIRKUNG = {
     // Neue Mail: Leiste mit der Art des Sendens (Standard „signieren“) und den Zertifikaten.
-    neueMail: function () { return zertAktualisieren().then(leisteAktualisieren); },
+    neueMail: function () {
+      function zeigen() { return zertAktualisieren().then(leisteAktualisieren); }
+      return zeigen().then(konfigAuffrischen).then(function (geaendert) { return geaendert ? zeigen() : null; });
+    },
     // Empfänger geändert: Zertifikatsteil der Leiste neu bestimmen.
     empfaenger: function () { return zertAktualisieren().then(leisteAktualisieren); }
   };

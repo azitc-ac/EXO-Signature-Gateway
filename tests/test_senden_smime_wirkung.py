@@ -44,7 +44,8 @@ globalThis.fetch = function (url, o) {
   if (o && o.body) { try { var b = JSON.parse(o.body); if (b.text) (p.diag = p.diag || []).push(b.text); } catch (e) { /* kein JSON */ } }
   if (f.haengt) return new Promise(function () {});
   var u = String(url);
-  var rumpf = u.indexOf('https://x/o') === 0 ? f.optionen : u.indexOf('https://x/z') === 0 ? f.zert : { aktiv: false };
+  if (u.indexOf('https://x/o') === 0) p.optionenAbrufe = (p.optionenAbrufe || 0) + 1;
+  var rumpf = u.indexOf('https://x/o') === 0 ? (p.optionenAbrufe > 1 && f.optionenDanach || f.optionen) : u.indexOf('https://x/z') === 0 ? f.zert : { aktiv: false };
   if (f.fehler && u.indexOf('https://x/o') === 0) return Promise.resolve({ ok: false, json: function () { return Promise.resolve({}); } });
   return Promise.resolve({ ok: true, json: function () { return Promise.resolve(rumpf); } });
 };
@@ -56,10 +57,12 @@ var nachsatz = ";Object.assign(EXO_SENDEN, " + JSON.stringify({ einstellung: 'ht
       + "function () { return Promise.resolve({ accessToken: 'tok' }); } }); } }"
       : "{ createNestablePublicClientApplication: function () { return Promise.reject(new Error('keine Anmeldung')); } }") + ";";
 (0, eval)(f.quelltext + nachsatz);
+var echteUhr = Date.now, versatz = 0;
+Date.now = function () { return echteUhr() + versatz; };
 var t0 = Date.now(), schritte = [f.funktion].concat(f.folge || []);
 function lauf(i) {
   h[schritte[i]]({ completed: function (a) { p.fertig.push(a === undefined ? null : a); p.ms = Date.now() - t0;
-    if (i + 1 < schritte.length) { lauf(i + 1); return; }
+    if (i + 1 < schritte.length) { versatz += f.pause || 0; lauf(i + 1); return; }
     setTimeout(function () { process.stdout.write(JSON.stringify(p)); process.exit(0); }, 30); } });
 }
 lauf(0);
@@ -338,6 +341,17 @@ def test_hinweise_einzeln_abwaehlbar():
         "exo-smime": "Wird digital signiert gesendet"}
     alles_aus = _lauf("smimeEmpfaenger", optionen=_mit(hinweis_art=False, hinweis_ohne=False, zertifikatshinweis=False))
     assert alles_aus["hinweise"] == {}
+
+
+def test_geaenderte_option_steht_bei_der_naechsten_mail_in_der_leiste():
+    """Der Schalter wurde inzwischen auf der eigenen Seite umgelegt. Die Leiste darf keine 15 Minuten lang das Alte zusagen."""
+    an, aus = _mit(verschluesseln=True), AN
+    ausser_intern = "Wird verschlüsselt gesendet (nur an Kollegen: normal)"
+    for vorher, nachher, erwartet in ((an, aus, "Wird digital signiert gesendet"), (aus, an, ausser_intern)):
+        p = _lauf("smimeNeueMail", folge=["smimeNeueMail"], empfaenger=[], optionen=vorher, optionenDanach=nachher, pause=61_000)
+        assert p["hinweise"]["exo-smime"] == erwartet and p["optionenAbrufe"] == 2
+    gleich = _lauf("smimeNeueMail", folge=["smimeNeueMail"], empfaenger=[], optionen=an, optionenDanach=aus, pause=5_000)
+    assert gleich["optionenAbrufe"] == 1, "nicht bei jeder Mail nachfragen"
 
 
 def test_leiste_sagt_keine_verschluesselung_zu_die_das_gateway_nicht_macht(monkeypatch):

@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.214 — 2026-12-27 — Outlook zeigt geänderte S/MIME-Optionen bei der nächsten Mail
+
+- **Zeile über der Mail:** Wer „Alle meine Mails nach außen verschlüsseln“ oder „Alle meine Mails digital signieren“ umschaltete, sah in Outlook bis zu 15 Minuten lang noch den alten Stand, also auch „Wird verschlüsselt gesendet“, obwohl es schon ausgeschaltet war. Jetzt berichtigt sich die Zeile beim Öffnen der nächsten Mail, spätestens eine Minute nach der Änderung. Gesendet wurde schon immer nach dem neuen Stand.
+
+**Zu tun:** Nichts.
+
 ## v1.17.213 — 2026-12-27 — Verschlüsselung verlangt: drei Arten von Mails gingen trotzdem lesbar hinaus
 
 - **Betroffen:** Mails eines eigenen Absenders mit `#enc` im Betreff oder dem Knopf „Verschlüsseln“, die das Gateway sonst unverändert weitergibt. Das waren Mails, die Outlook schon selbst S/MIME-signiert hatte und die Exchange als Anlage verpackt lieferte, außerdem Mails mit Termin oder Kalenderdatei und automatisch erzeugte Mails (Kopfzeile `Auto-Submitted: auto-generated`). Sie kamen unverschlüsselt an, ohne Meldung.
