@@ -89,6 +89,8 @@ def _lauf(funktion, **kw):
     f = {"funktion": funktion, "smimeOpt": True, "angemeldet": True, "optionen": AN, "zert": ZERT,
          "empfaenger": ["a@extern.example", "b@extern.example", "i@firma.example"], "kopf": "", **kw,
          "quelltext": asn.laufzeit_quelltext(BASE)}
+    if not kw.get("intern_wie_eingestellt"):                   # sonst: interne Mails werden signiert
+        f["quelltext"] = f["quelltext"].replace('"internUnsigniert": true', '"internUnsigniert": false')
     out = subprocess.run([node, "-e", HARNESS], input=json.dumps(f), capture_output=True, text=True, timeout=20, check=True)
     return json.loads(out.stdout)
 
@@ -369,6 +371,24 @@ def test_leiste_sagt_keine_verschluesselung_zu_die_das_gateway_nicht_macht(monke
         assert _lauf("smimeNeueMail", empfaenger=[], kopf="verschluesseln")["hinweise"]["exo-smime"] == knopf
         assert _lauf("smimeNeueMail", empfaenger=[], betreff="Vertrag #enc")["hinweise"]["exo-smime"] == knopf
         assert _lauf("smimeNeueMail", empfaenger=[], optionen=_mit(verschluesseln=True))["hinweise"]["exo-smime"] == ausser_intern
+
+
+@pytest.mark.parametrize("sign_intern,ohne_addin,unsigniert", [(False, False, True), (True, False, False), (False, True, False)])
+def test_leiste_und_seiten_sagen_interner_post_keine_signatur_zu(monkeypatch, sign_intern, ohne_addin, unsigniert):
+    """„Rein interne Mails auch signieren“ ist ab Werk aus: Eine Mail nur an Kollegen kommt dann unsigniert an."""
+    import settings_store
+    from fastapi.testclient import TestClient
+    from webui.app import app
+    werte = {"SIGN_INTERNAL_ONLY_MAIL": sign_intern, "INTERN_OHNE_ADDIN": ohne_addin}
+    alt = settings_store.get
+    monkeypatch.setattr(settings_store, "get", lambda k, *a: werte[k] if k in werte else alt(k, *a))
+    p = _lauf("smimeNeueMail", empfaenger=[], intern_wie_eingestellt=True)
+    assert p["hinweise"]["exo-smime"] == "Wird digital signiert gesendet" + (" (nur an Kollegen: nicht)" if unsigniert else "")
+    p = _lauf("smimeNeueMail", optionen=_mit(zertifikatshinweis=True), intern_wie_eingestellt=True)      # Externe dabei
+    assert p["hinweise"]["exo-smime"].startswith("Wird digital signiert gesendet · Zertifikat")
+    text = TestClient(app).get(asn.OPTIONEN_HTML).text
+    assert ("Mails nur an Kollegen gehen ohne digitale Signatur." in text) is unsigniert and "{SIGNIEREN" not in text
+    assert "{{ signieren_intern() }}" in (Path(__file__).resolve().parent.parent / "app/webui/templates/self.html").read_text("utf-8")
 
 
 @pytest.mark.parametrize("portal", [True, False], ids=["portal an", "portal aus"])

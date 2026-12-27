@@ -309,7 +309,7 @@
         <div id="smime-fehler" class="hinweis err" hidden></div>
         <div id="smime-rahmen" hidden>
           <label class="schalter"><input type="checkbox" id="so-signieren"><span>Alle meine Mails digital signieren</span></label>
-          <div class="opt-erklaer">Der Mailserver signiert jede Mail mit deinem S/MIME-Zertifikat. Deine Signatur mit Name und Telefonnummer bleibt gleich.</div>
+          <div class="opt-erklaer">Der Mailserver signiert jede Mail mit deinem S/MIME-Zertifikat. {{ signieren_intern() }} Deine Signatur mit Name und Telefonnummer bleibt gleich.</div>
           <div class="opt-erklaer" id="so-signieren-fest" hidden>Das hat deine IT festgelegt.</div>
           <div class="opt-meldung" id="so-signieren-m"></div>
           <div id="so-verschluesseln-zeile" hidden>

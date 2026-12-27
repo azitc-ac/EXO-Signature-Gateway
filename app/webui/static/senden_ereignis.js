@@ -57,7 +57,11 @@
   // (ENC_INTERN_NORMAL). Die Leiste darf dann keine Verschlüsselung für jede Mail zusagen.
   var TEXT_AUSSER_INTERN = 'Wird verschlüsselt gesendet (nur an Kollegen: normal)';
   var ausStandard = false;       // „verschlüsseln“ kommt vom Standard des Nutzers, nicht von Knopf oder Betreff
+  // Dasselbe beim Signieren: Ab Werk signiert das Gateway Mails nur an Kollegen nicht. Nennt die Zeile schon Zertifikate, ist
+  // ein externer Empfänger dabei, und die Mail wird signiert.
+  var TEXT_SIGNIERT_AUSSER_INTERN = 'Wird digital signiert gesendet (nur an Kollegen: nicht)';
   function artText(art) {
+    if (art === 'signieren' && EXO_SENDEN.internUnsigniert === true && !zertText) return TEXT_SIGNIERT_AUSSER_INTERN;
     return art === 'verschluesseln' && (ausStandard || EXO_SENDEN.internNormal === true) ? TEXT_AUSSER_INTERN : TEXT[art];
   }
 

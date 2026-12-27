@@ -109,6 +109,17 @@ def intern_satz() -> str:
     return "Geht die Mail nur an Kollegen, wird sie nicht verschlüsselt."
 
 
+def intern_unsigniert() -> bool:
+    """Gehen Mails nur an Kollegen ohne digitale Signatur hinaus? So ab Werk (policies.gateway_signiert_intern). Mit
+    INTERN_OHNE_ADDIN hängt es an der internen Signatur des Postfachs; das weiß erst das Gateway beim Versand."""
+    return settings_store.get("SIGN_INTERNAL_ONLY_MAIL") is not True and settings_store.get("INTERN_OHNE_ADDIN") is not True
+
+
+def signieren_intern_satz() -> str:
+    """Satz für jede Stelle, die einem Mitarbeiter „alle Mails signieren“ erklärt."""
+    return "Mails nur an Kollegen gehen ohne digitale Signatur." if intern_unsigniert() else ""
+
+
 def ohne_zertifikat_satz() -> str:
     """Was mit einer verschlüsselten Mail geschieht, wenn der Empfänger kein Zertifikat hat. Hängt am E-Mail-Portal."""
     if portal_aktiv():

@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.219 — 2026-12-27 — Outlook verspricht für interne Mails keine digitale Signatur mehr, die es nicht gibt
+
+- Ist „Rein interne Mails auch signieren“ aus (ab Werk), gehen Mails nur an Kollegen ohne digitale Signatur hinaus. Die Zeile über der Mail sagte trotzdem „Wird digital signiert gesendet“. Jetzt steht „(nur an Kollegen: nicht)“ dabei, bis ein externer Empfänger erkannt ist. Auch „S/MIME-Optionen“ und Self-Service weisen darauf hin.
+
+**Zu tun:** Nichts. Sollen auch interne Mails digital signiert werden, schalte unter Einstellungen → Signatur „Rein interne Mails auch signieren“ ein.
+
 ## v1.17.218 — 2026-12-27 — Protokoll: keine Warnung mehr bei jedem Senden aus Outlook
 
 - Das Add-in „S/MIME-Optionen“ prüft vor dem Senden, ob „Verschlüsseln“ gewählt ist. War es nicht gewählt, also im Normalfall, stand trotzdem jedes Mal „Outlook-Add-in meldet … Sperrprüfung“ als Warnung im Protokoll. Die Zeile ist jetzt eine Info und kann keine echten Fehler desselben Postfachs mehr verdrängen.

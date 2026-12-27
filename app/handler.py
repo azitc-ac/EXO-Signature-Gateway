@@ -1879,7 +1879,7 @@ class SignatureHandler:
                     _intern_nur_verschluesseln = (not _is_mixed_fork
                                                   and _verschluesselung_verlangt(msg, sender, recipients))
                     if _intern_nur_verschluesseln:
-                        log.info("Interne Post von %s mit Verschlüsselungswunsch: wird verschlüsselt, ohne Signatur", sender)
+                        log.info("Interne Post von %s mit Verschlüsselungswunsch: wird verschlüsselt, ohne Textsignatur (Name, Telefon)", sender)
                     elif not _is_mixed_fork:
                         log.info("Keine Signatur: rein interne Post von %s an %s — "
                                  "„Rein interne Mails auch signieren“ ist aus "

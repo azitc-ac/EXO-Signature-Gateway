@@ -339,7 +339,7 @@ _OPTIONEN_SEITE = """
 <div class="karte"><h2>Für alle meine Mails</h2>
 <div class="erklaerung" style="margin:0 0 8px">Jeder Schalter gilt sofort und für jede Mail, die du ab jetzt schreibst.</div>
 <div class="zeile"><label><input type="checkbox" id="o-signieren"><span>Alle meine Mails digital signieren</span></label>
- <div class="erklaerung">Der Mailserver signiert jede Mail mit deinem S/MIME-Zertifikat. Deine Signatur mit Name und Telefonnummer bleibt gleich.</div>
+ <div class="erklaerung">Der Mailserver signiert jede Mail mit deinem S/MIME-Zertifikat. {SIGNIEREN_INTERN}Deine Signatur mit Name und Telefonnummer bleibt gleich.</div>
  <div id="z-signieren" class="erklaerung" style="display:none">Das hat deine IT festgelegt.</div>
  <div id="m-signieren" class="meldung"></div></div>
 <div class="zeile" id="r-verschluesseln" style="display:none"><label><input type="checkbox" id="o-verschluesseln" disabled><span>Alle meine Mails nach außen verschlüsseln</span></label>
@@ -372,6 +372,7 @@ async def senden_optionen():
     """Aufgabenbereich „S/MIME-Optionen“: persönliche Wahl der Standardwerte."""
     return HTMLResponse(
         content=_seite(_OPTIONEN_SEITE.replace("{INTERN}", (smime_optionen.intern_satz() + " ").lstrip())
+                       .replace("{SIGNIEREN_INTERN}", (smime_optionen.signieren_intern_satz() + " ").lstrip())
                        .replace("{OHNE_ZERTIFIKAT}", smime_optionen.ohne_zertifikat_satz()) + f'<script src="/static/addin_dialog.js?v={config_version()}"></script>'
                        f'<script src="/static/hinweis_schalter.js?v={config_version()}"></script>'
                        f'<link rel="stylesheet" href="/static/addin_info.css?v={config_version()}">'
@@ -403,6 +404,7 @@ def laufzeit_quelltext(base: str, testkopie: bool = False) -> str:
                         "betreff": smime_kopf.betreff_ausloeser(),
                         "smimeOpt": smime_optionen.aktiv(),
                         "internNormal": settings_store.get("ENC_INTERN_NORMAL") is True,
+                        "internUnsigniert": smime_optionen.intern_unsigniert(),
                         **({"test": True} if testkopie else {}),
                         "meldung": base + _av.MELDUNG_API})
     return (_av.MSAL_DATEI.read_text(encoding="utf-8")
