@@ -65,8 +65,8 @@ def anlage(monkeypatch):
     monkeypatch.setattr(reinject, "send", lambda *a, **kw: zugestellt.append(a) or True)
     import mail_audit
     monkeypatch.setattr(mail_audit, "log_event", lambda **kw: ereignisse.append(kw["action"]))
-    monkeypatch.setattr(handler, "_send_ndr", lambda s, m=None, override_body=None:
-                        ndr.append((s, m, override_body)))
+    monkeypatch.setattr(handler, "_send_ndr", lambda s, m=None, override_body=None, liste=None, **k:
+                        ndr.append((s, liste or m, override_body)))
     import graph_client
 
     async def _user(e):
@@ -110,7 +110,7 @@ def test_gescheitert_ohne_portal_kein_klartext_sondern_ndr(anlage):
     assert _lauf("Vertrag #enc").startswith("250")
     assert anlage["zugestellt"] == []
     (s, m, text), = anlage["ndr"]
-    assert s == ABS and m == [EMPF] and "nichts ungeschützt hinausgegangen" in text
+    assert s == ABS and m == [EMPF] and "nichts unverschlüsselt gesendet" in text
     assert anlage["ereignisse"] == ["smime_encrypt_fehler"]
 
 
@@ -149,7 +149,7 @@ def test_smime_aus_und_enc_verlangt_ndr_statt_klartext(anlage):
     assert _lauf("Vertrag #enc").startswith("250")
     assert anlage["zugestellt"] == [] and aufrufe == []
     (s, m, text), = anlage["ndr"]
-    assert s == ABS and "für dein Postfach" in text
+    assert s == ABS and "Für dein Postfach" in text
     assert anlage["ereignisse"] == ["smime_encrypt_fehler"]
 
 
@@ -396,7 +396,7 @@ def test_portal_ausfall_meldet_dem_absender_genau_die_betroffenen(anlage):
     umschlag.rcpt_tos = [EMPF, "zwei@extern.example"]
     assert asyncio.run(handler.SignatureHandler().handle_DATA(None, _Sitzung(), umschlag)).startswith("250")
     (s, m, text), = anlage["ndr"]
-    assert m == ["zwei@extern.example"] and "nichts ungeschützt hinausgegangen" in text
+    assert m == ["zwei@extern.example"] and "nichts unverschlüsselt gesendet" in text
     assert anlage["ereignisse"] == ["smime_encrypt_fehler", "portal"]
     assert not _klartext_hinaus(anlage)
 
@@ -447,7 +447,7 @@ def test_enc_ohne_freigabe_behaelt_den_text_mit_trigger(anlage):
     _verschluesselung(anlage, (ENC, []))
     assert _lauf("Vertrag #enc").startswith("250")
     (_, _, text), = anlage["ndr"]
-    assert "#enc" in text and "standardmäßig" not in text
+    assert "nicht eingeschaltet" in text and "Alle meine Mails" not in text
 
 
 # ── Absender im Gateway nicht aktiviert: Verschlüsselungswunsch wird nie ignoriert ──
@@ -462,7 +462,7 @@ def test_nicht_aktivierter_absender_mit_enc_bekommt_meldung_statt_klartext(anlag
     assert _lauf("Vertrag #enc").startswith("250")
     assert anlage["zugestellt"] == []
     (s, _, text), = anlage["ndr"]
-    assert s == ABS and "für dein Postfach" in text and "#enc" in text
+    assert s == ABS and "Für dein Postfach ist Verschlüsseln nicht eingeschaltet" in text
     assert anlage["ereignisse"] == ["smime_encrypt_fehler"]
 
 

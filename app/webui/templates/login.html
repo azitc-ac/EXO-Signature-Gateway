@@ -32,8 +32,8 @@
 
     {# Ohne Entra-Admins ist das Kennwort der einzige Weg: kein gesperrter Microsoft-Knopf darüber. #}
     {% if not sso_configured %}
-    <p class="hint" id="login-kennwort-hinweis" style="text-align:center;margin-bottom:16px">Melde dich mit dem Kennwort der Weboberfläche an.
-      Die Anmeldung mit Microsoft richtest du danach ein.</p>
+    <p class="hint" id="login-kennwort-hinweis" style="text-align:center;margin-bottom:16px">Mitarbeiter können sich hier noch nicht
+      anmelden, die Anmeldung mit Microsoft ist nicht eingerichtet. Fragen dazu beantwortet deine IT.</p>
     {% elif sso_available and sso_host_matches %}
     <button type="button" id="btn-ms-login" class="btn primary"
       style="display:block;width:100%;text-align:center;margin-bottom:8px;box-sizing:border-box"
@@ -51,15 +51,15 @@
     {% endif %}
 
     {# Ohne Entra-Admins (Erstanmeldung) ist das Kennwort der einzige Weg — dann
-       offen und so benannt, nicht zugeklappt im „Notfall-Zugang“. #}
+       offen, nicht zugeklappt. #}
     {% set nur_kennwort = not sso_configured %}
     <details id="lokal-zugang" style="margin-top:20px" {% if not sso_host_matches or not sso_available or nur_kennwort %}open{% endif %}>
       <summary style="font-size:12px;color:#888;cursor:pointer;user-select:none;text-align:center">
-        {% if nur_kennwort %}Anmeldung mit dem Kennwort der Weboberfläche{% elif sso_host_matches %}Notfall-Zugang{% else %}Lokaler Zugang{% endif %}
+        Anmeldung für die IT
       </summary>
       <div style="margin-top:14px">
         <div style="margin-bottom:12px">
-          <label for="local-pw" style="display:block;margin-bottom:4px">Kennwort</label>
+          <label for="local-pw" style="display:block;margin-bottom:4px">Kennwort{% if nur_kennwort %} aus der Installation{% endif %}</label>
           <div class="pw-wrap" style="display:block"><input type="password" id="local-pw" style="width:100%" autocomplete="current-password" onkeydown="if(event.key==='Enter')localLogin()"><button type="button" class="pw-eye" tabindex="-1" onmousedown="showPw('local-pw')" onmouseup="hidePw('local-pw')" onmouseleave="hidePw('local-pw')" ontouchstart="event.preventDefault();showPw('local-pw')" ontouchend="hidePw('local-pw')">&#128065;</button></div>
         </div>
         <div id="local-error" class="alert error" style="display:none;margin-bottom:8px"></div>

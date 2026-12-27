@@ -177,20 +177,28 @@ def test_einwilligung_nennt_kurzen_anbieter_und_firma(client, werte, monkeypatch
     link = "/einwilligung/" + einwilligung.anfrage_erstellen("max@firma.at", "castle_acme")
     werte(PORTAL_BRAND_NAME="Muster & Sohn")
     html = client.get(link).text
-    assert "<strong>CASTLE</strong>" in html and "Muster &amp; Sohn" in html and "RFC" not in html
-    # Der Umfang der Zustimmung bleibt wörtlich, was er war.
-    assert "Mein Postfach lesen" in html and "In meinem Namen antworten" in html
+    assert "(derzeit CASTLE)" in html and "Muster &amp; Sohn" in html and "RFC" not in html
     werte(PORTAL_BRAND_NAME="")
-    assert "liest der Mailserver deiner Firma diese Mail" in " ".join(client.get(link).text.split())
+    assert "ob das Postfach mir gehört" in " ".join(client.get(link).text.split())
 
 
-def test_nach_der_zustimmung_steht_da_von_wem_die_naechste_mail_kommt(client, monkeypatch, tmp_path):
+@pytest.mark.parametrize("abschluss, satz", [(False, "Gleich kommt eine Mail von CASTLE, meist auf Englisch. Klick darin nichts an."),
+                                             (True, "bekommst du gesammelt in einer Abschlussmail.")])
+def test_nach_der_zustimmung_steht_da_was_noch_kommt(client, monkeypatch, tmp_path, abschluss, satz):
+    import ca_mails
     import config
     import einwilligung
     monkeypatch.setattr(config, "DATA_DIR", str(tmp_path))
+    monkeypatch.setattr(ca_mails, "fasst_zusammen", lambda weg: abschluss)
     link = "/einwilligung/" + einwilligung.anfrage_erstellen("max@firma.at", "castle_acme")
-    text = " ".join(client.post(link, data={"antwort": "ja", "lesen": "1", "im_namen": "1"}).text.split())
-    assert "eine Mail von CASTLE, oft auf Englisch" in text
+    assert ("statt sie einzeln im Posteingang zu lassen" in client.get(link).text) is abschluss
+    text = " ".join(client.post(link, data={"antwort": "ja"}).text.split())
+    assert satz in text and ("Gleich kommt" in text) is not abschluss
+
+
+def test_abgelaufener_link_zum_hochladen_fuehrt_zur_anleitung(client):
+    r = client.get("/smime/renew/gibtsnicht")
+    assert r.status_code == 403 and "Link abgelaufen" in r.text and "/self/hilfe#erneuern" in r.text
 
 
 def test_abwahl_nennt_den_kurzen_anbieter(client, werte, monkeypatch):
@@ -215,8 +223,8 @@ def test_hochladen_erklaert_wozu_und_woher(client, werte, monkeypatch):
     monkeypatch.setattr(smime_store, "list_user_certs", lambda e: [])
     werte(PORTAL_BRAND_NAME="Muster GmbH")
     html = client.get("/smime/renew/x").text
-    assert "digital signiert" in html and "von deiner IT" in html
-    assert "sie endet auf .p12 oder .pfx" in html and "PKCS12" not in html and "Muster GmbH" in html
+    assert "Zertifikatsdatei (.p12 oder .pfx)" in html and "von deiner IT" in html and "/self/hilfe#erneuern" in html
+    assert "PKCS12" not in html and "Muster GmbH" in html
 
 
 # ── Portal ───────────────────────────────────────────────────────────────────
@@ -227,7 +235,7 @@ def test_code_seite_nennt_die_firma_oder_den_gateway_namen(client, werte):
     assert "<strong>Muster GmbH</strong> hat Ihnen" in html and "Mailgateway Muster" not in html
     werte(PORTAL_BRAND_NAME="")
     html = client.get("/portal/gibtsnicht").text
-    assert "Hier liegt eine geschützte Nachricht für Sie" in html and "Mailgateway Muster — " not in html
+    assert "Hier liegt eine verschlüsselte Nachricht für Sie" in html and "Mailgateway Muster — " not in html
 
 
 def test_code_seite_verraet_nichts_ueber_die_nachricht(client, werte, monkeypatch):

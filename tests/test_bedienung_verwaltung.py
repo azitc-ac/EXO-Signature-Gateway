@@ -238,7 +238,7 @@ def test_hilfe_verspricht_den_link_nur_mit_portal(klient, monkeypatch, portal):
     echt = settings_store.get
     monkeypatch.setattr(settings_store, "get", lambda k, *a: portal if k == "SECURE_PORTAL_ENABLED" else echt(k, *a))
     text = klient.get("/self/hilfe").text
-    assert ("einen Link und einen Code" in text) is portal and ("geht die Mail nicht hinaus" in text) is not portal
+    assert ("einen Link und einen Code" in text) is portal and ("wird sie nicht zugestellt" in text) is not portal
 
 
 def test_verwaiste_bezuege_sind_eine_aufgabe(speicher):
@@ -280,7 +280,9 @@ def test_abwesenheit_ohne_text_sagt_es_vor_dem_speichern(browser, server, outloo
     pg = ctx.new_page()
     pg.goto(f"{server}/self", wait_until="domcontentloaded")
     pg.wait_for_selector("#inhalt:not([hidden])", timeout=10000)
+    assert pg.is_disabled("#speichern"), "nichts geändert, nichts zu speichern"
     pg.check(f"input[name=status][value={status}]")
+    pg.evaluate("document.getElementById('status-wahl').querySelector('input:checked').dispatchEvent(new Event('change', {bubbles: true}))")
     pg.wait_for_timeout(900)
     assert pg.is_disabled("#speichern") is gesperrt
     assert pg.is_visible("#ohne-text-hinweis") is gesperrt and ("kein Antworttext" in (pg.text_content("#ohne-text-hinweis") or "")) is gesperrt
@@ -492,7 +494,7 @@ def test_ablaufmail_behauptet_keine_laufende_verlaengerung(ca):
     from ca_backends import digicert_direct, hub_provider
     b = digicert_direct.DigiCertDirectBackend() if ca == "digicert_direct" else hub_provider.HubProviderBackend({"id": "a", "label": "A"})
     html = b.get_instructions_html("a@firma.example", 5, "01.02.2027", "https://x", {})
-    assert "unterwegs" not in html and "nicht</strong> gestartet" in html
+    assert "noch nicht gestartet" in html and "Leite diese Mail an deine IT weiter" in html and "https://x" not in html
 
 
 def test_loeschen_nennt_zeitfenster_und_vorlagenwahl(seite):  # noqa: F811

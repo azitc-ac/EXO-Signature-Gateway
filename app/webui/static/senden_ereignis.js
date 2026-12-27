@@ -51,7 +51,7 @@
   // Token bleibt es beim Senden wie bisher.
   var anmeldeWeg = ExoAnmeldung.erstelle(EXO_SENDEN);
   var KNOPF_GRENZE_MS = 3500;    // ein Knopfdruck endet spätestens dann mit event.completed()
-  var TEXT = { verschluesseln: 'Wird verschlüsselt gesendet', signieren: 'Wird signiert gesendet',
+  var TEXT = { verschluesseln: 'Wird verschlüsselt gesendet', signieren: 'Wird digital signiert gesendet',
                keine: 'Wird ohne S/MIME gesendet' };
 
   // Fehler ins Gateway-Protokoll (dieselbe Meldeführung wie das Verfassen-Add-in, ohne Anmeldung):

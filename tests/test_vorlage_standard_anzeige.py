@@ -55,7 +55,7 @@ def test_jede_nutzende_seite_laedt_die_datei():
     nutzer = []
     for p in sorted(VORLAGEN.glob("*.html")):
         t = p.read_text(encoding="utf-8")
-        if "vorlageAnzeige(" not in t:
+        if "vorlageAnzeige(" not in t and "vorlageFuerMitarbeiter(" not in t:
             continue
         nutzer.append(p.name)
         assert _seite_mit_base(t) or "/static/vorlagen_name.js" in t, p.name

@@ -99,6 +99,16 @@ def abhilfe(client: str) -> str:
     return _client(client)[1]
 
 
+_DU = {"Outlook neu starten": "Beende Outlook ganz und starte es neu.",
+       "Outlook-App neu öffnen": "Beende die Outlook-App ganz und öffne sie neu.",
+       "Outlook neu laden": "Lade im Browser die Seite neu. Das neue Outlook beendest du und startest es neu."}
+
+
+def abhilfe_du(client: str) -> str:
+    """Dasselbe wie `abhilfe`, als Anleitung für den Mitarbeiter im Aufgabenbereich."""
+    return _DU[_client(client)[2]]
+
+
 def abhilfe_kurz(client: str) -> str:
     return _client(client)[2]
 

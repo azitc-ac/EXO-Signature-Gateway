@@ -92,9 +92,9 @@ def _lauf(funktion, **kw):
 def test_neue_mail_nennt_die_signatur_nur_eingeschaltet():
     """Eine Leiste „exo-smime“: Art des Sendens · Zertifikatszeile."""
     p = _lauf("smimeNeueMail", empfaenger=[])
-    assert p["hinweise"] == {"exo-smime": "Wird signiert gesendet"} and p["fertig"] == [None]
+    assert p["hinweise"] == {"exo-smime": "Wird digital signiert gesendet"} and p["fertig"] == [None]
     mit_zert = _lauf("smimeNeueMail")
-    assert mit_zert["hinweise"] == {"exo-smime": "Wird signiert gesendet \u00b7 Zertifikat: 1 von 2 Empf\u00e4ngern ohne"}
+    assert mit_zert["hinweise"] == {"exo-smime": "Wird digital signiert gesendet \u00b7 Zertifikat: 1 von 2 Empf\u00e4ngern ohne"}
     aus = _lauf("smimeNeueMail", smimeOpt=False)
     assert aus["hinweise"] == {} and not [x for x in aus["abrufe"] if x.endswith(("/o", "/z"))]   # ab Werk: kein Abruf der Optionen
     nein = _lauf("smimeNeueMail", empfaenger=[], optionen={**AN, "optionen": {**AN["optionen"], "signieren": {"wert": False, "aenderbar": True}}})
@@ -108,14 +108,14 @@ def test_neue_mail_nennt_die_signatur_nur_eingeschaltet():
 
 def test_empfaenger_zeile_zaehlt_externe_ohne_zertifikat():
     p = _lauf("smimeEmpfaenger")
-    assert p["hinweise"] == {"exo-smime": "Wird signiert gesendet \u00b7 Zertifikat: 1 von 2 Empf\u00e4ngern ohne"}          # intern zählt nicht
+    assert p["hinweise"] == {"exo-smime": "Wird digital signiert gesendet \u00b7 Zertifikat: 1 von 2 Empf\u00e4ngern ohne"}          # intern zählt nicht
     pt = _lauf("smimeEmpfaenger", zert={**ZERT, "portal": True}, betreff="Vertrag")
     assert "mit „Verschlüsseln“ geht die Mail über das Portal" in pt["hinweise"]["exo-smime"]
     assert "#enc" not in pt["hinweise"]["exo-smime"]
     aus = _lauf("smimeEmpfaenger", optionen={**AN, "optionen": {**AN["optionen"], "zertifikatshinweis": {"wert": False, "aenderbar": True}}})
-    assert aus["hinweise"] == {"exo-smime": "Wird signiert gesendet"} and not [a for a in aus["abrufe"] if a.endswith("/z")]   # kein Abruf, wenn aus
+    assert aus["hinweise"] == {"exo-smime": "Wird digital signiert gesendet"} and not [a for a in aus["abrufe"] if a.endswith("/z")]   # kein Abruf, wenn aus
     nur_intern = _lauf("smimeEmpfaenger", zert={"status": {"i@firma.example": "intern"}, "portal": False, "trigger": "#enc"})
-    assert nur_intern["hinweise"] == {"exo-smime": "Wird signiert gesendet"}
+    assert nur_intern["hinweise"] == {"exo-smime": "Wird digital signiert gesendet"}
 
 
 def _sperre(p):
@@ -197,7 +197,7 @@ def test_vorgeschaltet_kann_mit_dem_knopf_abgewaehlt_werden():
     p = _lauf("smimeNeueMail", art="reply", betreff=ANTWORT, empfaenger=[], folge=["knopfVerschluesseln"])
     # Standard „Alle Mails signieren“ ist an: Abwählen führt dorthin zurück, nicht zu „ohne S/MIME“.
     assert p["gesetzt"] == ["verschluesseln", "signieren"]
-    assert p["hinweise"] == {"exo-smime": "Wird signiert gesendet"}
+    assert p["hinweise"] == {"exo-smime": "Wird digital signiert gesendet"}
 
 
 def test_vorschalten_ueberschreibt_keine_gewaehlte_signatur():
@@ -206,7 +206,7 @@ def test_vorschalten_ueberschreibt_keine_gewaehlte_signatur():
 
 def test_enc_im_betreff_zeigt_die_infoleiste_verschluesselt():
     assert _lauf("smimeNeueMail", betreff="Vertrag #enc", empfaenger=[])["hinweise"]["exo-smime"] == "Wird verschlüsselt gesendet"
-    assert _lauf("smimeNeueMail", betreff="Vertrag", empfaenger=[])["hinweise"]["exo-smime"] == "Wird signiert gesendet"
+    assert _lauf("smimeNeueMail", betreff="Vertrag", empfaenger=[])["hinweise"]["exo-smime"] == "Wird digital signiert gesendet"
 
 
 def test_vermerk_abgeschaltet_gibt_dem_add_in_keinen_tag(monkeypatch):
@@ -334,7 +334,7 @@ def test_hinweise_einzeln_abwaehlbar():
     assert nur_zert["hinweise"] == {"exo-smime": "Zertifikat: 1 von 2 Empf\u00e4ngern ohne"}
     # die beiden Hinweise der Art sind unabhängig voneinander: „ohne“ aus berührt „signiert“ nicht
     assert _lauf("smimeNeueMail", empfaenger=[], optionen=_mit(hinweis_ohne=False))["hinweise"] == {
-        "exo-smime": "Wird signiert gesendet"}
+        "exo-smime": "Wird digital signiert gesendet"}
     alles_aus = _lauf("smimeEmpfaenger", optionen=_mit(hinweis_art=False, hinweis_ohne=False, zertifikatshinweis=False))
     assert alles_aus["hinweise"] == {}
 
@@ -344,7 +344,7 @@ def test_standard_verschluesseln_zeigt_schloss_bis_zur_ausdruecklichen_wahl():
     p = _lauf("smimeNeueMail", empfaenger=[], optionen=std)
     assert p["hinweise"] == {"exo-smime": "Wird verschl\u00fcsselt gesendet"} and p["symbole"]["exo-smime"] == "schloss16"
     # ausdrücklich „Signieren“ bzw. abgewählt: der Standard gilt nicht (das Gateway verfährt ebenso)
-    assert _lauf("smimeNeueMail", empfaenger=[], optionen=std, kopf="signieren")["hinweise"] == {"exo-smime": "Wird signiert gesendet"}
+    assert _lauf("smimeNeueMail", empfaenger=[], optionen=std, kopf="signieren")["hinweise"] == {"exo-smime": "Wird digital signiert gesendet"}
     assert _lauf("smimeNeueMail", empfaenger=[], optionen=std, kopf="keine")["hinweise"] == {"exo-smime": "Wird ohne S/MIME gesendet"}
     # Knopf „Verschlüsseln“ bei Standard „verschlüsseln“: Abwahl, nicht noch einmal einschalten
     assert _lauf("knopfVerschluesseln", empfaenger=[], optionen=std)["gesetzt"] == ["signieren"]

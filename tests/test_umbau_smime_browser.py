@@ -298,3 +298,34 @@ def test_einzelnes_zertifikat_loeschen_laesst_keinen_schluessel_zurueck(altlast)
     slot = smime_store.list_user_certs("test@firma.at")[0]["slot_id"]
     smime_store.delete_cert_slot("test@firma.at", slot)
     assert not (altlast / "test@firma.at").exists()
+
+
+@pytest.mark.parametrize("breite", [320, 393])
+@pytest.mark.parametrize("schalter", [True, False])
+def test_zustimmung_auf_der_eigenen_seite_widerrufen(browser, server, breite, schalter):  # noqa: F811
+    """Auch ohne die Schalter zum Senden muss sich eine Zustimmung widerrufen lassen."""
+    from test_ui_browser import _OPT_AN, _self_kontext
+    k = _self_kontext(zustimmung={"am": "27.12.2026", "selbst": True, "abschlussmail": True, "ablauf": "22.01.2027"})
+    rufe = []
+    ctx = browser.new_context(viewport={"width": breite, "height": 850})
+    ctx.route("**/api/self/context", lambda r: r.fulfill(json=k))
+    ctx.route("**/api/self/preview*", lambda r: r.fulfill(json={}))
+    ctx.route("**/api/addin/senden/optionen", lambda r: r.fulfill(json={**_OPT_AN, "aktiv": schalter}))
+    ctx.route("**/api/self/zustimmung/widerrufen", lambda r: rufe.append(r.request.method) or r.fulfill(
+        json={"ok": True, "zustimmung": {"widerrufen_am": "03.01.2027"}}))
+    pg = ctx.new_page()
+    pg.goto(f"{server}/self", wait_until="domcontentloaded")
+    pg.locator("#r-smime").click(timeout=10000)
+    assert pg.is_visible("#smime-alle") is schalter
+    text = pg.inner_text("#zst-karte")
+    assert "Ich habe am 27.12.2026 zugestimmt. Der Mailserver darf:" in text and "gesammelt in einer Abschlussmail" in text
+    pg.click("#zst-widerrufen")
+    assert "gilt weiter bis 22.01.2027. Nach einem Widerruf wird nicht mehr von selbst verlängert." in pg.inner_text("#zst-frage")
+    pg.click("#zst-nein")
+    assert rufe == [] and pg.is_visible("#zst-widerrufen")
+    pg.click("#zst-widerrufen")
+    pg.click("#zst-ja")
+    pg.locator("#zst-widerrufen-am", has_text="Widerrufen am 03.01.2027.").wait_for()
+    assert rufe == ["POST"] and not pg.is_visible("#zst-erteilt")
+    assert pg.evaluate("document.documentElement.scrollWidth") <= breite
+    ctx.close()

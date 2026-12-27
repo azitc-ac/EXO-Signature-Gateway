@@ -323,14 +323,9 @@ def _html_wrap(title: str, color: str, body: str, footer: str | None = None) -> 
 </body></html>"""
 
 
-def _it_kontakt() -> str:
-    """Freitext „Helpdesk, Durchwahl 100“ in einer Zeile, sonst "". Nur für Mails an Mitarbeiter: Externe
-    Portal-Empfänger (_portal_footer) sollen nicht beim Helpdesk des Absenders landen."""
-    return " ".join(str(settings_store.get("IT_KONTAKT") or "").split())[:200]
-
-
 def _portal_footer() -> str:
-    """Footer für Mails an externe Portal-Empfänger — Firmenname statt 'Bericht'."""
+    """Footer für Mails an externe Portal-Empfänger. Eigene Fußzeile: Die für Mitarbeiter (mitarbeiter.fusszeile) nennt die
+    Durchwahl der IT und duzt."""
     name = (settings_store.get("PORTAL_BRAND_NAME") or "").strip()
     return f"Sicher zugestellt für {name}" if name else "Sichere Zustellung"
 
@@ -1077,14 +1072,22 @@ def send_renewal_notification_to_user(
 
     instructions_html = backend.get_instructions_html(
         user_email, days, expiry, upload_url, user_config or {}
-    ) + ('<p style="font-size:14px;color:#4b5563">Führt ein Schritt auf eine Seite außerhalb der Firma, gehört sie der '
-         'Zertifizierungsstelle deines Signaturzertifikats. Kommt dir diese Mail komisch vor? Dann klick nichts an und frag kurz deine IT.</p>')
+    )
 
     # Die Anleitung ist fertiges HTML der CA-Anbindung und wird angefügt, nicht
     # als Platzhalter eingesetzt — beim manuellen Bezug trägt sie den
     # Upload-Link, und ein Platzhalter liesse sich aus der Vorlage löschen.
+    # Muss der Inhaber selbst etwas tun, steht zuerst, wie er die Mail prüft, ohne ihr zu folgen.
+    pruefen = ""
+    if not backend.can_auto_renew():
+        import mitarbeiter
+        wo = mitarbeiter.seite_wo()
+        pruefen = "<p>Unsicher, ob diese Mail echt ist? " + (_esc(
+            f"Öffne {wo.replace(' unter', '').replace('auf der Seite', 'im Browser')}, dann „Hilfe“. Unter „Signaturzertifikat "
+            "selbst erneuern“ steht dieselbe Anleitung. Die Adresse der Zertifizierungsstelle bestätigt dir deine IT.")
+            if wo else "Ruf deine IT an, bevor du etwas anklickst.") + "</p>"
     gerendert = _vorlage_rendern(
-        "cert_renewal", nachsatz=instructions_html, empfaenger=user_email,
+        "cert_renewal", kopf=pruefen, nachsatz=instructions_html, empfaenger=user_email,
         tage=days, ablauf=expiry, abgelaufen=days < 0,
         dringend=days <= 7)
     if gerendert is None:
@@ -1207,7 +1210,7 @@ def send_license_expiry_warning(st: dict, days_left: int) -> bool:
     return _graph_send(to, subject, _html_wrap(title, color, body))
 
 
-def _sende_nutzer_mail(schluessel: str, user_email: str, ca_label: str) -> bool:
+def _sende_nutzer_mail(schluessel: str, user_email: str, ca_label: str, **werte) -> bool:
     """Eine der anpassbaren Nachrichten an den Postfachinhaber verschicken.
 
     Text und Betreff kommen aus `usermail` — entweder aus der vom Betreiber
@@ -1222,7 +1225,7 @@ def _sende_nutzer_mail(schluessel: str, user_email: str, ca_label: str) -> bool:
     """
     if not _should_notify("NOTIFY_USER_CERT"):
         return False
-    gerendert = _vorlage_rendern(schluessel, empfaenger=user_email, ca=ca_label or "")
+    gerendert = _vorlage_rendern(schluessel, empfaenger=user_email, ca=ca_label or "", **werte)
     if gerendert is None:
         return False
     betreff, html = gerendert
@@ -1245,16 +1248,12 @@ def _vorlage_rendern(schluessel: str, kopf: str = "", footer: str | None = None,
     betreff, rumpf = ergebnis
     v = usermail.VORLAGEN[schluessel]
     titel = betreff if v.get("ueberschrift", True) else ""
-    if footer is None:                  # an Mitarbeiter: kein „Bericht“, und den Namen des Gateways kennt niemand
-        firma = (settings_store.get("PORTAL_BRAND_NAME") or "").strip()
-        footer = "Automatische Nachricht" + (f" von {_esc(firma)}" if firma else " deiner IT")
-        import aussenadresse
-        if aussenadresse.basis():
-            footer += '. Unsicher, ob sie echt ist? Klick hier nichts an und ruf deine IT an. Am Computer kannst du auch selbst „Meine Abwesenheit &amp; Signatur“ öffnen, dort steht unter „Hilfe“, welche Mails echt sind.'
+    if footer is None:                  # an Mitarbeiter
+        import mitarbeiter
         # portal_reply beantworten Mitarbeiter nach außen: Zitiert stünde der Kontakt beim Externen.
-        kontakt = "" if schluessel == "portal_reply" else _it_kontakt()
-        if kontakt:
-            footer += ("" if footer.endswith(".") else ".") + f" So erreichst du deine IT: {_esc(kontakt)}"
+        footer = _esc(mitarbeiter.fusszeile(mit_kontakt=schluessel != "portal_reply"))
+        # Angefügtes in der Schriftgröße der Vorlage (template_builder: 11pt), sonst springt sie mitten in der Mail.
+        kopf, nachsatz = (f'<div style="font-size:11pt;line-height:1.4">{t}</div>' if t else "" for t in (kopf, nachsatz))
     return betreff, _html_wrap(titel, v.get("farbe", "#1e40af"),
                                kopf + rumpf + nachsatz, footer=footer)
 
@@ -1304,8 +1303,8 @@ def send_renewal_notice_admin(email: str, ablauf: str, anbieter: str, ab: str, l
     return _graph_send(to, f"Ankündigung: S/MIME-Verlängerung für {email} ab {ab or 'demnächst'}", html)
 
 
-def send_einwilligung_abgelehnt(email: str, anbieter: str) -> bool:
-    """An die VERWALTUNG: Der Postfachinhaber hat die Zustimmung abgelehnt. Sie kommt einmal, denn danach fragt das
+def send_einwilligung_abgelehnt(email: str, anbieter: str, art: str = "abgelehnt") -> bool:
+    """An die VERWALTUNG: Der Postfachinhaber hat die Zustimmung abgelehnt (`art`: oder widerrufen). Sie kommt einmal, denn danach fragt das
     Gateway für dieses Zertifikat nicht mehr von selbst. Folgt NOTIFY_RENEWAL_NOTICE wie die Ankündigung."""
     if not _should_notify("NOTIFY_RENEWAL_NOTICE"):
         return False
@@ -1320,12 +1319,12 @@ def send_einwilligung_abgelehnt(email: str, anbieter: str) -> bool:
             f'{_row("Zertifizierungsstelle", anbieter or "–")}'
             f'{_row("Zertifikat läuft ab", ablauf or "noch keines vorhanden")}'
             f'</table>'
-            '<p>Der Postfachinhaber hat die Zustimmung zum Signaturzertifikat abgelehnt. Es wird kein Zertifikat bestellt'
+            '<p>Der Postfachinhaber hat die Zustimmung zum Signaturzertifikat ' + art + '. Von selbst wird kein Zertifikat mehr bestellt'
             + (', und nach dem Ablauf werden die Mails des Postfachs nicht mehr digital signiert' if ablauf else '') +
             '. Das Gateway fragt für dieses Zertifikat nicht noch einmal von selbst.</p>'
             '<p>Neu fragen kannst du auf der S/MIME-Seite beim Postfach unter „Einwilligung“.</p>')
-    html = _html_wrap("Zustimmung zum Signaturzertifikat abgelehnt", "#b45309", body)
-    return _graph_send(to, f"S/MIME: {email} hat die Zustimmung abgelehnt", html)
+    html = _html_wrap(f"Zustimmung zum Signaturzertifikat {art}", "#b45309", body)
+    return _graph_send(to, f"S/MIME: {email} hat die Zustimmung {art}", html)
 
 
 def send_einwilligung_anfrage(user_email: str, link: str, backend, gueltig_bis: str = "", ablauf: str = "",
@@ -1339,8 +1338,11 @@ def send_einwilligung_anfrage(user_email: str, link: str, backend, gueltig_bis: 
     für ein Postfach ohne Admin-Einwilligung keinen Weg zum Zertifikat — sie ist
     Teil des Bestellablaufs, keine Benachrichtigung.
     """
-    knopf = _link_knopf(link, "Ansehen und entscheiden")
+    from urllib.parse import urlsplit
     from ca_backends.base import pruefung_text
+    # Angefügt, kein Platzhalter: Wohin der Link führt und wie lange er gilt, darf aus keiner Fassung fehlen.
+    knopf = (_knopf(link, "Ansehen und entscheiden") + f'<p>Der Link führt zu {_esc(urlsplit(link).hostname or "")}'
+             + (f" und gilt bis zum {_esc(gueltig_bis)}" if gueltig_bis else "") + ".</p>")
     p = pruefung_text(backend)
     gerendert = _vorlage_rendern("einwilligung", nachsatz=knopf, empfaenger=user_email, ca=backend.get_kurzname(),
                                  pruefung=p["pruefung"], test=p["test"], gueltig_bis=gueltig_bis, ablauf=ablauf, ab=ab)
@@ -1350,7 +1352,7 @@ def send_einwilligung_anfrage(user_email: str, link: str, backend, gueltig_bis: 
     return _graph_send(user_email, betreff, html)
 
 
-def send_user_cert_verification_pending(user_email: str, ca_label: str) -> bool:
+def send_user_cert_verification_pending(user_email: str, ca_label: str, abschlussmail: bool = False) -> bool:
     """An den POSTFACHINHABER: gleich kommt eine Bestätigungsmail der CA.
 
     Ohne diesen Vorlauf trifft beim Mitarbeiter eine unerwartete, meist
@@ -1362,7 +1364,7 @@ def send_user_cert_verification_pending(user_email: str, ca_label: str) -> bool:
 
     Diese Mail kommt aus der eigenen Domäne und ordnet den Vorgang ein.
     """
-    return _sende_nutzer_mail("cert_pending", user_email, ca_label)
+    return _sende_nutzer_mail("cert_pending", user_email, ca_label, abschlussmail=abschlussmail)
 
 
 def send_user_cert_ready(user_email: str, ca_label: str) -> bool:
@@ -1381,13 +1383,15 @@ def mails_an_inhaber() -> bool:
     return _should_notify("NOTIFY_USER_CERT")
 
 
-def send_user_ca_mails_ersetzt(user_email: str, ca_label: str, anhaenge: list[dict]) -> bool:
+def send_user_ca_mails_ersetzt(user_email: str, ca_label: str, anhaenge: list[dict], fertig: bool = False) -> bool:
     """An den POSTFACHINHABER: Erfolgsmail anstelle der Mails der Zertifizierungsstelle,
     deren Originale als .eml-Anhang beiliegen. True nur, wenn der Versand angenommen wurde.
+    `fertig`: Das Zertifikat ist schon eingerichtet, und keine weitere Mail sagt es (CASTLE).
     Folgt NOTIFY_USER_CERT (aus = nichts gesendet, `ca_mails` fasst dann auch nichts an)."""
     if not mails_an_inhaber():
         return False
-    gerendert = _vorlage_rendern("cert_mails_ersetzt", empfaenger=user_email, ca=ca_label or "")
+    gerendert = _vorlage_rendern("cert_mails_ersetzt", empfaenger=user_email, ca=ca_label or "", fertig=fertig,
+                                 mehrere=len(anhaenge) != 1)
     if gerendert is None:
         return False
     betreff, html = gerendert
@@ -1438,12 +1442,13 @@ def send_portal_notification(
     app-weit) — der Empfänger erkennt so den Absender, und der Versand hängt
     nicht von einem konfigurierten NOTIFICATION_MAILBOX ab.
     """
+    from urllib.parse import urlsplit
     absender = f"{sender_name} <{sender_email}>" if sender_name else sender_email
     # Werte roh übergeben — die Vorlagenumgebung maskiert beim Einsetzen.
     gerendert = _vorlage_rendern(
         "portal_notification", kopf=_portal_brand_header(), footer=_portal_footer(),
         absender=absender, absender_name=sender_name or sender_email,
-        betreff=subject, link=portal_url, tage=retention_days,
+        betreff=subject, link=portal_url, tage=retention_days, host=urlsplit(portal_url).hostname or "",
         zugangscode=settings_store.get("SECURE_PORTAL_OTP") is not False)
     if gerendert is None:
         return False
@@ -1524,9 +1529,8 @@ def send_portal_reply(msg: dict, reply_text: str, reply_name: str = "",
         f'{_esc(reply_text).replace(chr(10), "<br>")}'
         '</div>'
         # Kein Teil der Vorlage: Der Satz sagt, wie sich das Gateway verhält (portal_bezug).
-        '<p style="margin-top:14px;font-size:14px;color:#374151"><b>Du kannst einfach antworten.</b> Deine Antwort an '
-        f'{_esc(attribution)} wird wieder geschützt zugestellt, auch vom Handy. Leitest du die Mail an jemand anderen weiter, '
-        'ist sie nicht geschützt. Der Betreff ist es nie.</p>'
+        '<p style="margin-top:14px;font-size:14px;color:#374151">„Antworten“ geht an '
+        f'{_esc(attribution)} und wird verschlüsselt, eine Weiterleitung nicht. Der Betreff wird nie verschlüsselt.</p>'
     )
     gerendert = _vorlage_rendern(
         "portal_reply", nachsatz=nachsatz, von=attribution, adresse=recipient_email,

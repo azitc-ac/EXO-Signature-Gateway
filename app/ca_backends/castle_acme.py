@@ -18,7 +18,7 @@ RFC 8823: https://www.rfc-editor.org/rfc/rfc8823
 import logging
 from html import escape as _esc
 
-from .base import CABackend
+from .base import CABackend, anleitung_it
 
 log = logging.getLogger(__name__)
 
@@ -46,6 +46,9 @@ class CastleAcmeBackend(CABackend):
     def pruefweg(self) -> str:
         return "antwort"
 
+    def ca_mails_bekannt(self) -> bool:
+        return True
+
     def get_portal_url(self, email: str, user_config: dict) -> str:
         return _CASTLE_PORTAL
 
@@ -64,14 +67,7 @@ class CastleAcmeBackend(CABackend):
         # Zertifikat beantragt … Kein weiterer Schritt erforderlich“ wäre in
         # genau diesen Fällen falsch. Ablaufdatum und
         # Resttage nennt die Vorlage „cert_renewal“ selbst (notification.py).
-        return """
-<p>Die Verlängerung ist noch <strong>nicht</strong> gestartet, und das kann nur deine IT.
-   Leite ihr bitte diese Mail weiter.</p>
-<p style="color:#4b5563;font-size:14px">
-  Danach bekommst du vielleicht eine Frage nach deiner Zustimmung und eine Mail der CASTLE Platform.
-  In der zweiten musst du nichts anklicken.
-</p>
-"""
+        return anleitung_it()
         # ⚠️ Kein „Manueller Upload als Fallback" mit Link auf das
         # Selbstbedienungs-Formular: Das wäre kein gangbarer Weg. Bei diesem
         # Bezugsweg entsteht ein Zertifikat ausschliesslich über den

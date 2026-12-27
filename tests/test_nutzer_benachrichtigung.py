@@ -10,6 +10,10 @@ Ohne Einordnung aus der eigenen Domäne klickt ein geschulter Nutzer zu Recht
 nicht — und der Bezug scheitert. Diese Tests halten fest, dass die Einordnung
 existiert, das Richtige sagt und abschaltbar ist.
 """
+import re
+
+import pytest
+
 import notification
 
 
@@ -34,14 +38,14 @@ def test_vorab_hinweis_geht_an_den_postfachinhaber(monkeypatch):
     assert g[0]["to"] == "erika@example.org"        # NICHT an die Administration
 
 
-def test_vorab_hinweis_nennt_die_ca_und_entkraeftet_den_phishing_verdacht(monkeypatch):
+def test_vorab_hinweis_verspricht_nur_was_kommt(monkeypatch):
+    """Fasst das Gateway die Mails zusammen, sieht der Inhaber sie nicht einzeln — sonst muss er gewarnt sein."""
     g = _abfangen(monkeypatch)
     notification.send_user_cert_verification_pending("erika@example.org", "Certum")
-    h = g[0]["html"]
-    assert "Certum" in h                    # der Name aus dem CA-Absender
-    assert "echt" in h                      # ausdrueckliche Entwarnung
-    assert "kein Passwort" in h             # was NICHT verlangt wird
-    assert "installierst nichts" in h
+    notification.send_user_cert_verification_pending("erika@example.org", "Certum", abschlussmail=True)
+    einzeln, gesammelt = g[0]["html"], g[1]["html"]
+    assert "Certum" in einzeln and "Klick in diesen Mails nichts an und installiere nichts" in einzeln
+    assert "gesammelt in einer Abschlussmail" in gesammelt and "Klick" not in gesammelt
 
 
 def test_fertigmeldung_entwertet_die_installationsaufforderung(monkeypatch):
@@ -51,8 +55,7 @@ def test_fertigmeldung_entwertet_die_installationsaufforderung(monkeypatch):
     notification.send_user_cert_ready("erika@example.org", "Certum")
     h = g[0]["html"]
     assert g[0]["to"] == "erika@example.org"
-    assert "ignorieren" in h
-    assert "Du musst nichts tun" in h
+    assert "In Outlook ist nichts einzustellen, auch wenn dich eine Mail von <strong>Certum</strong> dazu auffordert" in " ".join(h.split())
 
 
 def test_ca_name_wird_maskiert(monkeypatch):
@@ -91,7 +94,7 @@ def test_unbekannter_anbieter_steht_nie_als_kennung_in_der_mail(monkeypatch):
     assert len(g) == 2
     for m in g:
         assert "firma_test" not in m["html"] + m["subject"]
-    assert "unserer Zertifizierungsstelle" in g[0]["html"]
+    assert "Zertifizierungsstelle deiner Firma dafür" in g[0]["html"] and "unserer Zertifizierungsstelle" in g[1]["html"]
 
 
 def test_bekannter_anbieter_steht_mit_namen_in_der_mail(monkeypatch):
@@ -113,7 +116,7 @@ def test_erfolgsmail_traegt_die_originale_als_anhang(monkeypatch):
     anhang = [{"name": "1-Mail.eml", "type": "message/rfc822", "data": "QQ=="}]
     assert notification.send_user_ca_mails_ersetzt("e@x.example", "<b>Certum</b>", anhang) is True
     assert gesendet[0]["anhang"] == anhang
-    assert "nichts tun" in gesendet[0]["html"]
+    assert "Klick darin nichts an" in gesendet[0]["html"] and "Die Mail von" in gesendet[0]["html"]
     assert "<b>Certum</b>" not in gesendet[0]["html"]          # maskiert
 
 
@@ -124,3 +127,12 @@ def test_erfolgsmail_abgeschaltet_sendet_nichts(monkeypatch):
     monkeypatch.setattr(notification, "_should_notify", lambda s: s != "NOTIFY_USER_CERT")
     assert notification.send_user_ca_mails_ersetzt("e@x.example", "Certum", [{"name": "a"}]) is False
     assert gesendet == []
+
+
+@pytest.mark.parametrize("fertig, satz", [(True, "werden ab sofort auf dem Mailserver digital signiert"), (False, "für dein Signaturzertifikat bestätigt")])
+def test_erfolgsmail_sagt_bei_castle_dass_das_zertifikat_da_ist(monkeypatch, fertig, satz):
+    g = _abfangen(monkeypatch)
+    notification.send_user_ca_mails_ersetzt("e@x.example", "Stelle", [{"name": "1.eml", "type": "x", "data": ""}] * 2, fertig=fertig)
+    assert satz in g[0]["html"] and "hängen zur Information an" in g[0]["html"]
+    notification.send_user_ca_mails_ersetzt("e@x.example", "", [])
+    assert "Zertifizierungsstelle hat" in re.sub("<[^>]+>", "", g[1]["html"]), "ohne Namen kein Doppel „Zertifizierungsstelle unserer …“"

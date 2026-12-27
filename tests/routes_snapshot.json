@@ -1708,6 +1708,13 @@
     "name": "self_save"
   },
   {
+    "pfad": "/api/self/zustimmung/widerrufen",
+    "methoden": [
+      "POST"
+    ],
+    "name": "self_zustimmung_widerrufen"
+  },
+  {
     "pfad": "/api/settings/custom-policies",
     "methoden": [
       "GET"

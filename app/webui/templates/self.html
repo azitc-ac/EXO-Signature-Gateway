@@ -72,6 +72,8 @@
          padding: 10px 18px; font-size: 14px; cursor: pointer; }
   .btn:hover:not(:disabled) { background: #106ebe; }
   .btn:disabled { background: var(--knopf-aus); cursor: not-allowed; }
+  .btn.still { background: none; color: var(--text); border: 1px solid var(--feldrand); }
+  .btn.still:hover:not(:disabled) { background: var(--feld); }
   .hinweis { padding: 10px 14px; border-radius: 6px; font-size: 13px; margin-bottom: 16px; }
   .hinweis.warn { background: var(--warn-g); border: 1px solid var(--warn-r); color: var(--warn-t); }
   .hinweis.err  { background: var(--err-g);  border: 1px solid var(--err-r);  color: var(--err-t); }
@@ -79,16 +81,16 @@
   .fuss { color: var(--blass); font-size: 11px; text-align: center; margin-top: 8px; }
   .fuss a { color: var(--gedaempft); }
   [hidden] { display: none !important; }
-  /* Reiter: Abwesenheit · Signatur · Antwort-Signatur. Im schmalen
+  /* Reiter: Abwesenheit · Signatur · Signatur ab der zweiten Mail. Im schmalen
      Aufgabenbereich (≈ 290 px Inhalt) passen alle drei in eine Zeile. */
   .reiter { display: flex; gap: 2px; margin: 0 0 12px; border-bottom: 1px solid var(--rand); flex-wrap: wrap; }
   .reiter button { flex: 1 1 auto; background: none; border: 0; border-bottom: 2px solid transparent;
                    padding: 8px 4px; font: inherit; font-size: 13px; color: var(--gedaempft); cursor: pointer;
                    white-space: nowrap; margin-bottom: -1px; }
-  /* Vier Reiter bleiben in EINER Zeile, auch mit breiterer Schrift: kein Umbruch der Leiste, die Reiter
-     dürfen schrumpfen, „Antwort-Signatur“ bricht notfalls am Bindestrich. */
-  .reiter.vier { flex-wrap: nowrap; }
-  .reiter.vier button { font-size: 12px; padding: 8px 2px; min-width: 0; white-space: normal; line-height: 1.2; }
+  /* Drei und vier Reiter bleiben in EINER Zeile, auch mit breiterer Schrift: kein Umbruch der Leiste, die Reiter
+     dürfen schrumpfen, lange Namen brechen um. */
+  .reiter.eng { flex-wrap: nowrap; }
+  .reiter.eng button { font-size: 12px; padding: 8px 4px; min-width: min-content; white-space: normal; line-height: 1.2; }
   .reiter button[aria-selected="true"] { color: var(--akzent); border-bottom-color: var(--akzent); }
   .erklaer { font-size: 13px; color: var(--text-2); margin: -4px 0 10px; line-height: 1.45; }
   /* Beispiel-Mail der Vorschau (immer hell, s. o.): Blindtext mit schrägem
@@ -136,7 +138,7 @@
     .opt-meldung { font-size: 15px; }
     details.mehr summary { padding: 12px 0; }
     .reiter button { font-size: 15px; min-height: 48px; }
-    .reiter.vier button { font-size: 14px; min-height: 48px; }
+    .reiter.eng button { font-size: 14px; min-height: 48px; }
     #hilfe-oben { display: inline-flex; align-items: center; min-height: 44px; font-size: 15px; padding: 0 8px; }
     .thema-knopf { min-width: 44px; min-height: 44px; }
   }
@@ -147,6 +149,8 @@
     .speicherzeile .hinweis { margin-bottom: 8px; }
     .speicherzeile .btn { width: 100%; }
   }
+  /* Schmaler Aufgabenbereich in Outlook (320 px): vier Reiter nebeneinander gehen nur mit kleinerer Schrift. */
+  @media (max-width: 340px) { .reiter.eng button { font-size: 11px; padding: 8px 2px; } }
 </style>
 </head>
 <body>
@@ -187,8 +191,8 @@
     <div class="reiter" role="tablist" id="reiter-leiste">
       <button type="button" role="tab" id="r-abw" data-reiter="abw" aria-controls="p-abw">Abwesenheit</button>
       <button type="button" role="tab" id="r-sig" data-reiter="sig" aria-controls="p-sig">Signatur</button>
-      <button type="button" role="tab" id="r-min" data-reiter="min" aria-controls="p-min">Antwort-Signatur</button>
-      <button type="button" role="tab" id="r-smime" data-reiter="smime" aria-controls="p-smime" title="Verschlüsseln und digital signieren" hidden>Geschützte Mails</button>
+      <button type="button" role="tab" id="r-min" data-reiter="min" aria-controls="p-min">Signatur ab der zweiten Mail</button>
+      <button type="button" role="tab" id="r-smime" data-reiter="smime" aria-controls="p-smime" hidden>Verschlüs&shy;seln &amp; Signieren</button>
     </div>
 
     <!-- ── Reiter Abwesenheit ── -->
@@ -213,7 +217,7 @@
           <div id="zeitraum-hinweis" class="hinweis err" style="margin:10px 0 0" role="alert" hidden></div>
         </div>
         <div id="oof-tpl-block">
-          <label for="oof-sel">Vorlage der Abwesenheitsnotiz</label>
+          <label for="oof-sel">Abwesenheitsnachricht</label>
           <select id="oof-sel"></select>
         </div>
         <p class="erklaer" id="oof-org" hidden></p>
@@ -252,7 +256,7 @@
       <div id="ohne-text-hinweis" class="hinweis warn" role="status" hidden></div>
       <div class="speicherzeile">
         <div id="speicher-hinweis" class="hinweis ok" hidden></div>
-        <button class="btn" id="speichern">Speichern</button>
+        <button class="btn" id="speichern" disabled>Speichern</button>
       </div>
     </section>
 
@@ -290,55 +294,74 @@
 
     <!-- ── Reiter S/MIME-Optionen: dieselben Endpunkte wie der Aufgabenbereich im Senden-Add-in ── -->
     <section id="p-smime" role="tabpanel" aria-labelledby="r-smime" hidden>
-      <div class="karte">
-        <h2>Eine einzelne Mail geschützt senden</h2>
+      <div class="karte" id="smime-einzeln">
+        <h2>Eine einzelne Mail verschlüsseln</h2>
         <p class="erklaer">Dafür brauchst du diese Seite nicht. Klick beim Schreiben in Outlook oben auf <b>„Verschlüsseln“</b>. Dann kann nur der Empfänger
-          die Mail lesen. Kann er geschützte Mails nicht direkt öffnen, bekommt er stattdessen einen Link und einen Code.<br>
+          die Mail lesen. Hat er kein S/MIME-Zertifikat, bekommt er stattdessen einen Link und einen Code.<br>
           Siehst du den Knopf nicht, etwa am Handy? Dann schreib <b>{{ enc }}</b> in den Betreff.<br>
-          <b>Der Betreff ist nicht geschützt.</b> Schreib dort nichts Vertrauliches hinein.
+          <b>Der Betreff wird nicht verschlüsselt.</b> Schreib dort nichts Vertrauliches hinein.
           <a href="/self/hilfe" target="_blank" rel="noopener" class="link">Ausführlich erklärt</a></p>
       </div>
-      <div class="karte">
+      <div class="karte" id="smime-alle">
         <h2>Für alle meine Mails</h2>
-        <p class="erklaer">Jeder Schalter gilt sofort und für jede Mail, die du ab jetzt schreibst. Vor „Alle meine Mails verschlüsseln“ wirst du noch einmal gefragt.</p>
+        <p class="erklaer">Jeder Schalter gilt sofort und für jede Mail, die du ab jetzt schreibst. <span id="so-nachfrage"> Vor „Alle meine Mails verschlüsseln“ wirst du noch einmal gefragt.</span></p>
         <div id="smime-laden" class="sub">Lädt…</div>
         <div id="smime-fehler" class="hinweis err" hidden></div>
         <div id="smime-rahmen" hidden>
           <label class="schalter"><input type="checkbox" id="so-signieren"><span>Alle meine Mails digital signieren</span></label>
-          <div class="opt-erklaer">Daran erkennen Empfänger, dass die Mail wirklich von dir ist. Mit der Signatur unter deinen Mails hat das nichts zu tun.</div>
+          <div class="opt-erklaer">Der Mailserver signiert jede Mail mit deinem S/MIME-Zertifikat. Deine Signatur mit Name und Telefonnummer bleibt gleich.</div>
           <div class="opt-erklaer" id="so-signieren-fest" hidden>Das hat deine IT festgelegt.</div>
           <div class="opt-meldung" id="so-signieren-m"></div>
+          <div id="so-verschluesseln-zeile" hidden>
           <label class="schalter"><input type="checkbox" id="so-verschluesseln" disabled><span>Alle meine Mails verschlüsseln</span></label>
           <div class="opt-erklaer" id="so-verschluesseln-t"></div>
           <div class="opt-meldung" id="so-verschluesseln-m"></div>
+          </div>
           <label class="schalter"><input type="checkbox" id="so-hinweise"><span>Beim Schreiben anzeigen, wie die Mail gesendet wird</span></label>
           <div class="opt-erklaer" id="so-hinweise-t"></div>
           <div class="opt-meldung" id="so-hinweise-m"></div>
           <details class="mehr"><summary>Mehr</summary>
           <label class="schalter"><input type="checkbox" id="so-zertifikatshinweis"><span>Anzeigen, bei wem Verschlüsseln klappt</span></label>
-          <div class="opt-erklaer">Zeigt beim Schreiben, wer geschützte Mails direkt öffnen kann.</div>
+          <div class="opt-erklaer">Zeigt beim Schreiben, für wen ein S/MIME-Zertifikat vorliegt.</div>
           <div class="opt-erklaer" id="so-zertifikatshinweis-fest" hidden>Das hat deine IT festgelegt.</div>
           <div class="opt-meldung" id="so-zertifikatshinweis-m"></div>
-          <label class="schalter"><input type="checkbox" id="so-hinweis_art"><span>Hinweis „Wird signiert/verschlüsselt gesendet“ über der Mail zeigen</span></label>
-          <div class="opt-erklaer">„Signiert“ heißt: Der Empfänger kann prüfen, dass die Mail von dir ist. „Verschlüsselt“ heißt: Nur der Empfänger kann sie lesen.</div>
+          <label class="schalter"><input type="checkbox" id="so-hinweis_art"><span>Hinweis „Wird digital signiert gesendet“ oder „Wird verschlüsselt gesendet“ über der Mail zeigen</span></label>
           <div class="opt-meldung" id="so-hinweis_art-m"></div>
           <label class="schalter"><input type="checkbox" id="so-hinweis_ohne"><span>Hinweis „Wird ohne S/MIME gesendet“ über der Mail zeigen</span></label>
-          <div class="opt-erklaer">Das ist eine ganz normale Mail: nicht digital signiert und nicht geschützt.</div>
+          <div class="opt-erklaer">Die Mail wird weder digital signiert noch verschlüsselt.</div>
           <div class="opt-meldung" id="so-hinweis_ohne-m"></div>
           </details>
         </div>
+      </div>
+      {# Dieselben Punkte wie auf der Seite zum Zustimmen (einwilligung.html). #}
+      <div class="karte" id="zst-karte" hidden>
+        <h2>Zustimmung zum Signaturzertifikat</h2>
+        <div id="zst-erteilt">
+          <p class="erklaer" id="zst-wer"></p>
+          <ul class="erklaer">
+            <li>die Mails der Zertifizierungsstelle in meinem Postfach suchen und lesen<span id="zst-abschluss"> und sie mir gesammelt in einer Abschlussmail schicken, statt sie einzeln im Posteingang zu lassen</span></li>
+            <li>in meinem Namen bestätigen, dass das Postfach mir gehört, und das Zertifikat beantragen</li>
+          </ul>
+          <button type="button" class="btn still" id="zst-widerrufen">Zustimmung widerrufen</button>
+          <div class="hinweis warn" id="zst-frage" role="alert" style="margin:0" hidden>
+            <p style="margin:0 0 10px" id="zst-frage-text"></p>
+            <button type="button" class="btn" id="zst-ja">Widerrufen</button>
+            <button type="button" class="btn still" id="zst-nein">Abbrechen</button>
+          </div>
+        </div>
+        <p class="erklaer" id="zst-widerrufen-am" style="margin:0" hidden></p>
+        <div class="opt-meldung" id="zst-m" role="status" style="margin-left:0"></div>
       </div>
     </section>
 
     <!-- ── Reiter Antwort-Signatur ── -->
     <section id="p-min" role="tabpanel" aria-labelledby="r-min" hidden>
       <div class="karte">
-        <h2>Antwort-Signatur</h2>
-        <p class="erklaer">Schreibst du mit jemandem hin und her, steht unter deiner ersten Mail die volle Signatur.
-          Ab der zweiten steht dort nur noch diese hier, die volle steht ja schon weiter unten.<span id="min-keine-hinweis"> Bei „— keine —“ kommt
-          unter solche Antworten nichts, und du schreibst deinen Gruß selbst.</span></p>
+        <h2>Signatur ab der zweiten Mail</h2>
+        <p class="erklaer">Unter deiner ersten Mail in einer Unterhaltung steht die volle Signatur, auch wenn du auf eine fremde Mail
+          antwortest. Unter deinen weiteren Mails steht diese.</p>
         <div id="min-block">
-          <label for="min-sel">Antwort-Signatur</label>
+          <label for="min-sel">Signatur ab der zweiten Mail</label>
           <select id="min-sel"></select>
         </div>
         <p class="erklaer" id="min-org" hidden></p>
@@ -369,7 +392,7 @@
 
     <!-- ── Portal: eigene Nachrichten (nur, wenn es welche gibt) ── -->
     <details class="karte" id="portal-karte" style="margin-top:16px" hidden>
-      <summary><h2 style="display:inline">Meine geschützten Nachrichten</h2> <span class="sub" id="portal-anzahl"></span></summary>
+      <summary><h2 style="display:inline">Meine verschlüsselten Nachrichten</h2> <span class="sub" id="portal-anzahl"></span></summary>
       <p class="erklaer" style="margin-top:10px">Nachrichten, die der Empfänger über einen Link mit Code gelesen hat oder noch lesen kann.
         Hier siehst du, was aus ihnen geworden ist.</p>
       <div id="portal-liste"></div>
@@ -577,9 +600,9 @@ function keineSig(text) {
       zeigeFehler('Deine Einstellungen lassen sich gerade nicht lesen. Sag bitte deiner IT Bescheid.');
 
     var w = ctx.waehlbar || {};
-    fuelleWahl('oof-sel', 'oof', '— keine —');
+    fuelleWahl('oof-sel', 'oof', 'Text aus Outlook');
     fuelleWahl('sig-sel', 'sig', null);
-    fuelleWahl('min-sel', 'min', '— keine —');
+    fuelleWahl('min-sel', 'min', 'Keine Signatur');
     // Vorlagenwahl ist standardmäßig gesperrt — Dropdowns nur für freigegebene
     // Kategorien. Sonst gilt die zugewiesene Vorlage; die Vorschau zeigt sie
     // trotzdem (über ctx.oof_template/ctx.sig_template).
@@ -592,7 +615,7 @@ function keineSig(text) {
       var p = el(slot + '-org');
       p.hidden = !istFest(slot);
       p.textContent = istFest(slot)
-        ? 'Von deiner Organisation festgelegt: ' + (ctx.fest[slot] || 'keine') : '';
+        ? 'Von deiner Organisation festgelegt: ' + (vorlageFuerMitarbeiter(ctx.fest[slot]) || OHNE_VORLAGE[slot]) : '';
     });
     el('min-block').hidden = !w.min && istFest('min');
     if (istFest('sig') || !w.sig) el('sig-speichern').hidden = true;      // nichts zu wählen, nur Ansicht
@@ -604,9 +627,8 @@ function keineSig(text) {
     if (minNurAnsicht) {
       el('min-block').hidden = true;
       el('min-speichern').hidden = true;
-      el('min-keine-hinweis').hidden = true;   // „— keine —“ gibt es hier nicht
       el('min-org').hidden = false;
-      el('min-org').textContent = 'Von deiner Organisation vorgegeben: ' + vorlageAnzeige(ctx.min_template);
+      el('min-org').textContent = 'Von deiner Organisation vorgegeben: ' + vorlageFuerMitarbeiter(ctx.min_template);
     }
     el('sig-fest').hidden = !!w.sig || istFest('sig');
     el('sig-auch-oof').hidden = !ctx.oof_mit_signatur;
@@ -626,7 +648,7 @@ function keineSig(text) {
     REITER.forEach(function (r) { el('r-' + r).hidden = !sichtbar[r]; });
     var anzahl = REITER.filter(function (r) { return sichtbar[r]; }).length;
     el('reiter-leiste').hidden = anzahl < 2;
-    el('reiter-leiste').classList.toggle('vier', anzahl >= 4);
+    el('reiter-leiste').classList.toggle('eng', anzahl >= 3);
     var gemerkt = null;
     try { gemerkt = localStorage.getItem('self_reiter'); } catch (e) { /* egal */ }
     var erster = sichtbar[gemerkt] ? gemerkt : REITER.filter(function (r) { return sichtbar[r]; })[0];
@@ -667,12 +689,16 @@ function keineSig(text) {
       el('min-speichern').hidden = true;
     }
     vorschau();
-    if (await smimeLaden) {
+    // Den Reiter gibt es auch ohne die Schalter, wenn eine Zustimmung da ist: Sie muss sich widerrufen lassen.
+    zustimmungZeigen(ctx.zustimmung);
+    var mitSchaltern = await smimeLaden;
+    el('smime-einzeln').hidden = el('smime-alle').hidden = !mitSchaltern;
+    if (mitSchaltern || ctx.zustimmung) {
       sichtbar.smime = true;
       el('r-smime').hidden = false;
       var jetzt = REITER.filter(function (r) { return sichtbar[r]; }).length;
       el('reiter-leiste').hidden = jetzt < 2;
-      el('reiter-leiste').classList.toggle('vier', jetzt >= 4);
+      el('reiter-leiste').classList.toggle('eng', jetzt >= 3);
       // Ohne anderen Reiter oder bei zuletzt gemerktem S/MIME-Reiter (und noch unberührter Auswahl) dorthin.
       var aktuell = REITER.filter(function (r) { return !el('p-' + r).hidden; })[0];
       if (!aktuell || (gemerkt === 'smime' && aktuell === erster)) zeigeReiter('smime');
@@ -717,10 +743,11 @@ function keineSig(text) {
     });
     smimeStand = d.optionen || {};
     smimeHinweiseZeigen();
-    // Standardmäßig verschlüsseln: ohne Gateway-Portal ausgegraut mit Erklärung; mit Portal wählbar, eingeschaltet mit gelber Achtung-Zeile.
+    // Alle Mails verschlüsseln: ohne Versand über Link und Code nicht wählbar, dann fehlt die Zeile. Eingeschaltet mit gelber Achtung-Zeile.
     var v = (d.optionen || {}).verschluesseln || {}, t = el('so-verschluesseln-t');
-    t.className = v.aenderbar && v.wert ? 'opt-warn' : 'opt-erklaer';
-    t.textContent = (!v.aenderbar || v.wert) ? (v.hinweis || '') : 'Nur einschalten, wenn wirklich jede Mail geschützt sein soll.';
+    el('so-verschluesseln-zeile').hidden = el('so-nachfrage').hidden = !v.aenderbar;
+    t.className = v.wert ? 'opt-warn' : 'opt-erklaer';
+    t.textContent = v.wert ? (v.hinweis || '') : 'Nur einschalten, wenn jede Mail verschlüsselt werden soll.';
   }
   async function smimeOptionenLaden() {
     try {
@@ -749,7 +776,11 @@ function keineSig(text) {
       var d = await r.json().catch(function () { return {}; });
       if (!r.ok) throw new Error(d.detail || ('Fehler ' + r.status));
       smimeZeigen(d);
-      smimeMeldung(name, '✓ gespeichert', 'ok');
+      // Nur unter dem zuletzt benutzten Schalter; Fehlermeldungen der anderen bleiben stehen.
+      SMIME_NAMEN.concat('hinweise').forEach(function (n) {
+        if (n !== name && el('so-' + n + '-m').getAttribute('data-zustand') === 'ok') smimeMeldung(n, '');
+      });
+      smimeMeldung(name, gespeichertMeldung(wunsch), 'ok');
     } catch (e) {
       zurueck();
       smimeMeldung(name, '✗ nicht gespeichert — ' + ((e && e.message) || e), 'fehler');
@@ -766,6 +797,45 @@ function keineSig(text) {
       smimeSpeichern(n);
     });
   });
+  // ── Zustimmung zum Signaturzertifikat ──────────────────────────────────────
+  function zustimmungZeigen(z) {
+    el('zst-karte').hidden = !z;
+    if (!z) return;
+    el('zst-erteilt').hidden = !z.am;
+    el('zst-widerrufen-am').hidden = !!z.am;
+    el('zst-widerrufen-am').textContent = z.am ? '' : 'Widerrufen am ' + z.widerrufen_am + '.';
+    el('zst-wer').textContent = (z.selbst ? 'Ich habe am ' + z.am + ' zugestimmt.'
+      : 'Meine IT hat am ' + z.am + ' für mein Postfach zugestimmt.') + ' Der Mailserver darf:';
+    el('zst-abschluss').hidden = !z.abschlussmail;
+    el('zst-frage-text').textContent = 'Zustimmung widerrufen? '
+      + (z.ablauf ? 'Mein Zertifikat gilt weiter bis ' + z.ablauf + '. ' : '')
+      + 'Nach einem Widerruf wird nicht mehr von selbst verlängert.';
+    el('zst-widerrufen').hidden = !ctx.freigeschaltet;
+  }
+  function zustimmungFrage(an) {                  // Rückfrage am Ort: Outlook sperrt window.confirm in Add-ins
+    el('zst-frage').hidden = !an;
+    el('zst-widerrufen').hidden = an;
+    el(an ? 'zst-nein' : 'zst-widerrufen').focus();
+  }
+  el('zst-widerrufen').addEventListener('click', function () { zustimmungFrage(true); });
+  el('zst-nein').addEventListener('click', function () { zustimmungFrage(false); });
+  el('zst-ja').addEventListener('click', async function () {
+    var m = el('zst-m'), knopf = this;
+    knopf.disabled = true;
+    m.textContent = '';
+    m.removeAttribute('data-zustand');
+    try {
+      var r = await api('/api/self/zustimmung/widerrufen', { method: 'POST' });
+      var d = await r.json().catch(function () { return {}; });
+      if (!r.ok) throw new Error(d.detail || ('Fehler ' + r.status));
+      el('zst-frage').hidden = true;
+      zustimmungZeigen(d.zustimmung);
+    } catch (e) {
+      m.textContent = '✗ nicht widerrufen — ' + ((e && e.message) || e);
+      m.setAttribute('data-zustand', 'fehler');
+    } finally { knopf.disabled = false; }
+  });
+
   // Eigene Portal-Nachrichten. Alle Werte per textContent: Betreff und Adresse stammen aus Mails.
   async function portalLaden() {
     var d;
@@ -791,6 +861,7 @@ function keineSig(text) {
         + (n.beendet ? ' · nicht mehr abrufbar' : ' · abrufbar bis ' + n.ablauf), 'sub'));
       e.appendChild(kopf);
       var ol = knoten('ol');
+      var falsch = n.verlauf.some(function (v) { return v.falsch; });
       n.verlauf.forEach(function (v) { ol.appendChild(knoten('li', v.zeit + ' – ' + v.text + (v.detail ? ' (' + v.detail + ')' : ''))); });
       if (!n.verlauf.length) ol = knoten('p', 'Für diese Nachricht ist kein Verlauf erfasst.', 'sub');
       e.appendChild(knoten('p', (n.gelesen ? 'Gelesen am ' + n.gelesen_am + '.' : 'Noch nicht gelesen.')
@@ -798,6 +869,8 @@ function keineSig(text) {
       var mehr = knoten('details');
       mehr.appendChild(knoten('summary', 'Alle Einzelheiten', 'sub'));
       mehr.appendChild(ol);
+      if (falsch) mehr.appendChild(knoten('p', 'Nach fünf falschen Eingaben ist ein neuer Code nötig. Frag den Empfänger, ob er das war. '
+        + 'Wenn nicht, sag deiner IT Bescheid.'));
       e.appendChild(mehr);
       return e;
     }));
@@ -817,16 +890,17 @@ function keineSig(text) {
   // „Vorgabe (X)" folgt dem Default des Betreibers (Gruppe bzw. global) und
   // wandert mit, wenn er ihn ändert; eine Vorlage hält die eigene Wahl fest.
   var STANDARD = '__standard__';
+  var OHNE_VORLAGE = { oof: 'Text aus Outlook', sig: 'keine', min: 'keine Signatur' };
   function fuelleWahl(id, slot, leerText) {
     var s = el(id); s.innerHTML = '';
     var std = (ctx.standard || {})[slot] || '';
-    s.appendChild(opt(STANDARD, 'Vorgabe (' + (std ? vorlageAnzeige(std) : 'keine') + ')'));
+    s.appendChild(opt(STANDARD, 'Vorgabe (' + (std ? vorlageFuerMitarbeiter(std) : OHNE_VORLAGE[slot]) + ')'));
     if (leerText !== null) s.appendChild(opt('', leerText));
     var liste = ((ctx.listen || {})[slot] || []).slice();
     var aktuell = (ctx.wahl || {})[slot];
     if (aktuell === undefined || aktuell === null) aktuell = STANDARD;
     if (aktuell && aktuell !== STANDARD && liste.indexOf(aktuell) === -1) liste.push(aktuell);
-    liste.forEach(function (n) { s.appendChild(opt(n, vorlageAnzeige(n))); });
+    liste.forEach(function (n) { s.appendChild(opt(n, vorlageFuerMitarbeiter(n))); });
     s.value = aktuell;
   }
   // Festgeschrieben? (ctx.fest, /api/self/context) — nur für die Anzeige.
@@ -836,8 +910,6 @@ function keineSig(text) {
   function istFest(slot) {
     return !!ctx.fest && Object.prototype.hasOwnProperty.call(ctx.fest, slot);
   }
-  // Ergebnis der letzten Vorschau (Fall „antwort“) — für die Meldung beim Speichern.
-  var letzteAntwort = null;
   function opt(v, t) { var o = document.createElement('option'); o.value = v; o.textContent = t; return o; }
 
   function statusWert() {
@@ -894,7 +966,7 @@ function keineSig(text) {
     el('ohne-text-hinweis').hidden = !leer;
     el('zeitraum-hinweis').textContent = f;
     el('zeitraum-hinweis').hidden = !f;
-    if (ctx && ctx.freigeschaltet) el('speichern').disabled = !!f || leer;
+    if (ctx && ctx.freigeschaltet) el('speichern').disabled = !!f || leer || !abwOffen;
     // Die Vorschau zeigt den Text auch bei „Aus" — dann als „so sähe es aus".
     el('vorschau-hinweis').textContent = statusWert() === 'disabled'
       ? 'Diese Antwort bekäme, wer dir schreibt, wenn du die Abwesenheit einschaltest:'
@@ -960,6 +1032,7 @@ function keineSig(text) {
   }
 
   var ohneText = false;
+  var abwOffen = false;                 // geändert und noch nicht gespeichert: sonst bleibt der Knopf grau
   var OHNE_TEXT = 'Für dich ist noch kein Antworttext hinterlegt, Absender bekämen eine leere Antwort. Trag ihn in Outlook unter '
     + '„Automatische Antworten“ ein und lade diese Seite neu, oder frag deine IT.';
   function vorschau() {
@@ -982,7 +1055,7 @@ function keineSig(text) {
         if (oofHtml) sigVorschau(el('vorschau'), oofHtml, true);
         else if ((ctx.ooo || {}).text) sigVorschau(el('vorschau'), ctx.ooo.text, true);
         else if ('text' in (ctx.ooo || {})) el('vorschau').replaceChildren(keineSig('Noch kein Antworttext hinterlegt.'));
-        else el('vorschau').replaceChildren(keineSig('Es gilt der Text, der in Outlook unter „Automatische Antworten“ steht.'));
+        else el('vorschau').replaceChildren(keineSig('Vorschau nicht verfügbar. Ausgewählt ist „Text aus Outlook“: Gesendet wird, was in Outlook unter „Automatische Antworten“ steht.'));
         // Nichts zu senden: vorher sagen, nicht erst beim Speichern.
         ohneText = !oofHtml && (ctx.ooo || {}).text === '';
         pruefeZeitraum();
@@ -990,14 +1063,13 @@ function keineSig(text) {
         // schon dort angehängt, wo der Mailweg sie anhängt (bei Antworten nach
         // der Einstellung „Antworten in derselben Kette“).
         var neu = d.neu || {}, antwort = d.antwort || {};
-        letzteAntwort = antwort;
         // Grund als Text, nie als HTML (eigenständige Seite ohne esc()).
         if (neu.html) sigVorschau(el('sig-vorschau'), neu.html, true);
         else el('sig-vorschau').replaceChildren(keineSig(neu.grund_text || 'Keine Signatur.'));
         var minBox = el('min-vorschau');
         minBox.replaceChildren();
         if (antwort.signatur_unterdrueckt)
-          minBox.appendChild(keineSig('Keine Antwort-Signatur – hier stünde nur dein eigener Gruß.'));
+          minBox.appendChild(keineSig('Keine Signatur'));
         if (antwort.html) {
           var minRahmen = document.createElement('div');
           minBox.appendChild(minRahmen);
@@ -1070,6 +1142,8 @@ function keineSig(text) {
       announce: ankObj(), stand: stand,
     }, el('speichern'), 'speicher-hinweis');
     if (!d) return;
+    abwOffen = false;
+    el('speichern').disabled = true;
     ctx.geplant = d.geplant || null;
     standMerken({ status: status, start: el('von').value, ende: el('bis').value, ganztaegig: el('ganztaegig').checked,
                   start_zeit: el('ganztaegig').checked ? '09:00' : el('von-zeit').value,
@@ -1093,10 +1167,7 @@ function keineSig(text) {
     if (!d) return;
     gespeichert[slot] = wahl[slot];
     el(slot + '-speichern').disabled = true;
-    var t = slot === 'sig' ? '✓ Gespeichert. Neue Mails tragen ab jetzt diese Signatur.'
-      : (letzteAntwort && !letzteAntwort.signatur_unterdrueckt
-          ? '✓ Gespeichert. Antworten im Verlauf tragen ab jetzt diese Antwort-Signatur.'
-          : '✓ Gespeichert. Antworten im Verlauf bekommen ab jetzt keine Signatur.');
+    var t = slot === 'sig' ? '✓ Gespeichert. Neue Mails tragen ab jetzt diese Signatur.' : '✓ Gespeichert.';
     if (slot === 'sig' && d.oof_aufgefrischt) t += ' Auch deine Abwesenheitsnotiz ist aktualisiert.';
     meldung(slot + '-hinweis', 'ok', t);
   }
@@ -1108,7 +1179,7 @@ function keineSig(text) {
       e.preventDefault(); e.returnValue = '';
     }
   });
-  function abwGeaendert() { meldung('speicher-hinweis', 'warn', 'Noch nicht gespeichert.'); }
+  function abwGeaendert() { abwOffen = true; meldung('speicher-hinweis', 'warn', 'Noch nicht gespeichert.'); pruefeZeitraum(); }
   ['status-wahl','ganztaegig','ank-an','oof-sel','von','bis','von-zeit','bis-zeit',
    'ank-mode','ank-x','ank-privat','ank-extern'].forEach(function (i) {
     el(i).addEventListener('change', abwGeaendert);
@@ -1146,7 +1217,7 @@ function keineSig(text) {
     if (!imOffice() && !IM_TEAMS && !IM_RAHMEN) { ende.then(function () { window.location = '/auth/logout'; }); return; }
     el('inhalt').hidden = true;
     if (IM_TEAMS) { el('tab-anmelden').hidden = false; return; }
-    zeigeFehler('Abgemeldet. Zum erneuten Anmelden den Knopf im Menüband noch einmal wählen.');
+    zeigeFehler('Du bist abgemeldet. Zum Anmelden klick in Outlook auf „' + document.querySelector('h1').textContent + '“.');
   });
 
   // ── Hell/Dunkel ─────────────────────────────────────────────────────────

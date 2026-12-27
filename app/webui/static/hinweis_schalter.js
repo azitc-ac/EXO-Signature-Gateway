@@ -15,6 +15,9 @@ function hinweisSchalterZeigen(schalter, text, optionen, aktiv) {
     : 'Schaltet alle Hinweise unter „Mehr“ gemeinsam.';
 }
 
+// Meldung nach dem Umlegen eines Schalters. Wer sie zeigt, nimmt sie bei den anderen Schaltern weg.
+function gespeichertMeldung(an) { return '✓ Gespeichert, ab jetzt ' + (an ? 'eingeschaltet.' : 'ausgeschaltet.'); }
+
 // Rückfrage am Ort, bevor ein Schalter mit weitreichender Folge gilt (Outlook sperrt window.confirm in Add-ins).
 // Bis zur Bestätigung bleibt der Haken draußen und nichts wird gespeichert. `ziel` ist die Zeile unter dem Schalter.
 function einschaltenBestaetigen(schalter, ziel, text, ja) {

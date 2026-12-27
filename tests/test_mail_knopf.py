@@ -53,7 +53,7 @@ def test_absaetze_an_mitarbeiter_haben_abstand_und_signaturen_nicht():
     intern = [k for k, v in usermail.VORLAGEN.items() if v["gruppe"] == "intern"]
     assert "einwilligung" in intern
     html = usermail.rendern("einwilligung", empfaenger="max@firma.at", ca="Muster")[1]
-    assert html.count("padding:0 0 12px") >= 4
+    assert html.count("padding:0 0 12px") >= 3
     assert "padding:0 0 12px" not in template_builder.render_html({"blocks": [{"type": "text", "text": "Max"}]})
 
 

@@ -15,3 +15,9 @@ function vorlagenDateiname(name) {
     .normalize('NFD').replace(/[^a-zA-Z0-9_\-\s]/g, '').trim().replace(/\s+/g, '_')
     .replace(/^[-_]+|[-_]+$/g, '');
 }
+
+// Name einer Vorlage auf den Seiten für Mitarbeiter: „Mit_Logo“ → „Mit Logo“. Die mitgelieferte „Minimal“ heißt dort
+// „Nur Name“, weil das sagt, was unter der Mail steht. Gespeichert und in der Verwaltung bleibt der Dateiname.
+function vorlageFuerMitarbeiter(name) {
+  return name === 'Minimal' ? 'Nur Name' : vorlageAnzeige(name).replace(/_/g, ' ');
+}

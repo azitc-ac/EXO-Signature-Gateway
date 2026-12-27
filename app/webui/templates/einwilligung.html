@@ -15,27 +15,21 @@
 {% if firma %}<p class="leise" style="margin:0 0 12px"><strong>{{ firma }}</strong></p>{% endif %}
 {% if zustand == "frage" %}
   <h1>Zustimmung zum Signaturzertifikat</h1>
-  <p>Dein Postfach <strong>{{ email }}</strong> soll ein Signaturzertifikat bekommen. Damit werden deine Mails digital signiert,
-     und Empfänger können den Absender prüfen. Mit der Signatur unter deinen Mails hat das nichts zu tun.
-     {% if test %}<strong>Es ist ein Testzertifikat, Empfänger erkennen es nicht an.</strong>{% endif %}</p>
-  <p>Ausgestellt wird es von <strong>{{ ca }}</strong>. {{ pruefung }}</p>
-  <p>Dafür braucht der Mailserver deine Zustimmung zu zwei Punkten:</p>
-  {% if fehler %}<div class="ergebnis schlecht">{{ fehler }}</div>{% endif %}
+  <p>Postfach: <strong>{{ email }}</strong></p>
+  <p>{% if ablauf %}Mein S/MIME-Zertifikat läuft am <strong>{{ ablauf }}</strong> ab. Meine Firma möchte es {% if ab %}ab dem <strong>{{ ab }}</strong>{% else %}jetzt{% endif %} verlängern.
+     {% else %}Meine Firma möchte für mich ein S/MIME-Zertifikat einrichten.{% endif %}
+     {% if test %}<strong>Es ist ein Testzertifikat, Empfänger erkennen es nicht an.</strong>{% endif %}
+     {{ pruefung_ich }} Mit „Zustimmen“ erlaube ich dem Mailserver:</p>
+  {# Dieselben zwei Punkte stehen beim Widerruf auf der eigenen Seite (self.html). #}
+  <ul style="line-height:1.6;padding-left:22px">
+    <li>die Mails der Zertifizierungsstelle in meinem Postfach zu suchen und zu lesen{% if abschlussmail %} und sie mir gesammelt in einer Abschlussmail zu schicken, statt sie einzeln im Posteingang zu lassen{% endif %}</li>
+    <li>in meinem Namen zu bestätigen, dass das Postfach mir gehört, und das Zertifikat zu beantragen</li>
+  </ul>
+  <p class="leise">Meine Zustimmung gilt auch für spätere Verlängerungen und wenn meine Firma die Zertifizierungsstelle wechselt.
+    Ich kann sie jederzeit {% if widerruf_wo %}unter „{{ widerruf_wo }}“{% else %}über meine IT{% endif %} widerrufen.</p>
   <form method="post" action="/einwilligung/{{ token }}" id="form">
-    <label class="wahl">
-      <input type="checkbox" name="lesen" value="1" id="lesen">
-      <span><strong>Mein Postfach lesen</strong>: nur, um die Mail der Zertifizierungsstelle
-        zu diesem Antrag zu finden.</span>
-    </label>
-    <label class="wahl">
-      <input type="checkbox" name="im_namen" value="1" id="im_namen">
-      <span><strong>{{ im_namen_titel }}</strong>: {{ im_namen }}</span>
-    </label>
-    <p class="leise">Lehnst du ab, wird kein neues Zertifikat beantragt. Deine Mails kommen in jedem Fall weiter an. Deine Zustimmung gilt für
-      dieses Postfach, auch für spätere Verlängerungen. Deine IT kann sie jederzeit für dich widerrufen.</p>
-    <p class="leise" id="beide">Zum Zustimmen beide Punkte ankreuzen.</p>
     <div class="knoepfe" id="wahl">
-      <button type="submit" name="antwort" value="ja" class="ja" id="ja" disabled>Zustimmen</button>
+      <button type="submit" name="antwort" value="ja" class="ja" id="ja">Zustimmen</button>
       <button type="button" id="nein">Ablehnen</button>
     </div>
     {# Rückfrage auf der Seite: Eingebaute Browser von Mail-Apps können ein Dialogfenster unterdrücken. #}
@@ -49,29 +43,22 @@
   </form>
   <script>
     (function () {
-      var ja = document.getElementById('ja');
-      function pruefen() {
-        ja.disabled = !(document.getElementById('lesen').checked
-                        && document.getElementById('im_namen').checked);
-        document.getElementById('beide').hidden = !ja.disabled;
-      }
       function frage(an) {
         document.getElementById('nein-frage').hidden = !an;
         document.getElementById('wahl').hidden = an;
-        if (an) document.getElementById('beide').hidden = true; else pruefen();
         document.getElementById(an ? 'nein-zurueck' : 'nein').focus();
       }
       document.getElementById('nein').addEventListener('click', function () { frage(true); });
       document.getElementById('nein-zurueck').addEventListener('click', function () { frage(false); });
-      document.getElementById('lesen').addEventListener('change', pruefen);
-      document.getElementById('im_namen').addEventListener('change', pruefen);
     })();
   </script>
 {% elif zustand == "zugestimmt" %}
-  <h1>Danke</h1>
-  <div class="ergebnis gut">Deine Zustimmung ist gespeichert. Das Signaturzertifikat für
-    <strong>{{ email }}</strong> wird {% if ab %}ab dem <strong>{{ ab }}</strong> verlängert{% else %}jetzt beantragt{% endif %}, du musst nichts weiter tun. Möglicherweise erhältst du dazu eine Mail von {{ ca }}, oft auf
-    Englisch. Darin musst du nichts anklicken.</div>
+  <h1>Zustimmung gespeichert</h1>
+  <div class="ergebnis gut">{% if ablauf %}Das Zertifikat wird {% if ab %}ab dem <strong>{{ ab }}</strong>{% else %}jetzt{% endif %} verlängert.
+    {% else %}Das Zertifikat für <strong>{{ email }}</strong> wird beantragt.{% endif %}
+    {% if abschlussmail %}Die Mails der Zertifizierungsstelle dazu bekommst du gesammelt in einer Abschlussmail.
+    {% elif pruefweg == "antwort" %}{% if ab %}Dann{% else %}Gleich{% endif %} kommt eine Mail von {{ ca }}, meist auf Englisch. Klick darin nichts an.
+    {% elif pruefweg == "link" %}{% if ab %}Dann{% else %}Gleich{% endif %} kommen Mails von {{ ca }}, meist auf Englisch. Klick darin nichts an.{% endif %}</div>
 {% elif zustand == "abgelehnt" %}
   <h1>Abgelehnt</h1>
   <div class="ergebnis">Es wird kein Zertifikat beantragt. Möchtest du später doch zustimmen, wende dich bitte an deine IT.</div>

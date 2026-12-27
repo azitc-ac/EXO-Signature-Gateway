@@ -416,7 +416,7 @@
                  style="font-size:12px;color:#6b7280;margin-top:5px;margin-left:22px;{% if not ca_cfg.get('auto_renew') %}display:none;{% endif %}">
               {% if _plan %}
               {% if _plan.bestellt %}Bestellt am <strong>{{ _plan.bestellt }}</strong>
-              {% elif einwilligungen.get(u.email, {}).zustand == 'abgelehnt' and _backend_info.get('liest_postfach', true) %}Keine Bestellung, der Postfachinhaber hat <strong>abgelehnt</strong>
+              {% elif einwilligungen.get(u.email, {}).zustand == 'abgelehnt' and _backend_info.get('liest_postfach', true) %}Keine Bestellung, der Postfachinhaber hat <strong>{{ einwilligungen[u.email].nein_art }}</strong>
               {% elif _plan.bestellung == 'sofort' %}Bestellung {% if einwilligungen.get(u.email, {}).zustand != 'erteilt' and _backend_info.get('liest_postfach', true) %}<strong>sobald die Einwilligung vorliegt</strong>{% else %}<strong>beim nächsten Tageslauf</strong>{% endif %}
               {% else %}
               {% if _plan.ankuendigung == 'erfolgt' %}Schon angekündigt,
@@ -439,7 +439,7 @@
              widerrufen lassen. Durchgesetzt wird sie im Kern (einwilligung.verlangen), nicht hier. #}
           {% set ew = einwilligungen.get(u.email, {}) %}
           {% set ew_fehlt = ew.zustand not in ('erteilt', 'angefragt', 'abgelehnt') %}
-          <div class="einwilligung" data-email="{{ u.email }}" data-ew="{{ 'fehlt' if ew_fehlt else ew.zustand }}"{% if ew.nein_am %} data-nein="{{ ew.nein_am|ortsdatum }}"{% endif %}
+          <div class="einwilligung" data-email="{{ u.email }}" data-ew="{{ 'fehlt' if ew_fehlt else ew.zustand }}"{% if ew.nein_am %} data-nein="{{ ew.nein_am|ortsdatum }} {{ ew.nein_art }}"{% endif %}
                style="margin-bottom:12px;font-size:13px{% if ew_fehlt and not _backend_info.get('liest_postfach', true) %};display:none{% endif %}">
             <strong>Einwilligung</strong>
             <span class="muted">— das Gateway darf das Postfach lesen und im Namen des Inhabers bei der Zertifizierungsstelle bestätigen:</span>
@@ -451,7 +451,7 @@
             {% elif ew.zustand == 'angefragt' %}
               <span class="speicher-hinweis" style="margin-left:0" data-zustand="offen">Beim Postfachinhaber angefragt am {{ ew.erstellt|ortsdatum }} — gilt bis {{ ew.ablauf|ortsdatum }}</span>
             {% elif ew.zustand == 'abgelehnt' %}
-              <span class="speicher-hinweis" style="margin-left:0" data-zustand="offen">Vom Postfachinhaber abgelehnt am {{ ew.am|ortsdatum }} — für dieses Zertifikat fragt das Gateway nicht von selbst neu</span>
+              <span class="speicher-hinweis" style="margin-left:0" data-zustand="offen">Vom Postfachinhaber {{ ew.nein_art }} am {{ ew.am|ortsdatum }} — für dieses Zertifikat fragt das Gateway nicht von selbst neu</span>
             {% else %}
               <span class="speicher-hinweis" style="margin-left:0" data-zustand="offen">fehlt — ohne sie wird nicht bestellt</span>
             {% endif %}
@@ -1523,7 +1523,7 @@ async function _caSofort(email, el) {
 const _FOLGEN = {bestellt: '✓ gespeichert, das neue Zertifikat ist bestellt',
                  laeuft: '✓ gespeichert, eine Bestellung läuft schon',
                  angefragt: '✓ gespeichert, der Postfachinhaber ist per Mail gefragt. Stimmt er zu, wird sofort bestellt',
-                 abgelehnt: '✓ gespeichert. Bestellt wird nicht, der Postfachinhaber hat abgelehnt'};
+                 abgelehnt: '✓ gespeichert. Bestellt wird nicht: Der Postfachinhaber hat abgelehnt oder widerrufen'};
 function _folgeZeigen(email, folge, stand) {
   showMsg(stand, _FOLGEN[folge] || '✓ gespeichert', true);
   const ew = document.querySelector(`.einwilligung[data-email="${CSS.escape(email)}"]`);
@@ -1629,7 +1629,7 @@ async function _einwilligungFehlt(email, btn, termsAt) {
 // Hat der Postfachinhaber abgelehnt, steht das vor der Rückfrage: Übergehen geht, aber nicht aus Versehen.
 function _neinHinweis(email) {
   const am = document.querySelector(`.einwilligung[data-email="${CSS.escape(email)}"]`)?.dataset.nein;
-  return am ? 'Der Postfachinhaber hat am ' + am + ' abgelehnt. Trotzdem einwilligen?\n\n' : '';
+  return am ? 'Der Postfachinhaber hat am ' + am + '. Trotzdem einwilligen?\n\n' : '';
 }
 
 async function einwilligungAktion(email, aktion, btn) {

@@ -283,7 +283,7 @@ def test_ankuendigung_verlangt_keinen_klick_mehr():
     die Ankündigung darf den Inhaber nicht mehr zum Klicken auffordern."""
     import usermail
     _, html = usermail.rendern("cert_pending", "erika@example.org", "Certum")
-    assert "nichts anklicken" in html and "echt" in html
+    assert "Klick in diesen Mails nichts an" in html
     assert "klicken Sie darin" not in html.lower() and "Bitte klicken" not in html
 
 
@@ -324,6 +324,9 @@ def verlaengerung(ablage, monkeypatch):
         def can_auto_renew(self): return True
         def liest_postfach(self): return True
         def get_kurzname(self): return "CASTLE"
+        def pruefweg(self): return "antwort"
+        def ist_test(self): return False
+        def ca_mails_bekannt(self): return True
         async def initiate_renewal(self, email, cfg, extra=None): einwilligung.verlangen(email)
     monkeypatch.setattr(ca_backends, "get_backend", lambda name: _Weg())
     monkeypatch.setattr(mailbox_match, "match_sender", lambda cfg, email: {"smime": True})
@@ -481,7 +484,7 @@ def test_zustimmung_zur_ankuendigung_bestellt_erst_am_bestelltag(ankuendigung):
     from webui import app as wa
     ankuendigung["tag"](0)
     with TestClient(wa.app) as c:
-        r = c.post("/einwilligung/" + ankuendigung["mails"][0], data={"antwort": "ja", "lesen": "1", "im_namen": "1"})
+        r = c.post("/einwilligung/" + ankuendigung["mails"][0], data={"antwort": "ja"})
     assert f"ab dem <strong>{ankuendigung['ab']}</strong> verlängert" in r.text and "jetzt beantragt" not in r.text
     assert ankuendigung["bestellt"] == [] and ankuendigung["tag"](13) == "wartet"
     assert ankuendigung["tag"](14) == "bestellt" and ankuendigung["bestellt"] == [INHABER]
@@ -514,6 +517,85 @@ def test_die_eine_mail_nennt_ablauf_bestelltag_und_frist(ablage, monkeypatch):
                                            ablauf="22.01.2027", ab="08.01.2027")
     notification.send_einwilligung_anfrage(INHABER, "https://gw.example/einwilligung/t", weg, gueltig_bis="10.01.2027")
     verlaengern, neu = (h for _, h in post)
-    assert all(d in verlaengern for d in ("22.01.2027", "08.01.2027", "09.01.2027")) and "verlängert" in verlaengern
+    assert all(d in verlaengern for d in ("22.01.2027", "08.01.2027", "09.01.2027")) and "verlängern" in verlaengern
     assert "Ansehen und entscheiden" in verlaengern and "abschalten" not in verlaengern
-    assert "soll ein Signaturzertifikat bekommen" in neu and "10.01.2027" in neu and "gilt noch bis" not in neu
+    assert "ein S/MIME-Zertifikat einrichten" in neu and "10.01.2027" in neu and "läuft am" not in neu
+    assert all("Der Link führt zu gw.example und gilt bis zum" in h for h in (verlaengern, neu))
+
+
+# ── Der Inhaber widerruft selbst (eigene Seite) ──────────────────────────────────────────────────────────────────────
+@pytest.fixture
+def selbst(verlaengerung, monkeypatch):
+    """Angemeldet als INHABER auf der eigenen Seite, mit einem zweiten Postfach daneben."""
+    from starlette.testclient import TestClient
+    import notification
+    import settings_store
+    from webui import app as wa
+    from webui.routen import selfservice as ss
+    lage = verlaengerung
+    werte = {"SELF_SERVICE_ENABLED": True, "CERT_ORDER_DAYS": 14,
+             "MAILBOX_CONFIG": {"g1": {"primary": INHABER, "smime": True}, "g2": {"primary": "b@x.example", "smime": True}}}
+    lage["werte"] = werte
+    monkeypatch.setattr(settings_store, "get", lambda k, d=None, *a, **kw: werte.get(k, d))
+    monkeypatch.setattr(ss.mailbox_match, "match_sender_key", lambda cfg, e: next((k for k, v in cfg.items() if v["primary"] == e), None))
+    lage["post"] = []
+    monkeypatch.setattr(notification, "_get_notify_to", lambda: "it@x.example")
+    monkeypatch.setattr(notification, "_graph_send", lambda an, betreff, html, **k: lage["post"].append((an, betreff)) or True)
+    wa.app.dependency_overrides[ss._require_self] = lambda: INHABER
+    lage["client"] = TestClient(wa.app)
+    yield lage
+    wa.app.dependency_overrides.pop(ss._require_self, None)
+
+
+WEG = "/api/self/zustimmung/widerrufen"
+
+
+@pytest.mark.parametrize("von", ["nutzer", "admin:chefin", "automatik"])
+def test_selbst_widerrufen_beendet_jede_automatik(selbst, von):
+    einwilligung.erteilen(INHABER, von)
+    einwilligung.erteilen("b@x.example", "nutzer")
+    d = selbst["client"].post(WEG).json()
+    assert d["ok"] and d["zustimmung"]["widerrufen_am"]
+    z = einwilligung.zustand(INHABER)
+    assert einwilligung.liegt_vor(INHABER) is None and z["nein_art"] == "widerrufen"
+    assert einwilligung.liegt_vor("b@x.example"), "nur das eigene Postfach"
+    # Weder Verlängerung noch Nachfrage noch Automatik und Sammellauf.
+    assert {selbst["lauf"](t) for t in (14, 7, 1, 0)} == {"abgelehnt"} and selbst["mails"] == []
+    einwilligung.erteilen_viele([INHABER], "automatik")
+    assert einwilligung.liegt_vor(INHABER) is None
+    assert [b for _, b in selbst["post"]] == [f"S/MIME: {INHABER} hat die Zustimmung widerrufen"]
+
+
+def test_nach_dem_widerruf_kann_die_verwaltung_neu_fragen_oder_einwilligen(selbst, caplog):
+    einwilligung.erteilen(INHABER, "nutzer")
+    selbst["client"].post(WEG)
+    assert einwilligung.anfrage_senden(INHABER, "castle_acme", erneut=True)
+    einwilligung.anfrage_beantworten(selbst["mails"][0], zustimmung=True)
+    assert einwilligung.liegt_vor(INHABER)["von"] == "nutzer" and "nein_am" not in einwilligung.zustand(INHABER)
+    selbst["client"].post(WEG)
+    einwilligung.erteilen(INHABER, "admin:chefin")
+    assert "widerrufen hat" in caplog.text and einwilligung.liegt_vor(INHABER)["von"] == "admin:chefin"
+
+
+def test_widerruf_ohne_zustimmung_vermerkt_und_meldet_nichts(selbst):
+    assert selbst["client"].post(WEG).json()["zustimmung"] is None
+    assert selbst["post"] == [] and einwilligung.zustand(INHABER) == {"zustand": "fehlt"}
+
+
+def test_widerrufen_nur_wenn_die_seite_freigeschaltet_ist(selbst):
+    einwilligung.erteilen(INHABER, "nutzer")
+    selbst["werte"]["SELF_SERVICE_ENABLED"] = False
+    assert selbst["client"].post(WEG).status_code == 403 and einwilligung.liegt_vor(INHABER)
+
+
+def test_widerruf_verlangt_eine_anmeldung(ablage):
+    from starlette.testclient import TestClient
+    from webui import app as wa
+    einwilligung.erteilen(INHABER, "nutzer")
+    r = TestClient(wa.app).post(WEG, json={"email": INHABER}, follow_redirects=False)
+    assert r.status_code in (401, 403) and einwilligung.liegt_vor(INHABER)
+
+
+def test_bestehende_zustimmungen_gelten_mit_den_neuen_texten_weiter(ablage):
+    """Umfang und Fassung bleiben: Sonst stünde bis zur neuen Zustimmung jede Verlängerung still."""
+    assert (einwilligung.FASSUNG, einwilligung.UMFANG) == (1, ("lesen", "im_namen"))

@@ -270,7 +270,7 @@ def test_route_lesen_und_speichern(client, betreiber):
     d = client.get(URL, headers=ICH).json()
     assert d["aktiv"] is True and d["optionen"]["signieren"] == {"wert": True, "aenderbar": True}
     v = d["optionen"]["verschluesseln"]
-    assert v["aenderbar"] is False and v["hinweis"].startswith("Nur verfügbar bei aktiviertem Gateway-Portal")
+    assert v["aenderbar"] is False and v["hinweis"] == ""
     assert d["optionen"]["hinweis_art"] == {"wert": True, "aenderbar": True}
     assert d["optionen"]["hinweis_ohne"] == {"wert": True, "aenderbar": True}
     r = client.post(URL, json={"signieren": False}, headers=ICH)

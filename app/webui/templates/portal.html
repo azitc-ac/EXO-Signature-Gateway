@@ -89,7 +89,7 @@ body { background: var(--bg); color: var(--text); font-family: -apple-system, Se
   <span class="lock">🔒</span>
   {% endif %}
   <div>
-    <div class="title">{% if firma %}{{ firma }} — {% endif %}Geschützte Nachricht</div>
+    <div class="title">{% if firma %}{{ firma }} — {% endif %}Verschlüsselte Nachricht</div>
     <div class="subtitle">Nur mit Ihrem persönlichen Link lesbar</div>
   </div>
 </div>
@@ -103,8 +103,8 @@ body { background: var(--bg); color: var(--text); font-family: -apple-system, Se
       {# Vor dem Code nur der Name aus den Einstellungen: Die Absenderadresse steht in der Nachricht, und die gibt der
          Server erst danach heraus. #}
       <p id="otp-absender" style="color:var(--text);margin-bottom:8px">
-        {% if firma %}<strong>{{ firma }}</strong> hat Ihnen eine geschützte Nachricht geschickt. Von wem genau, steht in der E-Mail mit diesem Link.
-        {% else %}Hier liegt eine geschützte Nachricht für Sie. Von wem sie ist, steht in der E-Mail mit diesem Link.{% endif %} Unsicher? Rufen Sie den Absender an, unter einer Nummer, die Sie schon kennen.
+        {% if firma %}<strong>{{ firma }}</strong> hat Ihnen eine verschlüsselte Nachricht geschickt. Von wem genau, steht in der E-Mail mit diesem Link.
+        {% else %}Hier liegt eine verschlüsselte Nachricht für Sie. Von wem sie ist, steht in der E-Mail mit diesem Link.{% endif %} Unsicher? Rufen Sie den Absender an, unter einer Nummer, die Sie schon kennen.
       </p>
       <p style="margin-bottom:18px">
         Tippen Sie auf „Code anfordern“. Wir schicken Ihnen dann eine E-Mail mit einem 6-stelligen Code an
@@ -154,7 +154,7 @@ body { background: var(--bg); color: var(--text); font-family: -apple-system, Se
       Link. Sie können diese Seite jetzt schließen.</p>
     <div class="reply-box" id="reply-box">
       <h3 id="reply-an">Antwort verfassen</h3>
-      <p style="margin:0 0 10px">Ihre Antwort wird geschützt zugestellt. Sie bekommen keine Kopie per
+      <p style="margin:0 0 10px">Ihre Antwort wird verschlüsselt zugestellt. Sie bekommen keine Kopie per
         E-Mail, können sie aber hier wieder lesen.</p>
       <textarea id="reply-text" aria-label="Antwort" placeholder="Ihre Antwort…" oninput="document.getElementById('reply-status').innerHTML=''"></textarea>
       <input type="text" id="reply-name" aria-label="Ihr Name" placeholder="Ihr Name (optional)">

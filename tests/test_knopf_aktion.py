@@ -148,6 +148,7 @@ _FUNKTION = re.compile(r"(?:function\s+(\w+)|(?:window\.)?(\w+)\s*=\s*(?:async\s
 # (Datei, Funktion, gesperrtes Element) → Grund. Wer hier etwas einträgt, nennt,
 # warum knopfAktion() nicht passt.
 AUSNAHMEN = {
+    ("self.html", "zustimmungFrage", "knopf"): "eigenständige Seite ohne common.js; meldet am Ort über #zst-m",
     ("_betrieb_aktualisierung.html", "_updLaeuft", "document.getElementById('upd-btn')"):
         "Update läuft über viele Abfragetakte und einen Neustart; nutzt laeuftZeigen()",
     ("_betrieb_aktualisierung.html", "checkUpdate", "document.getElementById('upd-btn')"):

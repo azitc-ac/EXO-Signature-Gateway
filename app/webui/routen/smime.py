@@ -43,6 +43,7 @@ import smime_store as _smime_store
 import texte
 from ca_backends.base import pruefung_text
 
+from webui.deps import self_service_rolle
 from webui.deps import templates, log, _gateway_name, _check_auth, _require_admin
 from webui.hilfen import _cert_expiry
 
@@ -576,18 +577,13 @@ async def smime_selfservice_page(token: str, request: Request):
     import selfservice, smime_store
     email = selfservice.validate_token(token)
     if not email:
-        return HTMLResponse(
-            "<html><body style='font-family:sans-serif;padding:40px'>"
-            "<h2 style='color:#e74c3c'>Link abgelaufen oder ungültig</h2>"
-            "<p>Bitte frag deine IT nach einem neuen Link.</p>"
-            "</body></html>",
-            status_code=403,
-        )
+        return templates.TemplateResponse(request=request, name="smime_link_abgelaufen.html", status_code=403, context={})
     certs = smime_store.list_user_certs(email)
     current_cert = next((c for c in certs if c.get("is_default")), certs[0] if certs else None)
     return templates.TemplateResponse(
         request=request, name="smime_selfservice.html",
-        context={"email": email, "token": token, "current_cert": current_cert, "firma": portal_store.firmenname()},
+        context={"email": email, "token": token, "current_cert": current_cert, "firma": portal_store.firmenname(),
+                 "bis": settings_store.ortsdatum((selfservice.get_token_info(email) or {}).get("expires", ""))},
     )
 
 
@@ -759,52 +755,57 @@ def _einwilligung_seite(request: Request, zustand: str, **werte) -> HTMLResponse
                                       context={"zustand": zustand, "firma": portal_store.firmenname(), **werte})
 
 
+def _einwilligung_werte(a: dict) -> dict:
+    """Was Seite und Antwort vom Bezugsweg der Anfrage wissen müssen."""
+    import ca_backends as _ca
+    import ca_mails
+    import einwilligung
+    import erneuerung_vorankuendigung
+    import mitarbeiter
+    weg = _ca.get_backend(a.get("anbieter", ""))
+    # `bestellung_ab` steht nur in Anfragen, die zugleich eine Verlängerung ankündigen.
+    ablauf = erneuerung_vorankuendigung.aktueller_ablauf(a["email"]) if a.get("bestellung_ab") else ""
+    return {"email": a["email"], "ca": weg.get_kurzname() or "der Zertifizierungsstelle", "pruefweg": weg.pruefweg(),
+            "abschlussmail": ca_mails.fasst_zusammen(weg), "ablauf": ablauf, "ab": einwilligung.bestellung_erst_ab(a),
+            "widerruf_wo": mitarbeiter.seite() if self_service_rolle(a["email"]) else "", **pruefung_text(weg)}
+
+
 @router.get("/einwilligung/{token}", response_class=HTMLResponse)
 async def einwilligung_seite(request: Request, token: str):
     """Bestätigungsseite für den Postfachinhaber. ⚠️ GET ändert nichts — Mail-
     Scanner öffnen Links vorab; zugestimmt wird nur per POST."""
-    import ca_backends as _ca
     import einwilligung
     a = einwilligung.anfrage_lesen(token)
     if not a:
         return _einwilligung_seite(request, "ungueltig")
-    weg = _ca.get_backend(a.get("anbieter", ""))
-    ca = weg.get_kurzname() or "unserer Zertifizierungsstelle"
-    return _einwilligung_seite(request, "frage", token=token, email=a["email"], ca=ca, **pruefung_text(weg))
+    return _einwilligung_seite(request, "frage", token=token, **_einwilligung_werte(a))
 
 
 @router.post("/einwilligung/{token}", response_class=HTMLResponse)
 async def einwilligung_antwort(request: Request, token: str):
-    """Antwort des Postfachinhabers. Zustimmung nur mit BEIDEN Teilen; danach
-    startet die Bestellung von selbst (sie war nur an der Einwilligung
-    gescheitert)."""
+    """Antwort des Postfachinhabers. Der Knopf „Zustimmen“ gilt für beide Punkte, die über ihm stehen: Einzeln
+    nützte keiner etwas. Danach startet die Bestellung von selbst (sie war nur an der Einwilligung gescheitert)."""
     import asyncio
     import urllib.parse as _up
     import ca_backends as _ca
     import einwilligung
     form = _up.parse_qs((await request.body()).decode("utf-8", "replace"))
     antwort = (form.get("antwort", [""])[0]).strip()
-    beide = form.get("lesen", [""])[0] == "1" and form.get("im_namen", [""])[0] == "1"
     vorab = einwilligung.anfrage_lesen(token)
     if not vorab:
         return _einwilligung_seite(request, "ungueltig")
-    weg = _ca.get_backend(vorab.get("anbieter", ""))
-    ca = weg.get_kurzname() or "unserer Zertifizierungsstelle"
-    if antwort == "ja" and not beide:
-        # Link NICHT verbrauchen — Formular erneut, mit Hinweis.
-        return _einwilligung_seite(request, "frage", token=token, email=vorab["email"], ca=ca, **pruefung_text(weg),
-                                   fehler="Bitte kreuze beide Punkte an, sonst wird nichts beantragt.")
+    werte = _einwilligung_werte(vorab)
     a = einwilligung.anfrage_beantworten(token, zustimmung=(antwort == "ja"))
     if not a:
         return _einwilligung_seite(request, "ungueltig")
     if antwort != "ja":
         import notification
-        asyncio.create_task(asyncio.to_thread(notification.send_einwilligung_abgelehnt, a["email"], weg.get_kurzname()))
+        asyncio.create_task(asyncio.to_thread(notification.send_einwilligung_abgelehnt, a["email"],
+                                              _ca.get_backend(a.get("anbieter", "")).get_kurzname()))
         return _einwilligung_seite(request, "abgelehnt", email=a["email"])
 
-    ab = einwilligung.bestellung_erst_ab(a)
-    if ab:                                 # mit der Ankündigung gefragt: Am Bestelltag bestellt der Tageslauf
-        return _einwilligung_seite(request, "zugestimmt", email=a["email"], ca=ca, ab=ab)
+    if werte["ab"]:                        # mit der Ankündigung gefragt: Am Bestelltag bestellt der Tageslauf
+        return _einwilligung_seite(request, "zugestimmt", **werte)
 
     async def _bestellen():
         email, weg = a["email"], a.get("anbieter", "")
@@ -829,7 +830,7 @@ async def einwilligung_antwort(request: Request, token: str):
         except Exception as exc:                          # noqa: BLE001
             log.error("Bestellung nach Zustimmung für %s gescheitert: %s", email, exc)
     asyncio.create_task(_bestellen())
-    return _einwilligung_seite(request, "zugestimmt", email=a["email"], ca=ca)
+    return _einwilligung_seite(request, "zugestimmt", **werte)
 
 
 @router.get("/erneuerung/abwahl/{token}", response_class=HTMLResponse)

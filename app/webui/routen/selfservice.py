@@ -15,6 +15,8 @@ gesetzt hat. Ist es aus, ist die Seite reine Anzeige/Vorschau.
 """
 from __future__ import annotations
 
+from urllib.parse import urlsplit
+
 import asyncio
 
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -25,6 +27,7 @@ import signature_engine
 import mailbox_match
 import graph_client
 import abwesenheit
+import aussenadresse
 import gruppen
 import policies as _policies
 from webui.deps import templates, log, _gateway_name, _require_self
@@ -222,6 +225,7 @@ async def self_hilfe(request: Request):
         context={"gateway_name": _gateway_name(), "portal": bool(settings_store.get("SECURE_PORTAL_ENABLED")),
                  "enc": settings_store.get("ENC_TRIGGER") or "#enc",
                  "verschluesselt": settings_store.get("SMIME_TAG_ENCRYPTED") or "verschlüsselt",
+                 "host": urlsplit(aussenadresse.basis()).hostname or request.url.hostname or "",
                  "unbestaetigt": settings_store.get("SMIME_TAG_UNBESTAETIGT") or settings_store.DEFAULTS["SMIME_TAG_UNBESTAETIGT"]})
 
 
@@ -284,6 +288,7 @@ async def self_context(email: str = Depends(_require_self)):
                      "privat": ank["privat"], "extern": ank["extern"]},
         "zugriff": True,
         "geplant": cfg.get("abw_geplant") or None,       # verdrängter Zeitraum, siehe _geplant_merken
+        "zustimmung": _zustimmung(cfg, email),
     }
     # Notfall-Zugang (Notbetrieb): eingerichtet? Die Karte führt zur Einrichtung
     # im Browser. Faktor-Datei mit Sperre → im Thread.
@@ -315,6 +320,43 @@ async def self_context(email: str = Depends(_require_self)):
     except Exception as exc:                                       # noqa: BLE001
         log.warning("self_context: OOF-Status lesen fehlgeschlagen für %s: %s", email, exc)
     return JSONResponse(daten)
+
+
+def _zustimmung(cfg: dict, email: str) -> dict | None:
+    """Zustimmung zum Signaturzertifikat für die eigene Seite, None = nichts zu zeigen."""
+    import ca_backends
+    import ca_mails
+    import einwilligung
+    import erneuerung_vorankuendigung
+    adresse = _zustimmung_adresse(cfg, email)
+    e, n = einwilligung.liegt_vor(adresse), einwilligung.nein_vom_inhaber(adresse)
+    if not e:
+        return ({"widerrufen_am": settings_store.ortsdatum(n.get("am", ""))}
+                if n and n.get("art") == "widerrufen" else None)
+    weg = ca_backends.get_backend(ca_backends.bezugsweg((settings_store.get("CA_USER_CONFIG") or {}).get(adresse)))
+    return {"am": settings_store.ortsdatum(e.get("am", "")), "selbst": e.get("von") == "nutzer",
+            "abschlussmail": ca_mails.fasst_zusammen(weg), "ablauf": erneuerung_vorankuendigung.aktueller_ablauf(adresse)}
+
+
+def _zustimmung_adresse(cfg: dict, email: str) -> str:
+    # Gespeichert wird unter der Hauptadresse des Postfachs, angemeldet ist der Nutzer mit seinem UPN.
+    return (cfg.get("primary") or email).strip().lower()
+
+
+@router.post("/api/self/zustimmung/widerrufen")
+async def self_zustimmung_widerrufen(email: str = Depends(_require_self)):
+    """Der Postfachinhaber nimmt seine Zustimmung zurück, auch eine, die die Verwaltung für ihn erteilt hat."""
+    import ca_backends
+    import einwilligung
+    import notification
+    if not _freigeschaltet():
+        raise HTTPException(403, "Self-Service ist nicht freigeschaltet.")
+    _key, cfg = _postfach(email)
+    adresse = _zustimmung_adresse(cfg, email)
+    if einwilligung.widerrufen(adresse, von="Postfachinhaber", durch_inhaber=True):
+        weg = ca_backends.get_backend(ca_backends.bezugsweg((settings_store.get("CA_USER_CONFIG") or {}).get(adresse)))
+        await asyncio.to_thread(notification.send_einwilligung_abgelehnt, adresse, weg.get_kurzname(), "widerrufen")
+    return JSONResponse({"ok": True, "zustimmung": _zustimmung(cfg, email)})
 
 
 _datum_zeit = abwesenheit.datum_zeit   # EINE Quelle in abwesenheit.py
@@ -373,7 +415,8 @@ async def self_portal(email: str = Depends(_require_self)):
                  "gelesen": bool(m["read_at"]), "beantwortet": bool(m["replied_at"]),
                  "gelesen_am": settings_store.ortszeit(m["read_at"]) if m["read_at"] else "",
                  "beantwortet_am": settings_store.ortszeit(m["replied_at"]) if m["replied_at"] else "",
-                 "verlauf": [{"zeit": settings_store.ortszeit(e["zeit"]), "text": e["text"], "detail": e["detail"] if e["art"] == "geloescht" else ""}
+                 "verlauf": [{"zeit": settings_store.ortszeit(e["zeit"]), "text": e["text"], "detail": e["detail"] if e["art"] == "geloescht" else "",
+                              "falsch": e["art"] == "code_falsch"}
                              for e in portal_store.verlauf(m["token"])]}
                 for m in eigene[:50]]
     return JSONResponse({"ok": True, "nachrichten": await asyncio.to_thread(_lesen)},

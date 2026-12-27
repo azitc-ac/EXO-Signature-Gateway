@@ -73,6 +73,7 @@ ROUTEN: dict[str, R | str] = {
     "POST /api/mailboxes/regel-probe": R(POSTF, "Regelprobe gestartet", ("emails",)),
     "POST /api/abwesenheit/postfach": R(POSTF, "Abwesenheit gesetzt", ("email", "oof_status")),
     "POST /api/abwesenheit/jetzt-lesen": R(POSTF, "Abwesenheiten neu eingelesen"),
+    "POST /api/self/zustimmung/widerrufen": R(ZERT, "Zustimmung zum Signaturzertifikat selbst widerrufen", ()),
     "POST /api/self/save": R(POSTF, "Eigene Abwesenheit oder Signatur gesetzt", ("bereich", "oof_status")),
     "POST /api/settings/internal-groups/save": EINSTELLUNGEN,
     "POST /api/settings/custom-policies/save": EINSTELLUNGEN,

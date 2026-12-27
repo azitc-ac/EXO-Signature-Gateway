@@ -77,23 +77,21 @@ def test_an_zeigt_schalter_verschluesseln_bleibt_gesperrt():
         z = _zustand(seite, AN)
         assert z["rahmen"] and not z["aus"], z
         assert z["signieren"] == [True, False] and z["hinweis"] == [False, False], z
-        # ohne Gateway-Portal: ausgegraut, mit Erklärung (grau, kein Warnzeichen)
-        assert z["verschluesseln"] == [False, True] and "Nur verfügbar bei aktiviertem Gateway-Portal" in z["warn"], z
+        # ohne Versand über Link und Code gibt es den Schalter nicht
+        assert not seite.is_visible("#o-verschluesseln") and not seite.is_visible("#r-verschluesseln"), z
         assert z["art"] == [True, False] and z["ohne"] == [True, False], z
-        assert seite.get_attribute("#t-verschluesseln", "class") == "erklaerung"
-        assert seite.is_visible("#t-verschluesseln")
     _seite(pruefen)
 
 
 def test_mit_portal_ist_verschluesseln_waehlbar_und_warnt_gelb():
     def pruefen(seite):
         z = _zustand(seite, MIT_PORTAL)
-        assert z["verschluesseln"] == [True, False] and z["warn"].startswith("Achtung"), z
+        assert z["verschluesseln"] == [True, False] and z["warn"].startswith("Achtung") and seite.is_visible("#o-verschluesseln"), z
         assert seite.get_attribute("#t-verschluesseln", "class") == "warnung"
         assert seite.evaluate("getComputedStyle(document.getElementById('t-verschluesseln'), '::before').content").strip('"').startswith("\u26a0"), "Warnsymbol"
         aus = _zustand(seite, {**MIT_PORTAL, "optionen": {**MIT_PORTAL["optionen"], "verschluesseln": {
             "wert": False, "aenderbar": True, "hinweis": "Achtung: Beispieltext zum Portal."}}})
-        assert aus["verschluesseln"] == [False, False] and "wirklich jede Mail" in aus["warn"], aus
+        assert aus["verschluesseln"] == [False, False] and "wenn jede Mail verschlüsselt werden soll" in aus["warn"], aus
         assert seite.get_attribute("#t-verschluesseln", "class") == "erklaerung"      # die Achtung erst beim Einschalten
     _seite(pruefen)
 

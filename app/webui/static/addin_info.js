@@ -63,20 +63,17 @@ var ExoInfo = (function () {
       var massgeblich = hier.zeile || (hier.fehlt ? null : d.outlooks.slice().sort(function (a, b) {
         return RANG.indexOf(a.lage) - RANG.indexOf(b.lage);
       })[0]);
-      if (!massgeblich) teile.push(satz(d.ohne_meldung, 'ohne'));
+      // Oben EINE Zeile zum Zustand. Versionsnummern helfen nur der IT, sie stehen zugeklappt darunter.
+      teile.push(satz(massgeblich ? massgeblich.satz : d.ohne_meldung, massgeblich ? massgeblich.lage : 'ohne'));
+      var it = knoten('details', 'exo-info-it');
+      it.appendChild(knoten('summary', '', 'Angaben für die IT'));
       d.outlooks.slice().sort(function (a, b) { return (b === hier.zeile) - (a === hier.zeile); }).forEach(function (o) {
-        var z = knoten('div', 'exo-info-outlook'), name = knoten('div', 'exo-info-name', 'Outlook (' + o.name + ')');
-        if (o === hier.zeile) name.appendChild(knoten('span', 'exo-info-hier', 'benutzt du gerade'));
-        z.appendChild(name);
-        z.appendChild(knoten('div', '', 'Fassung ' + o.fassung + ', zuletzt gemeldet am ' + o.zuletzt));
-        z.appendChild(satz(o.satz, o.lage));
-        teile.push(z);
+        it.appendChild(knoten('div', '', 'Outlook (' + o.name + '): ' + o.fassung + ', gemeldet am ' + o.zuletzt));
       });
-      teile.push(knoten('div', 'exo-info-wert', 'Für die IT: Gateway ' + d.gateway + ', Manifest ' + (d.manifest || 'unbekannt')));
-      teile.push(knoten('div', 'exo-info-klein', 'Das Manifest ist der Eintrag des Add-ins „' + d.addin
-        + '“ in Microsoft 365. Es ändert sich selten und darf älter sein als das Gateway.'));
-      teile.push(knoten('div', 'exo-info-klein', d.hinweis));
-      zeigen(massgeblich ? massgeblich.kopf : 'keine Meldung', massgeblich ? massgeblich.lage : 'ohne', teile);
+      it.appendChild(knoten('div', '', 'Gateway: ' + d.gateway));
+      it.appendChild(knoten('div', '', 'Manifest: ' + (d.manifest || 'unbekannt') + ' (darf älter sein als das Gateway)'));
+      teile.push(it);
+      zeigen(massgeblich ? massgeblich.kopf : d.ohne_kopf, massgeblich ? massgeblich.lage : 'ohne', teile);
     }
 
     function abgemeldet() {

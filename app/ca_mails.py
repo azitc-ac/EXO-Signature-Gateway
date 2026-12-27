@@ -103,6 +103,7 @@ POSITIVLISTE = [
     },
 ]
 ART_VORGABE = "certum_email_verification"
+ART_ACME = "castle_acme_challenge"      # vorgemerkt erst nach der Ausstellung: Das Zertifikat ist dann schon da
 
 
 def arten(art: str) -> list[str]:
@@ -112,6 +113,13 @@ def arten(art: str) -> list[str]:
 
 def aktiv() -> bool:
     return bool(settings_store.get("CA_MAILS_ERSETZEN"))
+
+
+def fasst_zusammen(backend) -> bool:
+    """Bekommt der Inhaber bei diesem Bezugsweg eine Abschlussmail statt der einzelnen Mails? Danach richten sich die
+    Texte vorher (Zustimmung, Ankündigung): Sie dürfen nichts versprechen, was nicht kommt."""
+    import notification
+    return aktiv() and notification.mails_an_inhaber() and backend.ca_mails_bekannt()
 
 
 def passt(mail: dict, ref: str, art: str = ART_VORGABE) -> bool:
@@ -284,9 +292,9 @@ async def _loeschen(email: str, kennung: str) -> bool:
     return False
 
 
-def _versenden(email: str, ca: str, anhaenge: list[dict]) -> bool:
+def _versenden(email: str, ca: str, anhaenge: list[dict], fertig: bool = False) -> bool:
     import notification
-    return bool(notification.send_user_ca_mails_ersetzt(email, ca, anhaenge))
+    return bool(notification.send_user_ca_mails_ersetzt(email, ca, anhaenge, fertig=fertig))
 
 
 def _dateiname(betreff: str, nr: int) -> str:
@@ -344,7 +352,8 @@ async def _erfolgsmail(z: dict, jetzt: datetime) -> None:
     if not da or not (vollstaendig or jetzt >= _seit(z) + timedelta(minutes=SAMMELFENSTER_MIN)):
         return
     anhaenge = [{"name": o["name"], "type": "application/octet-stream", "data": o["data"]} for o in z["originale"]]
-    if not await asyncio.to_thread(_versenden, z["email"], z.get("ca", ""), anhaenge):
+    if not await asyncio.to_thread(_versenden, z["email"], z.get("ca", ""), anhaenge,
+                                   z.get("art") == ART_ACME):
         log.warning("ca_mails: Erfolgsmail an %s nicht versendet — nächster Versuch beim nächsten Takt, die Originale "
                     "liegen in „Gelöschte Elemente“", z["email"])
         return

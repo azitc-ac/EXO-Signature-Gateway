@@ -25,7 +25,6 @@ def stand(umgebung, monkeypatch):
     umgebung["_ADDIN_VERFASSEN_STAND"] = {"version": "1.17.40"}
     umgebung["_ADDIN_SENDEN_STAND"] = {"version": "1.17.41"}
     monkeypatch.setattr(al, "_gateway", lambda: HEUTE)
-    monkeypatch.setattr(info, "addin_namen", lambda: {"verfassen": "Firma Signatur", "senden": "Firma S/MIME"})
     return umgebung
 
 
@@ -43,12 +42,12 @@ def _tag(z=None):
 # ── Zustände ─────────────────────────────────────────────────────────────────
 
 @pytest.mark.parametrize("client_, js, damals, lage, kopf, satz", [
-    ("PC", HEUTE, HEUTE, al.AKTUELL, "aktuell", "Aktuell: Das ist auch die heutige Fassung des Gateways."),
-    ("PC", "1.17.44", "1.17.60", al.VERALTET, "Outlook neu starten", "Outlook ganz beenden und neu starten."),
-    ("OfficeOnline", "1.17.44", "1.17.60", al.VERALTET, "Outlook neu laden", "die Seite neu laden"),
-    ("iOS", "1.17.44", "1.17.60", al.VERALTET, "Outlook-App neu öffnen", "neu öffnen."),
-    ("PC", "1.17.60", "1.17.60", al.SEIT_UPDATE, "seit dem Update nicht gemeldet", "noch nicht wieder gemeldet."),
-    ("PC", "1.17.70", "1.17.60", al.NEUER, "nichts zu tun", "Nichts zu tun."),
+    ("PC", HEUTE, HEUTE, al.AKTUELL, "aktuell", "Das Add-in ist auf dem neuesten Stand."),
+    ("PC", "1.17.44", "1.17.60", al.VERALTET, "Outlook neu starten", "Das Add-in ist nicht aktuell. Beende Outlook ganz und starte es neu."),
+    ("OfficeOnline", "1.17.44", "1.17.60", al.VERALTET, "Outlook neu laden", "Lade im Browser die Seite neu."),
+    ("iOS", "1.17.44", "1.17.60", al.VERALTET, "Outlook-App neu öffnen", "Beende die Outlook-App ganz und öffne sie neu."),
+    ("PC", "1.17.60", "1.17.60", al.SEIT_UPDATE, "noch keine Angabe", "sobald du mit diesem Outlook eine Mail schreibst."),
+    ("PC", "1.17.70", "1.17.60", al.NEUER, "aktuell", "Das Add-in ist auf dem neuesten Stand."),
 ])
 def test_zustand_und_satz(stand, client_, js, damals, lage, kopf, satz):
     al.gesehen(ERIKA, client_, js, gateway=damals)
@@ -57,11 +56,11 @@ def test_zustand_und_satz(stand, client_, js, damals, lage, kopf, satz):
     assert satz in z["satz"]
 
 
-def test_veraltet_nennt_die_gateway_fassung_des_tages_der_meldung(stand):
+def test_satz_oben_nennt_keine_fassung(stand):
+    """Fassungen helfen nur der IT, sie stehen in den zugeklappten Angaben."""
     al.gesehen(ERIKA, "PC", "1.17.44", gateway="1.17.60")
-    satz = info.info_antwort(ERIKA, "verfassen")["outlooks"][0]["satz"]
-    assert f"am {_tag()[:6]} noch Code der Fassung 1.17.44 aus, das Gateway hatte da schon 1.17.60." in satz
-    assert HEUTE not in satz
+    z, = info.info_antwort(ERIKA, "verfassen")["outlooks"]
+    assert not any(c.isdigit() for c in z["kopf"] + z["satz"]) and z["fassung"] == "1.17.44"
 
 
 def test_verfassen_und_senden_getrennt_mit_eigenem_manifest(stand):
@@ -69,19 +68,19 @@ def test_verfassen_und_senden_getrennt_mit_eigenem_manifest(stand):
     al.gesehen(ERIKA, "PC" + al.SENDEN, HEUTE, gateway=HEUTE)
     v, s = info.info_antwort(ERIKA, "verfassen"), info.info_antwort(ERIKA, "senden")
     assert [z["fassung"] for z in v["outlooks"]] == ["1.17.44"] and [z["fassung"] for z in s["outlooks"]] == [HEUTE]
-    assert (v["manifest"], v["addin"], s["manifest"], s["addin"]) == ("1.17.40", "Firma Signatur", "1.17.41", "Firma S/MIME")
+    assert (v["manifest"], s["manifest"]) == ("1.17.40", "1.17.41")
     assert v["gateway"] == s["gateway"] == HEUTE
 
 
 def test_ohne_meldung_nennt_die_frist_statt_noch_nie(stand):
     al.gesehen(ERIKA, "PC", HEUTE, datetime.now(timezone.utc) - timedelta(days=al.AUFBEWAHRUNG_TAGE + 1), gateway=HEUTE)
     d = info.info_antwort(ERIKA, "verfassen")
-    assert d["outlooks"] == [] and f"in den letzten {al.AUFBEWAHRUNG_TAGE} Tagen nicht gemeldet" in d["ohne_meldung"]
+    assert d["outlooks"] == [] and d["ohne_kopf"] == "noch keine Angabe" and "sobald du mit diesem Outlook" in d["ohne_meldung"]
 
 
 def test_nicht_betreutes_postfach_verspricht_keine_meldung(stand):
     d = info.info_antwort("gast@firma-test.example", "verfassen")
-    assert d["outlooks"] == [] and "nicht betreut" in d["ohne_meldung"] and "sobald" not in d["ohne_meldung"]
+    assert d["outlooks"] == [] and d["ohne_kopf"] == "nicht eingerichtet" and "nicht eingerichtet" in d["ohne_meldung"] and "sobald" not in d["ohne_meldung"]
 
 
 def test_lesen_vergibt_keine_manifest_fassung(stand):

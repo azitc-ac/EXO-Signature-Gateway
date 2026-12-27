@@ -187,6 +187,32 @@
      "size": "11pt"
     }
    ]
+  },
+  {
+   "ab": "",
+   "abgeloest_mit": "1.17.194",
+   "abgeloest_am": "2026-12-27",
+   "betreff": "Deine Mails werden künftig digital signiert",
+   "blocks": [
+    {
+     "type": "text",
+     "text": "Für **{{ empfaenger }}** wird ein Signaturzertifikat ausgestellt. Mit dem Signaturzertifikat werden deine Mails digital signiert. Daran erkennen Empfänger, dass die Mail wirklich von dir ist. Mit der Signatur unter deinen Mails hat das nichts zu tun."
+    },
+    {
+     "type": "text",
+     "text": "Gleich bekommst du dazu eine Mail von **{{ ca }}**, oft auf Englisch. **Die Mail von {{ ca }} ist echt.** Du musst darin **nichts anklicken**, das erledigt dein Firmenserver für dich."
+    },
+    {
+     "type": "text",
+     "text": "Du gibst **kein Passwort** ein und **installierst nichts**."
+    },
+    {
+     "type": "text",
+     "text": "Kommt dir diese Mail komisch vor? Dann klick nichts an und frag kurz deine IT.",
+     "color": "#4b5563",
+     "size": "11pt"
+    }
+   ]
   }
  ],
  "cert_ready": [
@@ -235,6 +261,22 @@
     {
      "type": "text",
      "text": "**Du musst nichts tun.** Fordert dich eine Mail von {{ ca }} auf, etwas zu installieren, kannst du das ignorieren. Das Unterschreiben erledigt dein Firmenserver."
+    }
+   ]
+  },
+  {
+   "ab": "",
+   "abgeloest_mit": "1.17.194",
+   "abgeloest_am": "2026-12-27",
+   "betreff": "✓ Deine Mails sind jetzt digital signiert",
+   "blocks": [
+    {
+     "type": "text",
+     "text": "Das Signaturzertifikat für **{{ empfaenger }}** ist da. Mit dem Signaturzertifikat werden deine Mails digital signiert. Daran erkennen Empfänger, dass die Mail wirklich von dir ist. Mit der Signatur unter deinen Mails hat das nichts zu tun."
+    },
+    {
+     "type": "text",
+     "text": "**Du musst nichts tun.** Fordert dich eine Mail von {{ ca }} auf, etwas zu installieren, kannst du das ignorieren. Das Signieren erledigt dein Firmenserver."
     }
    ]
   }
@@ -537,6 +579,66 @@
    "global": {
     "link_color": "#ffffff"
    }
+  },
+  {
+   "ab": "",
+   "abgeloest_mit": "1.17.194",
+   "abgeloest_am": "2026-12-27",
+   "betreff": "Geschützte Nachricht von {{ absender_name }}",
+   "blocks": [
+    {
+     "type": "text",
+     "text": "🔒 {{ absender_name }} hat Ihnen eine geschützte Nachricht geschickt",
+     "bold": true,
+     "size": "15pt",
+     "color": "#2563eb"
+    },
+    {
+     "type": "spacer",
+     "height": 10
+    },
+    {
+     "type": "text",
+     "text": "Absender: **{{ absender }}**"
+    },
+    {
+     "type": "text",
+     "text": "Die Nachricht ist vertraulich. Deshalb steht sie nicht in dieser Mail, Sie lesen sie auf einer geschützten Seite."
+    },
+    {
+     "type": "spacer",
+     "height": 14
+    },
+    {
+     "type": "box",
+     "filled": true,
+     "fill_color": "#2563eb",
+     "border_width": 0,
+     "radius": 6,
+     "padding": 2,
+     "padding_x": 4,
+     "children": [
+      {
+       "type": "text",
+       "text": "[🔒 Nachricht öffnen]({{ link }})",
+       "bold": true,
+       "size": "13pt",
+       "link_padding": "14px 26px"
+      }
+     ]
+    },
+    {
+     "type": "spacer",
+     "height": 14
+    },
+    {
+     "type": "text",
+     "text": "{% if zugangscode %}Auf der Seite fordern Sie einen Code an, er kommt an diese E-Mail-Adresse. Sie brauchen kein Passwort und müssen nichts installieren.{% else %}Bewahren Sie den Link vertraulich auf: Wer ihn hat, kann die Nachricht lesen.{% endif %} Der Link gilt {{ tage }} Tage.\nSind Sie unsicher, ob die Mail echt ist? Rufen Sie {{ absender_name }} an, unter einer Nummer, die Sie schon kennen."
+    }
+   ],
+   "global": {
+    "link_color": "#ffffff"
+   }
   }
  ],
  "portal_read_receipt": [
@@ -588,6 +690,29 @@
     {
      "type": "text",
      "text": "Empfänger: **{{ empfaenger }}**\nBetreff: **{{ betreff }}**\nGelesen am: {farbe=#16a34a}**{{ gelesen_am }}**{/farbe}"
+    }
+   ]
+  },
+  {
+   "ab": "",
+   "abgeloest_mit": "1.17.194",
+   "abgeloest_am": "2026-12-27",
+   "betreff": "✓ Gelesen: {{ betreff }}",
+   "blocks": [
+    {
+     "type": "text",
+     "text": "✓ Deine geschützte Nachricht wurde gelesen",
+     "bold": true,
+     "size": "15pt",
+     "color": "#16a34a"
+    },
+    {
+     "type": "spacer",
+     "height": 10
+    },
+    {
+     "type": "text",
+     "text": "Empfänger: **{{ empfaenger }}**\nBetreff: **{{ betreff }}**\nZum ersten Mal geöffnet: {farbe=#16a34a}**{{ gelesen_am }}**{/farbe}"
     }
    ]
   }
@@ -752,6 +877,44 @@
      "color": "#1e293b"
     }
    ]
+  },
+  {
+   "ab": "",
+   "abgeloest_mit": "1.17.194",
+   "abgeloest_am": "2026-12-27",
+   "betreff": "⚠ Dein Signaturzertifikat {% if abgelaufen %}ist abgelaufen{% else %}läuft in {{ tage }} Tagen ab{% endif %}",
+   "blocks": [
+    {
+     "type": "text",
+     "text": "{% if dringend %}{farbe=#e74c3c}⚠ Dein Signaturzertifikat {% if abgelaufen %}ist abgelaufen{% else %}läuft in {{ tage }} Tagen ab{% endif %}{/farbe}{% else %}⚠ Dein Signaturzertifikat läuft in {{ tage }} Tagen ab{% endif %}",
+     "bold": true,
+     "size": "15pt",
+     "color": "#e67e22"
+    },
+    {
+     "type": "spacer",
+     "height": 10
+    },
+    {
+     "type": "text",
+     "text": "Das Signaturzertifikat für **{{ empfaenger }}** {% if abgelaufen %}ist seit dem **{{ ablauf }}** abgelaufen. Deine Mails kommen weiter an, werden aber nicht mehr digital signiert.{% else %}gilt noch bis zum **{{ ablauf }}**. Danach kommen deine Mails weiter an, werden aber nicht mehr digital signiert.{% endif %}"
+    },
+    {
+     "type": "text",
+     "text": "Mit dem Signaturzertifikat werden deine Mails digital signiert. Daran erkennen Empfänger, dass die Mail wirklich von dir ist. Mit der Signatur unter deinen Mails hat das nichts zu tun."
+    },
+    {
+     "type": "spacer",
+     "height": 8
+    },
+    {
+     "type": "text",
+     "text": "Das ist zu tun:",
+     "bold": true,
+     "size": "13pt",
+     "color": "#1e293b"
+    }
+   ]
   }
  ],
  "cert_mails_ersetzt": [
@@ -796,6 +959,22 @@
     {
      "type": "text",
      "text": "**{{ ca }}** hat bestätigt, dass **{{ empfaenger }}** deine Adresse ist. Das hat dein Firmenserver mit deiner Zustimmung erledigt. **Du musst nichts tun.**"
+    },
+    {
+     "type": "text",
+     "text": "Die Mails von {{ ca }} brauchst du nicht mehr. Dein Firmenserver hat sie in „Gelöschte Elemente“ gelegt, sie hängen hier an, falls du sie lesen möchtest."
+    }
+   ]
+  },
+  {
+   "ab": "",
+   "abgeloest_mit": "1.17.194",
+   "abgeloest_am": "2026-12-27",
+   "betreff": "✓ Deine Adresse ist bestätigt",
+   "blocks": [
+    {
+     "type": "text",
+     "text": "**{{ ca }}** hat bestätigt, dass **{{ empfaenger }}** deine Adresse ist. Diese Bestätigung hat dein Firmenserver für dich erledigt. **Du musst nichts tun.**"
     },
     {
      "type": "text",
@@ -1124,6 +1303,32 @@
      "size": "11pt"
     }
    ]
+  },
+  {
+   "ab": "",
+   "abgeloest_mit": "1.17.194",
+   "abgeloest_am": "2026-12-27",
+   "betreff": "Zustimmung erforderlich: Signaturzertifikat für {{ empfaenger }}",
+   "blocks": [
+    {
+     "type": "text",
+     "text": "{% if ablauf %}Das Signaturzertifikat für **{{ empfaenger }}** gilt noch bis zum **{{ ablauf }}**. {% if ab %}Ab dem **{{ ab }}** soll es{% else %}Es soll{% endif %} verlängert werden. {% else %}Dein Postfach **{{ empfaenger }}** soll ein Signaturzertifikat bekommen. {% endif %}Damit werden deine Mails digital signiert, und Empfänger können den Absender prüfen. Mit der Signatur unter deinen Mails hat das nichts zu tun.{% if test %} **Es ist ein Testzertifikat, Empfänger erkennen es nicht an.**{% endif %}"
+    },
+    {
+     "type": "text",
+     "text": "Ausgestellt wird es von **{{ ca }}**. {{ pruefung }}"
+    },
+    {
+     "type": "text",
+     "text": "Auf der folgenden Seite kannst du zustimmen oder ablehnen. Lehnst du ab, wird kein neues Zertifikat beantragt. Deine Mails kommen in jedem Fall weiter an.{% if gueltig_bis %} Der Link gilt bis zum {{ gueltig_bis }}.{% endif %}"
+    },
+    {
+     "type": "text",
+     "text": "Bei Fragen oder Zweifeln an der Echtheit dieser Mail wende dich bitte an deine IT.",
+     "color": "#4b5563",
+     "size": "11pt"
+    }
+   ]
   }
  ],
  "portal_otp": [
@@ -1238,6 +1443,64 @@
      "size": "10pt"
     }
    ]
+  },
+  {
+   "ab": "",
+   "abgeloest_mit": "1.17.194",
+   "abgeloest_am": "2026-12-27",
+   "betreff": "Ihr Zugangscode für die geschützte Nachricht",
+   "blocks": [
+    {
+     "type": "text",
+     "text": "🔑 Ihr Zugangscode",
+     "bold": true,
+     "size": "15pt",
+     "color": "#2563eb"
+    },
+    {
+     "type": "spacer",
+     "height": 10
+    },
+    {
+     "type": "text",
+     "text": "Ihr Zugangscode für die geschützte Nachricht von **{{ absender }}**:"
+    },
+    {
+     "type": "spacer",
+     "height": 12
+    },
+    {
+     "type": "box",
+     "filled": true,
+     "fill_color": "#f1f5f9",
+     "border_width": 0,
+     "radius": 8,
+     "padding": 14,
+     "padding_x": 28,
+     "children": [
+      {
+       "type": "text",
+       "text": "{{ code }}",
+       "bold": true,
+       "size": "24pt",
+       "color": "#1e293b",
+       "align": "center"
+      }
+     ]
+    },
+    {
+     "type": "spacer",
+     "height": 12
+    },
+    {
+     "type": "text",
+     "text": "Gehen Sie zurück zu der Seite, auf der Sie den Code angefordert haben, und geben Sie ihn dort ein. Er ist {{ minuten }} Minuten gültig. Haben Sie mehrere Codes bekommen, gilt nur der neueste."
+    },
+    {
+     "type": "text",
+     "text": "**Geben Sie den Code niemandem weiter, auch nicht am Telefon.** Niemand von uns fragt danach. Haben Sie ihn nicht angefordert, können Sie diese E-Mail ignorieren, die Nachricht bleibt geschützt."
+    }
+   ]
   }
  ],
  "portal_ablauf": [
@@ -1277,6 +1540,41 @@
     {
      "type": "text",
      "text": "Fragen Sie beim Empfänger nach, ob die Benachrichtigung angekommen ist, oder senden Sie die Nachricht erneut."
+    }
+   ]
+  },
+  {
+   "ab": "",
+   "abgeloest_mit": "1.17.194",
+   "abgeloest_am": "2026-12-27",
+   "betreff": "Noch nicht gelesen, läuft bald ab: {{ betreff }}",
+   "blocks": [
+    {
+     "type": "text",
+     "text": "Deine geschützte Nachricht ist noch nicht gelesen",
+     "bold": true,
+     "size": "15pt",
+     "color": "#b45309"
+    },
+    {
+     "type": "spacer",
+     "height": 10
+    },
+    {
+     "type": "text",
+     "text": "**{{ empfaenger }}** hat sie noch nicht geöffnet. Sie wird am {farbe=#b45309}**{{ ablauf }}**{/farbe} gelöscht."
+    },
+    {
+     "type": "text",
+     "text": "Betreff: **{{ betreff }}**"
+    },
+    {
+     "type": "spacer",
+     "height": 8
+    },
+    {
+     "type": "text",
+     "text": "Frag kurz nach, ob die Mail mit dem Link angekommen ist (auch im Spam-Ordner), oder schick die Nachricht noch einmal."
     }
    ]
   }
@@ -1333,6 +1631,37 @@
     {
      "type": "text",
      "text": "Das ist die Antwort auf deine geschützte Nachricht."
+    },
+    {
+     "type": "spacer",
+     "height": 8
+    },
+    {
+     "type": "text",
+     "text": "Von: **{{ von }}**\nE-Mail: **{{ adresse }}**\nBetreff: **{{ betreff }}**{% if anhaenge %}\nAnhänge: **📎 {{ anhaenge }}**{% endif %}"
+    }
+   ]
+  },
+  {
+   "ab": "",
+   "abgeloest_mit": "1.17.194",
+   "abgeloest_am": "2026-12-27",
+   "betreff": "Antwort von {{ von }}: {{ betreff }}",
+   "blocks": [
+    {
+     "type": "text",
+     "text": "↩ {{ von }} hat geantwortet",
+     "bold": true,
+     "size": "15pt",
+     "color": "#2563eb"
+    },
+    {
+     "type": "spacer",
+     "height": 10
+    },
+    {
+     "type": "text",
+     "text": "Das ist die Antwort auf deine geschützte Nachricht. Als Absender stehst du selbst da, weil dein Firmenserver sie dir ins Postfach legt."
     },
     {
      "type": "spacer",

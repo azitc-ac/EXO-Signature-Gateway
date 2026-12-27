@@ -1235,12 +1235,15 @@ def test_self_reiter_vorschau_und_speichern_je_reiter(browser, server, breite):
     pg.click("#min-speichern")
     pg.wait_for_function("document.querySelector('#min-hinweis').textContent.startsWith('✓')")
     assert gesendet[-1] == {"bereich": "antwort", "wahl": {"min": ""}}
-    assert "keine Signatur" in pg.text_content("#min-hinweis")
+    assert pg.text_content("#min-hinweis") == "✓ Gespeichert."
 
     # Abwesenheit schickt ihren Bereich, ohne die Signaturwahl
     pg.click("#r-abw")
+    assert pg.is_disabled("#speichern"), "nichts geändert"
+    pg.check("input[name=status][value=alwaysEnabled]")
     pg.click("#speichern")
-    pg.wait_for_selector("#speicher-hinweis:not([hidden])", timeout=5000)
+    pg.wait_for_function("document.querySelector('#speicher-hinweis').textContent.startsWith('✓')")
+    assert pg.is_disabled("#speichern"), "nach dem Speichern ist nichts mehr offen"
     assert gesendet[-1]["bereich"] == "abwesenheit" and gesendet[-1]["wahl"] == {}
 
     breit = pg.evaluate("document.documentElement.scrollWidth")
@@ -4547,7 +4550,7 @@ def test_erstanmeldung_zeigt_das_kennwortfeld_offen(browser, server, monkeypatch
     finally:
         settings_store.update({"BOOTSTRAP_CLIENT_ID": alt or ""})
     assert sichtbar is offen, titel
-    assert ("Kennwort der Weboberfläche" in titel) is offen, titel
+    assert titel.strip() == "Anmeldung für die IT", titel
 
 
 @pytest.mark.parametrize("breite, hoehe", [(1366, 768), (393, 850)])
@@ -4947,6 +4950,9 @@ def test_self_smime_reiter_vier_reiter_bleiben_in_einer_zeile(browser, server, b
                          ".map(b => Math.round(b.getBoundingClientRect().top))")
     assert len(hoehen) == 4 and len(set(hoehen)) == 1, f"Reiter brechen um: {hoehen}"
     assert pg.evaluate("document.documentElement.scrollWidth <= window.innerWidth"), "waagerechte Rollleiste"
+    ueber = pg.evaluate("""() => [...document.querySelectorAll('#reiter-leiste button:not([hidden])')]
+        .filter(b => b.scrollWidth > b.clientWidth).map(b => b.textContent)""")
+    assert not ueber, f"Text läuft in den Nachbarreiter: {ueber}"
 
 
 def test_self_smime_reiter_aus_ist_nicht_da(browser, server):
@@ -4960,11 +4966,14 @@ def test_self_smime_reiter_schalter_speichert_sofort_und_meldet_am_ort(browser, 
     pg.locator("#r-smime").wait_for(state="visible", timeout=10000)      # erscheint erst mit der Antwort des Servers
     pg.click("#r-smime")
     assert pg.is_visible("#so-signieren") and pg.is_checked("#so-signieren")
-    assert pg.is_disabled("#so-verschluesseln") and "Beispielhinweis" in pg.text_content("#so-verschluesseln-t")
+    assert not pg.is_visible("#so-verschluesseln") and not pg.is_visible("#so-nachfrage"), "nicht wählbar, also nicht da"
     pg.uncheck("#so-signieren")
     pg.wait_for_selector("#so-signieren-m[data-zustand=ok]", timeout=5000)
     assert gesendet == [{"signieren": False}]
-    assert "gespeichert" in pg.text_content("#so-signieren-m")
+    assert pg.text_content("#so-signieren-m") == "✓ Gespeichert, ab jetzt ausgeschaltet."
+    pg.click("#so-hinweise")
+    pg.wait_for_selector("#so-hinweise-m[data-zustand=ok]", timeout=5000)
+    assert not pg.text_content("#so-signieren-m"), "die Meldung steht nur am zuletzt benutzten Schalter"
 
 
 def test_self_alle_verschluesseln_fragt_vor_dem_speichern(browser, server):

@@ -38,7 +38,7 @@ def test_vorgabe_enthaelt_die_tragenden_aussagen():
     """Ohne sie ist die Ankündigung von einer Phishing-Mail nicht zu
     unterscheiden — und geschulte Empfänger klicken zu Recht nicht."""
     _, html = usermail.rendern("cert_pending", "erika@example.org", "SwissSign")
-    for satz in ("ist echt.", "kein Passwort", "installierst nichts"):
+    for satz in ("SwissSign", "den der Mailserver für dich öffnet", "Klick in diesen Mails nichts an und installiere nichts"):
         assert satz in html, satz
 
 
@@ -46,7 +46,7 @@ def test_vorgabe_der_fertigmeldung_widerspricht_der_ca_mail():
     """Der Grund für diese Nachricht: Die Ausstellungsmail der CA lädt zum
     Installieren ein, hier hält aber der Server den Schlüssel."""
     _, html = usermail.rendern("cert_ready", "erika@example.org", "SwissSign")
-    assert "ignorieren" in html and "erledigt dein Firmenserver" in html
+    assert "In Outlook ist nichts" in html and "auf dem Mailserver digital signiert" in html
 
 
 # ── Platzhalter ──────────────────────────────────────────────────────────────
@@ -61,7 +61,7 @@ def test_ohne_ca_namen_bleibt_der_satz_lesbar():
     """Der Anbietername fehlt in manchen Abläufen — dann darf dort keine Lücke
     klaffen."""
     _, html = usermail.rendern("cert_pending", "erika@example.org", "")
-    assert "unserer Zertifizierungsstelle" in html
+    assert "Die Zertifizierungsstelle schickt dir dazu Mails" in html
 
 
 def test_fremdtext_wird_im_html_maskiert():
@@ -105,7 +105,7 @@ def test_kaputte_fassung_faellt_auf_die_vorgabe_zurueck(vorlagenverzeichnis):
     (vorlagenverzeichnis / f"{usermail.dateiname('cert_pending')}.meta.json").write_text(
         "{kein json", encoding="utf-8")
     _, html = usermail.rendern("cert_pending", "e@x.example", "CA")
-    assert "ist echt." in html
+    assert "Klick in diesen Mails nichts an" in html
 
 
 def test_unsinniger_jinja_ausdruck_verhindert_die_nachricht_nicht(vorlagenverzeichnis):
@@ -113,7 +113,7 @@ def test_unsinniger_jinja_ausdruck_verhindert_die_nachricht_nicht(vorlagenverzei
         "version": 1, "kind": usermail.KIND,
         "blocks": [{"type": "freetext", "html": "{{ kaputt( }}"}]})
     ergebnis = usermail.rendern("cert_pending", "e@x.example", "CA")
-    assert ergebnis is not None and "ist echt." in ergebnis[1]
+    assert ergebnis is not None and "Klick in diesen Mails nichts an" in ergebnis[1]
 
 
 def test_sandbox_wehrt_zugriff_auf_python_interna_ab(vorlagenverzeichnis):
@@ -127,7 +127,7 @@ def test_sandbox_wehrt_zugriff_auf_python_interna_ab(vorlagenverzeichnis):
     assert "subclasses" not in html and "TextIOWrapper" not in html
     # Rückfall auf die Vorgabe statt Preisgabe: Die Sandbox wirft, der Rückfall
     # greift, und die Nachricht geht mit dem geprüften Text hinaus.
-    assert "Du musst nichts tun" in html
+    assert "In Outlook ist nichts" in html
 
 
 # ── Standard wiederherstellen ────────────────────────────────────────────────

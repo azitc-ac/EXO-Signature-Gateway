@@ -155,9 +155,9 @@ def test_betreff_nennt_die_interne_signatur_nicht_verschluesselung(monkeypatch):
         str(email.message_from_bytes(roh, policy=email.policy.default)["Subject"])) or True)
     handler._send_ndr("a@firma.at", ["x@y.example"], override_body="x", grund="interne Signatur an externe Empfänger")
     handler._send_ndr("a@firma.at", ["x@y.example"], override_body="x")
-    assert gesendet == ["Nicht angekommen: interne Signatur an externe Empfänger", "Nicht angekommen: Verschlüsseln hat nicht geklappt"]
+    assert gesendet == ["Nicht zugestellt: interne Signatur an externe Empfänger", "Nicht zugestellt: Verschlüsseln nicht möglich"]
     quelle = Path(handler.__file__).read_text(encoding="utf-8")
-    stelle = quelle.index("Unter ihr steht die Signatur für Kollegen")
+    stelle = quelle.index("Grund: Unter der Mail steht die Signatur für Kollegen")
     assert 'grund="Signatur für Kollegen' in quelle[stelle - 250:stelle]
 
 

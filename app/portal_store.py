@@ -204,7 +204,7 @@ EREIGNISSE = {
     "benachrichtigung_fehler": "Benachrichtigung gescheitert",
     "code_angefordert": "Zugangscode angefordert",
     "code_richtig": "Zugangscode eingegeben",
-    "code_falsch": "Falscher Zugangscode",
+    "code_falsch": "Code falsch eingegeben",
     "abgerufen": "Seite mit der Nachricht geöffnet",
     "gelesen": "Zum ersten Mal gelesen",
     "beantwortet": "Beantwortet",

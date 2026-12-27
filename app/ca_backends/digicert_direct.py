@@ -8,7 +8,7 @@ hub_orders-Poller (source=digicert_direct) abgeholt.
 """
 import logging
 
-from .base import CABackend
+from .base import CABackend, anleitung_it
 from .csr import generate_key_and_csr_pem as _generate_key_and_csr_pem
 
 log = logging.getLogger(__name__)
@@ -41,10 +41,7 @@ class DigiCertDirectBackend(CABackend):
     def get_instructions_html(self, email: str, days_left: int, expiry_str: str,
                               upload_url: str, user_config: dict) -> str:
         # Diese Mail geht nur hinaus, wenn das Gateway nicht selbst bestellt hat (siehe castle_acme.py).
-        return """
-<p>Die Verlängerung ist noch <strong>nicht</strong> gestartet, und das kann nur deine IT.
-   Leite ihr bitte diese Mail weiter.</p>
-"""
+        return anleitung_it()
         # ⚠️ Kein Verweis auf den Selbstbedienungs-Upload: Die Bestellung läuft
         # über das Gateway gegen das CertCentral-Konto, der Postfachinhaber hat
         # kein Zertifikat in der Hand; ein Verweis führte auf ein leeres

@@ -254,7 +254,7 @@ def test_anmeldeseite_ohne_menue_und_mit_blauem_kennwortknopf(monkeypatch):
     assert 'href="/template"' not in html and "Keine Bootstrap-App" not in html
     for kennung in ("nav-toggle", "nav-online", "user-badge"):
         assert re.search(rf'id="{kennung}" hidden', html), kennung
-    assert "Melde dich mit dem Kennwort der Weboberfläche an." in html
+    assert "Mitarbeiter können sich hier noch nicht" in html and "Kennwort aus der Installation" in html
     assert re.search(r'class="btn primary"[^>]*onclick="localLogin\(\)"', html)
     assert "btn-ms-login\"" not in html
 

@@ -117,26 +117,25 @@ def test_der_katalog_im_test_wird_wirklich_benutzt(post):
 
 
 # ── Der Text sagt, was bei diesem Bezugsweg wirklich geschieht ──────────────────────────────────────────────────────
-WORTLAUT = {"castle_acme": ("beantwortet sie in deinem Namen", False), "castle_acme_staging": ("beantwortet sie in deinem Namen", True),
-            "hub:firma_a": ("öffnet in deinem Namen den Bestätigungslink darin", False),
-            "hub:firma_a_test": ("Verlangt die Zertifizierungsstelle vorher eine Bestätigung per Mail", True),
-            UNBEKANNT: ("Verlangt die Zertifizierungsstelle vorher eine Bestätigung per Mail", False)}
+BEKANNT = ("prüft dafür per Mail, ob das Postfach dir gehört. Mit deiner Zustimmung", "prüft dafür per Mail, ob das Postfach mir gehört.")
+UNKLAR = ("dafür eine Bestätigung per Mail, erledigt das mit deiner Zustimmung", "kann dafür eine Bestätigung per Mail verlangen.")
+WORTLAUT = {"castle_acme": (BEKANNT, False), "castle_acme_staging": (BEKANNT, True), "hub:firma_a": (BEKANNT, False),
+            "hub:firma_a_test": (UNKLAR, True), UNBEKANNT: (UNKLAR, False)}
 
 
 @pytest.mark.parametrize("weg", WORTLAUT)
 def test_zustimmung_beschreibt_den_wirklichen_ablauf(post, weg):
     from webui.app import app
-    satz, test = WORTLAUT[weg]
+    saetze, test = WORTLAUT[weg]
     einwilligung.anfrage_senden(ADRESSE, weg, erneut=True)
     mail = post[0][1]
     seite = TestClient(app).get(re.search(r"/einwilligung/[\w-]+", mail).group(0)).text
-    for text in (mail, seite):
+    name = ca_backends.get_backend(weg).get_kurzname()
+    for text, satz, wessen in ((mail, saetze[0], "deiner"), (seite, saetze[1], "meiner")):
         text = " ".join(re.sub("<[^>]+>", "", text).split())
         assert satz in text and ("Testzertifikat" in text) is test
-        for andere in {w for w, _ in WORTLAUT.values()} - {satz}:
-            assert andere not in text
-        name = ca_backends.get_backend(weg).get_kurzname() or "unserer Zertifizierungsstelle"
-        assert f"Ausgestellt wird es von {name}." in text
+        # Die Zustimmung gilt für jede Zertifizierungsstelle: Der Name steht nur als Angabe dabei.
+        assert f"Zertifizierungsstelle {wessen} Firma" + (f" (derzeit {name})" if name else "") + " " in text
         assert not re.search(r"[Dd]iese[rn]? (Zertifizierungs)?[Ss]telle|Ausgabestelle", text)
 
 

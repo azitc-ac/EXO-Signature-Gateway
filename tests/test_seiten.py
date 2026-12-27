@@ -751,18 +751,26 @@ def test_einwilligung_get_aendert_nichts(client, ew_ablage):
     import einwilligung
     token = einwilligung.anfrage_erstellen("inhaber@x.example", "castle_acme")
     r = client.get(f"/einwilligung/{token}")
-    assert r.status_code == 200 and 'name="lesen"' in r.text and 'name="im_namen"' in r.text
+    assert r.status_code == 200 and 'value="ja"' in r.text and "checkbox" not in r.text
     assert einwilligung.liegt_vor("inhaber@x.example") is None
     assert einwilligung.anfrage_lesen(token), "Link durch blosses Öffnen verbraucht"
 
 
-def test_einwilligung_nur_mit_beiden_teilen(client, ew_ablage):
+@pytest.mark.parametrize("daten", [{}, {"antwort": ""}, {"antwort": "vielleicht"}])
+def test_nur_der_knopf_zustimmen_stimmt_zu(client, ew_ablage, daten):
     import einwilligung
     token = einwilligung.anfrage_erstellen("inhaber@x.example", "castle_acme")
-    r = client.post(f"/einwilligung/{token}", data={"antwort": "ja", "lesen": "1"})
-    assert r.status_code == 200 and "kreuze beide Punkte an" in r.text
+    client.post(f"/einwilligung/{token}", data=daten)
     assert einwilligung.liegt_vor("inhaber@x.example") is None
-    assert einwilligung.anfrage_lesen(token), "Link bei unvollständiger Antwort verbraucht"
+
+
+def test_zustimmung_gilt_fuer_beide_genannten_punkte(client, ew_ablage):
+    import einwilligung
+    token = einwilligung.anfrage_erstellen("inhaber@x.example", "castle_acme")
+    text = client.get(f"/einwilligung/{token}").text
+    assert "zu suchen und zu lesen" in text and "in meinem Namen zu bestätigen" in text
+    client.post(f"/einwilligung/{token}", data={"antwort": "ja"})
+    assert einwilligung.liegt_vor("inhaber@x.example")["umfang"] == ["lesen", "im_namen"]
 
 
 def test_einwilligung_zustimmung_startet_bestellung(client, ew_ablage, monkeypatch):
@@ -773,13 +781,16 @@ def test_einwilligung_zustimmung_startet_bestellung(client, ew_ablage, monkeypat
 
     class _Weg:
         def get_kurzname(self): return "CASTLE"
+        def pruefweg(self): return "antwort"
+        def ist_test(self): return False
+        def ca_mails_bekannt(self): return True
         async def initiate_renewal(self, email, cfg, extra=None):
             gestartet.update(email=email, extra=extra, backend=cfg.get("backend"))
     monkeypatch.setattr(ca_backends, "get_backend", lambda name: _Weg())
     monkeypatch.setitem(settings_store._data, "MAILBOX_CONFIG", {"g1": {"primary": "inhaber@x.example", "smime": True}})
     token = einwilligung.anfrage_erstellen("inhaber@x.example", "castle_acme", "2026-10-22T10:00:00Z")
     r = client.post(f"/einwilligung/{token}", data={"antwort": "ja", "lesen": "1", "im_namen": "1"})
-    assert r.status_code == 200 and "Danke" in r.text
+    assert r.status_code == 200 and "Zustimmung gespeichert" in r.text
     assert einwilligung.liegt_vor("inhaber@x.example")["von"] == "nutzer"
     assert gestartet == {"email": "inhaber@x.example", "backend": "castle_acme",
                          "extra": {"ca_terms_accepted_at": "2026-10-22T10:00:00Z"}}

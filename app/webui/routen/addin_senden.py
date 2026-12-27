@@ -326,9 +326,9 @@ _OPTIONEN_SEITE = """
  :root[data-theme=dark] .meldung[data-zustand=fehler]{background:#3b1d1d;border-color:#7f1d1d}
  :root[data-theme=dark] h1{color:#60a5fa} :root[data-theme=dark] input:disabled+span{color:#94a3b8}
 </style>
-<h1>Einstellungen für geschützte Mails</h1>
-<div class="erklaerung" style="margin:0 0 12px"><b>Nur diese eine Mail schützen?</b> Klick oben auf <b>„Verschlüsseln“</b>, nicht hier. Dann kann nur der Empfänger die
- Mail lesen. Kann er geschützte Mails nicht direkt öffnen, bekommt er einen Link und einen Code. <b>Der Betreff ist nicht geschützt.</b>
+<h1>Einstellungen zum Verschlüsseln und Signieren</h1>
+<div class="erklaerung" style="margin:0 0 12px"><b>Nur diese eine Mail verschlüsseln?</b> Klick oben auf <b>„Verschlüsseln“</b>, nicht hier. Dann kann nur der Empfänger die
+ Mail lesen. Hat er kein S/MIME-Zertifikat, bekommt er stattdessen einen Link und einen Code. <b>Der Betreff wird nicht verschlüsselt.</b>
  <a href="/self/hilfe" target="_blank" rel="noopener">Mehr dazu</a></div>
 <div id="status" class="meldung" style="margin-left:0"></div>
 <button id="anmelden" type="button" style="display:none;margin:0 0 12px;padding:6px 14px;border:0;border-radius:4px;background:#0078d4;color:#fff;font-size:12px;cursor:pointer">Anmelden</button>
@@ -339,10 +339,10 @@ _OPTIONEN_SEITE = """
 <div class="karte"><h2>Für alle meine Mails</h2>
 <div class="erklaerung" style="margin:0 0 8px">Jeder Schalter gilt sofort und für jede Mail, die du ab jetzt schreibst.</div>
 <div class="zeile"><label><input type="checkbox" id="o-signieren"><span>Alle meine Mails digital signieren</span></label>
- <div class="erklaerung">Daran erkennen Empfänger, dass die Mail wirklich von dir ist. Mit der Signatur unter deinen Mails hat das nichts zu tun.</div>
+ <div class="erklaerung">Der Mailserver signiert jede Mail mit deinem S/MIME-Zertifikat. Deine Signatur mit Name und Telefonnummer bleibt gleich.</div>
  <div id="z-signieren" class="erklaerung" style="display:none">Das hat deine IT festgelegt.</div>
  <div id="m-signieren" class="meldung"></div></div>
-<div class="zeile"><label><input type="checkbox" id="o-verschluesseln" disabled><span>Alle meine Mails verschlüsseln</span></label>
+<div class="zeile" id="r-verschluesseln" style="display:none"><label><input type="checkbox" id="o-verschluesseln" disabled><span>Alle meine Mails verschlüsseln</span></label>
  <div class="erklaerung" id="t-verschluesseln"></div>
  <div id="m-verschluesseln" class="meldung"></div></div>
 </div>
@@ -352,14 +352,13 @@ _OPTIONEN_SEITE = """
  <div id="m-hinweise" class="meldung"></div></div>
 <details id="mehr"><summary>Mehr</summary>
 <div class="zeile"><label><input type="checkbox" id="o-zertifikatshinweis"><span>Anzeigen, bei wem Verschlüsseln klappt</span></label>
- <div class="erklaerung">Zeigt beim Schreiben, wer geschützte Mails direkt öffnen kann.</div>
+ <div class="erklaerung">Zeigt beim Schreiben, für wen ein S/MIME-Zertifikat vorliegt.</div>
  <div id="z-zertifikatshinweis" class="erklaerung" style="display:none">Das hat deine IT festgelegt.</div>
  <div id="m-zertifikatshinweis" class="meldung"></div></div>
-<div class="zeile"><label><input type="checkbox" id="o-hinweis_art"><span>Hinweis „Wird signiert/verschlüsselt gesendet“ einblenden</span></label>
- <div class="erklaerung">Zeigt oberhalb der Mail, wie sie gesendet wird.</div>
+<div class="zeile"><label><input type="checkbox" id="o-hinweis_art"><span>Hinweis „Wird digital signiert gesendet“ oder „Wird verschlüsselt gesendet“ über der Mail zeigen</span></label>
  <div id="m-hinweis_art" class="meldung"></div></div>
-<div class="zeile"><label><input type="checkbox" id="o-hinweis_ohne"><span>Hinweis „Wird ohne S/MIME gesendet“ einblenden</span></label>
- <div class="erklaerung">Das ist eine ganz normale Mail: nicht digital signiert und nicht geschützt.</div>
+<div class="zeile"><label><input type="checkbox" id="o-hinweis_ohne"><span>Hinweis „Wird ohne S/MIME gesendet“ über der Mail zeigen</span></label>
+ <div class="erklaerung">Die Mail wird weder digital signiert noch verschlüsselt.</div>
  <div id="m-hinweis_ohne" class="meldung"></div></div>
 </details>
 </div>
@@ -439,7 +438,7 @@ def optionen_antwort(email: str) -> dict:
     w = so.wirksam(email)
     aus = {n: {"wert": w[n], "aenderbar": b["optionen"][n]["aenderbar"]} for n in so.ALLE}
     # Ohne Portal ausgegraut mit Hinweis; mit Portal wählbar, beim Einschalten zeigt die Oberfläche die Achtung-Zeile.
-    aus["verschluesseln"]["hinweis"] = so.VERSCHLUESSELN_ACHTUNG if so.portal_aktiv() else so.VERSCHLUESSELN_HINWEIS
+    aus["verschluesseln"]["hinweis"] = so.VERSCHLUESSELN_ACHTUNG if so.portal_aktiv() else ""
     return {"aktiv": b["aktiv"], "optionen": aus, "stand": so.stand()}
 
 

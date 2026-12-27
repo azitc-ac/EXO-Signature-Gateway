@@ -151,7 +151,7 @@ def test_meldung_nennt_betreff_und_empfaenger(monkeypatch):
     monkeypatch.setattr(handler.bilanz, "PRUEFUNG", False)
     monkeypatch.setattr(handler.held_mails, "voll_grund_gemerkt", lambda: None)
     assert asyncio.run(H().handle_DATA(None, None, umschlag)).startswith("250")
-    assert "„Rahmenvertrag für 2027“ an kunde@partner.example" in texte[0]
+    assert "Deine Mail „Rahmenvertrag für 2027“ wurde an keinen Empfänger zugestellt." in texte[0] and "  - kunde@partner.example" in texte[0]
     assert handler._betreff_aus(b"\xff\xfe kaputt") == "" and handler._betreff_aus(None) == ""
 
 

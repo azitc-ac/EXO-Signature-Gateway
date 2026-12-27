@@ -767,7 +767,7 @@ def test_senden_verschluesselung_ohne_zertifikat_meldet_und_sendet_nichts(postfi
     _monkey = pytest.MonkeyPatch()
     _monkey.setattr(smime_store, "get_recipient_cert_path", lambda r: None)
     try:
-        with pytest.raises(ns.SendeFehler, match="fehlt dazu aber der Schlüssel"):
+        with pytest.raises(ns.SendeFehler, match="liegt kein S/MIME-Zertifikat vor"):
             _senden("a@firma.at", "a@firma.at", "kunde@extern.example", betreff="geheim #enc", text="x")
     finally:
         _monkey.undo()
@@ -899,7 +899,8 @@ def test_vorschau_verschluesselung_ohne_zertifikat_sagt_warum(postfix, schatten,
     schatten["MAILBOX_CONFIG"] = {"a@firma.at": {"sig": True, "smime": True}}
     monkeypatch.setattr(smime_store, "get_recipient_cert_path", lambda r: None)
     v = _vorschau("a@firma.at", "a@firma.at", "kunde@extern.example", betreff="geheim #enc")
-    assert v["zustand"] == "nicht_gesendet" and "fehlt dazu aber der Schlüssel" in v["meldung"]
+    assert v["zustand"] == "nicht_gesendet" and "liegt kein S/MIME-Zertifikat vor" in v["meldung"]
+    assert "Gesendete Elemente" not in v["meldung"], "im Notfall-Webmail wurde nichts abgeschickt"
     assert postfix == []
 
 

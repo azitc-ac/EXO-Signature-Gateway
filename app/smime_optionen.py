@@ -51,7 +51,6 @@ SCHALTER = "SMIME_OPT_AKTIV"
 # nur mit Portal). Gespeichert wird wie bei den anderen nur die Abweichung.
 NUTZER_STANDARD = {"hinweis_art": True, "hinweis_ohne": True, "verschluesseln": False}
 ALLE = tuple(OPTIONEN) + tuple(NUTZER_STANDARD)
-VERSCHLUESSELN_HINWEIS = ("Nur verfügbar bei aktiviertem Gateway-Portal, frage ggf. deine(n) Administrator(in).")
 VERSCHLUESSELN_ACHTUNG = "Viele Empfänger bekommen dann statt deiner Mail einen Link und müssen einen Code eingeben."
 MAX_NUTZER = 50_000          # Obergrenze der Abweichler; darüber wird nicht mehr gespeichert (protokolliert)
 

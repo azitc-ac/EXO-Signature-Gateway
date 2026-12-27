@@ -95,31 +95,27 @@ _CERT_PLATZHALTER = {
 _CERT_BEISPIEL = {"empfaenger": "vorname.nachname@example.org",
                   "ca": "Muster-Zertifikate"}
 
-# In jeder Mail zum Zertifikat: „Signatur“ heißt für die meisten der Text unter der Mail.
-_WAS_ES_IST = ('Mit dem Signaturzertifikat werden deine Mails digital signiert. Daran erkennen Empfänger, dass die Mail '
-               'wirklich von dir ist. Mit der Signatur unter deinen Mails hat das nichts zu tun.')
-
 VORLAGEN: dict[str, dict] = {
     "cert_pending": {
         "anzeige": "Zertifikat: Bestätigung angekündigt",
         "gruppe": "intern",
         "ueberschrift": True,
-        "platzhalter": _CERT_PLATZHALTER,
-        "beispiel": _CERT_BEISPIEL,
+        "platzhalter": {**_CERT_PLATZHALTER,
+                        "ca_name": "derselbe Name, leer, wenn er nicht bekannt ist",
+                        "abschlussmail": "wahr, wenn das Gateway die Mails der Zertifizierungsstelle durch eine Erfolgsmail ersetzt"},
+        "beispiel": {**_CERT_BEISPIEL, "ca_name": _CERT_BEISPIEL["ca"], "abschlussmail": True},
         "zweck": ("Geht an den Postfachinhaber, BEVOR die Zertifizierungsstelle "
                   "ihre Bestätigungsmail schickt — sonst trifft ihn eine "
                   "unerwartete, meist englische Mail mit Bestätigungslink. "
                   "Bestätigt wird mit seiner Zustimmung vom Gateway; bestellt "
                   "wird seit v1.10.40 nur noch mit Zustimmung."),
-        "betreff": "Deine Mails werden künftig digital signiert",
+        "betreff": "Dein Signaturzertifikat wird ausgestellt",
         "farbe": "#1e40af",
         "bloecke": [
-            _abs('Für **{{ empfaenger }}** wird ein Signaturzertifikat ausgestellt. ' + _WAS_ES_IST),
-            _abs('Gleich bekommst du dazu eine Mail von **{{ ca }}**, oft auf Englisch. **Die Mail von {{ ca }} ist echt.** '
-                 'Du musst darin **nichts anklicken**, das erledigt dein Firmenserver für dich.'),
-            _abs('Du gibst **kein Passwort** ein und **installierst nichts**.'),
-            _abs('Kommt dir diese Mail komisch vor? Dann klick nichts an und frag kurz deine IT.',
-                 color="#4b5563", size="11pt"),
+            _abs('Für **{{ empfaenger }}** wird ein S/MIME-Zertifikat ausgestellt. Deine Mails werden damit künftig digital signiert.'),
+            _abs('{% if abschlussmail %}Die Mails der Zertifizierungsstelle dazu bekommst du gesammelt in einer Abschlussmail.'
+                 '{% else %}Die Zertifizierungsstelle{% if ca_name %} **{{ ca }}**{% endif %} schickt dir dazu Mails, meist auf Englisch. Eine enthält einen '
+                 'Bestätigungslink, den der Mailserver für dich öffnet. Klick in diesen Mails nichts an und installiere nichts.{% endif %}'),
         ],
     },
     "cert_ready": {
@@ -136,36 +132,40 @@ VORLAGEN: dict[str, dict] = {
                   "ist. Sagt ihm, dass er nichts tun muss — und dass er die "
                   "Installationsaufforderung der Zertifizierungsstelle ignorieren "
                   "kann."),
-        "betreff": "✓ Deine Mails sind jetzt digital signiert",
+        "betreff": "Dein Signaturzertifikat ist eingerichtet",
         "farbe": "#16a34a",
         "bloecke": [
-            _abs('Das Signaturzertifikat für **{{ empfaenger }}** ist da. ' + _WAS_ES_IST),
-            _abs('**Du musst nichts tun.** Fordert dich eine Mail von {{ ca }} auf, etwas zu installieren, '
-                 'kannst du das ignorieren. Das Signieren erledigt dein Firmenserver.'),
+            _abs('Mails von **{{ empfaenger }}** werden ab sofort auf dem Mailserver digital signiert. In Outlook ist nichts '
+                 'einzustellen, auch wenn dich eine Mail von **{{ ca }}** dazu auffordert.'),
         ],
     },
     "cert_mails_ersetzt": {
         "anzeige": "Zertifikat: Mails der Zertifizierungsstelle ersetzt",
         "gruppe": "intern",
         "ueberschrift": True,
-        "platzhalter": _CERT_PLATZHALTER,
-        "beispiel": _CERT_BEISPIEL,
+        "platzhalter": {**_CERT_PLATZHALTER,
+                        "ca_name": "derselbe Name, leer, wenn er nicht bekannt ist",
+                        "fertig": "wahr, wenn das Zertifikat damit schon eingerichtet ist (CASTLE)",
+                        "mehrere": "wahr, wenn mehrere Mails anhängen"},
+        "beispiel": {**_CERT_BEISPIEL, "ca_name": _CERT_BEISPIEL["ca"], "fertig": False, "mehrere": True},
         "zweck": ("Geht an den Postfachinhaber, nachdem das Gateway die Adresse bei der "
                   "Zertifizierungsstelle bestätigt hat. Ersetzt deren Mails im Posteingang; "
                   "die Originale hängen als .eml an und liegen in „Gelöschte Elemente“."),
-        "betreff": "✓ Deine Adresse ist bestätigt",
+        "betreff": "{% if fertig %}Dein Signaturzertifikat ist eingerichtet{% else %}Deine Adresse ist bestätigt{% endif %}",
         "farbe": "#16a34a",
         "bloecke": [
-            _abs('**{{ ca }}** hat bestätigt, dass **{{ empfaenger }}** deine Adresse ist. Diese Bestätigung hat dein '
-                 'Firmenserver für dich erledigt. **Du musst nichts tun.**'),
-            _abs('Die Mails von {{ ca }} brauchst du nicht mehr. Dein Firmenserver hat sie in „Gelöschte Elemente“ gelegt, sie hängen hier an, '
-                 'falls du sie lesen möchtest.'),
+            _abs('{% if fertig %}Mails von **{{ empfaenger }}** werden ab sofort auf dem Mailserver digital signiert. In Outlook ist '
+                 'nichts einzustellen. {% if mehrere %}Die Mails{% else %}Die Mail{% endif %} der Zertifizierungsstelle **{{ ca }}** dazu '
+                 '{% if mehrere %}hängen{% else %}hängt{% endif %} zur Information an. Klick darin nichts an.'
+                 '{% else %}Die Zertifizierungsstelle{% if ca_name %} **{{ ca }}**{% endif %} hat **{{ empfaenger }}** für dein Signaturzertifikat bestätigt. '
+                 '{% if mehrere %}Die Mails{% else %}Die Mail{% endif %} von {{ ca }} dazu {% if mehrere %}hängen{% else %}hängt{% endif %} '
+                 'zur Information an. Klick darin nichts an.{% endif %}'),
         ],
     },
     "cert_renewal": {
         "anzeige": "Zertifikat: Erneuerung fällig",
         "gruppe": "intern",
-        "ueberschrift": False,
+        "ueberschrift": True,
         # ⚠️ Die Anleitung ist kein Platzhalter, sondern wird angefügt
         # (notification.send_renewal_notification_to_user): Sie hängt an der
         # Zertifizierungsstelle des Postfachs, und beim manuellen Bezug trägt
@@ -182,27 +182,12 @@ VORLAGEN: dict[str, dict] = {
         },
         "beispiel": {"empfaenger": "vorname.nachname@example.org", "tage": 14,
                      "ablauf": "22.10.2026", "abgelaufen": False, "dringend": False},
-        "betreff": ("⚠ Dein Signaturzertifikat {% if abgelaufen %}ist abgelaufen{% else %}"
-                    "läuft in {{ tage }} Tagen ab{% endif %}"),
+        "betreff": "Dein Signaturzertifikat {% if abgelaufen %}ist abgelaufen{% else %}läuft am {{ ablauf }} ab{% endif %}",
         "farbe": "#e67e22",
-        # Rot ab 7 Tagen vor dem Ablauf, sonst orange. Die
-        # Bedingung steht im Text, weil eine Bausteinfarbe fest ist.
-        # ⚠️ `dringend` statt `tage <= 7`: Der Freitext wird vor dem Rendern
-        # maskiert, aus `<=` würde `&lt;=` und die Bedingung bräche.
         "bloecke": [
-            _abs('{% if dringend %}{farbe=#e74c3c}⚠ Dein Signaturzertifikat '
-                 '{% if abgelaufen %}ist abgelaufen'
-                 '{% else %}läuft in {{ tage }} Tagen ab{% endif %}{/farbe}'
-                 '{% else %}⚠ Dein Signaturzertifikat läuft in {{ tage }} Tagen ab'
-                 '{% endif %}', bold=True, size="15pt", color="#e67e22"),
-            {"type": "spacer", "height": 10},
-            _abs('Das Signaturzertifikat für **{{ empfaenger }}** {% if abgelaufen %}ist seit dem **{{ ablauf }}** '
-                 'abgelaufen. Deine Mails kommen weiter an, werden aber nicht mehr digital signiert.'
-                 '{% else %}gilt noch bis zum **{{ ablauf }}**. Danach kommen deine Mails weiter an, werden aber nicht '
-                 'mehr digital signiert.{% endif %}'),
-            _abs(_WAS_ES_IST),
-            {"type": "spacer", "height": 8},
-            _abs('Das ist zu tun:', bold=True, size="13pt", color="#1e293b"),
+            _abs('Das S/MIME-Zertifikat für **{{ empfaenger }}** {% if abgelaufen %}ist am **{{ ablauf }}** abgelaufen. Deine Mails '
+                 'werden nicht mehr digital signiert.{% else %}läuft am **{{ ablauf }}** ab. Danach werden deine Mails nicht mehr '
+                 'digital signiert.{% endif %}'),
         ],
     },
     "einwilligung": {
@@ -224,23 +209,17 @@ VORLAGEN: dict[str, dict] = {
                         "ablauf": "Ablaufdatum des jetzigen Zertifikats, nur bei einer Verlängerung",
                         "ab": "Datum, ab dem das neue bestellt wird, nur bei einer Verlängerung"},
         "beispiel": {**_CERT_BEISPIEL, "test": False, "gueltig_bis": "08.12.2026", "ablauf": "22.12.2026", "ab": "08.12.2026",
-                     "pruefung": "Vorher schickt die Zertifizierungsstelle eine Mail an dein Postfach und prüft damit, ob es dir "
-                                 "gehört. Mit deiner Zustimmung liest der Mailserver deiner Firma diese Mail und öffnet in "
-                                 "deinem Namen den Bestätigungslink darin."},
+                     "pruefung": "Die Zertifizierungsstelle deiner Firma (derzeit Muster-Zertifikate) prüft dafür per Mail, ob das "
+                                 "Postfach dir gehört. Mit deiner Zustimmung erledigt das der Mailserver in deinem Namen."},
         "betreff": "Zustimmung erforderlich: Signaturzertifikat für {{ empfaenger }}",
         "farbe": "#1e40af",
         "bloecke": [
-            _abs('{% if ablauf %}Das Signaturzertifikat für **{{ empfaenger }}** gilt noch bis zum **{{ ablauf }}**. '
-                 '{% if ab %}Ab dem **{{ ab }}** soll es{% else %}Es soll{% endif %} verlängert werden. '
-                 '{% else %}Dein Postfach **{{ empfaenger }}** soll ein Signaturzertifikat bekommen. {% endif %}'
-                 'Damit werden deine Mails digital signiert, und Empfänger können den Absender prüfen. '
-                 'Mit der Signatur unter deinen Mails hat das nichts zu tun.'
-                 '{% if test %} **Es ist ein Testzertifikat, Empfänger erkennen es nicht an.**{% endif %}'),
-            _abs('Ausgestellt wird es von **{{ ca }}**. {{ pruefung }}'),
-            _abs('Auf der folgenden Seite kannst du zustimmen oder ablehnen. Lehnst du ab, wird kein neues Zertifikat '
-                 'beantragt. Deine Mails kommen in jedem Fall weiter an.{% if gueltig_bis %} Der Link gilt bis zum {{ gueltig_bis }}.{% endif %}'),
-            _abs('Bei Fragen oder Zweifeln an der Echtheit dieser Mail wende dich bitte an deine IT.',
-                 color="#4b5563", size="11pt"),
+            _abs('Unsicher, ob diese Mail echt ist? Ruf deine IT an, bevor du etwas anklickst.'),
+            _abs('{% if ablauf %}Das S/MIME-Zertifikat für **{{ empfaenger }}** läuft am **{{ ablauf }}** ab. Deine Firma möchte es '
+                 '{% if ab %}ab dem **{{ ab }}** {% endif %}verlängern.'
+                 '{% else %}Deine Firma möchte für **{{ empfaenger }}** ein S/MIME-Zertifikat einrichten. Deine Mails werden damit '
+                 'digital signiert.{% endif %}{% if test %} **Es ist ein Testzertifikat, Empfänger erkennen es nicht an.**{% endif %}'),
+            _abs('{{ pruefung }}'),
         ],
     },
     "portal_notification": {
@@ -259,9 +238,10 @@ VORLAGEN: dict[str, dict] = {
         "platzhalter": {
             "absender": "Name und Adresse des Absenders",
             "absender_name": "nur der Name des Absenders (sonst seine Adresse)",
-            "betreff": "Betreff der Nachricht; steht ungeschützt in dieser Mail, wenn du ihn einsetzt",
+            "betreff": "Betreff der Nachricht; steht unverschlüsselt in dieser Mail, wenn du ihn einsetzt",
             "link": "Adresse der Nachricht im Portal — gehört in den Knopf",
             "tage": "wie viele Tage der Link gültig ist",
+            "host": "Adresse, zu der der Link führt",
             "zugangscode": "wahr, wenn beim Öffnen ein Zugangscode verlangt wird",
         },
         "beispiel": {
@@ -270,23 +250,24 @@ VORLAGEN: dict[str, dict] = {
             "betreff": "Vertragsentwurf",
             "link": "https://portal.example.org/portal/m/beispiel",
             "tage": 30,
+            "host": "portal.example.org",
             "zugangscode": True,
         },
         # ⚠️ Der Wortlaut entscheidet NICHT über eine Junk-Einstufung: Bei
         # einem Absender-Tenant mit geringer Reputation landet auch eine
         # gewöhnliche OWA-Mail ohne Link im Junk (SCL 5), eine neutral
         # formulierte Benachrichtigung ebenso. Eine Umformulierung hilft dort nicht.
-        "betreff": "Geschützte Nachricht von {{ absender_name }}",
+        "betreff": "Verschlüsselte Nachricht von {{ absender_name }}",
         "farbe": "#2563eb",
         # Weiss, weil der einzige Link der Knopf auf blauem Grund ist.
         "global": {"link_color": "#ffffff"},
         "bloecke": [
-            _abs('🔒 {{ absender_name }} hat Ihnen eine geschützte Nachricht geschickt', bold=True, size="15pt",
+            _abs('🔒 {{ absender_name }} hat Ihnen eine verschlüsselte Nachricht geschickt', bold=True, size="15pt",
                  color="#2563eb"),
             {"type": "spacer", "height": 10},
             _abs('Absender: **{{ absender }}**'),
-            _abs('Die Nachricht ist vertraulich. Deshalb steht sie nicht in dieser Mail, Sie lesen sie auf einer '
-                 'geschützten Seite.'),
+            _abs('Die Nachricht ist vertraulich. Deshalb steht sie nicht in dieser Mail, Sie lesen sie im '
+                 'Browser.'),
             {"type": "spacer", "height": 14},
             {"type": "box", "filled": True, "fill_color": "#2563eb",
              "border_width": 0, "radius": 6, "padding": 2, "padding_x": 4,
@@ -295,9 +276,9 @@ VORLAGEN: dict[str, dict] = {
                  _abs('[🔒 Nachricht öffnen]({{ link }})', bold=True, size="13pt", link_padding="14px 26px"),
              ]},
             {"type": "spacer", "height": 14},
-            _abs('{% if zugangscode %}Auf der Seite fordern Sie einen Code an, er kommt an diese E-Mail-Adresse. Sie '
-                 'brauchen kein Passwort und müssen nichts installieren.{% else %}Bewahren Sie den Link vertraulich auf: Wer ihn '
-                 'hat, kann die Nachricht lesen.{% endif %} Der Link gilt {{ tage }} Tage.\n'
+            _abs('Der Link führt zu {{ host }} und gilt {{ tage }} Tage. {% if zugangscode %}Auf der Seite fordern Sie einen Code an, er kommt an diese E-Mail-Adresse. Sie '
+                 'brauchen kein Kennwort und müssen nichts installieren.{% else %}Bewahren Sie den Link vertraulich auf: Wer ihn '
+                 'hat, kann die Nachricht lesen.{% endif %}\n'
                  'Sind Sie unsicher, ob die Mail echt ist? Rufen Sie {{ absender_name }} an, unter einer Nummer, die Sie '
                  'schon kennen.'),
         ],
@@ -314,12 +295,12 @@ VORLAGEN: dict[str, dict] = {
             "minuten": "Gültigkeit des Codes in Minuten",
         },
         "beispiel": {"absender": "Erika Mustermann", "code": "482913", "minuten": 15},
-        "betreff": "Ihr Zugangscode für die geschützte Nachricht",
+        "betreff": "Ihr Zugangscode für die verschlüsselte Nachricht",
         "farbe": "#2563eb",
         "bloecke": [
             _abs('🔑 Ihr Zugangscode', bold=True, size="15pt", color="#2563eb"),
             {"type": "spacer", "height": 10},
-            _abs('Ihr Zugangscode für die geschützte Nachricht von '
+            _abs('Ihr Zugangscode für die verschlüsselte Nachricht von '
                  '**{{ absender }}**:'),
             {"type": "spacer", "height": 12},
             {"type": "box", "filled": True, "fill_color": "#f1f5f9",
@@ -332,7 +313,7 @@ VORLAGEN: dict[str, dict] = {
             _abs('Gehen Sie zurück zu der Seite, auf der Sie den Code angefordert haben, und geben Sie ihn dort ein. Er ist '
                  '{{ minuten }} Minuten gültig. Haben Sie mehrere Codes bekommen, gilt nur der neueste.'),
             _abs('**Geben Sie den Code niemandem weiter, auch nicht am Telefon.** Niemand von uns fragt danach. Haben Sie ihn nicht '
-                 'angefordert, können Sie diese E-Mail ignorieren, die Nachricht bleibt geschützt.'),
+                 'angefordert, können Sie diese E-Mail ignorieren, die Nachricht bleibt verschlüsselt.'),
         ],
     },
     "portal_read_receipt": {
@@ -353,7 +334,7 @@ VORLAGEN: dict[str, dict] = {
         "farbe": "#16a34a",
         # Grüne Überschrift und grüner Zeitpunkt.
         "bloecke": [
-            _abs('✓ Deine geschützte Nachricht wurde gelesen', bold=True, size="15pt",
+            _abs('✓ Deine verschlüsselte Nachricht wurde gelesen', bold=True, size="15pt",
                  color="#16a34a"),
             {"type": "spacer", "height": 10},
             _abs('Empfänger: **{{ empfaenger }}**\n'
@@ -378,7 +359,7 @@ VORLAGEN: dict[str, dict] = {
         "betreff": "Noch nicht gelesen, läuft bald ab: {{ betreff }}",
         "farbe": "#b45309",
         "bloecke": [
-            _abs('Deine geschützte Nachricht ist noch nicht gelesen', bold=True, size="15pt", color="#b45309"),
+            _abs('Deine verschlüsselte Nachricht ist noch nicht gelesen', bold=True, size="15pt", color="#b45309"),
             {"type": "spacer", "height": 10},
             _abs('**{{ empfaenger }}** hat sie noch nicht geöffnet. Sie wird am {farbe=#b45309}**{{ ablauf }}**{/farbe} '
                  'gelöscht.'),
@@ -413,15 +394,9 @@ VORLAGEN: dict[str, dict] = {
         "betreff": "Antwort von {{ von }}: {{ betreff }}",
         "farbe": "#2563eb",
         "bloecke": [
-            _abs('↩ {{ von }} hat geantwortet', bold=True, size="15pt", color="#2563eb"),
-            {"type": "spacer", "height": 10},
-            _abs('Das ist die Antwort auf deine geschützte Nachricht. Als Absender stehst du selbst da, weil dein Firmenserver '
-                 'sie dir ins Postfach legt.'),
-            {"type": "spacer", "height": 8},
-            _abs('Von: **{{ von }}**\n'
-                 'E-Mail: **{{ adresse }}**\n'
-                 'Betreff: **{{ betreff }}**'
-                 '{% if anhaenge %}\nAnhänge: **📎 {{ anhaenge }}**{% endif %}'),
+            _abs('**{{ von }}**{% if von != adresse %} ({{ adresse }}){% endif %} hat auf deine verschlüsselte Nachricht geantwortet. '
+                 'Die Antwort kommt über den Mailserver deiner Firma, deshalb stehst du als Absender da.'
+                 '{% if anhaenge %}\nAnhänge: {{ anhaenge }}{% endif %}'),
         ],
     },
 }
@@ -636,7 +611,7 @@ def _betreff_quelle(schluessel: str, m: dict) -> str:
 
 
 def _alle_werte(empfaenger: str = "", ca: str = "", **werte) -> dict:
-    return {**werte, "empfaenger": empfaenger, "ca": ca or "unserer Zertifizierungsstelle",
+    return {**werte, "empfaenger": empfaenger, "ca": ca or "unserer Zertifizierungsstelle", "ca_name": ca,
             "gateway_name": settings_store.get("GATEWAY_NAME") or "EXO Signature Gateway"}
 
 

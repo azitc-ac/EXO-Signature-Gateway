@@ -27,7 +27,7 @@ Gespeichert in einer eigenen Datei (600), nicht in settings.json: Anfragen
 entstehen auch im Hintergrund (Verlängerung), und settings_store darf nur der
 Web-Prozess schreiben. Tokens liegen nur als SHA-256 darin.
 
-Lehnt der Inhaber ab, fragt das Gateway von selbst nicht noch einmal, solange dasselbe Zertifikat gilt
+Lehnt der Inhaber ab oder widerruft er auf seiner Seite, fragt das Gateway von selbst nicht noch einmal, solange dasselbe Zertifikat gilt
 (`abgelehnt`). Mit einem neuen Zertifikat oder auf Wunsch der Verwaltung („Erneut anfragen“) wird wieder gefragt.
 Automatik und Sammelbestellung willigen nach seinem Nein (`nein_vom_inhaber`) nicht für ihn ein. Der Administrator
 kann es beim einzelnen Postfach, nach einer Rückfrage: Verhindert werden soll das Versehen, nicht die Entscheidung.
@@ -100,8 +100,13 @@ def liegt_vor(email: str) -> dict | None:
     return e
 
 
+def _nein(art: str, zertifikat: str) -> dict:
+    """Vermerk für jedes Nein des Inhabers. `art` ist zugleich das Wort dafür in den Texten: abgelehnt | widerrufen."""
+    return {"art": art, "am": _jetzt().isoformat(timespec="seconds"), "zertifikat": zertifikat}
+
+
 def nein_vom_inhaber(email: str) -> dict | None:
-    """Der Inhaber hat abgelehnt und seither nicht zugestimmt. Gilt auch über ein neues Zertifikat hinaus."""
+    """Der Inhaber hat abgelehnt oder widerrufen und seither nicht zugestimmt. Gilt auch über ein neues Zertifikat hinaus."""
     return _laden()["nein"].get(_norm(email))
 
 
@@ -111,8 +116,8 @@ def erteilen(email: str, von: str) -> dict:
     nein = nein_vom_inhaber(email) if von != "nutzer" else None
     eintrag = erteilen_viele([email], von, trotz_nein=True)
     if nein:
-        log.warning("Einwilligung für %s von %s erteilt, obwohl der Postfachinhaber am %s abgelehnt hat",
-                    _norm(email), von, nein.get("am", "?"))
+        log.warning("Einwilligung für %s von %s erteilt, obwohl der Postfachinhaber am %s %s hat",
+                    _norm(email), von, nein.get("am", "?"), nein.get("art", "abgelehnt"))
     log.info("Einwilligung erteilt: %s (von %s, Fassung %s)", _norm(email), von, FASSUNG)
     return eintrag
 
@@ -143,11 +148,15 @@ def erteilen_viele(adressen, von: str, trotz_nein: bool = False) -> dict:
     return eintrag
 
 
-def widerrufen(email: str, von: str = "") -> bool:
+def widerrufen(email: str, von: str = "", durch_inhaber: bool = False) -> bool:
+    """Einwilligung zurücknehmen. `durch_inhaber`: Er selbst widerruft (eigene Seite), das gilt wie eine Ablehnung."""
+    zertifikat = _zertifikat(email) if durch_inhaber else ""
     with _lock:
         d = _laden()
         weg = d["erteilt"].pop(_norm(email), None)
         if weg is not None:
+            if durch_inhaber:
+                d["nein"][_norm(email)] = _nein("widerrufen", zertifikat)
             _speichern(d)
     if weg is not None:
         log.info("Einwilligung widerrufen: %s (%s)", _norm(email), von or "?")
@@ -183,12 +192,12 @@ def _zertifikat(email: str) -> str:
 
 
 def abgelehnt(email: str) -> dict | None:
-    """Die Ablehnung, solange das Gateway deshalb nicht von selbst fragt: für das Zertifikat, um dessen Verlängerung
+    """Die Ablehnung oder der Widerruf, solange das Gateway deshalb nicht von selbst fragt: für das Zertifikat, um dessen Verlängerung
     es ging, und nur, wenn nicht gerade eine neue Anfrage läuft."""
     e = nein_vom_inhaber(email)
     if not e or offene_anfrage(email):
         return None
-    return e if e.get("art") == "abgelehnt" and e.get("zertifikat", "") == _zertifikat(email) else None
+    return e if e.get("zertifikat", "") == _zertifikat(email) else None
 
 
 def anfrage_erstellen(email: str, anbieter: str, terms_at: str = "", von: str = "", verlaengerung: dict | None = None) -> str:
@@ -241,8 +250,7 @@ def anfrage_beantworten(token: str, zustimmung: bool) -> dict | None:
                                         "am": _jetzt().isoformat(timespec="seconds"), "von": "nutzer"}
             d["nein"].pop(a["email"], None)
         else:
-            d["nein"][a["email"]] = {"art": "abgelehnt", "am": _jetzt().isoformat(timespec="seconds"),
-                                     "zertifikat": zertifikat}
+            d["nein"][a["email"]] = _nein("abgelehnt", zertifikat)
         _speichern(d)
     log.info("Einwilligungsanfrage für %s %s", a["email"],
              "angenommen" if zustimmung else "abgelehnt")
@@ -251,12 +259,13 @@ def anfrage_beantworten(token: str, zustimmung: bool) -> dict | None:
 
 def zustand(email: str) -> dict:
     """Für die Oberfläche: erteilt (von, am) | angefragt (erstellt, ablauf) | abgelehnt (am) | fehlt.
-    `nein_am` steht dabei, wenn der Inhaber abgelehnt hat und seither niemand eingewilligt hat."""
+    `nein_am` und `nein_art` (abgelehnt | widerrufen) stehen dabei, wenn der Inhaber das getan und seither niemand
+    eingewilligt hat."""
     e = liegt_vor(email)
     if e:
         return {"zustand": "erteilt", "von": e.get("von", ""), "am": e.get("am", "")}
     n = nein_vom_inhaber(email)
-    nein = {"nein_am": n.get("am", "")} if n else {}
+    nein = {"nein_am": n.get("am", ""), "nein_art": n.get("art", "abgelehnt")} if n else {}
     a = offene_anfrage(email)
     if a:
         return {"zustand": "angefragt", "erstellt": a.get("erstellt", ""), "ablauf": a.get("ablauf", ""), **nein}

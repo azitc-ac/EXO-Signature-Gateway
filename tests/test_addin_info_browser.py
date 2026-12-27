@@ -101,6 +101,12 @@ def _auf(seite):
     return seite.inner_text(".exo-info-inhalt")
 
 
+def _it(seite) -> str:
+    """Die zugeklappten Angaben für die IT aufklappen und lesen."""
+    seite.evaluate("document.querySelector('.exo-info-it').open = true")
+    return seite.inner_text(".exo-info-it")
+
+
 @BEIDE
 def test_aktuell(werte, art):
     _messen(art, "PC", HEUTE, HEUTE)
@@ -109,9 +115,10 @@ def test_aktuell(werte, art):
         assert _kopf(seite) == "Info: aktuell"
         assert not seite.is_visible(".exo-info-inhalt"), "zugeklappt"
         t = _auf(seite)
-        assert f"Fassung {HEUTE}, zuletzt gemeldet am " in t and f"Für die IT: Gateway {HEUTE}" in t
-        assert ", Manifest " + {"verfassen": "1.17.40", "senden": "1.17.41"}[art] in t
-        assert "benutzt du gerade" in t
+        assert "Das Add-in ist auf dem neuesten Stand." in t and HEUTE not in t, "Fassungen erst nach dem Aufklappen"
+        t = _it(seite)
+        assert f"Outlook (PC): {HEUTE}, gemeldet am " in t and f"Gateway: {HEUTE}" in t
+        assert "Manifest: " + {"verfassen": "1.17.40", "senden": "1.17.41"}[art] + " (darf älter sein als das Gateway)" in t
     _oeffnen(art, pruefen)
 
 
@@ -122,16 +129,16 @@ def test_veraltet_schon_zugeklappt_erkennbar(werte, art):
     def pruefen(seite):
         assert _kopf(seite) == "Info: Outlook neu starten"
         t = _auf(seite)
-        assert "das Gateway hatte da schon 1.17.60. Outlook ganz beenden und neu starten." in t
-        assert f"Für die IT: Gateway {HEUTE}" in t
+        assert "Das Add-in ist nicht aktuell. Beende Outlook ganz und starte es neu." in t
+        assert "Outlook (PC): 1.17.44" in _it(seite) and f"Gateway: {HEUTE}" in _it(seite)
     _oeffnen(art, pruefen)
 
 
 @BEIDE
 def test_nie_gemeldet(werte, art):
     def pruefen(seite):
-        assert _kopf(seite) == "Info: keine Meldung"
-        assert "nicht gemeldet" in _auf(seite) and seite.locator(".exo-info-outlook").count() == 0
+        assert _kopf(seite) == "Info: noch keine Angabe"
+        assert "Der Stand wird angezeigt, sobald du" in _auf(seite) and "Outlook (" not in _it(seite)
     _oeffnen(art, pruefen)
 
 
@@ -142,9 +149,8 @@ def test_der_kopf_gilt_dem_benutzten_outlook_alle_stehen_darunter(werte):
     def pruefen(seite):
         assert _kopf(seite) == "Info: aktuell"
         _auf(seite)
-        assert seite.locator(".exo-info-outlook").count() == 2 and seite.locator(".exo-info-hier").count() == 1
-        assert "Web" in seite.locator(".exo-info-name").first.inner_text()
-        assert "gerade" in seite.locator(".exo-info-name").first.inner_text(), "das benutzte steht oben"
+        zeilen = [z for z in _it(seite).splitlines() if z.startswith("Outlook (")]
+        assert len(zeilen) == 2 and "Web" in zeilen[0], "das benutzte steht oben"
     _oeffnen("verfassen", pruefen, plattform="OfficeOnline")
 
 
@@ -152,9 +158,8 @@ def test_benutztes_outlook_ohne_meldung_zeigt_nicht_den_stand_eines_anderen(wert
     _messen("verfassen", "PC", HEUTE, HEUTE)
 
     def pruefen(seite):
-        assert _kopf(seite) == "Info: keine Meldung"
-        assert "Dieses Outlook hat sich" in _auf(seite) and seite.locator(".exo-info-outlook").count() == 1
-        assert seite.locator(".exo-info-hier").count() == 0
+        assert _kopf(seite) == "Info: noch keine Angabe"
+        assert "Der Stand wird angezeigt" in _auf(seite) and _it(seite).count("Outlook (") == 1
     _oeffnen("verfassen", pruefen, plattform="Mac")
 
 
@@ -176,7 +181,7 @@ def test_neben_einer_testkopie_ist_offen_welches_add_in_es_ist(werte):
 
     def pruefen(seite):
         _auf(seite)
-        assert seite.locator(".exo-info-hier").count() == 0 and "PC, Testkopie" in seite.inner_text(".exo-info")
+        assert "PC, Testkopie" in _it(seite)
     _oeffnen("senden", pruefen)
 
 
@@ -225,14 +230,15 @@ def test_schmal_ohne_ueberlauf_und_farben_je_zustand_hell_und_dunkel(werte, art)
 
     def pruefen(seite):
         _auf(seite)
+        _it(seite)
         breit = seite.evaluate("""() => [...document.querySelectorAll('.exo-info, .exo-info *')]
             .filter(e => e.getBoundingClientRect().right > innerWidth || e.scrollWidth > e.clientWidth + 1 && e.clientWidth)
             .map(e => e.className)""")
         assert not breit, breit
         thema = seite.evaluate("document.documentElement.dataset.theme")
-        farben[thema] = seite.evaluate("""() => ['veraltet', 'aktuell'].map(z =>
-            getComputedStyle(document.querySelector('.exo-info-satz[data-zustand=' + z + ']')).color)
-            .concat(getComputedStyle(document.querySelector('.exo-info-outlook')).backgroundColor)""")
+        farben[thema] = seite.evaluate("""() => { const s = document.querySelector('.exo-info-satz');
+            return ['veraltet', 'aktuell'].map(z => { s.dataset.zustand = z; return getComputedStyle(s).color; })
+              .concat(getComputedStyle(document.querySelector('.exo-info-it > summary')).color); }""")
     for thema in ("light", "dark"):
         _oeffnen(art, pruefen, thema=thema)
     assert farben["light"][0] != farben["light"][1] and farben["dark"][0] != farben["dark"][1], farben

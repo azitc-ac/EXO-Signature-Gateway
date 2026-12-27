@@ -5,6 +5,19 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.195 — 2026-12-27 — Texte für Mitarbeiter überarbeitet, Zustimmung selbst widerrufen
+
+- **Zustimmung widerrufen (neu):** Mitarbeiter sehen auf ihrer Seite („Meine Abwesenheit & Signatur“), wozu sie oder die IT beim Signaturzertifikat zugestimmt haben, und können es dort widerrufen. Danach wird nicht mehr von selbst verlängert und nicht mehr von selbst gefragt, und die Verwaltung bekommt eine Mail. Willst du trotzdem für das Postfach einwilligen, fragt die S/MIME-Seite nach und nennt den Widerruf.
+- **Zustimmen mit einem Klick:** Die Seite zum Zustimmen hat keine Haken mehr. Sie nennt die zwei Punkte, für die der Knopf „Zustimmen“ gilt. Neu genannt wird, dass die Mails der Zertifizierungsstelle in einer Abschlussmail gesammelt werden, wenn das eingeschaltet ist, und dass die Zustimmung auch nach einem Wechsel der Zertifizierungsstelle gilt. Bestehende Zustimmungen gelten weiter.
+- **Mails an Mitarbeiter:** Neue, kürzere Texte zu Zertifikaten, Zustimmung und verschlüsselten Nachrichten. Alle haben dieselbe Fußzeile mit Firmenname, Kontakt zur IT und dem Weg zur Hilfe. Mails an externe Empfänger behalten ihre eigene Fußzeile ohne diese Angaben.
+- **Angehaltene Mails:** Hält das Gateway eine Mail an, heißt die Meldung „Nicht zugestellt: …“ und nennt Grund und nächsten Schritt. „Nicht angekommen: …“ steht nur noch da, wenn der Mailserver des Empfängers abgelehnt hat.
+- **Zertifikat selbst erneuern:** Die Erinnerung enthält die Anleitung Schritt für Schritt, dieselbe steht in der Hilfe. Bestellt das Gateway selbst, sagt die Mail nur, dass die IT die Verlängerung startet.
+- **Einheitliche Wörter:** Überall „verschlüsselt“ statt „geschützt“. Der Reiter heißt „Verschlüsseln & Signieren“, die Antwort-Signatur „Signatur ab der zweiten Mail“.
+- **Schalter und Knöpfe:** „Alle meine Mails verschlüsseln“ fehlt, solange es nicht wählbar ist. „Gespeichert“ steht nur am zuletzt benutzten Schalter und nennt den Zustand. „Speichern“ bei der Abwesenheit ist grau, solange nichts geändert ist.
+- **Outlook, Bereich „Info“:** Eine Zeile sagt, ob das Add-in aktuell ist. Die Fassungen stehen zugeklappt unter „Angaben für die IT“.
+
+**Zu tun:** Nichts. Hast du Nachrichtentexte angepasst, bleiben deine Fassungen. Die neuen kannst du dort mit „Mitgelieferten Text laden“ ansehen und übernehmen: Signaturen → Nachrichten an Postfachinhaber und externe Empfänger.
+
 ## v1.17.194 — 2026-12-27 — S/MIME: Bestellungen kommen auch ohne offene Seite zügig voran
 
 - **Certum und andere Bestellungen über den Hub:** In der ersten Stunde nach der Bestellung fragt das Gateway den Stand jetzt selbst engmaschig ab (sofort, nach 5, 10, 20 und 30 Sekunden, dann jede Minute), bestätigt mit der Einwilligung des Postfachinhabers und spielt das Zertifikat ein. Bisher ging das nur so schnell, solange die S/MIME-Seite offen war, sonst alle 15 Minuten. Das gilt auch für Sammelbestellungen, automatische Bestellungen und Verlängerungen.

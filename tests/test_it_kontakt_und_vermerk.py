@@ -23,16 +23,18 @@ def _html(schluessel: str = "einwilligung", **kw) -> str:
     return notification._vorlage_rendern(schluessel, **kw)[1]
 
 
-@pytest.mark.parametrize("basis", ["", "https://gw.firma.at"])
-def test_kontakt_steht_in_der_fusszeile_der_mitarbeitermails(werte, basis):
-    werte.update(_basis=basis, IT_KONTAKT="  Helpdesk,\n Durchwahl 100 ")
+def test_kontakt_steht_in_der_fusszeile_der_mitarbeitermails(werte):
+    werte.update(IT_KONTAKT="  Helpdesk,\n Durchwahl 100. ", ADDIN_ENABLED=False, SELF_SERVICE_ENABLED=False)
+    assert ">Automatische Nachricht deiner IT. IT: Helpdesk, Durchwahl 100.</p>" in _html()
+
+
+@pytest.mark.parametrize("addin, selbst, hilfe", [(True, True, " Hilfe: in Outlook unter „Meine "), (False, True, " Hilfe: auf der Seite „Meine "),
+                                                  (False, False, "")])
+def test_die_fusszeile_nennt_den_weg_zur_hilfe_nur_wenn_es_ihn_gibt(werte, addin, selbst, hilfe):
+    werte.update(ADDIN_ENABLED=addin, SELF_SERVICE_ENABLED=selbst, PORTAL_BRAND_NAME="Muster & Sohn")
     html = _html()
-    assert ". So erreichst du deine IT: Helpdesk, Durchwahl 100</p>" in html and ".. So" not in html
-
-
-def test_ohne_kontakt_bleibt_die_fusszeile_wie_bisher(werte):
-    assert "So erreichst du deine IT" not in _html()
-    assert ">Automatische Nachricht deiner IT</p>" in _html()
+    assert "Automatische Nachricht von Muster &amp; Sohn." in html and "IT:" not in html
+    assert (hilfe in html) if hilfe else ("Hilfe:" not in html)
 
 
 def test_kontakt_wird_maskiert(werte):

@@ -53,7 +53,7 @@ def _ndr_texte() -> list[str]:
 
 def test_meldungen_nicht_angekommen():
     texte = _ndr_texte()
-    lang = [t for t in texte if "NICHT angekommen" in t]
+    lang = [t for t in texte if "Grund: " in t or "nicht zugestellt" in t or "NICHT angekommen" in t]
     assert len(lang) >= 8, "Suche greift nicht mehr"
     assert not [t for t in texte if SIEZT.search(t)]
 
@@ -74,8 +74,10 @@ def test_infoseite_nennt_die_echten_betreffzeilen():
     """Wer eine Mail prüft, vergleicht den Betreff. Stimmt er dort nicht, hält man die echte für eine Fälschung."""
     seite = (APP / "webui/templates/self_hilfe.html").read_text(encoding="utf-8")
     genannt = [re.sub(r"\s*…\s*", "…", g) for zeile in re.findall(r"<li><b>„.+", seite) for g in re.findall(r"<b>„(.+?)“</b>", zeile)]
-    assert len(genannt) == 9
-    echt = [usermail.rendern(k, **usermail.beispielwerte(k))[0].lstrip("✓⚠ ") for k in INTERN] + ["Nicht angekommen: x"]
+    assert len(genannt) == 11
+    echt = [usermail.rendern(k, **usermail.beispielwerte(k))[0].lstrip("✓⚠ ") for k in INTERN] + ["Nicht angekommen: x", "Nicht zugestellt: x"]
+    echt += [usermail.rendern(k, **{**usermail.beispielwerte(k), z: True})[0] for k, z in (("cert_mails_ersetzt", "fertig"), ("cert_renewal", "abgelaufen"))]
+    echt = [b.replace("Antwort von", "[{{ verschluesselt }}] Antwort von") for b in echt]
     for g in genannt:
         muster = re.compile(".*".join(map(re.escape, g.split("…"))))
         assert any(muster.match(b) for b in echt), (g, echt)
@@ -85,7 +87,7 @@ def test_infoseite_ohne_anmeldung():
     from fastapi.testclient import TestClient
     import webui.app as wa
     r = TestClient(wa.app).get("/self/hilfe")
-    assert r.status_code == 200 and "Der Betreff ist nicht geschützt" in r.text
+    assert r.status_code == 200 and "Der Betreff wird nicht verschlüsselt" in r.text and 'id="erneuern"' in r.text
 
 
 def test_antwort_aus_dem_portal_sagt_was_geschuetzt_ist(monkeypatch):
@@ -93,7 +95,7 @@ def test_antwort_aus_dem_portal_sagt_was_geschuetzt_ist(monkeypatch):
     da = []
     monkeypatch.setattr(notification, "_graph_send", lambda to, subject, html, **k: da.append(html) or True)
     assert notification.send_portal_reply({"sender_email": "a@firma.example", "recipient_email": "b@x.example", "subject": "Vertrag"}, "Danke")
-    assert "wird wieder geschützt zugestellt, auch vom Handy" in da[0] and "Leitest du die Mail an jemand anderen weiter" in da[0]
+    assert "geht an b@x.example und wird verschlüsselt, eine Weiterleitung nicht. Der Betreff wird nie verschlüsselt." in da[0]
 
 
 @pytest.mark.parametrize("text, soll", [
@@ -104,12 +106,90 @@ def test_ablehnung_in_worten(text, soll):
     assert soll in handler._ablehnung_in_worten(text)
 
 
+def _werte(monkeypatch, **mehr):
+    import settings_store
+    echt = settings_store.get
+    w = {"IT_KONTAKT": "Helpdesk, Durchwahl 100", "PORTAL_BRAND_NAME": "Musterfirma", "ADDIN_ENABLED": True, **mehr}
+    monkeypatch.setattr(settings_store, "get", lambda k, *a: w[k] if k in w else echt(k, *a))
+
+
 def test_mail_an_mitarbeiter_fuehrt_zur_hilfe(monkeypatch):
-    import aussenadresse
     import notification
-    monkeypatch.setattr(aussenadresse, "basis", lambda: "https://gw.firma.example")
+    _werte(monkeypatch)
     da = []
     monkeypatch.setattr(notification, "_graph_send", lambda to, subject, html, *a, **k: da.append(html) or True)
     assert notification.send_user_cert_ready("a@firma.example", "CASTLE")
     # Der Weg zur Hilfe führt nicht über die Mail, die jemand gerade anzweifelt.
-    assert "Klick hier nichts an" in da[0] and "Hilfe" in da[0] and "/self/hilfe" not in da[0]
+    assert "Hilfe: in Outlook unter „Meine" in da[0] and "/self/hilfe" not in da[0]
+
+
+INTERNES = ("Durchwahl", "Automatische Nachricht", "in Outlook unter", " du ", "dein", "Dein")
+
+
+@pytest.mark.parametrize("otp", [False, True])
+def test_externe_bekommen_nie_die_fusszeile_fuer_mitarbeiter(monkeypatch, otp):
+    """Durchwahl der IT und Du-Form gehören nicht in Mails an Geschäftspartner."""
+    import notification
+    _werte(monkeypatch)
+    da = []
+    monkeypatch.setattr(notification, "_graph_send", lambda to, subject, html, *a, **k: da.append(subject + html) or True)
+    if otp:
+        notification.send_portal_otp({"recipient_email": "e@partner.example", "sender_email": "c@firma.example"}, "123456")
+    else:
+        notification.send_portal_notification("c@firma.example", "Clara Muster", "e@partner.example", "Vertrag", "https://gw.firma.example/portal/m/x", 30)
+    text = _text(da[0])
+    assert "Sicher zugestellt für Musterfirma" in text and not [w for w in INTERNES if w in text], text
+
+
+def test_antwort_aus_dem_portal_nennt_keine_durchwahl(monkeypatch):
+    """Mitarbeiter antworten auf diese Mail nach außen: Zitiert stünde die Durchwahl beim Geschäftspartner."""
+    import notification
+    _werte(monkeypatch)
+    da = []
+    monkeypatch.setattr(notification, "_graph_send", lambda to, subject, html, **k: da.append(html) or True)
+    notification.send_portal_reply({"sender_email": "a@firma.example", "recipient_email": "b@x.example", "subject": "Vertrag"}, "Danke")
+    assert "Durchwahl" not in da[0] and "Automatische Nachricht von Musterfirma." in da[0]
+
+
+def _meldung(monkeypatch, betreff, *a, **k):
+    import email
+    import email.policy
+    import graph_reinject
+    import handler
+    import settings_store
+    _werte(monkeypatch)
+    da = []
+    monkeypatch.setattr(handler, "_ist_eigener_absender", lambda adr: adr.endswith("@firma.example"))
+    monkeypatch.setattr(settings_store, "reinject_mode", lambda: "graph")
+    monkeypatch.setattr(graph_reinject, "send_via_graph_mime", lambda von, an, roh, *r: da.append((an, email.message_from_bytes(roh, policy=email.policy.default))) or True)
+    marke = handler._mail_in_arbeit.set((betreff, ["e@partner.example"]))
+    try:
+        handler._send_ndr(*a, **k)
+    finally:
+        handler._mail_in_arbeit.reset(marke)
+    return da
+
+
+def test_meldungen_an_absender_haben_alle_dieselbe_fusszeile(monkeypatch):
+    faelle = [dict(missing_certs=["e@partner.example"]), dict(override_body="Grund: x\n"), dict(override_body="x", liste=["e@partner.example"]),
+              dict(override_body="Ganzer Text\n", ganz=True, grund="Link"), dict(abgelehnt={"e@partner.example": (550, "5.1.1 unknown")})]
+    for fall in faelle:
+        ((an, m),) = _meldung(monkeypatch, "Unterlagen", "c@firma.example", **fall)
+        teil = m.get_body(("plain",)) or m
+        text = teil.get_content().rstrip()
+        assert an == ["c@firma.example"]
+        assert text.endswith("Automatische Nachricht von Musterfirma. IT: Helpdesk, Durchwahl 100. Hilfe: in Outlook unter „Meine Signatur“."
+                             if "Meine Signatur" in text else "Hilfe: in Outlook unter „Meine Abwesenheit & Signatur“."), text
+        assert m["Subject"].startswith("Nicht angekommen: " if fall.get("ganz") or fall.get("abgelehnt") else "Nicht zugestellt: ")
+
+
+def test_meldung_mit_durchwahl_geht_nie_an_fremde(monkeypatch):
+    assert _meldung(monkeypatch, "x", "fremd@partner.example", override_body="Grund: x\n") == []
+
+
+@pytest.mark.parametrize("betreff, erklaert", [("Unterlagen #enc", True), ("Unterlagen", False)])
+def test_kuerzel_wird_nur_erklaert_wenn_es_im_betreff_steht(monkeypatch, betreff, erklaert):
+    ((_, m),) = _meldung(monkeypatch, betreff, "c@firma.example", ["e@partner.example"])
+    assert ("In deinem Betreff steht #enc." in m.get_content()) is erklaert
+
+

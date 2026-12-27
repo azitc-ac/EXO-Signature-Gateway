@@ -9,7 +9,7 @@ oder Preisänderungen brauchen kein Gateway-Release.
 import logging
 from html import escape as _esc
 
-from .base import CABackend
+from .base import CABackend, anleitung_it
 from .csr import generate_key_and_csr_pem as _generate_key_and_csr_pem
 
 log = logging.getLogger(__name__)
@@ -73,6 +73,10 @@ class HubProviderBackend(CABackend):
     def pruefweg(self) -> str:
         return "link" if self._p.get("validation") == "mailbox" else ""
 
+    def ca_mails_bekannt(self) -> bool:
+        # ca_mails.POSITIVLISTE beschreibt nur die Mails von Certum, und nur dort bestätigt das Gateway selbst.
+        return self.pruefweg() == "link" and "certum" in self._p.get("id", "").lower()
+
     def ist_test(self) -> bool:
         import hub_catalog
         return hub_catalog.umgebung(self._p) == "test"
@@ -107,10 +111,7 @@ class HubProviderBackend(CABackend):
     def get_instructions_html(self, email: str, days_left: int, expiry_str: str,
                               upload_url: str, user_config: dict) -> str:
         # Diese Mail geht nur hinaus, wenn das Gateway nicht selbst bestellt hat (siehe castle_acme.py).
-        return """
-<p>Die Verlängerung ist noch <strong>nicht</strong> gestartet, und das kann nur deine IT.
-   Leite ihr bitte diese Mail weiter.</p>
-"""
+        return anleitung_it()
         # ⚠️ Kein Verweis auf den Selbstbedienungs-Upload: Die Bestellung läuft
         # über den Hub, der Postfachinhaber hat kein Zertifikat in der Hand; ein
         # Verweis führte auf ein leeres Formular. Begründung siehe castle_acme.py.
@@ -198,7 +199,8 @@ class HubProviderBackend(CABackend):
         try:
             import notification
             if self.pruefweg():
-                notification.send_user_cert_verification_pending(email, self.get_kurzname())
+                import ca_mails
+                notification.send_user_cert_verification_pending(email, self.get_kurzname(), ca_mails.fasst_zusammen(self))
         except Exception as exc:
             log.warning("Hub-Backend: Vorab-Hinweis an %s fehlgeschlagen: %s", email, exc)
         log.info("Hub-Backend %s: Order %s für %s eingereicht — Zertifikat wird "

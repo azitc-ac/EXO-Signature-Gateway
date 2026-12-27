@@ -17,7 +17,7 @@ from fastapi.responses import JSONResponse
 
 import addin_laufzeit as al
 import settings_store
-from webui.routen.addin import _NO_STORE, _ZENTRAL_STAND, addin_namen
+from webui.routen.addin import _NO_STORE, _ZENTRAL_STAND
 from webui.routen.addin_senden import _optionen_nutzer
 
 router = APIRouter()
@@ -28,19 +28,19 @@ INFO_API = "/api/addin/info"
 _ANLASS = {"verfassen": "eine Mail schreibst", "senden": "eine Mail sendest"}
 
 
-def _zeile(z: dict) -> dict:
+def _stand_kommt(art: str) -> str:
+    return f"Der Stand wird angezeigt, sobald du mit diesem Outlook {_ANLASS[art]}."
+
+
+def _zeile(z: dict, art: str) -> dict:
     """Ein Outlook des Postfachs: Name, Fassung, Tag der letzten Meldung, Zustand und der Satz dazu."""
     tag = settings_store.ortsdatum(z["zuletzt"])
     if z["lage"] == al.VERALTET:
-        kopf, satz = al.abhilfe_kurz(z["client"]), f"{al.satz_veraltet(z)} {al.abhilfe(z['client'])}"
-    elif z["lage"] == al.AKTUELL:
-        kopf, satz = "aktuell", "Aktuell: Das ist auch die heutige Fassung des Gateways."
-    elif z["lage"] == al.NEUER:
-        kopf, satz = "nichts zu tun", (f"Neuer als das Gateway an diesem Tag ({z['gateway']}). Nichts zu tun.")
+        kopf, satz = al.abhilfe_kurz(z["client"]), f"Das Add-in ist nicht aktuell. {al.abhilfe_du(z['client'])}"
+    elif z["lage"] in (al.AKTUELL, al.NEUER):
+        kopf, satz = "aktuell", "Das Add-in ist auf dem neuesten Stand."
     else:
-        kopf, satz = "seit dem Update nicht gemeldet", (
-            f"Am {tag[:6]} passte die Fassung zum Gateway. Seitdem wurde das Gateway aktualisiert, "
-            "und dieses Outlook hat sich noch nicht wieder gemeldet.")
+        kopf, satz = "noch keine Angabe", _stand_kommt(art)
     return {"client": z["client"], "name": al.client_name(z["client"]), "fassung": z["js"], "zuletzt": tag,
             "lage": z["lage"], "kopf": kopf, "satz": satz}
 
@@ -49,21 +49,15 @@ def info_antwort(email: str, art: str) -> dict:
     """Stand des Add-ins `art` in allen Outlooks EINES Postfachs. Liest nur: Die Manifest-Fassung ist die zuletzt
     gemerkte, hier wird keine neue vergeben."""
     stand = settings_store.get(_ZENTRAL_STAND[art]) or {}
-    name = addin_namen()[art]
-    anlass = _ANLASS[art]
+    betreut = al.betreut(email)
     return {
         "gateway": al._gateway(),
         "manifest": str(stand.get("version") or "") if isinstance(stand, dict) else "",
-        "addin": name,
-        "outlooks": [_zeile(z) for z in al.stand_je_client(email, art=art)],
-        # Älteres als AUFBEWAHRUNG_TAGE ist gelöscht: „noch nie“ wäre mehr, als bekannt ist.
-        "ohne_meldung": (
-            f"Dieses Outlook hat sich in den letzten {al.AUFBEWAHRUNG_TAGE} Tagen nicht gemeldet. Das geschieht, "
-            f"sobald du {anlass}. Bleibt es dabei, frag deine IT, ob das Add-in „{name}“ bei dir ankommt."
-            if al.betreut(email) else
-            "Dein Postfach wird vom Gateway nicht betreut. Deshalb gibt es hier keine Meldungen."),
-        "hinweis": (f"Outlook meldet seine Fassung, wenn du {anlass}. Erst danach ändert sich die Anzeige. "
-                    "Benutzt du mehrere Geräte derselben Art, steht hier das zuletzt gemeldete."),
+        "outlooks": [_zeile(z, art) for z in al.stand_je_client(email, art=art)],
+        # Kopf und Satz, wenn sich das benutzte Outlook nicht gemeldet hat.
+        "ohne_kopf": "noch keine Angabe" if betreut else "nicht eingerichtet",
+        "ohne_meldung": _stand_kommt(art) if betreut else
+                        "Das Add-in ist für dein Postfach nicht eingerichtet. Wende dich an deine IT, wenn du es brauchst.",
     }
 
 

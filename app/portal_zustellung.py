@@ -153,13 +153,10 @@ def _aufgeben(a: dict, versuche: int, fehler: str) -> None:
     _aendern(a["id"], zustand=AUFGEGEBEN, versuche=versuche, fehler=fehler, nutzlast="{}")
     portal_store.delete_message(a["token"], "Benachrichtigung nicht zustellbar")
     import handler
-    handler._send_ndr(a["absender"], [a["empfaenger"]], override_body=(
-        "Deine geschützte Nachricht ist bei diesem Empfänger NICHT angekommen:\n\n"
-        f"  - {a['empfaenger']}\n\nBetreff: {a['betreff']}\n\n"
-        "Die Mail mit dem Link zu ihr ließ sich nicht zustellen. Der Empfänger hat nichts erhalten, die Nachricht wurde "
-        "zurückgezogen. Es ist nichts ungeschützt hinausgegangen.\n\n"
-        "Das kannst du tun: Prüfe die Adresse auf Tippfehler und sende die Mail noch einmal."),
-        grund="Der Link zu deiner geschützten Nachricht ließ sich nicht zustellen")
+    handler._send_ndr(a["absender"], ganz=True, grund="Link zu deiner verschlüsselten Nachricht", override_body=(
+        f"Deine verschlüsselte Nachricht „{a['betreff'] or 'ohne Betreff'}“ an {a['empfaenger']} ist nicht angekommen: Die Mail mit "
+        "dem Link ließ sich nicht zustellen. Die Nachricht wurde zurückgezogen und nicht unverschlüsselt gesendet.\n"
+        "Prüfe die Adresse auf Tippfehler und sende die Mail noch einmal.\n"))
     log.error("Portal: Benachrichtigung an %s nach %d Versuchen aufgegeben, Absender %s informiert", a["empfaenger"],
               versuche, a["absender"])
 

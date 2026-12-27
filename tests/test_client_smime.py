@@ -295,7 +295,7 @@ def _wunsch(koerper, betreff="Vertraulich #enc", knopf=None, an="erika@extern.ex
 
 def _mit_meldung(anlage):
     meldungen = []
-    anlage["mp"].setattr(handler, "_send_ndr", lambda s, m=None, override_body=None: meldungen.append((s, override_body)))
+    anlage["mp"].setattr(handler, "_send_ndr", lambda s, m=None, override_body=None, **k: meldungen.append((s, override_body)))
     return meldungen
 
 
@@ -304,7 +304,7 @@ def test_signiert_mit_enc_im_betreff_bekommt_meldung_statt_unverschluesselt(anla
     assert _lauf("max@firma.example", "erika@extern.example", _wunsch(SIGNIERT_KOERPER)).startswith("250")
     assert anlage["zugestellt"] == []
     (s, text), = meldungen
-    assert s == "max@firma.example" and "schon selbst digital signiert" in text
+    assert s == "max@firma.example" and "schon digital signiert" in text and "Erneut senden" in text
     assert _zeilen(anlage)[0][0] == "smime_encrypt_fehler"
 
 

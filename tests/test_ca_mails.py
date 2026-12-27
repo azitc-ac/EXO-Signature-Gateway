@@ -58,7 +58,8 @@ def welt(monkeypatch, tmp_path):
         w["geloescht"].append(kennung)
         return True
 
-    def _versenden(email, ca, anhaenge):
+    def _versenden(email, ca, anhaenge, fertig=False):
+        w["fertig"] = fertig
         if not w["versand_ok"]:
             return False
         w["gesendet"].append((email, ca, anhaenge))
@@ -99,7 +100,7 @@ def test_jede_mail_verschwindet_sofort_und_haengt_an_der_einen_erfolgsmail(welt)
     welt["mails"].append(_erstellt("e1"))
     _lauf(welt, 7)                                                 # vollständig: nicht bis zum Ende des Fensters warten
     ((_, _, anhaenge),) = welt["gesendet"]
-    assert welt["geloescht"] == ["m1", "m2", "e1"]
+    assert welt["geloescht"] == ["m1", "m2", "e1"] and welt["fertig"] is False
     import base64
     inhalt = [base64.b64decode(a["data"]).decode() for a in anhaenge]
     assert [k for k in ("m1", "m2", "e1") if any(f"Subject: {k}" in t for t in inhalt)] == ["m1", "m2", "e1"] and len(inhalt) == 3
@@ -532,6 +533,7 @@ def test_acme_challenge_mail_wird_sofort_ersetzt(welt):
     welt["mails"] = [_acme("c1")]
     _lauf_acme(1)
     assert len(welt["gesendet"]) == 1 and welt["gesendet"][0][1] == "CASTLE"
+    assert welt["fertig"] is True, "sonst sagt dem Inhaber keine Mail, dass das Zertifikat eingerichtet ist"
     assert welt["geloescht"] == ["c1"]
 
 
@@ -815,3 +817,22 @@ def test_nach_der_ersten_stunde_wird_seltener_abgefragt(takt, monkeypatch, alter
         ca_mails._zuletzt[name] -= timedelta(minutes=ca_mails.RUHIG_ABSTAND_MIN)
     asyncio.run(ca_mails.nachholen())
     assert len(abrufe) == abrufe_erwartet + 1
+
+
+@pytest.mark.parametrize("weg, an, inhaber, soll", [
+    ("castle_acme", True, True, True), ("castle_acme", False, True, False), ("castle_acme", True, False, False),
+    ("digicert_direct", True, True, False), ("assisted_manual", True, True, False)])
+def test_abschlussmail_wird_nur_versprochen_wenn_sie_kommt(monkeypatch, weg, an, inhaber, soll):
+    import ca_backends
+    import notification
+    monkeypatch.setattr(ca_mails, "aktiv", lambda: an)
+    monkeypatch.setattr(notification, "mails_an_inhaber", lambda: inhaber)
+    assert ca_mails.fasst_zusammen(ca_backends.get_backend(weg)) is soll
+
+
+@pytest.mark.parametrize("anbieter, soll", [({"id": "certum_smime", "validation": "mailbox"}, True),
+                                            ({"id": "certum_smime", "validation": "domain"}, False),
+                                            ({"id": "andere", "validation": "mailbox"}, False)])
+def test_nur_die_mails_von_certum_sind_beim_hub_bekannt(anbieter, soll):
+    from ca_backends.hub_provider import HubProviderBackend
+    assert HubProviderBackend(anbieter).ca_mails_bekannt() is soll

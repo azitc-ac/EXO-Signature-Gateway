@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Hilfe zu Signatur und geschützten Mails</title>
+<title>Hilfe zu Signatur und Verschlüsseln</title>
 {% include "_favicon.html" %}
 <style>
   * { box-sizing: border-box; }
@@ -24,7 +24,7 @@
 <body>
 {% set seite = "Meine Abwesenheit & Signatur" if abwesenheit_aktiv() else "Meine Signatur" %}
 <div class="wrap">
-  <h1>Signatur und geschützte Mails</h1>
+  <h1>Signatur und Verschlüsseln</h1>
   <p class="sub">Kurz erklärt: deine Signatur, vertrauliche Mails und die Mails, die du von uns bekommst</p>
 
   {# Welche Teile eingeschaltet sind, steht hier bewusst nicht: Die Seite ist ohne Anmeldung lesbar. #}
@@ -51,52 +51,67 @@
       <li>Senden.</li>
     </ol>
     {% if portal %}
-    <p>Nur der Empfänger kann sie dann lesen. Fehlt ihm der Schlüssel dafür, bekommt er einen Link und einen Code
-      und liest die Nachricht im Browser. Er braucht kein Konto und muss nichts installieren.</p>
+    <p>Nur der Empfänger kann die Mail lesen. Hat er kein S/MIME-Zertifikat, bekommt er einen Link und einen Code und liest sie
+      im Browser.</p>
     {% else %}
-    <p>Nur der Empfänger kann sie dann lesen. Fehlt ihm der Schlüssel dafür, geht die Mail nicht hinaus, und du bekommst
-      eine Nachricht. Frag dann deine IT, wie du ihm die Unterlagen sicher schicken kannst.</p>
+    <p>Nur der Empfänger kann die Mail lesen. Liegt für ihn kein S/MIME-Zertifikat vor, wird sie nicht zugestellt, und du
+      bekommst eine Nachricht.</p>
     {% endif %}
-    <p class="achtung"><b>Der Betreff ist nicht geschützt.</b> Schreib „Unterlagen“, nicht „Gehalt von Frau Muster“.</p>
-    {% if portal %}<p><b>Hat dir jemand über den Link geantwortet?</b> Im Betreff steht dann „Antwort von …“. Antworte
-      einfach, das bleibt geschützt.</p>{% endif %}
+    <p class="achtung"><b>Der Betreff wird nicht verschlüsselt.</b> Schreib „Unterlagen“, nicht „Gehalt von Frau Muster“.</p>
+    {% if portal %}<p><b>Hat dir jemand über den Link geantwortet?</b> Im Betreff steht dann „Antwort von …“. Deine
+      Antwort wird wieder verschlüsselt.</p>{% endif %}
     <p class="achtung"><b>Bei {% if portal %}allen anderen{% else %}deinen{% endif %} Antworten</b> klick wieder auf „Verschlüsseln“.
       Siehst du den Knopf nicht, etwa am Handy, schreib <b>{{ enc }}</b> in den Betreff.</p>
-    <p>Klappt das Verschlüsseln nicht, geht die Mail nicht ungeschützt hinaus. Du bekommst dann eine Nachricht mit dem
-      Betreff „Nicht angekommen: …“.</p>
+    <p>Klappt das Verschlüsseln nicht, wird die Mail nicht zugestellt. Du bekommst dann eine Nachricht mit dem
+      Betreff „Nicht zugestellt: …“.</p>
   </div>
 
   <div class="karte" id="unterschrift">
-    <h2>Was ist ein Signaturzertifikat?</h2>
-    <p>Eine Datei, mit der deine Mails <b>digital signiert</b> werden. Daran erkennt der Empfänger, dass eine Mail wirklich
-      von dir ist und unterwegs niemand etwas geändert hat. Viele Mailprogramme zeigen dafür ein kleines Siegel an.
-      Mit der Signatur unter deinen Mails, also Name und Telefonnummer, hat das nichts zu tun.</p>
-    <p>Um die Datei kümmert sich deine IT. Fachleute nennen das Ganze <b>S/MIME</b>.</p>
+    <h2>Signaturzertifikat (S/MIME)</h2>
+    <p>Mit einem S/MIME-Zertifikat werden deine Mails digital signiert. Empfänger können damit prüfen, dass eine Mail von dir
+      stammt und unterwegs nicht verändert wurde. Wer dein Zertifikat hat, kann dir verschlüsselte Mails schicken. Um dein
+      Zertifikat kümmert sich meist deine IT. Musst du es selbst erneuern, bekommst du eine Mail mit Anleitung.</p>
   </div>
 
   <div class="karte" id="echt">
     <h2>Ist diese Mail echt?</h2>
-    <p>Diese Mails verschickt deine Firma. Ein Betreff allein beweist aber nichts, den kann jeder nachmachen. Achte darauf,
-      was die Mail von dir will:</p>
+    <p>Links in diesen Mails führen zu <b>{{ host }}</b>. Zwei Ausnahmen:</p>
     <ul>
-      <li><b>„Zustimmung erforderlich: Signaturzertifikat für …“</b>: führt zu einer Seite mit zwei Haken. Auch die Verlängerung wird so angekündigt.
-        Du wirst dort nach keinem Kennwort gefragt.</li>
-      <li><b>„Deine Mails werden künftig digital signiert“</b>: kündigt eine Mail der Zertifizierungsstelle an, oft auf Englisch.
-        In der musst du nichts anklicken.</li>
-      <li><b>„Dein Signaturzertifikat läuft in … Tagen ab“</b>: sagt dir, was zu tun ist. Manchmal musst du
-        eine Datei hochladen. Dort wirst du nur nach dem Kennwort dieser Datei gefragt, nie nach deinem Windows-Kennwort.</li>
-      <li><b>„Deine Mails sind jetzt digital signiert“</b> und <b>„Deine Adresse ist bestätigt“</b>: nur zur Information.
-        Der zweiten hängen Mails der Zertifizierungsstelle an, du musst sie nicht öffnen.</li>
-      <li><b>„Nicht angekommen: …“</b>: eine deiner Mails kam nicht an. Darin steht, welche und warum.</li>
-      <li><b>„Gelesen: …“</b>: deine geschützte Nachricht wurde geöffnet.</li>
-      <li><b>„Noch nicht gelesen, läuft bald ab: …“</b>: dein Empfänger hat den Link noch nicht geöffnet.</li>
-      <li><b>„Antwort von …“</b>, davor kann <b>[{{ verschluesselt }}]</b> stehen: jemand hat auf deine geschützte Nachricht geantwortet. Als Absender stehst du selbst da.</li>
+      <li>In „Dein Signaturzertifikat läuft am … ab“ und „Dein Signaturzertifikat ist abgelaufen“ kann ein Link zur
+        Zertifizierungsstelle stehen. Frag deine IT, ob die Adresse stimmt, bevor du ihn öffnest.</li>
+      <li>An „Deine Adresse ist bestätigt“ und „Dein Signaturzertifikat ist eingerichtet“ können Mails der
+        Zertifizierungsstelle hängen. Klick darin nichts an.</li>
+    </ul>
+    <p class="achtung">Der Betreff allein beweist nichts. Gib dein Windows-Kennwort nie auf einer Seite ein, die du über eine Mail
+      geöffnet hast. Im Zweifel ruf deine IT an.</p>
+    <ul>
+      <li><b>„Zustimmung erforderlich: Signaturzertifikat für …“</b>: führt zu einer Seite, auf der du zustimmst oder ablehnst.</li>
+      <li><b>„Dein Signaturzertifikat wird ausgestellt“</b>: zur Information. Bekommst du dazu Mails der Zertifizierungsstelle, klick
+        darin nichts an.</li>
+      <li><b>„Deine Adresse ist bestätigt“</b>, <b>„Dein Signaturzertifikat ist eingerichtet“</b>: zur Information.</li>
+      <li><b>„Dein Signaturzertifikat läuft am … ab“</b>, <b>„Dein Signaturzertifikat ist abgelaufen“</b>: sagt, ob du es selbst
+        erneuerst oder deine IT das macht. Die Anleitung zum Selbsterneuern steht <a href="#erneuern">unten</a>. Die Seite zum
+        Hochladen fragt höchstens nach dem Kennwort der Zertifikatsdatei.</li>
+      <li><b>„Nicht zugestellt: …“</b>: Der Mailserver deiner Firma hat eine deiner Mails angehalten. Der Grund steht darin.</li>
+      <li><b>„Nicht angekommen: …“</b>: Ein fremder Mailserver hat eine deiner Mails abgelehnt. Der Grund steht darin.</li>
+      <li><b>„Gelesen: …“</b>: Der Empfänger hat deine verschlüsselte Nachricht geöffnet.</li>
+      <li><b>„Noch nicht gelesen, läuft bald ab: …“</b>: Der Empfänger hat sie noch nicht geöffnet.</li>
+      <li><b>„[{{ verschluesselt }}] Antwort von …“</b>: Antwort auf deine verschlüsselte Nachricht. Als Absender stehst du selbst da.</li>
     </ul>
     <p class="achtung"><b>„[{{ unbestaetigt }}]“</b> vor dem Betreff einer fremden Mail heißt: Es ließ sich nicht prüfen, ob sie
       wirklich von diesem Absender ist. Sei vorsichtig mit Links und Anhängen.</p>
-    <p>Unsicher? Öffne diese Hilfe nicht über die Mail, sondern selbst: „{{ seite }}“, oben rechts.</p>
-    <p class="achtung"><b>Im Zweifel nichts anklicken</b> und kurz die IT fragen, am besten am Telefon. Keine dieser Mails
-      fragt nach dem Kennwort für deinen Computer oder deine Mails. Nur der Notfall-Zugang fragt danach, und den öffnest du selbst, nicht über eine Mail.</p>
+  </div>
+
+  <div class="karte" id="erneuern">
+    <h2>Signaturzertifikat selbst erneuern</h2>
+    <p>Nur nötig, wenn dich eine Mail „Dein Signaturzertifikat läuft am … ab“ oder „… ist abgelaufen“ dazu auffordert.</p>
+    <ol>
+      <li>Frag deine IT, ob die Adresse der Zertifizierungsstelle in der Mail stimmt. Fordere dort ein neues Zertifikat an.</li>
+      <li>Gib deine Mailadresse ein und bestätige sie mit dem Code, den du per Mail bekommst.</li>
+      <li>Lade die Zertifikatsdatei herunter (.p12 oder .pfx) und notiere das Kennwort, falls eines angezeigt wird.</li>
+      <li>Lade die Datei über den Link in der Mail hoch. Er führt zu {{ host }}. Ist er abgelaufen, bekommst du von deiner IT
+        einen neuen.</li>
+    </ol>
   </div>
 </div>
 </body>

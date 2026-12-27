@@ -102,11 +102,12 @@
     });
     _optionen = d.optionen;
     hinweiseZeigen(d.aktiv);
-    // Standardmäßig verschlüsseln: ohne Gateway-Portal ausgegraut mit Erklärung; mit Portal wählbar, und eingeschaltet
+    // Alle Mails verschlüsseln: ohne Versand über Link und Code nicht wählbar, dann fehlt die Zeile. Eingeschaltet
     // steht die gelbe Achtung-Zeile darunter.
     var v = d.optionen.verschluesseln || {}, t = el('t-verschluesseln');
-    t.className = v.aenderbar && v.wert ? 'warnung' : 'erklaerung';
-    t.textContent = (!v.aenderbar || v.wert) ? (v.hinweis || '') : 'Nur einschalten, wenn wirklich jede Mail geschützt sein soll.';
+    el('r-verschluesseln').style.display = v.aenderbar ? '' : 'none';
+    t.className = v.wert ? 'warnung' : 'erklaerung';
+    t.textContent = v.wert ? (v.hinweis || '') : 'Nur einschalten, wenn jede Mail verschlüsselt werden soll.';
   }
 
   function hinweiseZeigen(aktiv) { hinweisSchalterZeigen(el('o-hinweise'), el('t-hinweise'), _optionen, aktiv); }
@@ -124,11 +125,15 @@
 
   // `zurueck` stellt nach einem Fehler die Anzeige auf den Stand des Servers.
   function speichern(name, koerper, zurueck) {
+    var an = el('o-' + name).checked;
     el('o-' + name).disabled = true;
     meldung(name, 'Speichere …', 'laeuft');
     aufrufen('POST', koerper).then(function (d) {
       zeigen(d);
-      meldung(name, 'Gespeichert.', 'ok');
+      NAMEN.concat('hinweise').forEach(function (n) {
+        if (n !== name && el('m-' + n).getAttribute('data-zustand') === 'ok') meldung(n, '');
+      });
+      meldung(name, gespeichertMeldung(an), 'ok');
     }, function (e) {
       zurueck();
       meldung(name, e.http === 403 ? 'Deine IT hat das nicht freigegeben.' : 'Nicht gespeichert: ' + e.message, 'fehler');

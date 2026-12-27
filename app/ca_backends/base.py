@@ -54,6 +54,10 @@ class CABackend(ABC):
     def get_portal_url(self, email: str, user_config: dict) -> str:
         """Return the CA portal URL for manual renewal steps."""
 
+    def ca_mails_bekannt(self) -> bool:
+        """Kennt `ca_mails` die Mails dieses Bezugswegs, kann es sie also zu einer Abschlussmail zusammenfassen?"""
+        return False
+
     @abstractmethod
     def get_instructions_html(
         self,
@@ -74,21 +78,27 @@ class CABackend(ABC):
         raise NotImplementedError(f"Backend '{self.get_name()}' unterstützt kein Auto-Renewal")
 
 
-_MAIL = "Vorher schickt die Zertifizierungsstelle eine Mail an dein Postfach und prüft damit, ob es dir gehört. "
-_PRUEFUNG = {
-    "antwort": (_MAIL + "Mit deiner Zustimmung liest der Mailserver deiner Firma diese Mail und beantwortet sie in deinem Namen.",
-                "In meinem Namen antworten", "Der Mailserver beantwortet diese Mail und reicht den Antrag ein."),
-    "link": (_MAIL + "Mit deiner Zustimmung liest der Mailserver deiner Firma diese Mail und öffnet in deinem Namen den "
-             "Bestätigungslink darin.",
-             "In meinem Namen bestätigen", "Der Mailserver öffnet den Bestätigungslink in dieser Mail und reicht den Antrag ein."),
-    "": ("Verlangt die Zertifizierungsstelle vorher eine Bestätigung per Mail, liest der Mailserver deiner Firma mit deiner "
-         "Zustimmung diese Mail und bestätigt sie in deinem Namen.",
-         "In meinem Namen bestätigen", "Der Mailserver bestätigt der Zertifizierungsstelle, dass das Postfach mir gehört, "
-         "und reicht den Antrag ein."),
-}
+# (Mail in Du-Form, Seite in Ich-Form). Beide nennen keine bestimmte Stelle als Gegenstand der Zustimmung: Sie gilt
+# auch nach einem Wechsel des Bezugswegs, deshalb steht der Name nur als Angabe dabei.
+_PRUEFUNG_BEKANNT = (
+    "Die Zertifizierungsstelle deiner Firma{ca} prüft dafür per Mail, ob das Postfach dir gehört. Mit deiner Zustimmung "
+    "erledigt das der Mailserver in deinem Namen.",
+    "Die Zertifizierungsstelle meiner Firma{ca} prüft dafür per Mail, ob das Postfach mir gehört.")
+_PRUEFUNG_UNBEKANNT = (
+    "Verlangt die Zertifizierungsstelle deiner Firma{ca} dafür eine Bestätigung per Mail, erledigt das mit deiner "
+    "Zustimmung der Mailserver in deinem Namen.",
+    "Die Zertifizierungsstelle meiner Firma{ca} kann dafür eine Bestätigung per Mail verlangen.")
 
 
 def pruefung_text(backend: CABackend) -> dict:
-    """Was der Postfachinhaber bei diesem Bezugsweg erlaubt. EINE Quelle für die Mail und die Seite zum Zustimmen."""
-    ablauf, titel, umfang = _PRUEFUNG[backend.pruefweg()]
-    return {"pruefung": ablauf, "im_namen_titel": titel, "im_namen": umfang, "test": backend.ist_test()}
+    """Wie der Bezugsweg das Postfach prüft. EINE Quelle für die Mail (`pruefung`) und die Seite (`pruefung_ich`)."""
+    name = backend.get_kurzname()
+    du, ich = (t.format(ca=f" (derzeit {name})" if name else "")
+               for t in (_PRUEFUNG_BEKANNT if backend.pruefweg() else _PRUEFUNG_UNBEKANNT))
+    return {"pruefung": du, "pruefung_ich": ich, "test": backend.ist_test()}
+
+
+def anleitung_it() -> str:
+    """Unter der Ablauf-Mail, wenn das Gateway selbst bestellt, die Verlängerung aber nicht läuft: Der Postfachinhaber
+    hat keine Datei und kann keine besorgen, handeln kann nur die Verwaltung. ⚠️ Deshalb kein Link zum Hochladen."""
+    return "<p>Die Verlängerung macht deine IT, sie ist noch nicht gestartet. Leite diese Mail an deine IT weiter.</p>"

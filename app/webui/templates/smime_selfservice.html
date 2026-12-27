@@ -32,30 +32,8 @@
       text-transform: uppercase;
     }
     h1 { font-size: 22px; margin: 0 0 6px; color: #1a1a2e; }
-    .email-badge {
-      display: inline-block;
-      background: #eff6ff;
-      color: #1d4ed8;
-      border-radius: 20px;
-      padding: 3px 12px;
-      font-size: 13px;
-      font-weight: 600;
-      margin-bottom: 20px;
-    }
     .erklaerung { font-size: 14px; line-height: 1.5; margin: 0 0 20px; }
-    .cert-info {
-      background: #f8fafc;
-      border: 1px solid #e2e8f0;
-      border-radius: 6px;
-      padding: 12px 16px;
-      margin-bottom: 24px;
-      font-size: 13px;
-    }
-    .cert-info .label { color: #888; }
-    .cert-info .value { font-weight: 600; }
     .expired { color: #e74c3c; }
-    .warning { color: #e67e22; }
-    .ok      { color: #27ae60; }
     label {
       display: block;
       font-size: 13px;
@@ -102,42 +80,24 @@
 <body>
 <div class="card">
   <div class="logo">{{ firma or 'Deine IT' }}</div>
-  <h1>Dein Signaturzertifikat hochladen</h1>
-  <div class="email-badge">{{ email }}</div>
-  <p class="erklaerung">Mit dieser Datei werden deine Mails digital signiert. Du hast sie von deiner IT bekommen oder auf der Seite heruntergeladen, die in der Mail genannt ist.</p>
-
-  {% if current_cert %}
-  <div class="cert-info">
-    <span class="label">Bisher hinterlegt: </span>
-    <span class="value">{{ current_cert.get("subject", "–") }}</span><br>
-    <span class="label">Gültig bis: </span>
-    {% if current_cert.get("expired") %}
-      <span class="value expired">{{ current_cert.expiry }} (abgelaufen)</span>
-    {% elif current_cert.get("warning") %}
-      <span class="value warning">{{ current_cert.expiry }} (noch {{ current_cert.days_left }} Tage)</span>
-    {% else %}
-      <span class="value ok">{{ current_cert.expiry }}</span>
-    {% endif %}
-  </div>
-  {% endif %}
+  <h1>Signaturzertifikat hochladen</h1>
+  <p class="erklaerung">Postfach: <strong>{{ email }}</strong>{% if current_cert %}<br>
+    Aktuelles Zertifikat: {% if current_cert.get("expired") %}<span class="expired">abgelaufen am {{ current_cert.expiry }}</span>{% else %}gültig bis {{ current_cert.expiry }}{% endif %}{% endif %}</p>
 
   <div id="form-area">
-    <label for="p12-file">Die Datei, sie endet auf .p12 oder .pfx</label>
+    <label for="p12-file">Zertifikatsdatei (.p12 oder .pfx)</label>
     <input type="file" id="p12-file" accept=".p12,.pfx">
 
-    <label for="p12-password">Kennwort der Datei, falls sie eines hat</label>
-    <input type="password" id="p12-password" onkeydown="if(event.key==='Enter')doUpload()" placeholder="leer lassen, wenn es keines gibt">
-    <p class="erklaerung" style="margin-top:4px">Du bekommst es von dort, woher die Datei ist. Es ist nicht dein Windows-Kennwort.</p>
+    <label for="p12-password">Kennwort der Datei, falls vorhanden</label>
+    <input type="password" id="p12-password" onkeydown="if(event.key==='Enter')doUpload()">
+    <p class="erklaerung" style="margin-top:4px">Das Kennwort bekommst du dort, wo du die Datei heruntergeladen hast, oder von deiner IT. Es ist nicht dein Windows-Kennwort.</p>
 
-    <button class="btn" id="upload-btn" onclick="doUpload()">Datei hochladen</button>
+    <button class="btn" id="upload-btn" onclick="doUpload()">Hochladen</button>
   </div>
 
   <div id="result" class="alert"></div>
 
-  <p class="hint">
-    Dieser Link gilt nur für <strong>{{ email }}</strong>.
-    Er läuft nach 30 Tagen ab. Bei Fragen hilft dir deine IT.
-  </p>
+  <p class="hint">Dieser Link gilt{% if bis %} bis {{ bis }}{% endif %}. Anleitung: <a href="/self/hilfe#erneuern" target="_blank" rel="noopener">Hilfe</a>, „Signaturzertifikat selbst erneuern“.</p>
 </div>
 
 <script>
@@ -149,7 +109,7 @@ async function doUpload() {
 
   if (!file) {
     result.className = 'alert error';
-    result.textContent = 'Bitte wähle eine Datei mit der Endung .p12 oder .pfx aus.';
+    result.textContent = 'Bitte zuerst eine Datei auswählen.';
     result.style.display = 'block';
     return;
   }
@@ -177,13 +137,13 @@ async function doUpload() {
       result.className = 'alert error';
       result.textContent = 'Fehler: ' + (d.detail || 'Unbekannt');
       btn.disabled = false;
-      btn.textContent = 'Datei hochladen';
+      btn.textContent = 'Hochladen';
     }
   } catch (e) {
     result.className = 'alert error';
     result.textContent = 'Keine Verbindung. Es wurde nichts hochgeladen, versuch es gleich noch einmal.';
     btn.disabled = false;
-    btn.textContent = 'Datei hochladen';
+    btn.textContent = 'Hochladen';
   }
   result.style.display = 'block';
 }
