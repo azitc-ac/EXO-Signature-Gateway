@@ -5,6 +5,13 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.217 — 2026-12-27 — Postfach-Status: Abbruch und Startzeit des Add-ins auch direkt nach einem Update
+
+- **Postfächer → Status:** „Add-in zuletzt abgebrochen“ erschien nur, wenn sich jedes Outlook des Postfachs seit dem letzten Update gemeldet hatte. Brach das Add-in gleich nach dem Update ab, fehlte die Warnung. Jetzt steht sie immer da.
+- Aus demselben Grund fehlte die Startzeit, sobald ein weiteres Outlook seit dem Update nicht benutzt worden war. Jetzt zählen die Outlooks, die sich seitdem gemeldet haben.
+
+**Zu tun:** Nichts.
+
 ## v1.17.216 — 2026-12-27 — Banner: der richtige, auch aus Outlook classic und bei internen Mails
 
 - **Outlook classic:** Outlook wandelt einen Banner mit Text beim Senden manchmal in ein Bild um. Das Gateway erkannte ihn dann nicht mehr: Nach einem Kampagnenwechsel ging der alte Banner hinaus statt des neuen, ohne Wechsel konnte er doppelt erscheinen. Jetzt erkennt es ihn am Alternativtext des Bildes.

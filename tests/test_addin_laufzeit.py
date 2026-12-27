@@ -213,6 +213,25 @@ def test_status_warnt_nach_abbruch(heute, monkeypatch):
     assert "läuft" not in r["detail"]
 
 
+def test_seit_dem_update_ungenutztes_outlook_verdeckt_die_startzeit_nicht(heute):
+    al.gesehen(PF, "PC", "1.18.0", gateway="1.18.0", start_ms="850")
+    al.gesehen(PF, "OfficeOnline", "1.17.9", gateway="1.17.9", start_ms="20000")    # alte Messung zählt nicht mehr
+    r = health_check._laufzeit_dazu(_ok(), PF)
+    assert r["status"] == "ok" and r["detail"].startswith("Add-in läuft, Code aktuell, Startzeit 850 ms · ")
+    assert "OfficeOnline 1.17.9" in r["detail"]
+
+
+@pytest.mark.parametrize("gemessen", [True, False], ids=["vor dem Update", "nie"])
+def test_abbruch_nach_dem_update_wird_gemeldet_auch_ohne_neue_messung(heute, monkeypatch, gemessen):
+    """Wer abbricht, ruft nichts ab: Eine neue Messung gibt es dann nie."""
+    if gemessen:
+        al.gesehen(PF, "PC", "1.17.9", gateway="1.17.9", start_ms="850")
+    assert "Add-in" not in health_check._laufzeit_dazu(_ok(), PF)["detail"].split("·")[0]
+    monkeypatch.setattr(heute, "offener_fehler", lambda a: "Anmeldung kam nicht zustande")
+    r = health_check._laufzeit_dazu(_ok(), PF)
+    assert r["status"] == "warn" and r["detail"].startswith("Add-in zuletzt abgebrochen: ") and not r["detail"].endswith("· ")
+
+
 def test_offener_fehler_endet_mit_dem_naechsten_abruf(stand, monkeypatch):
     import addin_abbruch as ab
     monkeypatch.setattr(ab, "_bekannt", lambda a: True)

@@ -574,6 +574,8 @@ def _laufzeit_dazu(ergebnis: dict, email: str, art: str = "verfassen", bestand: 
     import addin_laufzeit as al
     zeilen = al.stand_je_client(email, art=art, bestand=bestand)
     if not zeilen:
+        if art == "verfassen":
+            _laufzustand_dazu(ergebnis, email, zeilen)
         return ergebnis
     alt = [z for z in zeilen if z["lage"] == al.VERALTET]
     ergebnis["laufzeit"] = zeilen
@@ -585,33 +587,40 @@ def _laufzeit_dazu(ergebnis: dict, email: str, art: str = "verfassen", bestand: 
         ergebnis["detail"] = f"{'Manifest ' if davor[:1].isdigit() else ''}{davor}. {satz}"
         if ergebnis["status"] in ("ok", "info"):
             ergebnis["status"] = "warn"
-    elif art == "verfassen" and all(z["lage"] == al.AKTUELL for z in zeilen):
-        _laufzustand_dazu(ergebnis, email, zeilen)
+    elif art == "verfassen" and _laufzustand_dazu(ergebnis, email, zeilen):
+        pass
     else:
         ergebnis["detail"] += " · Code in Outlook gemessen: " + al.kurz(zeilen)
     return ergebnis
 
 
-def _laufzustand_dazu(ergebnis: dict, email: str, zeilen: list[dict]) -> None:
+def _laufzustand_dazu(ergebnis: dict, email: str, zeilen: list[dict]) -> bool:
     """„Add-in läuft, Code aktuell, Startzeit 850 ms“ — oder die Warnung, wenn es zuletzt abbrach oder auffällig
     langsam startete. Die Startzeit zählt vom Ereignis bis zum Abruf beim Gateway, samt Anmeldung; wie lange
-    Outlook bis zum Auslösen des Ereignisses braucht, sieht das Add-in nicht."""
+    Outlook bis zum Auslösen des Ereignisses braucht, sieht das Add-in nicht.
+
+    Es zählt, was seit dem letzten Update gemessen ist; ein Outlook, das seitdem niemand geöffnet hat, verdeckt das nicht. Ein
+    Abbruch zählt immer: Wer abbricht, ruft nichts mehr ab und wird deshalb nie neu gemessen. False = nichts zu sagen."""
     import addin_abbruch
     import addin_laufzeit as al
-    gemessen = [z for z in zeilen if z["start_ms"] is not None]
+    aktuell = [z for z in zeilen if z["lage"] == al.AKTUELL]
+    gemessen = [z for z in aktuell if z["start_ms"] is not None]
     langsam = max(gemessen, key=lambda z: z["start_ms"], default=None)
     fehler = addin_abbruch.offener_fehler(email)
     if fehler:
         satz, warnen = f"Add-in zuletzt abgebrochen: {fehler}", True
+    elif not aktuell:
+        return False
     elif langsam and langsam["start_ms"] >= al.START_AUFFAELLIG_MS:
         satz, warnen = (f"Add-in läuft, Code aktuell, startet aber langsam: {langsam['start_ms'] / 1000:.1f} s "
                         f"({langsam['client']})").replace(".", ",", 1), True
     else:
         zeit = f", Startzeit {gemessen[0]['start_ms']} ms" if gemessen else ""
         satz, warnen = f"Add-in läuft, Code aktuell{zeit}", False
-    ergebnis["detail"] = f"{satz} · Manifest {ergebnis['detail']} · {al.kurz(zeilen)}"
+    ergebnis["detail"] = " · ".join(t for t in (satz, f"Manifest {ergebnis['detail']}", al.kurz(zeilen)) if t)
     if warnen and ergebnis["status"] in ("ok", "info"):
         ergebnis["status"] = "warn"
+    return True
 
 
 def _check_addins(installiert: dict | None, seit=None, email: str = "",
