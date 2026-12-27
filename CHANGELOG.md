@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.210 — 2026-12-27 — Kampagnen: Meldung nach dem Speichern verdeckt keine neuere
+
+- **Signaturen → Kampagnen:** Wer gleich nach dem Speichern weiterarbeitete, dem konnte der Hinweis „erreicht kein Postfach“ eine neuere Meldung überschreiben, etwa die zu einer fehlenden Angabe. Die neuere bleibt jetzt stehen.
+
+**Zu tun:** Nichts.
+
 ## v1.17.209 — 2026-12-27 — Zertifikate werden bei der Bestellung bezahlt, ein Guthaben gibt es nicht mehr
 
 - **Einstellungen → Lizenz & Konto:** Aus „Guthaben und Rechnung“ wird „Zahlungsmittel und Rechnungen“. Dort hinterlegst, ersetzt oder entfernst du deine Karte. Beim Hinterlegen wird nichts mehr abgebucht. „Guthaben aufladen“, „Guthaben auszahlen“ und „Betrag je Aufladung“ entfallen.

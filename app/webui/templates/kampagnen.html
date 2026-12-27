@@ -282,7 +282,8 @@ async function kampagneSpeichern(btn) {
   kampagneFormLeeren();
   const neu = (await ladenK() || []).find(function (k) { return k.id === r.campaign.id; });
   const w = neu && neu.reichweite;
-  if (w && !w.erreicht) showAlert(box, 'warn', 'Gespeichert, die Kampagne erreicht aber kein Postfach. ' + esc(w.grund));
+  // Inzwischen kann der Nutzer weitergearbeitet haben: eine neuere Meldung nicht überschreiben.
+  if (w && !w.erreicht && box.textContent.trim() === 'Gespeichert.') showAlert(box, 'warn', 'Gespeichert, die Kampagne erreicht aber kein Postfach. ' + esc(w.grund));
 }
 
 async function kampagneLoeschen(id, btn) {

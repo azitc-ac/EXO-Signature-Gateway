@@ -2862,6 +2862,19 @@ def test_lange_eingabe_breit_hoch_und_gross_bearbeitbar(seite, typ, feld, breite
 # Fehlt `fuer` in der Anfrage, greift still die Vorgabe (Postfächer mit
 # Banner) — ein gewähltes „ohne Banner“ ginge ohne Meldung verloren.
 
+def test_kampagne_meldung_ueberschreibt_keine_neuere(seite):
+    """Die Liste lädt nach dem Speichern nach. Was der Nutzer inzwischen gemeldet bekam, bleibt stehen; sonst kommt die Warnung."""
+    pg = seite("/kampagnen", breite=1280)
+    zeige = """neuer => { ladenK = async () => { if (neuer) showAlert(document.getElementById('k-result'), 'error', 'Neuere Meldung.');
+          return [{id: 'k1', reichweite: {erreicht: 0, grund: 'x'}}]; };
+        postJSON = async () => ({ok: true, campaign: {id: 'k1'}});
+        document.getElementById('k-name').value = 'A';
+        const b = document.getElementById('k-banner'); b.innerHTML = '<option value="x">x</option>'; b.value = 'x';
+        return kampagneSpeichern(document.createElement('button')).then(() => document.getElementById('k-result').innerText); }"""
+    assert "Neuere Meldung" in pg.evaluate(zeige, True)
+    assert "erreicht aber kein Postfach" in pg.evaluate(zeige, False)
+
+
 def test_kampagne_speichert_die_gewaehlten_postfacharten(seite):
     import settings_store
     vorher = settings_store.get("BANNER_CAMPAIGNS")
