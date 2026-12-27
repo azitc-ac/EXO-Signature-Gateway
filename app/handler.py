@@ -391,12 +391,27 @@ _CLIENT_SIGNIERT_FEHLER = "Mail vom Absender signiert, Verschlüsselung nicht m�
 
 
 def _client_wunsch_unerfuellbar(msg, sender, recipients, client_grund: str) -> bool:
-    """Nur vom Absender signiert, aber ausdrücklich Verschlüsselung gewünscht (Betreff-Kürzel oder Knopf): Das
+    """Vom Absender signiert, aber ausdrücklich Verschlüsselung gewünscht (Betreff-Kürzel oder Knopf): Das
     Gateway kann mit der Signatur des Absenders nicht zusätzlich verschlüsseln, ohne sie zu zerstören — also nie
-    unverschlüsselt hinaus. Nicht bei der Standardwahl allein, nicht bei vom Absender verschlüsselter Post, nicht
+    unverschlüsselt hinaus. Lässt sich die Art der Hülle nicht bestimmen, gilt dasselbe: Nur was sicher vom Absender
+    verschlüsselt ist, geht mit diesem Wunsch weiter. Nicht bei der Standardwahl allein, nicht bei vom Absender verschlüsselter Post, nicht
     bei fremden Absendern, nicht bei rein interner Post mit ENC_INTERN_NORMAL (dort gilt der Wunsch als normal)."""
-    return (client_grund == client_smime.SIGNIERT and (_client_enc_gewuenscht(msg) or _portal_rueckantwort(msg, recipients))
+    return (client_grund != client_smime.VERSCHLUESSELT and (_client_enc_gewuenscht(msg) or _portal_rueckantwort(msg, recipients))
             and _ist_eigener_absender(sender) and not _enc_intern_normal(msg, sender, recipients))
+
+
+def _durchreichen_unerlaubt(msg, sender, recipients, von_aussen: bool) -> bool:
+    """Für Post, die das Gateway unverändert weitergibt (Termine, automatisch erzeugte Mails), BEVOR es die Verschlüsselung
+    prüft: Hat ein eigener Absender sie ausdrücklich verlangt, darf die Mail nicht im Klartext weiter."""
+    return (not von_aussen and not loop_detector.is_signed(msg) and _client_enc_gewuenscht(msg)
+            and _ist_eigener_absender(sender) and not _enc_intern_normal(msg, sender, recipients))
+
+
+def _durchreichen_melden(sender, recipients, was: str, rat: str) -> None:
+    _send_ndr(sender, recipients, override_body=f"Grund: {was} verschlüsselt der Mailserver nicht.\n{rat}\n")
+    log.warning("Verschlüsselung von %s verlangt, aber nicht möglich (%s) — nicht gesendet, Meldung an den Absender", sender, was)
+    stats.increment("smime_encrypt_fehler")
+    bilanz.eintragen(recipients, bilanz.ABGEWIESEN, f"{was}: Verschlüsselung nicht möglich, Meldung an den Absender")
 
 
 def _client_wunsch_melden(sender, recipients) -> None:
@@ -1392,6 +1407,13 @@ class SignatureHandler:
             # processing (signature injection, S/MIME) and forward unchanged.
             auto_submitted = (msg.get("Auto-Submitted") or "").lower().strip()
             if auto_submitted and auto_submitted != "no":
+                # Antworten (auto-replied, etwa Abwesenheit) übernehmen den Betreff einer fremden Mail; ein „#enc“ darin ist kein Wunsch.
+                if (auto_submitted.strip().lower().startswith("auto-generated")
+                        and _durchreichen_unerlaubt(msg, sender, recipients, _von_aussen)):
+                    _durchreichen_melden(sender, recipients, "Automatisch erzeugte Mails (Kopfzeile „Auto-Submitted“)",
+                                         "Stell das Programm so ein, dass es diese Kopfzeile nicht setzt, oder sende ohne Verschlüsselung.")
+                    _audit("smime_encrypt_fehler", error="automatisch erzeugt, Verschlüsselung nicht möglich")
+                    return "250 OK"
                 log.info("Auto-generated mail (Auto-Submitted: %s) from=%s — forwarding as-is",
                          auto_submitted, sender)
                 reinject.send(sender, recipients, loop_detector.mark_as_signed_bytes(raw))
@@ -1422,6 +1444,11 @@ class SignatureHandler:
                 return False
 
             if _has_calendar_part(msg):
+                if _durchreichen_unerlaubt(msg, sender, recipients, _von_aussen):
+                    _durchreichen_melden(sender, recipients, "Termine, Einladungen und Mails mit Kalenderdatei",
+                                         "Sende den Termin ohne Verschlüsselung und schreib Vertrauliches in eine eigene Mail.")
+                    _audit("smime_encrypt_fehler", error="Termin oder Kalenderdatei, Verschlüsselung nicht möglich")
+                    return "250 OK"
                 log.info("Calendar item (text/calendar) from=%s — forwarding as-is", sender)
                 reinject.send(sender, recipients, loop_detector.mark_as_signed_bytes(raw))
                 _audit("calendar", error="Termin oder Einladung, bleibt unverändert")

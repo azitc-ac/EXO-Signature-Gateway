@@ -402,3 +402,79 @@ def test_eingehende_post_von_aussen_mit_enc_wird_nicht_angehalten(anlage):
               b"MIME-Version: 1.0\r\n") + SIGNIERT_KOERPER
     assert _lauf("extern@fremd.example", "erika@firma.example", inhalt).startswith("250")
     assert meldungen == [] and anlage["aufrufe"]["abnehmen"] == 1
+
+
+# ── Verschlüsselungswunsch: was das Gateway unverändert weitergibt, geht damit nie im Klartext hinaus ──
+
+KLAR_SIGNIERT_ALS_ANHANG = (b'Content-Type: multipart/signed; protocol="application/pkcs7-signature"; micalg=sha-256; boundary="S"\r\n\r\n'
+                            b"--S\r\nContent-Type: text/plain\r\n\r\nGehalt\r\n"
+                            b'--S\r\nContent-Type: application/pkcs7-signature; name="smime.p7s"\r\n'
+                            b"Content-Transfer-Encoding: base64\r\n\r\nAAAA\r\n--S--\r\n")
+
+
+def _tnef(monkeypatch, daten, name="smime.p7m"):
+    """Exchange verpackt S/MIME-Post je nach Weg als winmail.dat; eine klar signierte steht darin samt ihren Kopfzeilen."""
+    import tnefparse
+    anhang = type("A", (), {"name": name, "data": daten})()
+    monkeypatch.setattr(tnefparse, "TNEF", lambda d: type("T", (), {"attachments": [anhang]})())
+    return (b'Content-Type: multipart/mixed; boundary="M"\r\n\r\n'
+            b'--M\r\nContent-Type: application/ms-tnef; name="winmail.dat"\r\n'
+            b"Content-Transfer-Encoding: base64\r\n\r\nAAAA\r\n--M--\r\n")
+
+
+def test_klar_signierte_mail_im_tnef_wird_erkannt(monkeypatch):
+    koerper = _tnef(monkeypatch, KLAR_SIGNIERT_ALS_ANHANG)
+    assert client_smime.grund(message_from_bytes(_mail(koerper))) == client_smime.SIGNIERT
+
+
+@pytest.mark.parametrize("angabe,art,erwartet", [
+    ("", "signed", client_smime.SIGNIERT), ("; smime-type=multipart-signed", "signed", client_smime.SIGNIERT),
+    ("", "enveloped", client_smime.VERSCHLUESSELT), ("; smime-type=x", "enveloped", client_smime.VERSCHLUESSELT)])
+def test_huelle_ohne_eindeutige_angabe_wird_nach_inhalt_benannt(tmp_path, angabe, art, erwartet):
+    """Eine nur signierte Hülle darf nicht als verschlüsselt gelten, sonst ginge sie trotz #enc lesbar hinaus."""
+    import base64
+    koerper = (f'Content-Type: application/pkcs7-mime{angabe}; name="smime.p7m"\r\n'.encode()
+               + b"Content-Transfer-Encoding: base64\r\n\r\n" + base64.encodebytes(_cms(art, tmp_path)))
+    assert client_smime.oberste_ebene(message_from_bytes(_mail(koerper))) == erwartet
+
+
+UNKLAR = (b'Content-Type: application/pkcs7-mime; smime-type=unbekannt; name="smime.p7m"\r\n'
+          b"Content-Transfer-Encoding: base64\r\n\r\nAAAA\r\n")
+KALENDER = (b'Content-Type: multipart/mixed; boundary="M"\r\n\r\n--M\r\nContent-Type: text/plain\r\n\r\nGehalt\r\n'
+            b"--M\r\nContent-Type: text/calendar; method=REQUEST\r\n\r\nBEGIN:VCALENDAR\r\nEND:VCALENDAR\r\n--M--\r\n")
+AUTOMATISCH = b"Auto-Submitted: auto-generated\r\nContent-Type: text/plain\r\n\r\nGehalt\r\n"
+
+
+@pytest.mark.parametrize("art", ["tnef", "unklar", "kalender", "automatisch"])
+@pytest.mark.parametrize("wunsch", ["betreff", "knopf"])
+def test_mit_wunsch_geht_nichts_im_klartext_weiter(anlage, art, wunsch):
+    koerper = {"unklar": UNKLAR, "kalender": KALENDER, "automatisch": AUTOMATISCH}.get(art) or _tnef(
+        anlage["mp"], KLAR_SIGNIERT_ALS_ANHANG)
+    meldungen = _mit_meldung(anlage)
+    inhalt = _wunsch(koerper) if wunsch == "betreff" else _wunsch(koerper, betreff="Vertraulich", knopf="verschluesseln")
+    assert _lauf("max@firma.example", "erika@extern.example", inhalt).startswith("250")
+    assert anlage["zugestellt"] == [], "trotz verlangter Verschlüsselung weitergegeben"
+    assert len(meldungen) == 1 and meldungen[0][0] == "max@firma.example" and meldungen[0][1].startswith("Grund: ")
+    assert _zeilen(anlage)[0][0] == "smime_encrypt_fehler"
+
+
+@pytest.mark.parametrize("koerper", [UNKLAR, KALENDER, AUTOMATISCH], ids=["unklar", "kalender", "automatisch"])
+def test_ohne_wunsch_geht_dieselbe_post_weiter(anlage, koerper):
+    meldungen = _mit_meldung(anlage)
+    assert _lauf("max@firma.example", "erika@extern.example", _wunsch(koerper, betreff="Termin")).startswith("250")
+    assert meldungen == [] and len(anlage["zugestellt"]) == 1
+
+
+@pytest.mark.parametrize("koerper", [KALENDER, AUTOMATISCH], ids=["kalender", "automatisch"])
+def test_enc_in_fremder_post_haelt_nichts_an(anlage, koerper):
+    meldungen = _mit_meldung(anlage)
+    inhalt = _wunsch(koerper).replace(b"From: max@firma.example", b"From: kunde@extern.example")
+    assert _lauf("kunde@extern.example", "max@firma.example", inhalt).startswith("250")
+    assert meldungen == [] and len(anlage["zugestellt"]) == 1
+
+
+def test_abwesenheitsantwort_mit_enc_im_fremden_betreff_geht_weiter(anlage):
+    meldungen = _mit_meldung(anlage)
+    antwort = AUTOMATISCH.replace(b"auto-generated", b"auto-replied")
+    assert _lauf("max@firma.example", "kunde@extern.example", _wunsch(antwort, betreff="Automatische Antwort: #enc Angebot")).startswith("250")
+    assert meldungen == [] and len(anlage["zugestellt"]) == 1

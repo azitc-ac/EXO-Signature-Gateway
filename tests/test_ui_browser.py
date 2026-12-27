@@ -1908,7 +1908,8 @@ def test_sammellauf_anzeige_mit_echten_zustaenden(seite):
     pg.wait_for_load_state("networkidle")
 
     def zeige(lauf):
-        # In EINEM Schritt anzeigen und ablesen: Dazwischen kann eine andere Abfrage der Seite antworten.
+        # In EINEM Schritt anzeigen und ablesen: Dazwischen kann eine andere Abfrage der Seite antworten. textContent, weil der
+        # Bereich zugeklappt ist: innerText ist dort je nach Stand des Layouts leer.
         stand["lauf"] = lauf
         return pg.evaluate("""async () => {
           if (!document.getElementById('sammel-lauf')) {
@@ -1916,7 +1917,7 @@ def test_sammellauf_anzeige_mit_echten_zustaenden(seite):
           }
           await sammelLaufPollen();
           const z = document.getElementById('sammel-lauf');
-          return [z.innerText, z.dataset.zustand, _sammelTimer !== null && _sammelTimer !== undefined]; }""")
+          return [z.textContent, z.dataset.zustand, _sammelTimer !== null && _sammelTimer !== undefined]; }""")
 
     text, zustand, timer = zeige({"status": sb.LAEUFT, "gesamt": 2, "aktuell": "b@x.example", "meldung": "",
                                   "erledigt": [{"email": "a@x.example", "ok": True, "phase": "waiting_challenge"}]})

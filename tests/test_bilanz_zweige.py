@@ -275,7 +275,15 @@ def test_tenant_weiterleitung_teilablehnung(bilanz_scharf, monkeypatch):
 
 # ── Struktur: ein neuer „250“-Zweig ohne Ergebnis für die Empfänger ist rot ──
 
-_ERGEBNIS_AUFRUFE = ("reinject.send(", "bilanz.eintragen(", "held_mails.hold(", "reinject.abgelehnte_nach_weiterleitung(")
+_MELDER = ("_client_wunsch_melden", "_durchreichen_melden")       # Funktionen, die selbst in die Bilanz eintragen
+_ERGEBNIS_AUFRUFE = ("reinject.send(", "bilanz.eintragen(", "held_mails.hold(", "reinject.abgelehnte_nach_weiterleitung(",
+                     *(f"{m}(" for m in _MELDER))
+
+
+@pytest.mark.parametrize("name", _MELDER)
+def test_melder_tragen_in_die_bilanz_ein(name):
+    import inspect
+    assert "bilanz.eintragen(recipients, bilanz.ABGEWIESEN" in inspect.getsource(getattr(handler, name))
 
 
 def test_jeder_250_zweig_traegt_ein_ergebnis_ein_oder_stellt_zu():

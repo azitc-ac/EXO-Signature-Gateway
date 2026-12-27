@@ -5,6 +5,14 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.213 — 2026-12-27 — Verschlüsselung verlangt: drei Arten von Mails gingen trotzdem lesbar hinaus
+
+- **Betroffen:** Mails eines eigenen Absenders mit `#enc` im Betreff oder dem Knopf „Verschlüsseln“, die das Gateway sonst unverändert weitergibt. Das waren Mails, die Outlook schon selbst S/MIME-signiert hatte und die Exchange als Anlage verpackt lieferte, außerdem Mails mit Termin oder Kalenderdatei und automatisch erzeugte Mails (Kopfzeile `Auto-Submitted: auto-generated`). Sie kamen unverschlüsselt an, ohne Meldung.
+- **Jetzt:** Eine solche Mail wird nicht gesendet, und der Absender bekommt eine Nachricht „Nicht zugestellt: …“ mit dem Grund und dem Ausweg. Kann das Gateway nicht feststellen, ob eine Mail schon verschlüsselt ist, sendet es sie mit diesem Wunsch ebenfalls nicht.
+- **Unverändert:** Ohne Verschlüsselungswunsch gehen diese Mails weiter wie bisher. Dasselbe gilt für vom Mailprogramm verschlüsselte Mails, Post von außen, Abwesenheitsantworten und Mails nur an interne Empfänger, solange „an ausschließlich interne Empfänger normal zustellen“ eingeschaltet ist.
+
+**Zu tun:** Aktualisiere zeitnah. Hat jemand Termine oder Mails mit Kalenderdatei mit `#enc` nach außen geschickt, sind sie unverschlüsselt angekommen. Unter Protokolle → Mails stehen sie als unverändert weitergegeben.
+
 ## v1.17.212 — 2026-12-27 — „Verschlüsseln“ sagt jetzt, dass Mails nur an Kollegen normal gehen
 
 - **Worum es geht:** Mails an ausschließlich interne Empfänger stellt das Gateway unverschlüsselt zu. Für „Alle meine Mails verschlüsseln“ gilt das immer, für den Knopf „Verschlüsseln“ und `#enc`, solange unter Einstellungen → S/MIME „an ausschließlich interne Empfänger normal zustellen“ eingeschaltet ist (ab Werk an). Den Mitarbeitern sagte das niemand: In Outlook stand „Wird verschlüsselt gesendet“, auch wenn die Mail nur an Kollegen ging.

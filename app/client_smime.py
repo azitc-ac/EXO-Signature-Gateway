@@ -7,6 +7,7 @@ als multipart mit `smime.p7m`-Teil oder als TNEF (winmail.dat) mit der Hülle al
 """
 from __future__ import annotations
 
+import email
 import email.message
 
 VERSCHLUESSELT = "vom Absender verschlüsselt"
@@ -50,7 +51,15 @@ def _teil_grund(teil, content_type: str) -> str:
 
 
 def _cms_art(daten) -> str:
-    """Grund nach dem Inhalt einer CMS-Hülle (DER): enveloped → verschlüsselt, signed → signiert, sonst SMIME."""
+    """Grund nach dem Inhalt einer CMS-Hülle (DER): enveloped → verschlüsselt, signed → signiert, sonst SMIME.
+    Klar signierte Mails legt Exchange als Anhang smime.p7m ab, der keine CMS-Hülle ist, sondern der ganze
+    multipart/signed-Teil samt Kopfzeilen (MS-OXOSMIME)."""
+    try:
+        teil = email.message_from_bytes(bytes(daten))
+        if teil.get_content_type() == "multipart/signed":
+            return SIGNIERT
+    except Exception:                                       # noqa: BLE001
+        pass
     try:
         from asn1crypto import cms
         art = cms.ContentInfo.load(bytes(daten))["content_type"].native
@@ -79,7 +88,7 @@ def _tnef_grund(teil) -> str:
                 name = name or (mail_processor._tnef_attr(att, 0x3707) or "").lower()
             except Exception:                               # noqa: BLE001
                 pass
-            if mime in _PKCS7 or name.endswith(".p7m"):
+            if mime in _PKCS7 or mime == "multipart/signed" or name.endswith(".p7m"):
                 daten = getattr(att, "data", None)
                 return _cms_art(daten) if daten else SMIME
     except Exception:                                       # noqa: BLE001
@@ -91,7 +100,13 @@ def oberste_ebene(msg: email.message.Message) -> str:
     """Nur die oberste Ebene: pkcs7-mime oder multipart/signed (pkcs7). Für Post ohne weitere Struktur."""
     ct = msg.get_content_type().lower()
     if ct in _PKCS7:
-        return _huelle_grund(ct, (msg.get_param("smime-type") or "").lower(), _name(msg))
+        art = (msg.get_param("smime-type") or "").lower()
+        if art not in ("enveloped-data", "signed-data", "certs-only"):
+            try:                                            # ohne eindeutige Angabe zählt der Inhalt
+                return _cms_art(msg.get_payload(decode=True) or b"")
+            except Exception:                               # noqa: BLE001
+                return SMIME
+        return _huelle_grund(ct, art, _name(msg))
     if ct == "multipart/signed" and "pkcs7" in (msg.get_param("protocol") or "").lower():
         return SIGNIERT
     return ""
