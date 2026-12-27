@@ -412,7 +412,7 @@ def _automatisch_erneuern(email: str, cert_info: dict, user_cfg: dict) -> str:
             return "laeuft"
         if was == "ankuendigen":
             ev.ankuendigen(email, cert_info, backend.get_kurzname(), fristen.tage("CERT_ORDER_DAYS"),
-                           zustimmung=backend.liest_postfach())
+                           frage_weg=backend_name if backend.liest_postfach() else "")
             return "angekuendigt"
         if not ev.versuch_erlaubt(email, cert_info):
             return "wartet"

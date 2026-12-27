@@ -1098,6 +1098,32 @@
      "size": "11pt"
     }
    ]
+  },
+  {
+   "ab": "",
+   "abgeloest_mit": "1.17.193",
+   "abgeloest_am": "2026-12-27",
+   "betreff": "Zustimmung erforderlich: Signaturzertifikat für {{ empfaenger }}",
+   "blocks": [
+    {
+     "type": "text",
+     "text": "Dein Postfach **{{ empfaenger }}** soll ein Signaturzertifikat bekommen. Damit werden deine Mails digital signiert, und Empfänger können den Absender prüfen. Mit der Signatur unter deinen Mails hat das nichts zu tun.{% if test %} **Es ist ein Testzertifikat, Empfänger erkennen es nicht an.**{% endif %}"
+    },
+    {
+     "type": "text",
+     "text": "Ausgestellt wird es von **{{ ca }}**. {{ pruefung }}"
+    },
+    {
+     "type": "text",
+     "text": "Auf der folgenden Seite kannst du zustimmen oder ablehnen. Lehnst du ab, wird kein neues Zertifikat beantragt. Deine Mails kommen in jedem Fall weiter an. Der Link gilt 7 Tage."
+    },
+    {
+     "type": "text",
+     "text": "Bei Fragen oder Zweifeln an der Echtheit dieser Mail wende dich bitte an deine IT.",
+     "color": "#4b5563",
+     "size": "11pt"
+    }
+   ]
   }
  ],
  "portal_otp": [

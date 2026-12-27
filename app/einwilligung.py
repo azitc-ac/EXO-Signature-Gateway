@@ -54,7 +54,7 @@ log = logging.getLogger(__name__)
 # Wortlaut-Fassung. Steigt sie, gelten frühere Einwilligungen nicht mehr.
 FASSUNG = 1
 UMFANG = ("lesen", "im_namen")
-ANFRAGE_GUELTIG_TAGE = 7
+ANFRAGE_GUELTIG_TAGE = 14        # mindestens; mit der Ankündigung einer Verlängerung bis zum Bestelltag
 
 _lock = threading.Lock()
 
@@ -191,12 +191,16 @@ def abgelehnt(email: str) -> dict | None:
     return e if e.get("art") == "abgelehnt" and e.get("zertifikat", "") == _zertifikat(email) else None
 
 
-def anfrage_erstellen(email: str, anbieter: str, terms_at: str = "", von: str = "") -> str:
+def anfrage_erstellen(email: str, anbieter: str, terms_at: str = "", von: str = "", verlaengerung: dict | None = None) -> str:
     """Neue Anfrage; liefert das Token für den Link. Eine ältere Anfrage für
     dieselbe Adresse verfällt (nur ein Link gilt). Eine frühere Ablehnung bleibt
-    vermerkt, bis der Inhaber zustimmt."""
+    vermerkt, bis der Inhaber zustimmt. `verlaengerung` siehe `anfrage_senden`."""
     token = secrets.token_urlsafe(32)
     jetzt = _jetzt()
+    v = verlaengerung or {}
+    # Der Bestelltag gehört noch dazu: Der Tageslauf dieses Tages soll die offene Anfrage sehen, nicht eine
+    # neue verschicken, weil sie Minuten vorher abgelaufen ist.
+    tage = max(ANFRAGE_GUELTIG_TAGE, int(v.get("tage") or 0)) + (1 if v else 0)
     with _lock:
         d = _laden()
         d["anfragen"] = {h: a for h, a in d["anfragen"].items()
@@ -204,7 +208,8 @@ def anfrage_erstellen(email: str, anbieter: str, terms_at: str = "", von: str = 
         d["anfragen"][_hash(token)] = {
             "email": _norm(email), "anbieter": anbieter, "terms_at": terms_at,
             "von": von, "erstellt": jetzt.isoformat(timespec="seconds"),
-            "ablauf": (jetzt + timedelta(days=ANFRAGE_GUELTIG_TAGE)).isoformat(timespec="seconds"),
+            "ablauf": (jetzt + timedelta(days=tage)).isoformat(timespec="seconds"),
+            "bestellung_ab": v.get("ab", ""),
         }
         _speichern(d)
     return token
@@ -288,22 +293,45 @@ def verlangen(email: str) -> None:
             f"und in seinem Namen bei der Zertifizierungsstelle bestätigen darf.")
 
 
+def bestellung_erst_ab(anfrage: dict) -> str:
+    """Datum, ab dem nach der Zustimmung bestellt wird, "" = sofort. Wer mit der Ankündigung gefragt wurde, stimmt
+    Wochen vor dem Bestelltag zu; bestellt der Tageslauf dann, verfällt keine Restlaufzeit."""
+    ab = anfrage.get("bestellung_ab") or ""
+    try:
+        return ab if datetime.strptime(ab, "%d.%m.%Y").date() > _jetzt().astimezone().date() else ""
+    except ValueError:
+        return ""
+
+
 def anfrage_senden(email: str, anbieter: str, terms_at: str = "", von: str = "",
-                   erneut: bool = False) -> bool:
+                   erneut: bool = False, verlaengerung: dict | None = None) -> bool:
     """Den Postfachinhaber per Mail um Zustimmung bitten.
 
     Läuft schon eine gültige Anfrage, wird ohne `erneut` keine zweite
     geschickt — Hintergrundwege (Verlängerung, Automatik) dürfen nicht bei
     jedem Durchlauf eine neue Mail auslösen. Dasselbe gilt nach einer Ablehnung.
+
+    `verlaengerung` ({"ablauf", "ab": TT.MM.JJJJ, "tage": bis zur Bestellung}): Die Anfrage ist zugleich die
+    Ankündigung der Verlängerung.
     """
     if not erneut and (offene_anfrage(email) or abgelehnt(email)):
         return False
     import aussenadresse
     import ca_backends
     import notification
-    token = anfrage_erstellen(email, anbieter, terms_at, von)
+    import settings_store
+    token = anfrage_erstellen(email, anbieter, terms_at, von, verlaengerung)
     link = f"{aussenadresse.basis()}/einwilligung/{token}"
-    ok = notification.send_einwilligung_anfrage(email, link, ca_backends.get_backend(anbieter))
+    ok = notification.send_einwilligung_anfrage(email, link, ca_backends.get_backend(anbieter),
+                                                gueltig_bis=settings_store.ortsdatum((anfrage_lesen(token) or {}).get("ablauf", "")),
+                                                ablauf=(verlaengerung or {}).get("ablauf", ""),
+                                                ab=(verlaengerung or {}).get("ab", ""))
+    if not ok:
+        # Sonst gälte sie wochenlang als „läuft bereits“, und niemand hätte den Link.
+        with _lock:
+            d = _laden()
+            d["anfragen"].pop(_hash(token), None)
+            _speichern(d)
     log.info("Einwilligungsanfrage an %s %s (Bezugsweg %s, ausgelöst von %s)", email,
              "verschickt" if ok else "NICHT verschickt", anbieter or "–", von or "–")
     return ok

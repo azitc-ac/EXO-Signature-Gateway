@@ -16,8 +16,10 @@ Empfänger:
 * Hat der Postfachinhaber eingewilligt, dass das Gateway für ihn bestellt
   (`einwilligung.liegt_vor`), geht die Ankündigung an die VERWALTUNG — sie ist
   dann die, die bestellt. Abschaltbar über NOTIFY_RENEWAL_NOTICE.
-* Sonst an den POSTFACHINHABER (Nutzer-Mail `erneuerung_vorankuendigung`,
-  anpassbar, folgt NOTIFY_USER_CERT).
+* Sonst an den POSTFACHINHABER. Braucht der Bezugsweg seine Zustimmung, IST die Ankündigung die Anfrage
+  (`einwilligung.anfrage_senden`, Nutzer-Mail `einwilligung`): eine Mail, Zustimmen oder Ablehnen, gültig bis
+  zum Bestelltag. Stimmt er zu, bestellt der Tageslauf am Bestelltag. Den Link zum Abwählen braucht es dort nicht.
+  Braucht der Bezugsweg keine Zustimmung, geht sie nur an die Verwaltung: Der Inhaber hat dort nichts zu entscheiden.
 
 ⚠️ Der Aufruf des Links (GET) ändert nichts — Mail-Scanner öffnen Links vorab.
 Abgewählt wird nur per POST. Der Link gilt bis zur Bestellung bzw. bis zum
@@ -159,10 +161,12 @@ def _bestellung_ab(ablauf: str, tage_vorher: int) -> str:
         return ""
 
 
-def ankuendigen(email: str, cert_info: dict, anbieter: str, tage_vorher: int, zustimmung: bool = True) -> str:
+def ankuendigen(email: str, cert_info: dict, anbieter: str, tage_vorher: int, frage_weg: str = "") -> str:
     """Ankündigung festhalten und verschicken. `tage_vorher`: bei welcher Schwelle
-    bestellt wird. Liefert, wer sie bekam: "verwaltung", "inhaber" oder
-    "niemand" (abgeschaltet/keine Adresse) — festgehalten wird sie in jedem
+    bestellt wird. `frage_weg`: Bezugsweg, der die Zustimmung des Inhabers braucht
+    ("" = keiner). Fehlt sie, ist die Ankündigung zugleich die Anfrage an ihn.
+    Liefert, wer sie bekam: "verwaltung", "inhaber" oder "niemand" (abgeschaltet,
+    keine Adresse, schon gefragt oder abgelehnt) — festgehalten wird sie in jedem
     Fall, damit die Bestellung bei der nächsten Schwelle folgt."""
     import aussenadresse
     import einwilligung
@@ -171,10 +175,12 @@ def ankuendigen(email: str, cert_info: dict, anbieter: str, tage_vorher: int, zu
     token = secrets.token_urlsafe(32)
     link = f"{aussenadresse.basis()}/erneuerung/abwahl/{token}"
     ab = _bestellung_ab(ablauf, tage_vorher)
-    if einwilligung.liegt_vor(email):
+    if einwilligung.liegt_vor(email) or not frage_weg:
         an = "verwaltung" if notification.send_renewal_notice_admin(email, ablauf, anbieter, ab, link) else "niemand"
     else:
-        an = "inhaber" if notification.send_renewal_notice_user(email, ablauf, anbieter, ab, link, zustimmung) else "niemand"
+        gefragt = einwilligung.anfrage_senden(email, frage_weg, "", von="verlaengerung", verlaengerung={
+            "ablauf": ablauf, "ab": ab, "tage": _tage(cert_info) - int(tage_vorher)})
+        an = "inhaber" if gefragt else "niemand"
     alle = _alle()
     alle[_norm(email)] = {"ablauf": ablauf, "am": datetime.now().strftime("%Y-%m-%d"),
                           "an": an, "token": _hash(token), "bestellung_ab": ab, "anbieter": anbieter,

@@ -132,7 +132,7 @@ def test_spaet_einschalten_fragt_sofort_und_sagt_es(seite, postfach, monkeypatch
     _zertifikat(monkeypatch, 3)
     monkeypatch.setattr(config, "DATA_DIR", str(tmp_path))
     gefragt, bestellt = [], []
-    monkeypatch.setattr(notification, "send_einwilligung_anfrage", lambda *a: gefragt.append(a[0]) or True)
+    monkeypatch.setattr(notification, "send_einwilligung_anfrage", lambda *a, **k: gefragt.append(a[0]) or True)
 
     async def bestellen(self, email, cfg, extra=None):
         if not einwilligung.liegt_vor(email):
@@ -162,7 +162,7 @@ def test_ablehnung_des_inhabers_steht_da_und_laesst_sich_neu_anfragen(seite, pos
     monkeypatch.setattr(config, "DATA_DIR", str(tmp_path))
     monkeypatch.setattr(aussenadresse, "basis", lambda: "https://gw.example")
     gefragt = []
-    monkeypatch.setattr(notification, "send_einwilligung_anfrage", lambda *a: gefragt.append(a[0]) or True)
+    monkeypatch.setattr(notification, "send_einwilligung_anfrage", lambda *a, **k: gefragt.append(a[0]) or True)
     postfach()["backend"] = "castle_acme"
     einwilligung.anfrage_beantworten(einwilligung.anfrage_erstellen(ADRESSE, "castle_acme"), zustimmung=False)
     pg = _offen(seite, breite=breite)

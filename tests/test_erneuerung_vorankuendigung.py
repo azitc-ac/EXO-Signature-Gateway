@@ -1,7 +1,7 @@
 """Ankündigung der automatischen Verlängerung mit Link zum Abwählen (v1.12.116).
 
 Ablauf: 28 Tage vor Ablauf ankündigen, 14 Tage davor (CERT_ORDER_DAYS) bestellen. Empfänger: Verwaltung bei Einwilligung des Inhabers (abschaltbar
-über NOTIFY_RENEWAL_NOTICE), sonst der Inhaber. Abwählen per POST.
+über NOTIFY_RENEWAL_NOTICE), sonst der Inhaber mit der Anfrage um Zustimmung (test_einwilligung.py). Abwählen per POST.
 """
 from __future__ import annotations
 
@@ -102,11 +102,15 @@ def test_erst_ankuendigen_dann_bestellen(welt):
     assert welt.bestellt == ["a@x.example", "a@x.example"] and len(welt.mails) == 1
 
 
-def test_ohne_einwilligung_bekommt_der_inhaber_die_ankuendigung(welt):
+def test_bezugsweg_ohne_zustimmung_kuendigt_nur_der_verwaltung_an(welt, monkeypatch):
+    """Der Inhaber hat dort nichts zu entscheiden; abschalten kann die Verwaltung über den Link."""
+    import ca_backends
+    monkeypatch.setattr(type(ca_backends.get_backend("x")), "liest_postfach", lambda self: False)
+    weg = ca_backends.get_backend("x")
+    monkeypatch.setattr(ca_backends, "get_backend", lambda n: weg)
     welt.einwilligung = None
     _lauf(25)
-    assert [m[0] for m in welt.mails] == ["a@x.example"]
-    assert "/erneuerung/abwahl/" in welt.mails[0][2]
+    assert [m[0] for m in welt.mails] == ["it@x.example"] and "/erneuerung/abwahl/" in welt.mails[0][2]
 
 
 def test_schalter_aus_keine_mail_aber_frist_bleibt(welt):

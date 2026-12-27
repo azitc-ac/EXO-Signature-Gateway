@@ -74,7 +74,7 @@ def test_infoseite_nennt_die_echten_betreffzeilen():
     """Wer eine Mail prüft, vergleicht den Betreff. Stimmt er dort nicht, hält man die echte für eine Fälschung."""
     seite = (APP / "webui/templates/self_hilfe.html").read_text(encoding="utf-8")
     genannt = [re.sub(r"\s*…\s*", "…", g) for zeile in re.findall(r"<li><b>„.+", seite) for g in re.findall(r"<b>„(.+?)“</b>", zeile)]
-    assert len(genannt) == 10
+    assert len(genannt) == 9
     echt = [usermail.rendern(k, **usermail.beispielwerte(k))[0].lstrip("✓⚠ ") for k in INTERN] + ["Nicht angekommen: x"]
     for g in genannt:
         muster = re.compile(".*".join(map(re.escape, g.split("…"))))

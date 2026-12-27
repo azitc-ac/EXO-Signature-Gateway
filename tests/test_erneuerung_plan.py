@@ -27,7 +27,7 @@ def werte(monkeypatch):
     import einwilligung
     import notification
     monkeypatch.setattr(einwilligung, "liegt_vor", lambda e: None)
-    monkeypatch.setattr(notification, "send_renewal_notice_user", lambda *a: True)
+    monkeypatch.setattr(notification, "send_renewal_notice_admin", lambda *a: True)
     return w
 
 

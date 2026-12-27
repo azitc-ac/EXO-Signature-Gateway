@@ -39,6 +39,7 @@ def post(monkeypatch, tmp_path):
     monkeypatch.setattr(hub_catalog, "_cache", {**hub_catalog._cache, "providers": KATALOG})
     monkeypatch.setattr(notification, "_graph_send", lambda an, betreff, html, *a, **k: mails.append((an, betreff + html)) or True)
     monkeypatch.setattr(notification, "_should_notify", lambda *_: True)
+    monkeypatch.setattr(notification, "_get_notify_to", lambda: "it@firma.example")
     monkeypatch.setattr(settings_store, "SETTINGS_FILE", tmp_path / "settings.json")
     for k, v in {"MAILBOX_CONFIG": {"g": {"primary": ADRESSE, "smime": True}}, "CA_USER_CONFIG": {}, ev.SCHLUESSEL: {}}.items():
         monkeypatch.setitem(settings_store._data, k, v)
@@ -58,11 +59,11 @@ def _cert(tage=20):
 @pytest.mark.parametrize("weg", WEGE)
 def test_mails_an_den_postfachinhaber(post, monkeypatch, weg):
     cfg = {"backend": weg, "auto_renew": True, "notify_user": True}
-    einwilligung.anfrage_senden(ADRESSE, weg, erneut=True)
     import scheduler
-    if ca_backends.get_backend(weg).can_auto_renew():
+    if ca_backends.get_backend(weg).can_auto_renew():             # fehlt die Zustimmung, ist das zugleich die Anfrage
         assert scheduler._automatisch_erneuern(ADRESSE, _cert(), cfg) == "angekuendigt"
     scheduler._send_user_renewal_notification(ADRESSE, _cert(), cfg, 30)
+    einwilligung.anfrage_senden(ADRESSE, weg, erneut=True)
     if weg.startswith("hub:"):
         async def bestellen(*a, **k):
             return {"ok": True, "order_id": "1"}
@@ -77,6 +78,9 @@ def test_mails_an_den_postfachinhaber(post, monkeypatch, weg):
         notification.send_user_cert_ready(ADRESSE, name)
         notification.send_user_ca_mails_ersetzt(ADRESSE, name, [])
     erwartet = 6 if weg == "hub:firma_a" else 5 if weg.startswith("hub:") else 3 if weg != "assisted_manual" else 2
+    if weg == "digicert_direct":           # braucht keine Zustimmung: angekündigt wird nur der Verwaltung
+        assert post.pop(0)[0] == "it@firma.example"
+        erwartet = 2
     assert [an for an, _ in post] == [ADRESSE] * erwartet
     for _, text in post:
         _sauber(text, weg)
@@ -139,9 +143,3 @@ def test_zustimmung_beschreibt_den_wirklichen_ablauf(post, weg):
 def test_jeder_weg_der_das_postfach_liest_hat_einen_wortlaut():
     """Kommt ein Bezugsweg dazu, gehört sein Ablauf hierher."""
     assert {w for w in WEGE if ca_backends.get_backend(w).liest_postfach()} == set(WORTLAUT)
-
-
-@pytest.mark.parametrize("zustimmung", [True, False])
-def test_ankuendigung_sagt_ob_noch_etwas_kommt(post, zustimmung):
-    notification.send_renewal_notice_user(ADRESSE, "22.12.2030", "CASTLE", "08.12.2030", "https://gw.example/x", zustimmung)
-    assert ("um Zustimmung gebeten" in post[0][1]) is zustimmung and ("Du musst nichts tun" in post[0][1]) is not zustimmung

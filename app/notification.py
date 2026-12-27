@@ -1283,7 +1283,7 @@ def _link_knopf(link: str, text: str) -> str:
 
 def send_renewal_notice_admin(email: str, ablauf: str, anbieter: str, ab: str, link: str) -> bool:
     """An die VERWALTUNG: Die automatische Verlängerung steht bevor (der Inhaber
-    hat eingewilligt, dass für ihn bestellt wird). Abschaltbar über
+    hat eingewilligt, oder der Bezugsweg braucht seine Zustimmung nicht). Abschaltbar über
     NOTIFY_RENEWAL_NOTICE. erneuerung_vorankuendigung.py."""
     if not _should_notify("NOTIFY_RENEWAL_NOTICE"):
         return False
@@ -1328,25 +1328,12 @@ def send_einwilligung_abgelehnt(email: str, anbieter: str) -> bool:
     return _graph_send(to, f"S/MIME: {email} hat die Zustimmung abgelehnt", html)
 
 
-def send_renewal_notice_user(email: str, ablauf: str, anbieter: str, ab: str, link: str, zustimmung: bool = True) -> bool:
-    """An den POSTFACHINHABER (ohne seine Einwilligung zum Bestellen): Die
-    Verlängerung steht bevor, mit Link zum Abwählen. `zustimmung`: Vor der
-    Bestellung wird er noch gefragt (alle Wege, die das Postfach lesen). Anpassbar
-    (usermail `erneuerung_vorankuendigung`), folgt NOTIFY_USER_CERT."""
-    if not _should_notify("NOTIFY_USER_CERT"):
-        return False
-    gerendert = _vorlage_rendern("erneuerung_vorankuendigung",
-                                 nachsatz=_link_knopf(link, "Automatische Verlängerung abschalten"),
-                                 empfaenger=email, ca=anbieter or "", ablauf=ablauf, ab=ab or "", zustimmung=zustimmung)
-    if gerendert is None:
-        return False
-    betreff, html = gerendert
-    return _graph_send(email, betreff, html)
-
-
-def send_einwilligung_anfrage(user_email: str, link: str, backend) -> bool:
+def send_einwilligung_anfrage(user_email: str, link: str, backend, gueltig_bis: str = "", ablauf: str = "",
+                              ab: str = "") -> bool:
     """An den POSTFACHINHABER: Zustimmung erbeten, dass das Gateway sein
     Postfach lesen und in seinem Namen bei der CA bestätigen darf.
+
+    Mit `ablauf`/`ab` kündigt sie zugleich die Verlängerung an.
 
     Bewusst NICHT abschaltbar über NOTIFY_USER_CERT: Ohne diese Mail gibt es
     für ein Postfach ohne Admin-Einwilligung keinen Weg zum Zertifikat — sie ist
@@ -1356,7 +1343,7 @@ def send_einwilligung_anfrage(user_email: str, link: str, backend) -> bool:
     from ca_backends.base import pruefung_text
     p = pruefung_text(backend)
     gerendert = _vorlage_rendern("einwilligung", nachsatz=knopf, empfaenger=user_email, ca=backend.get_kurzname(),
-                                 pruefung=p["pruefung"], test=p["test"])
+                                 pruefung=p["pruefung"], test=p["test"], gueltig_bis=gueltig_bis, ablauf=ablauf, ab=ab)
     if gerendert is None:
         return False
     betreff, html = gerendert

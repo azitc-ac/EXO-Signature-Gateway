@@ -92,7 +92,7 @@ def test_anfrage_senden_nicht_doppelt(ablage, monkeypatch):
     import notification
     gesendet = []
     monkeypatch.setattr(notification, "send_einwilligung_anfrage",
-                        lambda email, link, ca: gesendet.append(link) or True)
+                        lambda email, link, ca, **k: gesendet.append(link) or True)
     assert einwilligung.anfrage_senden("a@x.example", "castle_acme") is True
     assert einwilligung.anfrage_senden("a@x.example", "castle_acme") is False, "Hintergrundwege schicken keine zweite"
     assert einwilligung.anfrage_senden("a@x.example", "castle_acme", erneut=True) is True
@@ -332,7 +332,7 @@ def verlaengerung(ablage, monkeypatch):
     monkeypatch.setattr(ev, "aktueller_ablauf", lambda e: lage["ablauf"])
     monkeypatch.setattr(scheduler, "_bestellung_offen", lambda e: "")
     monkeypatch.setattr(notification, "send_einwilligung_anfrage",
-                        lambda email, link, weg: lage["mails"].append(link.rsplit("/", 1)[1]) or True)
+                        lambda email, link, weg, **k: lage["mails"].append(link.rsplit("/", 1)[1]) or True)
 
     def lauf(tage):
         return scheduler._automatisch_erneuern(INHABER, {"expiry": lage["ablauf"], "days_left": tage},
@@ -434,3 +434,86 @@ def test_ablehnen_auf_der_seite_meldet_es_der_verwaltung_einmal(verlaengerung, m
         c.post(seite, data={"antwort": "nein"})
     ((an, betreff, html),) = [g for g in gesendet if "abgelehnt" in g[1]]
     assert an == ["it@x.example"] and INHABER in betreff and "31.12.2026" in html and "CASTLE" in html
+
+
+# ── Ankündigung der Verlängerung und Anfrage sind EINE Mail ──────────────────────────────────────────────────────────
+@pytest.fixture
+def ankuendigung(verlaengerung, monkeypatch):
+    """Ablauf in 28 Tagen, Bestellung 14 Tage davor; `tag(n)` ist der Tageslauf n Tage nach der Ankündigung."""
+    import ca_backends
+    start = datetime.now(timezone.utc)
+    verlaengerung["ablauf"] = (datetime.now() + timedelta(days=28)).strftime("%d.%m.%Y")
+    verlaengerung["ab"] = (datetime.now() + timedelta(days=14)).strftime("%d.%m.%Y")
+    verlaengerung["bestellt"] = []
+
+    async def bestellen(self, email, cfg, extra=None):
+        einwilligung.verlangen(email)
+        verlaengerung["bestellt"].append(email)
+    monkeypatch.setattr(type(ca_backends.get_backend("x")), "initiate_renewal", bestellen)
+
+    def tag(n):
+        # der Lauf startet nie auf die Sekunde gleich: am Bestelltag ein paar Minuten später
+        monkeypatch.setattr(einwilligung, "_jetzt", lambda: start + timedelta(days=n, minutes=5 if n else 0))
+        return verlaengerung["lauf"](28 - n)
+    verlaengerung["tag"] = tag
+    return verlaengerung
+
+
+def test_eine_mail_statt_ankuendigung_und_anfrage(ankuendigung):
+    assert ankuendigung["tag"](0) == "angekuendigt"
+    assert {ankuendigung["tag"](n) for n in range(1, 14)} == {"wartet"}
+    assert ankuendigung["tag"](14) == "angefragt", "am Bestelltag gilt die Anfrage noch"
+    assert len(ankuendigung["mails"]) == 1
+    for n in range(15, 40):
+        ankuendigung["tag"](n)
+    assert len(ankuendigung["mails"]) == 3, "danach je abgelaufener Anfrage eine neue, keine tägliche"
+
+
+def test_anfrage_gilt_ueber_den_bestelltag(ankuendigung):
+    ankuendigung["tag"](0)
+    a = einwilligung.offene_anfrage(INHABER)
+    assert (datetime.fromisoformat(a["ablauf"]) - datetime.fromisoformat(a["erstellt"])).days == 15
+    assert a["bestellung_ab"] == ankuendigung["ab"]
+
+
+def test_zustimmung_zur_ankuendigung_bestellt_erst_am_bestelltag(ankuendigung):
+    from starlette.testclient import TestClient
+    from webui import app as wa
+    ankuendigung["tag"](0)
+    with TestClient(wa.app) as c:
+        r = c.post("/einwilligung/" + ankuendigung["mails"][0], data={"antwort": "ja", "lesen": "1", "im_namen": "1"})
+    assert f"ab dem <strong>{ankuendigung['ab']}</strong> verlängert" in r.text and "jetzt beantragt" not in r.text
+    assert ankuendigung["bestellt"] == [] and ankuendigung["tag"](13) == "wartet"
+    assert ankuendigung["tag"](14) == "bestellt" and ankuendigung["bestellt"] == [INHABER]
+
+
+def test_ablehnen_der_ankuendigung_beendet_alles(ankuendigung):
+    ankuendigung["tag"](0)
+    einwilligung.anfrage_beantworten(ankuendigung["mails"][0], zustimmung=False)
+    assert {ankuendigung["tag"](n) for n in range(14, 40)} == {"abgelehnt"}
+    assert len(ankuendigung["mails"]) == 1 and ankuendigung["bestellt"] == []
+
+
+def test_gescheiterter_versand_blockiert_die_naechste_anfrage_nicht(ankuendigung, monkeypatch):
+    import notification
+    echt = notification.send_einwilligung_anfrage
+    monkeypatch.setattr(notification, "send_einwilligung_anfrage", lambda *a, **k: False)
+    ankuendigung["tag"](0)
+    assert einwilligung.offene_anfrage(INHABER) is None, "niemand hat den Link"
+    monkeypatch.setattr(notification, "send_einwilligung_anfrage", echt)
+    assert ankuendigung["tag"](14) == "angefragt" and len(ankuendigung["mails"]) == 1
+
+
+def test_die_eine_mail_nennt_ablauf_bestelltag_und_frist(ablage, monkeypatch):
+    import ca_backends
+    import notification
+    post = []
+    monkeypatch.setattr(notification, "_graph_send", lambda an, betreff, html, **k: post.append((betreff, html)) or True)
+    weg = ca_backends.get_backend("castle_acme")
+    notification.send_einwilligung_anfrage(INHABER, "https://gw.example/einwilligung/t", weg, gueltig_bis="09.01.2027",
+                                           ablauf="22.01.2027", ab="08.01.2027")
+    notification.send_einwilligung_anfrage(INHABER, "https://gw.example/einwilligung/t", weg, gueltig_bis="10.01.2027")
+    verlaengern, neu = (h for _, h in post)
+    assert all(d in verlaengern for d in ("22.01.2027", "08.01.2027", "09.01.2027")) and "verlängert" in verlaengern
+    assert "Ansehen und entscheiden" in verlaengern and "abschalten" not in verlaengern
+    assert "soll ein Signaturzertifikat bekommen" in neu and "10.01.2027" in neu and "gilt noch bis" not in neu

@@ -802,6 +802,10 @@ async def einwilligung_antwort(request: Request, token: str):
         asyncio.create_task(asyncio.to_thread(notification.send_einwilligung_abgelehnt, a["email"], weg.get_kurzname()))
         return _einwilligung_seite(request, "abgelehnt", email=a["email"])
 
+    ab = einwilligung.bestellung_erst_ab(a)
+    if ab:                                 # mit der Ankündigung gefragt: Am Bestelltag bestellt der Tageslauf
+        return _einwilligung_seite(request, "zugestimmt", email=a["email"], ca=ca, ab=ab)
+
     async def _bestellen():
         email, weg = a["email"], a.get("anbieter", "")
         try:

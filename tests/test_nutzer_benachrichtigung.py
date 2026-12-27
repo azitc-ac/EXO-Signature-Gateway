@@ -82,7 +82,7 @@ def test_unbekannter_anbieter_steht_nie_als_kennung_in_der_mail(monkeypatch):
     import hub_catalog
     import hub_orders
     monkeypatch.setattr(hub_catalog, "get", lambda pid: None)
-    monkeypatch.setattr(einwilligung, "anfrage_erstellen", lambda *a: "t")
+    monkeypatch.setattr(einwilligung, "anfrage_erstellen", lambda *a, **k: "t")
     monkeypatch.setattr(aussenadresse, "basis", lambda: "https://gw.example")
     g = _abfangen(monkeypatch)
     assert hub_orders._anbieter_label("firma_test") == ""

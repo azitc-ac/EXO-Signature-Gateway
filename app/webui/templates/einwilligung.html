@@ -70,7 +70,7 @@
 {% elif zustand == "zugestimmt" %}
   <h1>Danke</h1>
   <div class="ergebnis gut">Deine Zustimmung ist gespeichert. Das Signaturzertifikat für
-    <strong>{{ email }}</strong> wird jetzt beantragt, du musst nichts weiter tun. Möglicherweise erhältst du dazu eine Mail von {{ ca }}, oft auf
+    <strong>{{ email }}</strong> wird {% if ab %}ab dem <strong>{{ ab }}</strong> verlängert{% else %}jetzt beantragt{% endif %}, du musst nichts weiter tun. Möglicherweise erhältst du dazu eine Mail von {{ ca }}, oft auf
     Englisch. Darin musst du nichts anklicken.</div>
 {% elif zustand == "abgelehnt" %}
   <h1>Abgelehnt</h1>

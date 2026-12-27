@@ -833,7 +833,7 @@ def test_angefragt_wird_nur_was_danach_auch_bestellt_werden_kann(client, ew_abla
     import notification
     import settings_store
     gesendet = []
-    monkeypatch.setattr(notification, "send_einwilligung_anfrage", lambda *a: gesendet.append(a[0]) or True)
+    monkeypatch.setattr(notification, "send_einwilligung_anfrage", lambda *a, **k: gesendet.append(a[0]) or True)
     monkeypatch.setitem(settings_store._data, "MAILBOX_CONFIG", {"g1": {"primary": "neu@x.example", "smime": smime}})
     monkeypatch.setitem(settings_store._data, "CA_USER_CONFIG", {"neu@x.example": {"backend": weg}})
     r = client.post("/api/smime/einwilligung/neu@x.example", json={"aktion": "anfragen"})

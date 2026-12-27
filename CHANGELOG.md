@@ -5,6 +5,16 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.193 — 2026-12-27 — S/MIME: Ankündigung der Verlängerung und Bitte um Zustimmung in einer Mail
+
+- **Eine Mail statt zwei (CASTLE und Hub):** Fehlt die Zustimmung des Postfachinhabers, enthält die Ankündigung der Verlängerung gleich den Link zum Zustimmen oder Ablehnen. Bisher kam 14 Tage später eine zweite Mail. Der Link gilt bis zum Bestelltag, mindestens 14 Tage (bisher 7), und das Datum steht in der Mail. Kommt keine Antwort, fragt das Gateway erst nach Ablauf des Links erneut.
+- **Bestellt wird am Bestelltag:** Stimmt der Postfachinhaber früher zu, geht vom laufenden Zertifikat keine Restlaufzeit verloren.
+- **DigiCert mit eigenem Konto:** Hier braucht es keine Zustimmung. Die Ankündigung mit dem Link zum Abschalten geht jetzt nur an die Verwaltung.
+- **Entfallene Nachricht:** „Zertifikat: Verlängerung angekündigt“ gibt es unter den Nachrichtentexten nicht mehr. An ihre Stelle tritt „Zertifikat: Zustimmung erbeten“.
+- **Versand gescheitert:** Kam die Bitte um Zustimmung nicht hinaus, galt sie trotzdem als offen und blockierte die nächste. Das ist behoben.
+
+**Zu tun:** Nichts. Hast du den Text „Zertifikat: Zustimmung erbeten“ angepasst, übernimm bei Gelegenheit die neuen Platzhalter für Ablauf, Bestelltag und Gültigkeit des Links. Deine Fassung nennt sonst noch 7 Tage und sagt nichts von der Verlängerung.
+
 ## v1.17.192 — 2026-12-27 — S/MIME: Mails der Zertifizierungsstelle bleiben nicht mehr im Posteingang liegen
 
 - **Sofort verschoben:** Nach der Bestätigung einer Bestellung verschiebt das Gateway die Mails der Zertifizierungsstelle innerhalb von etwa zwei Minuten nach „Gelöschte Elemente“. Bisher lagen sie bis zur Erfolgsmail im Posteingang.
