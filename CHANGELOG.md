@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.225 — 2026-12-27 — Anmeldebild mit Koffer
+
+- **Anmeldeseite:** Das animierte Bild zeigt neben Siegel und Schloss jetzt auch den Koffer für die Abwesenheit, wie das Symbol des Add-ins. Er sitzt oben rechts, das Schloss gespiegelt darunter und näher am Umschlag.
+
+**Zu tun:** Nichts.
+
 ## v1.17.224 — 2026-12-27 — Änderungen während des Speicherns gehen nicht mehr verloren
 
 - **Speichern:** Wer ein Feld änderte, während das Speichern noch lief, verlor diese Änderung ohne Hinweis: Der Knopf zeigte „gespeichert“ und blieb gesperrt. Jetzt bleibt sie als „noch nicht gespeichert“ stehen, und der Knopf ist wieder bedienbar.

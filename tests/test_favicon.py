@@ -108,13 +108,19 @@ def _formen(svg: str) -> list[str]:
 
 def test_login_logo_ist_entwurf_d():
     """Anmeldeseite: großes Logo (Siegel auf der Spitze der höheren Lasche,
-    Schloss unten rechts), mit Schatten — nicht das kleine Favicon-Zeichen."""
+    Koffer oben rechts, Schloss gespiegelt darunter), mit Schatten — nicht das
+    kleine Favicon-Zeichen."""
     fav = (STATIC / "favicon.svg").read_text(encoding="utf-8")
     login = (STATIC / "login-logo.svg").read_text(encoding="utf-8")
     assert _formen(login) != _formen(fav)
     assert "M75,90 L225,90 L150,134 Z" in login              # Lasche bis 134
     assert re.search(r'<path d="M150[.,]', login) or "150,134" in login
     assert "#991b1b" in login and "#059669" in login         # Siegel, Schloss
+    lage = {name: re.search(rf'<g id="{name}" class="an"><g transform="translate\((\d+) (\d+)\)">', login)
+            for name in ("koffer", "schloss")}
+    (kx, ky), (sx, sy) = (tuple(map(int, lage[n].groups())) for n in ("koffer", "schloss"))
+    assert kx == sx and ky - 90 == 200 - sy > 0              # gespiegelt, beide Mitten auf dem Umschlag (90 bis 200)
+    assert re.search(r"#koffer\s+\{[^}]*animation: pop", login)
     assert "feDropShadow" in login and "feDropShadow" not in fav
     ids = re.findall(r'\bid="([^"]+)"', login)
     assert len(ids) == len(set(ids))
