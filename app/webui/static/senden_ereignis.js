@@ -65,7 +65,8 @@
   // Der Hinweis in Outlook sieht nur der Anwender. Ein gescheiterter Bericht bleibt folgenlos.
   function fehlerText(e) { return String((e && (e.errorCode || e.message)) || e); }
   var gemeldetDiagnose = {};
-  function diagnose(text) {
+  // `art` 'messung': kein Fehler. Das Gateway schreibt es als Info und zählt es getrennt, damit es keinen Fehler verdrängt.
+  function diagnose(text, art) {
     try {
       var t = String(text).slice(0, 300);
       if (gemeldetDiagnose[t] || !EXO_SENDEN.meldung) return;
@@ -74,7 +75,7 @@
       try { adresse = String(Office.context.mailbox.userProfile.emailAddress || ''); } catch (e) { /* leer */ }
       fetch(EXO_SENDEN.meldung, {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ quelle: 'senden', text: t, client: plattform(), postfach: adresse })
+        body: JSON.stringify({ quelle: 'senden', text: t, client: plattform(), postfach: adresse, art: art || '' })
       }).catch(function () { /* Beiwerk */ });
     } catch (e) { /* Beiwerk */ }
   }
@@ -439,21 +440,21 @@
     if (EXO_SENDEN.smimeOpt !== true || !item) return Promise.resolve(null);
     // Jeder Ausstieg meldet sich einmal (feste Texte, nur der Kopfwert, keine Adressen): Sonst bliebe ein
     // stiller Ausstieg im Sendekontext unsichtbar.
-    function aus(grund) { diagnose('Sperrpr\u00fcfung: ' + grund); return null; }
+    function aus(grund, art) { diagnose('Sperrpr\u00fcfung: ' + grund, art); return null; }
     return lesenMitQuelle(item).then(function (g) {
-      if (g.wert !== 'verschluesseln') return aus('Wahl ' + g.wert + ' (' + g.quelle + ', Kopf=' + String(g.roh).slice(0, 20) + ')');
+      if (g.wert !== 'verschluesseln') return aus('Wahl ' + g.wert + ' (' + g.quelle + ', Kopf=' + String(g.roh).slice(0, 20) + ')', 'messung');
       return konfig().then(function (d) {
         if (!d || d.aktiv !== true) return aus('keine Konfiguration');
         return ExoAnmeldung.empfaengerListe(item).then(function (empf) {
-          if (!empf) return aus('keine Empf\u00e4nger');
-          if (empf.split(',').length > 20) return aus('zu viele Empf\u00e4nger');        // zu viele für einen Abruf: Gateway entscheidet
+          if (!empf) return aus('keine Empf\u00e4nger', 'messung');
+          if (empf.split(',').length > 20) return aus('zu viele Empf\u00e4nger', 'messung');        // zu viele für einen Abruf: Gateway entscheidet
           return zertifikateAbruf(empf).then(function (z) {
             if (!z) return aus('Abruf ohne Antwort');
             var t = ExoAnmeldung.zertifikatText(z, '', { gewaehlt: true });
-            if (!t || !t.ohne.length) return aus('alle Empf\u00e4nger mit Zertifikat');
-            if (z.portal) return aus('Portal vorhanden');
+            if (!t || !t.ohne.length) return aus('alle Empf\u00e4nger mit Zertifikat', 'messung');
+            if (z.portal) return aus('Portal vorhanden', 'messung');
             var namen = t.ohne.slice(0, 3).join(', ') + (t.ohne.length > 3 ? ' u. a.' : '');
-            diagnose('Sperrpr\u00fcfung: Hinweis gesetzt (' + t.ohne.length + ' ohne Zertifikat)');
+            diagnose('Sperrpr\u00fcfung: Hinweis gesetzt (' + t.ohne.length + ' ohne Zertifikat)', 'messung');
             return 'F\u00fcr ' + (t.ohne.length === 1 ? 'einen Empf\u00e4nger' : t.ohne.length + ' Empf\u00e4nger')
               + ' liegt kein Zertifikat vor (' + namen + '). Die verschl\u00fcsselte Mail w\u00fcrde nicht zugestellt. '
               + 'Entferne die Empf\u00e4nger oder schalte \u201eVerschl\u00fcsseln\u201c aus.';

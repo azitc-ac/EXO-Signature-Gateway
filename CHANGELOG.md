@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.218 — 2026-12-27 — Protokoll: keine Warnung mehr bei jedem Senden aus Outlook
+
+- Das Add-in „S/MIME-Optionen“ prüft vor dem Senden, ob „Verschlüsseln“ gewählt ist. War es nicht gewählt, also im Normalfall, stand trotzdem jedes Mal „Outlook-Add-in meldet … Sperrprüfung“ als Warnung im Protokoll. Die Zeile ist jetzt eine Info und kann keine echten Fehler desselben Postfachs mehr verdrängen.
+
+**Zu tun:** Nichts. Outlook classic übernimmt den neuen Code spätestens nach einem Neustart von Outlook.
+
 ## v1.17.217 — 2026-12-27 — Postfach-Status: Abbruch und Startzeit des Add-ins auch direkt nach einem Update
 
 - **Postfächer → Status:** „Add-in zuletzt abgebrochen“ erschien nur, wenn sich jedes Outlook des Postfachs seit dem letzten Update gemeldet hatte. Brach das Add-in gleich nach dem Update ab, fehlte die Warnung. Jetzt steht sie immer da.

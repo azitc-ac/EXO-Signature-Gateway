@@ -41,7 +41,7 @@ globalThis.EXO_SENDEN = { einstellung: 'https://x/e', kopf: 'X-Exo-Smime', clien
   optionen: 'https://x/o', zertifikate: 'https://x/z', smimeOpt: f.smimeOpt };
 globalThis.fetch = function (url, o) {
   p.abrufe.push(String(url).split('?')[0]);
-  if (o && o.body) { try { var b = JSON.parse(o.body); if (b.text) (p.diag = p.diag || []).push(b.text); } catch (e) { /* kein JSON */ } }
+  if (o && o.body) { try { var b = JSON.parse(o.body); if (b.text) (p.diag = p.diag || []).push(b.text), (p.fehler = p.fehler || []).push.apply(p.fehler, b.art === 'messung' ? [] : [b.text]); } catch (e) { /* kein JSON */ } }
   if (f.haengt) return new Promise(function () {});
   var u = String(url);
   if (u.indexOf('https://x/o') === 0) p.optionenAbrufe = (p.optionenAbrufe || 0) + 1;
@@ -275,6 +275,11 @@ def test_jeder_ausstieg_der_sperrpruefung_meldet_sich_mit_festem_text():
     assert "Sperrprüfung: Portal vorhanden" in _lauf("beimSenden", kopf="verschluesseln", zert={**ZERT, "portal": True})["diag"]
     assert "Sperrprüfung: keine Empfänger" in _lauf("beimSenden", kopf="verschluesseln", empfaenger=[])["diag"]
     assert "Sperrprüfung: keine Konfiguration" in _lauf("beimSenden", kopf="verschluesseln", fehler=True)["diag"]
+    # Als Fehler zählt nur, was einer ist: Ohne gewähltes „Verschlüsseln“ stünde sonst bei jedem Senden eine Warnung im Protokoll.
+    for fall in ({"kopf": ""}, {"kopf": "verschluesseln"}, {"kopf": "verschluesseln", "empfaenger": []},
+                 {"kopf": "verschluesseln", "zert": {**ZERT, "portal": True}}):
+        assert not [t for t in _lauf("beimSenden", **fall)["fehler"] if "Sperrprüfung" in t], fall
+    assert "Sperrprüfung: keine Konfiguration" in _lauf("beimSenden", kopf="verschluesseln", fehler=True)["fehler"]
     nur_adresse_frei = _lauf("beimSenden", kopf="verschluesseln")["diag"]
     assert not any("@" in t for t in nur_adresse_frei)
 
