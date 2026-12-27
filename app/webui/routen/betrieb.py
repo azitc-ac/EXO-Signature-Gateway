@@ -80,7 +80,9 @@ def _sent_items_nach_freigabe_aufraeumen(sender: str, empfaenger: list[str],
     # Wie im Handler: Nur-Text bleibt Nur-Text (sonst ginge eine freigegebene
     # Nur-Text-Mail hier leer aus).
     rumpf, art = _mp.extract_html(msg), "html"
-    if not rumpf:
+    if rumpf:
+        rumpf = gesendete_kopie.mit_logos(rumpf, msg)
+    else:
         rumpf, art = _mp.extract_text(msg), "text"
     if not rumpf:
         gesendete_kopie.aufraeumen(kopien, sender)
@@ -89,10 +91,11 @@ def _sent_items_nach_freigabe_aufraeumen(sender: str, empfaenger: list[str],
         return
     asyncio.create_task(_handler._cleanup_sent_item(
         sender, mid, rumpf,
-        subject=msg.get("Subject", "") or "",
+        subject=_handler._decode_subject(msg.get("Subject", "") or ""),
         to_recipients=list(empfaenger or []),
         replace_all=False,
         rumpf_art=art,
+        original_ergaenzen=gesendete_kopie.ist_signiert(msg),
     ))
 
 

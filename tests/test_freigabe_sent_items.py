@@ -58,9 +58,9 @@ def freigabe(monkeypatch):
     geplant = []
 
     async def merken(sender, mid, html, subject="", to_recipients=None, replace_all=False,
-                     rumpf_art="html"):
-        geplant.append({"sender": sender, "mid": mid, "html": html,
-                        "replace_all": replace_all, "rumpf_art": rumpf_art})
+                     rumpf_art="html", original_ergaenzen=False):
+        geplant.append({"sender": sender, "mid": mid, "html": html, "subject": subject,
+                        "replace_all": replace_all, "rumpf_art": rumpf_art, "ergaenzen": original_ergaenzen})
 
     monkeypatch.setattr(handler, "_cleanup_sent_item", merken)
     # Das Fenster von _is_first_for_mid ist modulweit — sonst faerbte ein Test
@@ -136,3 +136,15 @@ def test_nur_text_mail_bleibt_nur_text(freigabe):
     assert len(geplant) == 1
     assert geplant[0]["rumpf_art"] == "text"
     assert geplant[0]["html"].startswith("Guten Tag") and "<pre>" not in geplant[0]["html"]
+
+
+def test_signierte_mail_ergaenzt_das_original_mit_lesbarem_betreff(freigabe):
+    from test_gesendete_kopie import _signierte
+    c, geplant, bereit = freigabe
+    bereit(_signierte().as_bytes())
+    assert c.post("/api/maintenance/mails/m1/release").status_code == 200
+    (g,) = geplant
+    assert g["ergaenzen"] is True and g["subject"] == "Angebot für Sie" and "Hallo" in g["html"]
+    bereit(_mail(mid="<ohne@example.org>"))
+    c.post("/api/maintenance/mails/m2/release")
+    assert geplant[1]["ergaenzen"] is False

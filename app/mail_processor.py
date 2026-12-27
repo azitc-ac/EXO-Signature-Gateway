@@ -855,6 +855,8 @@ def _set_part_payload(part: email.message.Message, text: str, charset: str = "ut
     email.encoders.encode_base64(part)
 
 
+CID_GATEWAY = "@exo-signature-gateway"         # Content-IDs der Bilder, die das Gateway einbettet
+
 _DATA_URI_RE = re.compile(
     r'src="data:(image/[^;"\s]+);base64,([A-Za-z0-9+/=\s]+)"',
     re.IGNORECASE,
@@ -877,7 +879,7 @@ def _extract_cid_images(
         except Exception:
             return m.group(0)
         counter += 1
-        cid = f"sig-img-{counter}@exo-signature-gateway"
+        cid = f"sig-img-{counter}{CID_GATEWAY}"
         images.append((cid, mime_type, data))
         return f'src="cid:{cid}"'
 

@@ -259,6 +259,7 @@ Gibt das Gateway eine Mail per Graph an Exchange zurück, legt Exchange beim Abs
 
 - `SENT_ITEMS_UPDATE` aus (Vorgabe): das Original ohne Signatur
 - `SENT_ITEMS_UPDATE` an: die Fassung mit Signatur
+- `SENT_ITEMS_UPDATE` an, Mail digital signiert: das Original, ergänzt um Signatur, Banner und Disclaimer. Das Siegel der digitalen Signatur hat nur die Mail beim Empfänger. So lässt sich die Mail aus „Gesendete Elemente“ auch im klassischen Outlook erneut senden; das Gateway signiert sie dabei neu.
 - verschlüsselte Mails: immer eine lesbare Fassung
 
 **Voraussetzung:** `Mail.ReadWrite` Application Permission mit Admin Consent.

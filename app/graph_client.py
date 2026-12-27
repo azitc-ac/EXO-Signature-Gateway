@@ -1123,12 +1123,23 @@ def mail_mit_kopf(postfach: str, kopf: str, wert: str, seit_iso: str) -> str | N
     return None
 
 
+# Nachrichtenklasse (PR_MESSAGE_CLASS): `IPM.Note.SMIME…` bei signierten und verschlüsselten Mails.
+_KLASSE = "String 0x001A"
+_MIT_KLASSE = "&$expand=singleValueExtendedProperties($filter=" + urllib.parse.quote(f"id eq '{_KLASSE}'") + ")"
+
+
+def _ist_smime(item: dict) -> bool:
+    """Trägt dieses Element S/MIME? Ohne Angabe: nein."""
+    return any(str(e.get("id") or "").lower() == _KLASSE.lower() and ".smime" in str(e.get("value") or "").lower()
+               for e in item.get("singleValueExtendedProperties") or [])
+
+
 async def cleanup_sent_items(
     sender_email: str, message_id: str, html_body: str,
     subject: str = "", to_recipients: list[str] | None = None,
     replace_all: bool = False,
     nur_duplikate: bool = False,
-    rumpf_art: str = "html", behalten: str = "kopie",
+    rumpf_art: str = "html", behalten: str = "kopie", original_ergaenzen: bool = False,
 ) -> bool | None:
     """Find all Sent Items with this Message-ID and clean up duplicates.
 
@@ -1138,14 +1149,20 @@ async def cleanup_sent_items(
     Exchange creates a Sent Item when the user sends mail AND another when our
     gateway calls sendMail.
 
-    replace_all=False (signed mail):
+    Weder replace_all noch original_ergaenzen (Mail ohne S/MIME):
       - Multiple items: delete originals, keep sendMail copy (already readable).
       - Single item: patch body, return False — the sendMail copy may still
         show up (search lag); a later pass then deletes the original.
 
-    replace_all=True (encrypted mail):
-      - Multiple items: delete ALL, create a fresh readable JSON Sent Item.
-      - Single item: return False so caller retries once the sendMail copy appears.
+    replace_all=True (verschlüsselt):
+      - Mehrere Elemente: Text und Betreff in Outlooks Original einsetzen, alle übrigen löschen. Neu angelegt wird
+        nichts: Was über Graph in „Gesendete Elemente“ entsteht, bleibt ein Entwurf.
+      - Ein Element: ergänzen und weiter warten (False).
+
+    original_ergaenzen=True (digital signiert): wie replace_all, aber NUR ein Element ohne S/MIME gilt als Original
+      (`_ist_smime`). Ist keines da, wird nichts ergänzt: Der Text einer signierten Kopie ist nicht zu ändern, ohne
+      ihre Signatur zu brechen. Mehrere Elemente mit S/MIME und kein Original (der Absender hat selbst signiert):
+      das älteste bleibt, unverändert.
 
     nur_duplikate=True (nichts patchen, nur eine Fassung übrig lassen, siehe gesendete_kopie):
       - Mehrere Elemente: behalten="original" löscht alle bis auf das älteste (Outlooks Original),
@@ -1168,6 +1185,7 @@ async def cleanup_sent_items(
         f"https://graph.microsoft.com/v1.0/users/{sender_email}"
         f"/mailFolders/sentitems/messages"
         f"?$filter={search_filter}&$select=id,createdDateTime&$top=10"
+        + (_MIT_KLASSE if replace_all or original_ergaenzen else "")
     )
     auth = {"Authorization": f"Bearer {token}"}
 
@@ -1208,6 +1226,30 @@ async def cleanup_sent_items(
             r.raise_for_status()
             return True
 
+        async def _loeschen(weg: list[dict]) -> None:
+            async with httpx.AsyncClient(timeout=30) as client:
+                for item in weg:
+                    d = await client.delete(
+                        f"https://graph.microsoft.com/v1.0/users/{sender_email}/messages/{item['id']}", headers=auth)
+                    if d.is_success or d.status_code == 404:
+                        log.info("Deleted sendMail copy for %s (created %s)", sender_email, item.get("createdDateTime", "?"))
+                    else:
+                        log.warning("Failed to delete Sent Item for %s: HTTP %d %s", sender_email, d.status_code, d.text[:200])
+
+        if original_ergaenzen:
+            original = next((i for i in items if not _ist_smime(i)), None)
+            if original is None:
+                log.info("Gesendete Elemente %s: noch kein Original ohne digitale Signatur gefunden, nichts ergänzt (%s)",
+                         sender_email, message_id)
+                await _loeschen(items[1:])
+                return False                    # die Suche sieht neue Elemente verzögert, das Original kann noch kommen
+            if (r := await _patch_item(original["id"], patch_subject=subject)) is None:
+                return None
+            log.info("Sent item patched (original) for %s (message-id %s)", sender_email, message_id)
+            kopien = [i for i in items if i is not original]
+            await _loeschen(kopien)
+            return bool(kopien)                 # sonst weiter auf die Kopie des Versands warten
+
         if len(items) == 1:
             if nur_duplikate:
                 return False      # sendMail-Kopie noch nicht da — weiter warten
@@ -1242,34 +1284,16 @@ async def cleanup_sent_items(
             return False
 
         if replace_all:
-            # Encrypted mail, multiple items: the OLDEST item is the Outlook-created
-            # Sent Item (not a draft, MAPI-native → PATCH works correctly). The newer
-            # item(s) are encrypted sendMail copies. Strategy: patch the oldest to make
-            # it readable, delete all newer encrypted copies.
-            oldest_id = items[0]["id"]
-            r = await _patch_item(oldest_id, patch_subject=subject)
+            # Verschlüsselt, mehrere Elemente: Outlooks Original (kein Entwurf, der PATCH wirkt) lesbar machen, die
+            # verschlüsselten Kopien löschen. Ist keines ohne S/MIME dabei, gilt wie bisher das älteste.
+            original_item = next((i for i in items if not _ist_smime(i)), items[0])
+            r = await _patch_item(original_item["id"], patch_subject=subject)
             if r is None:
                 return None
             log.info(
-                "Sent item patched (oldest) for %s (message-id %s)", sender_email, message_id
+                "Sent item patched (original) for %s (message-id %s)", sender_email, message_id
             )
-            async with httpx.AsyncClient(timeout=30) as client:
-                for item in items[1:]:
-                    del_url = (
-                        f"https://graph.microsoft.com/v1.0/users/{sender_email}"
-                        f"/messages/{item['id']}"
-                    )
-                    d = await client.delete(del_url, headers=auth)
-                    if d.is_success or d.status_code == 404:
-                        log.info(
-                            "Deleted encrypted sendMail copy for %s (created %s)",
-                            sender_email, item.get("createdDateTime", "?"),
-                        )
-                    else:
-                        log.warning(
-                            "Failed to delete Sent Item for %s: HTTP %d %s",
-                            sender_email, d.status_code, d.text[:200],
-                        )
+            await _loeschen([i for i in items if i is not original_item])
             return True
 
         # Mehrere Elemente: eines bleibt, Vorgabe die sendMail-Kopie (signierte Fassung).

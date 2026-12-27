@@ -143,14 +143,13 @@ async def _cleanup_sent_item(
     sender: str, message_id: str, html_body: str,
     subject: str = "", to_recipients: list[str] | None = None,
     replace_all: bool = False, nur_duplikate: bool = False,
-    rumpf_art: str = "html", behalten: str = "kopie",
+    rumpf_art: str = "html", behalten: str = "kopie", original_ergaenzen: bool = False,
 ) -> None:
-    """Delete the original unsigned Sent Item; for encrypted mails replace all copies.
+    """In „Gesendete Elemente“ genau eine Fassung übrig lassen (graph_client.cleanup_sent_items).
 
-    Runs three passes with back-off to give Exchange time to create the Sent Item
-    from our sendMail call before we search for duplicates.
-    replace_all=True (encrypted): delete ALL copies, create fresh readable JSON item.
-    replace_all=False (signed): delete originals only, keep sendMail copy.
+    Drei Durchgänge mit wachsendem Abstand: Exchange legt die Kopie des Versands verzögert an.
+    replace_all (verschlüsselt) und original_ergaenzen (digital signiert): Outlooks Original bleibt und bekommt den
+    fertigen Text, die Kopie des Gateways geht. Sonst bleibt die Kopie, das Original geht.
     """
     for delay in _AUFRAEUM_TAKT:
         await asyncio.sleep(delay)
@@ -159,11 +158,12 @@ async def _cleanup_sent_item(
             subject=subject, to_recipients=to_recipients or [],
             replace_all=replace_all, nur_duplikate=nur_duplikate,
             rumpf_art=rumpf_art, behalten=behalten,
+            **({"original_ergaenzen": True} if original_ergaenzen else {}),
         )
         if result is None:           # permanent 4xx — no point retrying
             return
         if result:                   # True — success, stop retrying
-            if not replace_all and not (nur_duplikate and behalten == "original"):
+            if not (replace_all or original_ergaenzen) and not (nur_duplikate and behalten == "original"):
                 await _markierung_nehmen(sender, message_id)      # geblieben ist die Kopie des Gateways
             return
     # Nach dem letzten Durchgang keine zweite Kopie: Das Original bleibt
@@ -2637,6 +2637,7 @@ class SignatureHandler:
             # pre-encryption plaintext body so Sent Items stay readable.
             mid = msg.get("Message-ID", "").strip()
             import exo_mailboxes as _exo_hy
+            import gesendete_kopie as _gk
             # Nicht im Notbetrieb: Die Gesendet-Kopie führt dort die Kopie, ein
             # Graph-Aufruf ins Postfach ginge ins Leere (oder, solange Exchange
             # läuft, an ein Postfach, das die Mail nie gesehen hat).
@@ -2653,7 +2654,9 @@ class SignatureHandler:
                 # der Eintrag danach als HTML. Auch Nur-Text MIT Anhang
                 # (multipart/mixed ohne HTML-Teil) wird nachgebessert.
                 rumpf, art = mail_processor.extract_html(modified), "html"
-                if rumpf is None:
+                if rumpf is not None:
+                    rumpf = _gk.mit_logos(rumpf, modified)
+                else:
                     rumpf, art = mail_processor.extract_text(modified), "text"
                 # Die Kennung erst hier belegen: Wird nichts geplant, räumt gesendete_kopie nach dem Lauf auf.
                 if rumpf and _is_first_for_mid(sender, mid):
@@ -2663,6 +2666,7 @@ class SignatureHandler:
                         to_recipients=recipients,
                         replace_all=wants_encryption,
                         rumpf_art=art,
+                        original_ergaenzen=_smime_signed and not wants_encryption,
                     ))
 
             return "250 OK"

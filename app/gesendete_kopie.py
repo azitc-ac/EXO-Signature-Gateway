@@ -9,8 +9,12 @@ Versand hier, und wer die Mail weiterreicht (Handler, Freigabe, automatische Wie
 `aufraeumen()`. Außerhalb eines solchen Laufs (Meldungen des Gateways, Webmail) gibt es kein Original beim
 Absender; dort wird nichts vermerkt und nichts entfernt.
 
-SENT_ITEMS_UPDATE entscheidet nur, WELCHE Fassung bleibt: an = die signierte, aus = das Original. Von einer
+SENT_ITEMS_UPDATE entscheidet nur, WELCHE Fassung bleibt: an = die mit Signatur, aus = das Original. Von einer
 verschlüsselten Mail bleibt immer das Original, die Kopie könnte der Absender nicht lesen.
+
+Digital signierte Mails: Auch dort bleibt das Original, ergänzt um Signatur, Banner und Disclaimer. Aus der signierten
+Kopie übernähme das klassische Outlook beim erneuten Senden „digital signieren“ und scheiterte, denn das Zertifikat
+liegt auf dem Gateway.
 """
 from __future__ import annotations
 
@@ -42,11 +46,40 @@ def ist_verschluesselt(msg) -> bool:
                and "enveloped" in (t.get_param("smime-type") or "").lower() for t in msg.walk())
 
 
+def ist_signiert(msg) -> bool:
+    """Trägt die Mail obenauf eine digitale Signatur (S/MIME)?"""
+    art = (msg.get_content_type() or "").lower()
+    return art == "multipart/signed" or (art in ("application/pkcs7-mime", "application/x-pkcs7-mime")
+                                         and "signed" in (msg.get_param("smime-type") or "").lower())
+
+
+def mit_logos(rumpf: str, msg) -> str:
+    """HTML für das ergänzte Original: Die Bilder, die das Gateway eingebettet hat, hängen nur an der versandten Mail.
+    Im Original fehlen sie, deshalb kommen sie in den Text. Bilder des Absenders hängen am Original selbst."""
+    import mail_processor as mp
+    return mp.cid_als_data(rumpf, [b for b in mp.eingebettete_bilder(msg) if b[0].endswith(mp.CID_GATEWAY)])[0]
+
+
+def ergaenzung(msg) -> dict | None:
+    """Womit das Original einer digital signierten Mail ergänzt wird; None = nicht signiert oder kein lesbarer Text."""
+    if not ist_signiert(msg):
+        return None
+    import handler
+    import mail_processor as mp
+    rumpf, art = mp.extract_html(msg), "html"
+    if rumpf:
+        rumpf = mit_logos(rumpf, msg)
+    else:
+        rumpf, art = mp.extract_text(msg), "text"
+    return {"html_body": rumpf, "rumpf_art": art, "subject": handler._decode_subject(msg.get("Subject", "") or ""),
+            "original_ergaenzen": True} if rumpf else None
+
+
 def vermerken(postfach: str, mid: str, msg) -> None:
     """Exchange hat den MIME-Versand angenommen: In `postfach` entsteht eine Kopie."""
     eintraege = _lauf.get()
     if eintraege is not None and postfach and mid:
-        eintraege.append((postfach, mid, ist_verschluesselt(msg)))
+        eintraege.append((postfach, mid, msg))
 
 
 def senden(arbeit) -> list:
@@ -70,11 +103,16 @@ def aufraeumen(eintraege: list, umschlag_absender: str) -> None:
         import handler
         import settings_store
         signierte = bool(settings_store.get("SENT_ITEMS_UPDATE"))
-        for postfach, mid, verschluesselt in eintraege:
+        for postfach, mid, msg in eintraege:
             if exo_mailboxes.ist_hybrid(postfach) or not handler._is_first_for_mid(umschlag_absender or "", mid):
                 continue
+            verschluesselt = ist_verschluesselt(msg)
+            if signierte and not verschluesselt and (neu := ergaenzung(msg)):
+                arbeiter_pool.hintergrund(handler._cleanup_sent_item(postfach, mid, neu.pop("html_body"), **neu))
+                continue
+            signiert = signierte and ist_signiert(msg)
             arbeiter_pool.hintergrund(handler._cleanup_sent_item(
                 postfach, mid, "", nur_duplikate=True,
-                behalten=KOPIE if signierte and not verschluesselt else ORIGINAL))
+                behalten=KOPIE if signierte and not verschluesselt and not signiert else ORIGINAL))
     except Exception as exc:                                        # noqa: BLE001
         log.warning("Gesendete Elemente: Aufräumen nicht eingeplant: %s", exc)

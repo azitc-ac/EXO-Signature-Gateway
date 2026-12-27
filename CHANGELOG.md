@@ -5,6 +5,14 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.191 — 2026-12-27 — Gesendete Elemente: digital signierte Mails lassen sich erneut senden
+
+- **„In Gesendete Elemente die Fassung mit Signatur behalten“, Mail digital signiert:** Dort bleibt jetzt das Original aus Outlook, ergänzt um Signatur, Banner und Disclaimer. Das Siegel der digitalen Signatur hat nur noch die Mail beim Empfänger. Bisher blieb die digital signierte Kopie. Das klassische Outlook übernahm daraus beim erneuten Senden „digital signieren“ und brach mit „Invalid Certificate“ ab, weil das Zertifikat auf dem Gateway liegt. Schon abgelegte Mails ändern sich nicht.
+- **Logos in „Gesendete Elemente“:** Ergänzt das Gateway das Original, steckt ein Logo aus der Vorlage jetzt im Text. Bisher verwies der Text auf ein Bild, das im Original fehlte.
+- **Aus der Warteschlange freigegebene Mails:** Ein Betreff mit Umlauten stand danach in „Gesendete Elemente“ in kodierter Form. Das ist behoben.
+
+**Zu tun:** Nichts.
+
 ## v1.17.190 — 2026-12-27 — S/MIME: Nach einer Ablehnung wird nicht jeden Tag neu gefragt
 
 - **Zustimmung abgelehnt:** Lehnte ein Postfachinhaber die Zustimmung zu seinem Zertifikat ab, schickte das Gateway ihm bei „Automatisch erneuern“ jeden Tag eine neue Anfrage, auch nach dem Ablauf. Jetzt wird die Ablehnung gespeichert, und das Gateway fragt für dieses Zertifikat nicht mehr von selbst.
