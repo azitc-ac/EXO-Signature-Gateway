@@ -390,14 +390,29 @@ def _portal_rueckantwort(msg, recipients) -> bool:
 _CLIENT_SIGNIERT_FEHLER = "Mail vom Absender signiert, Verschlüsselung nicht möglich"
 
 
+def _regel_verlangt_enc(msg, sender, recipients) -> bool:
+    """Greift eine S/MIME-Regel „verschlüsseln“ für diese Mail? Für Stellen VOR dem Postfach-Filter: Regeln gelten nur für
+    Postfächer, deren Post das Gateway bearbeitet (Absender oder, bei „im Auftrag von“, die Von-Adresse)."""
+    import mailbox_match
+    cfg = {} if settings_store.nur_notbetrieb() else settings_store.get("MAILBOX_CONFIG") or {}
+    von = email.utils.parseaddr(str(msg.get("From") or ""))[1]
+    if not any(c.get("sig") or c.get("smime") for c in (mailbox_match.match_sender(cfg, a) or {} for a in (sender, von) if a)):
+        return False
+    return bool(_eval_smime_rules(sender, recipients)["encrypt"])
+
+
 def _client_wunsch_unerfuellbar(msg, sender, recipients, client_grund: str) -> bool:
-    """Vom Absender signiert, aber ausdrücklich Verschlüsselung gewünscht (Betreff-Kürzel oder Knopf): Das
+    """Vom Absender signiert, aber Verschlüsselung verlangt (Betreff-Kürzel, Knopf oder S/MIME-Regel): Das
     Gateway kann mit der Signatur des Absenders nicht zusätzlich verschlüsseln, ohne sie zu zerstören — also nie
     unverschlüsselt hinaus. Lässt sich die Art der Hülle nicht bestimmen, gilt dasselbe: Nur was sicher vom Absender
     verschlüsselt ist, geht mit diesem Wunsch weiter. Nicht bei der Standardwahl allein, nicht bei vom Absender verschlüsselter Post, nicht
-    bei fremden Absendern, nicht bei rein interner Post mit ENC_INTERN_NORMAL (dort gilt der Wunsch als normal)."""
-    return (client_grund != client_smime.VERSCHLUESSELT and (_client_enc_gewuenscht(msg) or _portal_rueckantwort(msg, recipients))
-            and _ist_eigener_absender(sender) and not _enc_intern_normal(msg, sender, recipients))
+    bei fremden Absendern, nicht bei rein interner Post mit ENC_INTERN_NORMAL (dort gilt der Wunsch als normal). Eine Regel
+    hält keine Termine auf: Beim Partner käme sonst keine Einladung mehr an."""
+    if (client_grund == client_smime.VERSCHLUESSELT or not _ist_eigener_absender(sender)
+            or _enc_intern_normal(msg, sender, recipients)):
+        return False
+    return bool(_client_enc_gewuenscht(msg) or _portal_rueckantwort(msg, recipients)
+                or (_regel_verlangt_enc(msg, sender, recipients) and not client_smime.ist_termin(msg)))
 
 
 def _verschluesselung_verlangt(msg, sender, recipients) -> bool:
@@ -456,15 +471,18 @@ def _durchreichen_melden(sender, recipients, was: str, rat: str) -> None:
     bilanz.eintragen(recipients, bilanz.ABGEWIESEN, f"{was}: Verschlüsselung nicht möglich, Meldung an den Absender")
 
 
-def _client_wunsch_melden(sender, recipients) -> None:
+def _client_wunsch_melden(sender, recipients, msg) -> None:
+    regel = not (_client_enc_gewuenscht(msg) or _portal_rueckantwort(msg, recipients))
     _send_ndr(sender, recipients, override_body=(
+        ("Deine IT hat festgelegt, dass diese Mail nur verschlüsselt gesendet wird.\n" if regel else "") +
         "Grund: In deinem Outlook ist ein eigenes Zertifikat eingerichtet. Damit war die Mail schon digital signiert, und "
         "der Mailserver verschlüsselt nur Mails, die noch nicht signiert sind.\n"
         "Öffne sie unter „Gesendete Elemente“ und wähle „Erneut senden“. Entferne vor dem Senden unter Datei → "
-        "Eigenschaften → Sicherheitseinstellungen den Haken „Digitale Signatur dieser Nachricht hinzufügen“. Wähle "
-        "„Verschlüsseln“ und sende. Der Mailserver signiert und verschlüsselt die Mail dann.\n"))
-    log.warning("Verschlüsselung von %s verlangt, die Mail ist vom Absender signiert — "
-                "nicht gesendet, Meldung an den Absender", sender)
+        "Eigenschaften → Sicherheitseinstellungen den Haken „Digitale Signatur dieser Nachricht hinzufügen“. "
+        + ("Sende sie dann" if regel else "Wähle „Verschlüsseln“ und sende") +
+        ". Der Mailserver signiert und verschlüsselt die Mail dann.\n"))
+    log.warning("Verschlüsselung von %s verlangt (%s), die Mail ist vom Absender signiert — "
+                "nicht gesendet, Meldung an den Absender", sender, "S/MIME-Regel" if regel else "Absender")
     stats.increment("smime_encrypt_fehler")
     bilanz.eintragen(recipients, bilanz.ABGEWIESEN,
                      "Client-Signatur, Verschlüsselung nicht möglich, Meldung an den Absender")
@@ -1506,7 +1524,7 @@ class SignatureHandler:
                 _oben = client_smime.oberste_ebene(msg)
                 if _oben and _intern_client.ist_intern(sender) and not _von_aussen:
                     if _client_wunsch_unerfuellbar(msg, sender, recipients, _oben):
-                        _client_wunsch_melden(sender, recipients)
+                        _client_wunsch_melden(sender, recipients, msg)
                         _audit("smime_encrypt_fehler", error=_CLIENT_SIGNIERT_FEHLER)
                         return "250 OK"
                     log.info("S/MIME des Absenders %s (%s) — unverändert weitergegeben", sender, _oben)
@@ -1670,7 +1688,7 @@ class SignatureHandler:
                     # ohne Signatur zugestellt — stattdessen Meldung (gleiche Entscheidung wie beim Durchreichen).
                     if (not loop_detector.is_signed(msg) and not _von_aussen
                             and _client_wunsch_unerfuellbar(msg, sender, recipients, client_smime.SIGNIERT)):
-                        _client_wunsch_melden(sender, recipients)
+                        _client_wunsch_melden(sender, recipients, msg)
                         _audit("smime_encrypt_fehler", error=_CLIENT_SIGNIERT_FEHLER)
                         return "250 OK"
 
@@ -1820,7 +1838,7 @@ class SignatureHandler:
             _client_grund = client_smime.grund(msg)
             if _client_grund:
                 if _client_wunsch_unerfuellbar(msg, sender, recipients, _client_grund):
-                    _client_wunsch_melden(sender, recipients)
+                    _client_wunsch_melden(sender, recipients, msg)
                     _audit("smime_encrypt_fehler", error=_CLIENT_SIGNIERT_FEHLER)
                     return "250 OK"
                 log.info("S/MIME des Absenders %s (%s) — unverändert weitergegeben", sender, _client_grund)

@@ -5,6 +5,13 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.221 — 2026-12-27 — Regel „Verschlüsseln“ gilt auch für Mails, die Outlook selbst signiert hat
+
+- **Vertraulichkeit:** Ist in Outlook ein eigenes Zertifikat eingerichtet, kommt die Mail schon signiert am Gateway an und lässt sich dort nicht mehr verschlüsseln. Verlangte eine automatische S/MIME-Regel die Verschlüsselung, ging sie bisher trotzdem lesbar hinaus. Jetzt wird sie nicht gesendet, und der Absender bekommt eine Nachricht mit dem Grund und dem Weg zur Lösung. Bei `#enc` und „Verschlüsseln“ gilt das schon seit v1.17.213.
+- Termine und Einladungen hält eine Regel nicht auf. Sie gehen weiter unverschlüsselt hinaus.
+
+**Zu tun:** Nur wenn du unter Einstellungen → S/MIME → Automatische S/MIME-Regeln eine Regel „Verschlüsseln“ hast und Mitarbeiter in Outlook mit einem eigenen Zertifikat signieren: Sag ihnen, dass sie diese Signatur bei den betroffenen Empfängern abschalten. Das Gateway signiert dann selbst.
+
 ## v1.17.220 — 2026-12-27 — Bedingungen für den Zertifikatsbezug stehen bei den rechtlichen Dokumenten
 
 - **Einstellungen → Lizenz & Konto → Rechtliche Dokumente** zeigt jetzt auch die Bedingungen für den Zertifikatsbezug, mit Fassung, Stand der Zustimmung und zum Nachlesen. Bisher fehlten sie dort, obwohl die Meldung zu einer abgelehnten Bestellung auf diese Liste verwies.

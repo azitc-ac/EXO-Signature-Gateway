@@ -309,6 +309,8 @@ Eingeschaltet stellt das Gateway solche Mails S/MIME-signiert, aber unverschlüs
 
 Ausgehende Mails automatisch verschlüsseln oder (nicht) signieren — abhängig von Absender und/oder Empfänger, zusätzlich zu den Betreff-Triggern. Adressen: exakte E-Mail oder `@example.com` (Domain); leer = alle. Eine Empfänger-Regel greift, wenn mindestens ein Empfänger passt. Priorität: Betreff-Trigger > „Nicht signieren"-Regel > „Signieren"-Regel.
 
+Eine Regel „Verschlüsseln“ gilt auch für Mails, die Outlook mit einem eigenen Zertifikat schon signiert hat. Das Gateway kann sie nicht zusätzlich verschlüsseln, ohne die Signatur zu zerstören. Es sendet sie deshalb nicht, und der Absender bekommt eine Nachricht mit dem Weg zur Lösung. Termine und Einladungen sind ausgenommen: Sie gehen unverschlüsselt hinaus, sonst käme beim Empfänger keine Einladung mehr an.
+
 ## Zertifikat ohne offenen Port 80 (DNS-Prüfung)
 
 Ohne offenen Port 80: Let's Encrypt prüft einen TXT-Record im DNS. Mit einem DNS-Provider legt das Gateway ihn selbst an, wartet, bis er auf allen autoritativen Nameservern steht, und entfernt ihn danach wieder — auch bei der automatischen Erneuerung. Fremde TXT-Records bleiben unberührt. Ohne Provider setzt du ihn von Hand.

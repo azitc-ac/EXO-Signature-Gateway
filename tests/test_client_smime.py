@@ -218,7 +218,7 @@ def test_empfaenger_mit_zertifikat_im_key_vault_bleibt_kandidat(anlage):
 
 # ── Grund nach dem Inhalt der Hülle (TNEF und .p7m ohne smime-type) ───────────
 
-def _cms(art, tmp_path):
+def _cms(art, tmp_path, klar=b"Content-Type: text/plain\r\n\r\nInhalt\r\n"):
     """Echte CMS-Hülle (DER): „enveloped“ verschlüsselt an ein Wegwerf-Zertifikat, „signed“ signiert damit."""
     import subprocess
     from datetime import datetime, timedelta, timezone
@@ -236,7 +236,6 @@ def _cms(art, tmp_path):
     c.write_bytes(cert.public_bytes(serialization.Encoding.PEM))
     k.write_bytes(key.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8,
                                     serialization.NoEncryption()))
-    klar = b"Content-Type: text/plain\r\n\r\nInhalt\r\n"
     cmd = (["openssl", "cms", "-encrypt", "-outform", "DER", "-aes256", str(c)] if art == "enveloped"
            else ["openssl", "cms", "-sign", "-nodetach", "-outform", "DER", "-signer", str(c), "-inkey", str(k)])
     return subprocess.run(cmd, input=klar, capture_output=True, check=True).stdout
@@ -478,3 +477,85 @@ def test_abwesenheitsantwort_mit_enc_im_fremden_betreff_geht_weiter(anlage):
     antwort = AUTOMATISCH.replace(b"auto-generated", b"auto-replied")
     assert _lauf("max@firma.example", "kunde@extern.example", _wunsch(antwort, betreff="Automatische Antwort: #enc Angebot")).startswith("250")
     assert meldungen == [] and len(anlage["zugestellt"]) == 1
+
+
+# ── S/MIME-Regel „verschlüsseln“ und eine Mail, die Outlook schon selbst signiert hat ──
+
+REGEL = [{"action": "encrypt", "sender": "", "recipient": "@extern.example", "mode": "and"}]
+
+
+@pytest.mark.parametrize("art", ["oben", "tnef", "teil", "unklar"])
+def test_regel_haelt_selbst_signierte_mail_an_und_sagt_warum(anlage, art):
+    koerper = {"oben": SIGNIERT_KOERPER, "teil": SIGNIERT_IM_TEIL, "unklar": UNKLAR}.get(art) or _tnef(anlage["mp"], KLAR_SIGNIERT_ALS_ANHANG)
+    anlage["werte"]["SMIME_AUTO_RULES"] = REGEL
+    meldungen = _mit_meldung(anlage)
+    assert _lauf("max@firma.example", "erika@extern.example", _wunsch(koerper, betreff="Vertrag")).startswith("250")
+    assert anlage["zugestellt"] == [], "trotz Regel lesbar hinausgegangen"
+    (s, text), = meldungen
+    assert s == "max@firma.example" and text.startswith("Deine IT hat festgelegt") and "schon digital signiert" in text
+    assert "Wähle „Verschlüsseln“" not in text, "bei einer Regel muss niemand etwas wählen"
+    assert _zeilen(anlage)[0][0] == "smime_encrypt_fehler"
+
+
+@pytest.mark.parametrize("regeln", [[], [{**REGEL[0], "recipient": "@anders.example"}], [{**REGEL[0], "action": "sign"}]],
+                         ids=["keine Regel", "Regel für andere", "Regel signieren"])
+def test_ohne_passende_regel_geht_dieselbe_mail_durch(anlage, regeln):
+    anlage["werte"]["SMIME_AUTO_RULES"] = regeln
+    meldungen = _mit_meldung(anlage)
+    assert _lauf("max@firma.example", "erika@extern.example", _wunsch(SIGNIERT_KOERPER, betreff="Vertrag")).startswith("250")
+    assert meldungen == [] and len(anlage["zugestellt"]) == 1
+
+
+def test_regel_laesst_vom_absender_verschluesselte_mail_durch(anlage):
+    anlage["werte"]["SMIME_AUTO_RULES"] = REGEL
+    meldungen = _mit_meldung(anlage)
+    assert _lauf("max@firma.example", "erika@extern.example", _wunsch(HUELLE, betreff="Vertrag")).startswith("250")
+    assert meldungen == [] and len(anlage["zugestellt"]) == 1
+
+
+def _signierter_termin(art, anlage, tmp_path):
+    klar = (b'Content-Type: multipart/signed; protocol="application/pkcs7-signature"; micalg=sha-256; boundary="S"\r\n\r\n--S\r\n'
+            + KALENDER + b'\r\n--S\r\nContent-Type: application/pkcs7-signature; name="smime.p7s"\r\n'
+            b"Content-Transfer-Encoding: base64\r\n\r\nAAAA\r\n--S--\r\n")
+    if art == "klar signiert":
+        return klar
+    if art == "tnef":
+        return _tnef(anlage["mp"], klar)
+    if art == "kopf":
+        return b"Content-Class: urn:content-classes:calendarmessage\r\n" + SIGNIERT_KOERPER
+    import base64
+    huelle = base64.encodebytes(_cms("signed", tmp_path, KALENDER)).replace(b"\n", b"\r\n")
+    return (b'Content-Type: application/pkcs7-mime; smime-type=signed-data; name="smime.p7m"\r\n'
+            b"Content-Transfer-Encoding: base64\r\n\r\n" + huelle)
+
+
+@pytest.mark.parametrize("art", ["unsigniert", "klar signiert", "huelle", "tnef", "kopf"])
+def test_termin_geht_trotz_regel_durch(anlage, tmp_path, art):
+    """Sonst käme beim Partner keine Einladung mehr an."""
+    koerper = KALENDER if art == "unsigniert" else _signierter_termin(art, anlage, tmp_path)
+    anlage["werte"]["SMIME_AUTO_RULES"] = REGEL
+    meldungen = _mit_meldung(anlage)
+    assert _lauf("max@firma.example", "erika@extern.example", _wunsch(koerper, betreff="Besprechung")).startswith("250")
+    assert meldungen == [] and len(anlage["zugestellt"]) == 1
+
+
+def test_signierter_termin_mit_ausdruecklichem_wunsch_wird_angehalten(anlage, tmp_path):
+    """Die Ausnahme gilt nur gegenüber der Regel, nicht gegenüber #enc."""
+    anlage["werte"]["SMIME_AUTO_RULES"] = REGEL
+    meldungen = _mit_meldung(anlage)
+    assert _lauf("max@firma.example", "erika@extern.example", _wunsch(_signierter_termin("huelle", anlage, tmp_path))).startswith("250")
+    assert anlage["zugestellt"] == [] and len(meldungen) == 1
+
+
+@pytest.mark.parametrize("fall", ["nicht eingeschaltet", "fremder absender", "rein intern"])
+def test_regel_haelt_nur_post_eingeschalteter_postfaecher_an(anlage, fall):
+    """Die Prüfung läuft vor dem Postfach-Filter. Normale Post solcher Absender wendet auch keine Regel an."""
+    anlage["werte"]["SMIME_AUTO_RULES"] = [{**REGEL[0], "recipient": ""}]
+    anlage["werte"]["ENC_INTERN_NORMAL"] = True
+    von, an = {"nicht eingeschaltet": ("erika@firma.example", "kunde@extern.example"),
+               "fremder absender": ("kunde@extern.example", "max@firma.example"),
+               "rein intern": ("max@firma.example", "erika@firma.example")}[fall]
+    meldungen = _mit_meldung(anlage)
+    inhalt = _wunsch(SIGNIERT_KOERPER, betreff="Vertrag", an=an).replace(b"From: max@firma.example", b"From: " + von.encode())
+    assert _lauf(von, an, inhalt).startswith("250")
+    assert meldungen == [], "Mail eines Postfachs angehalten, für das keine Regel gilt"

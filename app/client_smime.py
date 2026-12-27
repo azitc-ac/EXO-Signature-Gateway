@@ -131,3 +131,40 @@ def grund(msg: email.message.Message) -> str:
         if g:
             return g
     return ""
+
+
+def _hat_kalender(msg: email.message.Message) -> bool:
+    return any(t.get_content_type().lower() == "text/calendar" for t in msg.walk())
+
+
+def ist_termin(msg: email.message.Message) -> bool:
+    """Termin, Einladung oder Antwort darauf, auch in einer Signatur des Absenders verpackt: offen, in der CMS-Hülle oder als
+    TNEF-Anhang. Im Zweifel (nicht lesbar) False."""
+    if "calendarmessage" in str(msg.get("Content-Class") or "").lower() or _hat_kalender(msg):
+        return True
+    for teil in msg.walk():
+        ct = teil.get_content_type().lower()
+        if ct not in (*_PKCS7, "application/ms-tnef") and not _name(teil).endswith(".p7m"):
+            continue
+        try:
+            daten = teil.get_payload(decode=True) or b""
+            if ct == "application/ms-tnef":
+                from tnefparse import TNEF
+                huellen = [bytes(getattr(a, "data", None) or b"") for a in TNEF(daten).attachments or []]
+            else:
+                huellen = [daten]
+        except Exception:                                   # noqa: BLE001
+            continue
+        if any(_hat_kalender(email.message_from_bytes(h)) for roh in huellen for h in (roh, _cms_inhalt(roh))):
+            return True
+    return False
+
+
+def _cms_inhalt(daten: bytes) -> bytes:
+    """Der signierte Inhalt einer CMS-Hülle, leer ohne lesbaren."""
+    try:
+        from asn1crypto import cms
+        h = cms.ContentInfo.load(daten)
+        return bytes(h["content"]["encap_content_info"]["content"].native or b"") if h["content_type"].native == "signed_data" else b""
+    except Exception:                                       # noqa: BLE001
+        return b""
