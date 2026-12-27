@@ -566,6 +566,8 @@ DEFAULTS: dict = {
     # {SHA-256-Fingerabdruck: Bezeichnung}. Ergaenzt Microsofts Wurzelspeicher
     # um alles, was dort fehlt — etwa eine firmeneigene CA. Siehe trust_store.
     "TRUSTED_ISSUERS": {},
+    # Ab Werk freigegebene Aussteller (trust_store.AB_WERK), die der Betreiber entfernt hat: Fingerabdrücke.
+    "TRUST_WERK_ENTFERNT": [],
     # Woher kommt die Liste vertrauenswuerdiger Aussteller, und was passiert mit
     # dem, was nicht darin steht? Vorgaben so gesetzt, dass der Normalfall ohne
     # Zutun laeuft: bekannte Trustcenter werden angenommen, alles andere wartet.

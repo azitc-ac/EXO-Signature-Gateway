@@ -42,7 +42,8 @@ das hier durchfällt, hätte beim Empfänger ohnehin eine Warnung ausgelöst.
 Sectigo, DigiCert, SwissSign, Certum, HARICA und SSL.com sind in
 Microsofts Liste — CASTLE nicht. Da das Gateway seine eigenen Zertifikate über
 CASTLE bezieht, wäre der Bestand ohne Vorbelegung ab der ersten Nachricht
-blockiert. Der Aussteller der Produktivumgebung ist deshalb ab Werk freigegeben.
+blockiert. Der Aussteller der Produktivumgebung ist deshalb ab Werk freigegeben. Der
+Betreiber kann das zurücknehmen (`TRUST_WERK_ENTFERNT`); es bleibt über Updates so.
 
 ⚠️ FEHLT DIE LISTE, WIRD NICHTS AUTOMATISCH FREIGEGEBEN
 -------------------------------------------------------
@@ -240,42 +241,71 @@ def wurzeln(jetzt: datetime | None = None) -> dict[str, str]:
 
 
 def freigaben() -> dict[str, str]:
-    """Örtliche Freigaben des Betreibers, samt der ab Werk gesetzten."""
+    """Örtliche Freigaben des Betreibers, samt der ab Werk gesetzten, die er nicht entfernt hat."""
+    weg = werk_entfernt()
     eigene = settings_store.get("TRUSTED_ISSUERS") or {}
-    return {**AB_WERK, **{k.upper(): v for k, v in eigene.items()}}
+    return {**{fp: n for fp, n in AB_WERK.items() if fp not in weg}, **{k.upper(): v for k, v in eigene.items()}}
+
+
+def werk_entfernt() -> set[str]:
+    """Fingerabdrücke der ab Werk gesetzten Aussteller, die der Betreiber entfernt hat."""
+    return {str(fp).upper() for fp in settings_store.get("TRUST_WERK_ENTFERNT") or []} & set(AB_WERK)
 
 
 def freigaben_liste() -> list[dict]:
-    """Die Freigaben für die Oberfläche, eigene zuerst, je Liste nach Namen.
-
-    Ein ab Werk gesetzter Aussteller erscheint nur als solcher, auch wenn er
-    zusätzlich von Hand freigegeben wurde: Zurücknehmen bliebe ohne Wirkung.
-    """
+    """Die Freigaben für die Oberfläche, eigene zuerst, je Liste nach Namen. Ein ab Werk gesetzter Aussteller
+    erscheint nur als solcher, auch wenn er zusätzlich von Hand freigegeben wurde. Entfernt bleibt er mit
+    `entfernt` in der Liste, damit er sich dort wieder freigeben lässt."""
+    gelten = freigaben()
     eintraege = [{"fingerabdruck": fp, "bezeichnung": name.removesuffix(" (freigegeben)"),
-                  "ab_werk": fp in AB_WERK} for fp, name in freigaben().items()]
+                  "ab_werk": fp in AB_WERK, "entfernt": fp not in gelten} for fp, name in {**AB_WERK, **gelten}.items()]
     return sorted(eintraege, key=lambda e: (e["ab_werk"], e["bezeichnung"].lower()))
 
 
 def freigeben(abdruck: str, bezeichnung: str) -> None:
-    settings_store.aendern("TRUSTED_ISSUERS",
-                           lambda alt: {**(alt or {}), abdruck.upper(): bezeichnung})
+    fp = abdruck.upper()
+    if fp in AB_WERK:
+        settings_store.aendern("TRUST_WERK_ENTFERNT", lambda alt: [x for x in alt or [] if str(x).upper() != fp])
+    else:
+        settings_store.aendern("TRUSTED_ISSUERS", lambda alt: {**(alt or {}), fp: bezeichnung})
     log.info("Aussteller freigegeben: %s (%s)", bezeichnung, abdruck[:16])
 
 
 def freigabe_zuruecknehmen(abdruck: str) -> bool:
-    """Örtliche Freigabe entfernen; False, wenn es sie nicht gibt.
+    """Freigabe entfernen, eigene wie ab Werk gesetzte; False, wenn es sie nicht gibt.
 
     Wirkt auf künftige Entscheidungen (`entscheiden`, `bewerten`). Der Bestand an
     Empfängerzertifikaten bleibt unberührt: Beim Verschlüsseln wird der Aussteller
-    nicht noch einmal geprüft. Ab Werk gesetzte Aussteller stehen nicht in der
-    Einstellung und lassen sich deshalb nicht zurücknehmen.
+    nicht noch einmal geprüft. Ein ab Werk gesetzter Aussteller wird in
+    `TRUST_WERK_ENTFERNT` gemerkt, sonst käme er mit jedem Start wieder.
     """
     fp = abdruck.upper()
+    werk = fp in AB_WERK and settings_store.aendern(
+        "TRUST_WERK_ENTFERNT", lambda alt: sorted({*(str(x).upper() for x in alt or []), fp}))
     weg = settings_store.aendern(
         "TRUSTED_ISSUERS", lambda alt: {k: v for k, v in (alt or {}).items() if k.upper() != fp})
-    if weg:
+    if weg or werk:
         log.info("Freigabe zurückgenommen: %s", fp[:16])
-    return weg
+    return weg or werk
+
+
+def castle_bezug() -> dict:
+    """Wo CASTLE als Bezugsweg eingestellt ist: {"vorgabe": bool, "postfaecher": Anzahl mit S/MIME}. Nur lokal."""
+    import ca_backends
+    ca = settings_store.get("CA_USER_CONFIG") or {}
+    postfaecher = sum(1 for adresse, cfg in (settings_store.get("MAILBOX_CONFIG") or {}).items()
+                      if isinstance(cfg, dict) and cfg.get("smime") and ca_backends.bezugsweg(ca.get(adresse)) == "castle_acme")
+    return {"vorgabe": (settings_store.get("SMIME_AUTO_ENROLL_CA") or "").strip() == "castle_acme", "postfaecher": postfaecher}
+
+
+def folgen(abdruck: str) -> dict | None:
+    """Was am Entfernen eines ab Werk gesetzten Ausstellers hängt — für die Rückfrage. None für eigene Freigaben.
+    Liest die Zertifikate aller Postfächer, deshalb erst auf den Klick hin."""
+    if abdruck.upper() not in AB_WERK:
+        return None
+    import smime_store
+    zertifikate = sum(1 for c in smime_store.list_certs() if not c.get("expired") and "CASTLE" in str(c.get("issuer") or "").upper())
+    return {**castle_bezug(), "zertifikate": zertifikate}
 
 
 def abdruck(cert: x509.Certificate) -> str:

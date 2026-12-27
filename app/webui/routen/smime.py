@@ -1087,16 +1087,32 @@ async def api_smime_wartend_verwerfen(fingerabdruck: str, _=Depends(_require_adm
 
 @router.get("/api/smime/aussteller")
 async def api_smime_aussteller(_=Depends(_require_admin)):
-    """Freigegebene Aussteller: eigene und ab Werk gesetzte."""
+    """Freigegebene Aussteller: eigene und ab Werk gesetzte, auch entfernte."""
     import trust_store
     return JSONResponse({"aussteller": trust_store.freigaben_liste()})
+
+
+@router.get("/api/smime/aussteller/{fingerabdruck}/folgen")
+async def api_smime_aussteller_folgen(fingerabdruck: str, _=Depends(_require_admin)):
+    """Was am Entfernen hängt, für die Rückfrage: Bezugsweg und Zertifikate der Postfächer."""
+    import trust_store
+    return JSONResponse({"folgen": await asyncio.to_thread(trust_store.folgen, fingerabdruck)})
+
+
+@router.post("/api/smime/aussteller/{fingerabdruck}/freigeben")
+async def api_smime_aussteller_wieder_freigeben(fingerabdruck: str, _=Depends(_require_admin)):
+    """Einen entfernten Aussteller ab Werk wieder freigeben. Andere kommen nur über ein wartendes Zertifikat hinein."""
+    import trust_store
+    fp = fingerabdruck.upper()
+    if fp not in trust_store.AB_WERK:
+        raise HTTPException(404, "nicht gefunden")
+    trust_store.freigeben(fp, trust_store.AB_WERK[fp])
+    return JSONResponse({"ok": True})
 
 
 @router.delete("/api/smime/aussteller/{fingerabdruck}")
 async def api_smime_aussteller_zuruecknehmen(fingerabdruck: str, _=Depends(_require_admin)):
     import trust_store
-    if fingerabdruck.upper() in trust_store.AB_WERK:
-        raise HTTPException(409, "Dieser Aussteller ist ab Werk gesetzt und lässt sich nicht zurücknehmen")
     if not trust_store.freigabe_zuruecknehmen(fingerabdruck):
         raise HTTPException(404, "nicht gefunden")
     return JSONResponse({"ok": True})

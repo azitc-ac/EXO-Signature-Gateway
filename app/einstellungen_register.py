@@ -386,6 +386,7 @@ REGISTER: dict[str, E] = {
     "TEMPLATE_POLICIES": E(art=STRUKTUR, ort="mailboxes.html"),
     "TENANT_DOMAIN": E(art=OPTION, ort="/api/setup/exo-connector"),
     "TENANT_ID": E(art=OPTION, ort="/api/license/hub/{aktion}"),
+    "TRUST_WERK_ENTFERNT": E(art=STRUKTUR, ort="/api/smime/aussteller"),
     "TRUSTED_ISSUERS": E(art=STRUKTUR, ort="/api/smime/wartend/{fingerabdruck}/freigeben"),
     "TRUST_AUTO_KNOWN": E(art=OPTION, ort="settings_smime.html"),
     "TRUST_MS_ROOTS": E(art=OPTION, ort="settings_smime.html"),

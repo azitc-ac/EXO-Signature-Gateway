@@ -22,10 +22,10 @@ ERWEITERT = "localStorage.setItem('advsec_einstellungen', '1'); _initAdv('einste
 
 @pytest.fixture(autouse=True)
 def freigaben_zuruecksetzen():
-    vorher = dict(settings_store.get("TRUSTED_ISSUERS") or {})
-    settings_store.update({"TRUSTED_ISSUERS": {}})
+    vorher = {k: settings_store.get(k) for k in ("TRUSTED_ISSUERS", "TRUST_WERK_ENTFERNT")}
+    settings_store.update({"TRUSTED_ISSUERS": {}, "TRUST_WERK_ENTFERNT": []})
     yield
-    settings_store.update({"TRUSTED_ISSUERS": vorher})
+    settings_store.update(vorher)
 
 
 def _pem(adresse: str) -> bytes:
@@ -47,7 +47,7 @@ def test_liste_trennt_eigene_und_ab_werk():
     trust_store.freigeben(EIGENER, "Beispiel-CA (freigegeben)")
     trust_store.freigeben(AB_WERK, "zusätzlich von Hand")
     liste = {e["fingerabdruck"]: e for e in trust_store.freigaben_liste()}
-    assert liste[EIGENER] == {"fingerabdruck": EIGENER, "bezeichnung": "Beispiel-CA", "ab_werk": False}
+    assert liste[EIGENER] == {"fingerabdruck": EIGENER, "bezeichnung": "Beispiel-CA", "ab_werk": False, "entfernt": False}
     assert liste[AB_WERK]["ab_werk"] is True
 
 
@@ -75,7 +75,7 @@ def test_routen_nur_fuer_verwalter():
     from webui.deps import _require_admin
     from webui.routen import smime
     routen = [r for r in smime.router.routes if r.path.startswith("/api/smime/aussteller")]
-    assert {m for r in routen for m in r.methods} == {"GET", "DELETE"}
+    assert {m for r in routen for m in r.methods} == {"GET", "POST", "DELETE"}
     for r in routen:
         assert _require_admin in [d.call for d in r.dependant.dependencies], r.path
 
@@ -87,10 +87,7 @@ def test_freigabe_in_der_oberflaeche_zuruecknehmen(seite):  # noqa: F811
     zeilen = pg.locator("#aussteller-tbody tr")
     zeilen.nth(1).wait_for()
     assert "Beispiel <b>CA</b>" in zeilen.nth(0).inner_text()
-    werk = zeilen.filter(has_text="ab Werk")
-    assert werk.count() == 1 and werk.locator("button").count() == 0
-    antwort = pg.evaluate("fp => sendJSON('DELETE', '/api/smime/aussteller/' + fp)", AB_WERK)
-    assert not antwort["ok"] and antwort["http"] == 409
+    assert zeilen.filter(has_text="ab Werk").count() == 1
     zeilen.nth(0).get_by_role("button", name="Freigabe zurücknehmen").click()
     pg.locator("#aussteller-result", has_text="Freigabe zurückgenommen.").wait_for()
     pg.locator("#aussteller-tbody", has_text="noch keinen Aussteller").wait_for()

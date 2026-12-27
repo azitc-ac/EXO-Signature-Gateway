@@ -746,6 +746,24 @@ def _erneuerung_gescheitert() -> dict:
                   "S/MIME → beim Postfach „Zurücksetzen“, dann das Zertifikat neu bestellen.")
 
 
+def _castle_ohne_freigabe() -> dict:
+    """Ist die Freigabe für CASTLE entfernt, CASTLE aber noch als Bezugsweg eingestellt? Bestellt wird trotzdem;
+    die eigene Prüfung eingehender Signaturen erkennt solche Zertifikate aber nicht mehr an. Nur lokal."""
+    import trust_store
+    name = "Bezugsweg CASTLE passt zu den freigegebenen Ausstellern"
+    if not trust_store.werk_entfernt():
+        return _punkt(name, OK, "CASTLE ist als Aussteller freigegeben.")
+    bezug = trust_store.castle_bezug()
+    if not bezug["vorgabe"] and not bezug["postfaecher"]:
+        return _punkt(name, OK, "Die Freigabe ist zurückgenommen, CASTLE ist nirgends als Bezugsweg eingestellt.")
+    wo = (["als Vorgabe für neue Postfächer"] if bezug["vorgabe"] else []) \
+        + ([f"bei {_zahl(bezug['postfaecher'], 'Postfach', 'Postfächern')}"] if bezug["postfaecher"] else [])
+    return _punkt(name, OFFEN, f"Die Freigabe für CASTLE ist zurückgenommen, als Bezugsweg ist es aber noch eingestellt: {' und '.join(wo)}. "
+                  "Zertifikate werden dort weiter bestellt. Mails von außen mit CASTLE-Signatur gelten als nicht bestätigt.",
+                  "Einstellungen → S/MIME → „So kommen neue Postfächer zu ihrem Zertifikat“ umstellen und unter S/MIME je Postfach "
+                  "einen anderen Bezugsweg wählen, oder CASTLE unter „Freigegebene Aussteller“ wieder freigeben.")
+
+
 def _bestand_durchsicht() -> dict:
     """Liegen Empfängerzertifikate von vor v1.10.115 ohne bekannten Aussteller
     im Bestand? Sie konnten ungeprüft hineingekommen sein; die Nachprüfung
@@ -1969,7 +1987,7 @@ PRUEFUNGEN = (_aussenadresse, _tls, _listener_zertifikate, _tls_neustart, _anmel
               _ablauf_ohne_erneuerung, _postfach_abgleich, _erneuerung_gescheitert,
               _admin_passwort, _update_dienst, _fair_use, _wartende_zertifikate, _tls_rueckweg, _direktversand_probe, _dmarc_berichte,
               _smime_regeln_stand,
-              _bestand_durchsicht, _tenant_herkunft, _quell_ip_liste, _exo_erkennung,
+              _bestand_durchsicht, _castle_ohne_freigabe, _tenant_herkunft, _quell_ip_liste, _exo_erkennung,
               _tenant_ohne_kennung_anhaltend, _quell_ip_liste_leer, _graph_rueckfall,
               _csp_berichte, _notbetrieb_lokal, _debug_aufzeichnung, _notbetrieb_passphrase, _notbetrieb_kopie_verschluesselt, _teams_katalog_signatur, _teams_katalog_notfall)
 
@@ -2013,6 +2031,7 @@ NUR_MIT_GATEWAY = {
     "_notbetrieb_kopie_verschluesselt": "Notbetrieb-Kopie verschlüsselt",
     "_wartende_zertifikate": "Wartende Empfängerzertifikate",
     "_bestand_durchsicht": "Empfängerzertifikate ohne Aussteller",
+    "_castle_ohne_freigabe": "Bezugsweg und Aussteller von Zertifikaten",
 }
 
 

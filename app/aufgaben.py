@@ -144,6 +144,9 @@ AUFGABEN: tuple[Aufgabe, ...] = (
     Aufgabe("bestand-durchsicht", "Empfängerzertifikate ohne bekannten Aussteller durchsehen",
             abnahme._bestand_durchsicht, "/smime#durchsicht",
             seit="1.10.115"),
+    # Zustand aus zwei Einstellungen, kein Nachholschritt nach einem Update → ohne `seit`.
+    Aufgabe("castle-freigabe", "CASTLE ist Bezugsweg, aber nicht mehr freigegeben",
+            abnahme._castle_ohne_freigabe, "/settings/smime#aussteller-freigaben"),
     # Manifest des Verfassen-Add-ins geändert (interne Signatur, geteilte
     # Postfächer) — jede Installation muss es im Admin Center neu bestätigen.
     Aufgabe("addin-fassung", "Verfassen-Add-in im Admin Center aktualisieren",

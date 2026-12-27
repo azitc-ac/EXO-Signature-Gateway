@@ -5,6 +5,14 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.205 — 2026-12-27 — Die ab Werk gesetzte Freigabe für CASTLE lässt sich zurücknehmen
+
+- **Einstellungen → S/MIME → „Freigegebene Aussteller“:** Der ab Werk freigegebene Aussteller „CASTLE Platform IRE1“ hat jetzt wie die eigenen den Knopf „Freigabe zurücknehmen“. Das bleibt auch nach Updates so. „Wieder freigeben“ steht danach an derselben Stelle.
+- **Rückfrage mit den Folgen:** Sie nennt, ob CASTLE als Bezugsweg eingestellt ist und wie viele Postfächer Zertifikate von dort haben. Bestellen, Erneuern und Signieren mit CASTLE funktionieren ohne die Freigabe weiter. Mails von außen mit CASTLE-Signatur bekommen den Vermerk „Absender nicht bestätigt“, und neue Zertifikate daraus warten auf eine Entscheidung.
+- **Neue Aufgabe „CASTLE ist Bezugsweg, aber nicht mehr freigegeben“:** Sie erscheint, solange beides nicht zusammenpasst.
+
+**Zu tun:** Nichts. CASTLE bleibt freigegeben, solange du es nicht änderst.
+
 ## v1.17.204 — 2026-12-27 — Vermerke wie „[verschlüsselt]“ stehen ab Werk hinter dem Betreff
 
 - **Geändert: Standard der „Indikator-Position“ ist jetzt „Hinten“.** So bleibt der Anfang des Betreffs lesbar, auch in schmalen Listen am Telefon. Das gilt für neue Installationen. Eine bestehende behält ihre Einstellung. Steht sie auf „Vorne“, erscheint daran jetzt „geändert, Standard: Hinten“.

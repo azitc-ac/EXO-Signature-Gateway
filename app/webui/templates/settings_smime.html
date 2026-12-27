@@ -675,7 +675,7 @@
   </div>
 
   <div id="aussteller-freigaben" style="border-top:1px solid #f0f0f0;margin-top:16px;padding-top:14px">
-    <h3 style="margin:0 0 6px">Von dir freigegebene Aussteller</h3>
+    <h3 style="margin:0 0 6px">Freigegebene Aussteller</h3>
     <p class="hint" style="margin:0 0 10px">
       Nimmst du eine Freigabe zurück, gelten für neue Zertifikate dieses Ausstellers wieder die Schalter oben. Bereits übernommene Zertifikate bleiben und werden weiter zum Verschlüsseln benutzt; löschen kannst du sie auf der <a href="/smime">S/MIME-Seite</a>.
     </p>
@@ -741,10 +741,13 @@ async function ausstellerLaden() {
   if (!d.ok) { tabelleHinweis(tb, 2, 'Liste nicht abrufbar: ' + esc(errText(d)), true); return; }
   let eigene = '', abWerk = '';
   for (const a of d.aussteller) {
-    const rechts = a.ab_werk ? '<span class="muted">ab Werk, bleibt immer</span>'
+    const rechts = a.entfernt
+      ? '<button type="button" class="btn secondary btn-sm" onclick="ausstellerFreigeben(\'' + escJsAttr(a.fingerabdruck)
+        + '\', this)">Wieder freigeben</button>'
       : '<button type="button" class="btn danger btn-sm" onclick="ausstellerZuruecknehmen(\'' + escJsAttr(a.fingerabdruck)
         + '\', this)">Freigabe zurücknehmen</button>';
-    const zeile = `<tr><td style="overflow-wrap:anywhere">${esc(a.bezeichnung)}
+    const herkunft = a.entfernt ? ' <span class="muted">ab Werk, Freigabe zurückgenommen</span>' : a.ab_werk ? ' <span class="muted">ab Werk</span>' : '';
+    const zeile = `<tr><td style="overflow-wrap:anywhere">${esc(a.bezeichnung)}${herkunft}
       <div class="hint" title="SHA-256: ${escAttr(a.fingerabdruck)}">Fingerabdruck ${esc(a.fingerabdruck.slice(0, 12))}…</div></td>
       <td style="text-align:right">${rechts}</td></tr>`;
     if (a.ab_werk) abWerk += zeile; else eigene += zeile;
@@ -754,10 +757,29 @@ async function ausstellerLaden() {
   tb.insertAdjacentHTML('beforeend', abWerk);
 }
 
+// Was am Aussteller ab Werk hängt, als Absatz für die Rückfrage.
+function _ausstellerFolgenText(f) {
+  if (!f) return '';
+  const n = (z, eins, viele) => z === 1 ? '1 ' + eins : z + ' ' + viele;
+  const teile = [];
+  if (f.vorgabe) teile.push('CASTLE ist als Bezugsweg für neue Postfächer eingestellt.');
+  if (f.postfaecher) teile.push(n(f.postfaecher, 'Postfach bezieht', 'Postfächer beziehen') + ' Zertifikate von CASTLE.');
+  if (f.zertifikate) teile.push(n(f.zertifikate, 'Postfach hat', 'Postfächer haben') + ' ein gültiges CASTLE-Zertifikat.');
+  return teile.length ? teile.join(' ') + ' Bestellen, Erneuern und Signieren funktionieren weiter.\n\n' : '';
+}
+
+async function ausstellerFreigeben(fingerabdruck, btn) {
+  const d = await knopfAktion(btn, null, () => postJSON('/api/smime/aussteller/' + encodeURIComponent(fingerabdruck) + '/freigeben', {}));
+  showMsg('aussteller-result', d.ok ? 'Wieder freigegeben.' : 'Nicht freigegeben: ' + errText(d), d.ok);
+  if (d.ok) await ausstellerLaden();
+}
+
 async function ausstellerZuruecknehmen(fingerabdruck, btn) {
-  if (!confirm('Freigabe zurücknehmen?\n\nBereits übernommene Zertifikate dieses Ausstellers bleiben und werden '
-             + 'weiter benutzt. Für neue gelten wieder die Schalter oben. Signaturen eingehender Mails gelten als nicht '
-             + 'bestätigt, sofern der Aussteller nicht auch über Microsofts Liste bekannt ist.')) return;
+  const f = await knopfAktion(btn, null, () => getJSON('/api/smime/aussteller/' + encodeURIComponent(fingerabdruck) + '/folgen'));
+  if (!f.ok) { showMsg('aussteller-result', 'Folgen nicht zu ermitteln, nichts geändert: ' + errText(f), false); return; }
+  if (!confirm('Freigabe zurücknehmen?\n\n' + _ausstellerFolgenText(f.folgen) + 'Bereits übernommene Zertifikate dieses Ausstellers bleiben und werden '
+             + 'weiter benutzt. Für neue gelten wieder die Schalter oben. Mails von außen mit einer Signatur '
+             + 'dieses Ausstellers bekommen den Vermerk „Absender nicht bestätigt“, sofern er nicht auch über Microsofts Liste bekannt ist.')) return;
   const d = await knopfAktion(btn, null, () => sendJSON('DELETE', '/api/smime/aussteller/' + encodeURIComponent(fingerabdruck)));
   showMsg('aussteller-result', d.ok ? 'Freigabe zurückgenommen.' : 'Nicht zurückgenommen: ' + errText(d), d.ok);
   if (d.ok) await ausstellerLaden();
