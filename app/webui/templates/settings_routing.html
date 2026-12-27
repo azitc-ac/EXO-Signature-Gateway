@@ -77,18 +77,20 @@
   <h2>Ausnahmen</h2>
   <p id="ausnahmen-satz" style="font-size:13px;margin:0 0 10px">Alle Post geht an Exchange Online.</p>
   {# Welche Regel in welchem Rückweg wirkt, entscheiden reinject._senden (Domäne, extern: nur smtp)
-     und handler.py (Absender-Tenant: jeder Rückweg). #}
+     und handler.py (Absender-Tenant: jeder Rückweg). In den Graph-Modi bietet die Karte deshalb nur die
+     Weiterleitung fremder Tenants an; gewarnt wird nur, wenn eine gespeicherte Ausnahme nicht wirkt (laden()). #}
+  {% set nur_tenant = reinject_mode not in ("smtp", "addin") %}
   <div style="margin:0 0 14px">
-    {% if reinject_mode == "smtp" %}
-    {# Hier wirken alle Regelarten — nichts zu melden. #}
-    {% elif reinject_mode == "addin" %}
+    {% if reinject_mode == "addin" %}
     {% call statuszeile('regeln-rueckweg', 'warnung') %}Betriebsart: <strong>Nur Add-in</strong>. Es läuft keine Post durch das Gateway, deshalb wirkt hier keine Regel. <a href="/setup#step-mode">Betriebsart ändern</a>{% endcall %}
-    {% else %}
-    {% call statuszeile('regeln-rueckweg', 'warnung') %}Rückweg: <strong>{{ {"graph": "Graph-only", "graph_plus": "Graph++"}.get(reinject_mode, reinject_mode) }}</strong>. Es wirkt nur die Regel nach Absender-Tenant. Regeln für Empfängerdomänen und externe Empfänger gelten erst mit „SMTP Port 25“; bis dahin geht diese Post an Exchange Online. <a href="/setup#step-mode">Betriebsart ändern</a>{% endcall %}
+    {% elif nur_tenant %}
+    <div id="ausnahmen-wirkungslos" hidden></div>
+    <p class="hint" id="ausnahmen-nur-smtp" style="margin:0">Ausnahmen nach Empfängerdomäne und für externe Empfänger gibt es nur in der Betriebsart „SMTP Port 25“. <a href="/setup#step-mode">Zur Betriebsart</a></p>
     {% endif %}
   </div>
   <button type="button" class="btn secondary" id="ausnahme-btn" onclick="ausnahmenZeigen()">Ausnahme anlegen</button>
   <div id="ausnahmen-block" data-aufdecken hidden>
+  <div id="ausnahme-domaene"{% if nur_tenant %} hidden{% endif %}>
   <h3 style="font-size:14px;margin:14px 0 6px">Nach Empfängerdomäne</h3>
   <p class="hint" style="margin:0 0 8px">
     Post an diese Domänen geht an den gewählten Zielserver statt an Exchange Online, so wie
@@ -105,7 +107,7 @@
       </tbody>
     </table>
   </div>
-  <div style="margin-top:12px">
+  <div style="margin-top:12px"{% if nur_tenant %} hidden{% endif %}>
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px 12px;align-items:end">
       <div>
         <label for="neu-route-domain" style="display:block;margin:0 0 3px;font-size:12px;color:#555">Empfängerdomäne</label>
@@ -122,9 +124,11 @@
         <span id="route-btn-hinweis" style="font-size:12px"></span>
       </div>
     </div>
-    <div id="neu-route-result" style="display:none;margin-top:10px"></div>
+  </div>
+  <div id="neu-route-result" style="display:none;margin-top:10px"></div>
   </div>
 
+  <div id="ausnahme-extern"{% if nur_tenant %} hidden{% endif %}>
   <h3 style="font-size:14px;margin:22px 0 6px;border-top:1px solid #e2e8f0;padding-top:16px">Externe Empfänger</h3>
   <p class="hint" style="margin:0 0 8px">
       Post an Adressen außerhalb deiner Domänen, für die keine Domänenregel greift, geht an den gewählten Zielserver. Interne Empfänger bleiben bei Exchange Online. Eine einzelne externe Domäne nimmst du aus, indem du für sie oben die Regel Exchange Online anlegst. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#externe-post-ohne-domänenregel" target="_blank" rel="noopener">Mehr dazu</a>
@@ -143,9 +147,11 @@
   </div>
   <div id="extern-ruht" style="font-size:12px;margin-top:6px"></div>
   <div id="extern-result" style="display:none;margin-top:10px"></div>
+  </div>
 
-  <div id="tenant-regel" data-adv="einstellungen" style="display:none">
-  <h3 style="font-size:14px;margin:22px 0 6px;border-top:1px solid #e2e8f0;padding-top:16px">Nach Absender-Tenant</h3>
+  <div id="tenant-regel"{% if not nur_tenant %} data-adv="einstellungen" style="display:none"{% endif %}>
+  {% if nur_tenant %}<h3 style="font-size:14px;margin:14px 0 6px">Post eines fremden Tenants weiterreichen</h3>
+  {% else %}<h3 style="font-size:14px;margin:22px 0 6px;border-top:1px solid #e2e8f0;padding-top:16px">Nach Absender-Tenant</h3>{% endif %}
   <p class="hint" id="tenant-eingefroren" style="margin:0 0 6px">Eingefroren: Es kommen keine neuen Funktionen dazu; Fehler- und Sicherheitskorrekturen bleiben.</p>
   <p class="hint" style="margin:0 0 8px">
       Post aus einem anderen Microsoft-365-Tenant weist das Gateway sonst ab. Steht der Tenant hier, geht seine Post vor jeder Bearbeitung unverändert an den Zielserver. Erkannt wird er an der Tenant-Kennung im Kopf (<code>X-MS-Exchange-CrossTenant-Id</code>), nicht an der Absenderdomäne. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#weiterleitung-für-fremde-tenants" target="_blank" rel="noopener">Mehr dazu</a>
@@ -242,7 +248,7 @@
     </div>
     <div id="neu-ziel-result" style="display:none;margin-top:10px"></div>
   </div>
-  <p class="hint" style="margin:14px 0 0">Reihenfolge: erst Absender-Tenant, dann Empfängerdomäne, dann externe Empfänger. Die erste passende Regel gilt.</p>
+  {% if not nur_tenant %}<p class="hint" style="margin:14px 0 0">Reihenfolge: erst Absender-Tenant, dann Empfängerdomäne, dann externe Empfänger. Die erste passende Regel gilt.</p>{% endif %}
   </div>
 </div>
 
@@ -487,13 +493,15 @@ async function laden() {
   zeichneRouten(r.routen, waehlbar);
   zeichneTenantRouten(r.tenant_routen, waehlbar);
   zeichneExternRoute(r.extern_route, waehlbar);
-  zeichneDirekt(r.direkt, r.direkt_status);
+  const ausnahmen = _ausnahmen(r);
+  zeichneDirekt(r.direkt, r.direkt_status, ausnahmen.ziele);
   zeichneDkim(r.dkim);
   zeichneCoexStats(r.coex_stats);
   const tenant = Object.keys(r.tenant_routen || {}).length;
   const regeln = Object.keys(r.routen || {}).length + tenant + (r.extern_route ? 1 : 0);
-  document.getElementById('ausnahmen-satz').textContent = !regeln ? 'Alle Post geht an Exchange Online.'
-    : anzahlText(regeln, 'Regel schickt', 'Regeln schicken') + ' Post an einen anderen Zielserver. Alle übrige geht an Exchange Online.';
+  document.getElementById('ausnahmen-satz').textContent = !ausnahmen.wirksam ? 'Alle Post geht an Exchange Online.'
+    : anzahlText(ausnahmen.wirksam, 'Regel schickt', 'Regeln schicken') + ' Post an einen anderen Zielserver. Alle übrige geht an Exchange Online.';
+  wirkungsloseZeigen(r, ausnahmen.wirkungslos);
   if (tenant) {   // eine vorhandene Regel ist immer zu sehen, auch ohne „Erweiterte Einstellungen“
     const block = document.getElementById('tenant-regel');
     block.removeAttribute('data-adv');
@@ -501,6 +509,36 @@ async function laden() {
   }
   if (regeln || (r.ziele || []).length) ausnahmenZeigen();
   document.getElementById('verlauf').hidden = !regeln && !((r.coex_stats || {}).je_ziel || []).length;
+}
+
+// Welche gespeicherten Regeln wirken in dieser Betriebsart, und an welche Zielserver geht dadurch Post? Regeln nach
+// Empfängerdomäne und für externe Empfänger wirken nur mit „SMTP Port 25“, die nach Absender-Tenant immer; eine
+// Regel, die auf Exchange Online zeigt oder auf das ausgeschaltete „Selbst zustellen“, schickt nichts woanders hin.
+const BETRIEBSART = {{ reinject_mode|tojson }};
+function _ausnahmen(r) {
+  const da = {exo: false, direkt: !!(r.direkt && r.direkt.aktiv)};
+  (r.ziele || []).forEach(z => { da[z.id] = true; });
+  const smtp = BETRIEBSART === 'smtp', wirkungslos = [], wege = Object.values(r.tenant_routen || {});
+  Object.entries(r.routen || {}).forEach(([domaene, ziel]) => {
+    if (smtp) wege.push(ziel); else if (ziel !== 'exo') wirkungslos.push(domaene);
+  });
+  if (r.extern_route) { if (smtp) wege.push(r.extern_route); else wirkungslos.push('externe Empfänger'); }
+  const wirksam = wege.filter(z => da[z]);
+  return {wirksam: wirksam.length, wirkungslos: wirkungslos, ziele: Array.from(new Set(wirksam)).filter(z => z !== 'direkt').sort()};
+}
+
+// Graph-Modi: Eine gespeicherte Ausnahme, die hier nicht wirkt, wird genannt und bleibt zum Entfernen sichtbar.
+function wirkungsloseZeigen(r, namen) {
+  const box = document.getElementById('ausnahmen-wirkungslos');
+  if (!box) return;
+  document.getElementById('ausnahme-domaene').hidden = !Object.keys(r.routen || {}).length;
+  document.getElementById('ausnahme-extern').hidden = !r.extern_route;
+  if (namen.length) {
+    statusZeigen(box, 'warnung', 'Gespeichert, aber in der jetzigen Betriebsart ohne Wirkung: ' + namen.join(', ')
+      + '. Die Post geht an Exchange Online. Entfernen geht unten; mit „SMTP Port 25“ wirkt das Gespeicherte wieder.');
+  }
+  box.hidden = !namen.length;
+  document.getElementById('ausnahmen-nur-smtp').style.marginTop = namen.length ? '8px' : '0';
 }
 
 function ausnahmenZeigen() {
@@ -690,7 +728,7 @@ function direktMehrZeigen() {
   document.getElementById('port25-btn').hidden = !an;
 }
 
-function zeichneDirekt(e, st) {
+function zeichneDirekt(e, st, ziele) {
   if (!_ungespeichert('direkt-btn')) _direktFelder(e || {});
 
   const box = document.getElementById('direkt-status');
@@ -699,7 +737,7 @@ function zeichneDirekt(e, st) {
   _direktAktiv = !!(e && e.aktiv);
   direktMehrZeigen();
   if (!_direktAktiv) {   // ausgeschaltet braucht es den Postfix-Container nicht
-    statusZeigen(box, 'aus', 'Aus. Das Gateway gibt alle Post an Exchange Online oder an deine Zielserver.');
+    statusZeigen(box, 'aus', 'Aus. Alle Post geht an Exchange Online' + ((ziele || []).length ? ' oder an Zielserver: ' + ziele.join(', ') : '') + '.');
     document.getElementById('direkt-status-details').innerHTML = '';
     return;
   }

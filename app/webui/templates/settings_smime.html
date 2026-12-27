@@ -760,11 +760,10 @@ async function ausstellerLaden() {
 // Was am Aussteller ab Werk hängt, als Absatz für die Rückfrage.
 function _ausstellerFolgenText(f) {
   if (!f) return '';
-  const n = (z, eins, viele) => z === 1 ? '1 ' + eins : z + ' ' + viele;
   const teile = [];
   if (f.vorgabe) teile.push('CASTLE ist als Bezugsweg für neue Postfächer eingestellt.');
-  if (f.postfaecher) teile.push(n(f.postfaecher, 'Postfach bezieht', 'Postfächer beziehen') + ' Zertifikate von CASTLE.');
-  if (f.zertifikate) teile.push(n(f.zertifikate, 'Postfach hat', 'Postfächer haben') + ' ein gültiges CASTLE-Zertifikat.');
+  if (f.postfaecher) teile.push(anzahlText(f.postfaecher, 'Postfach bezieht', 'Postfächer beziehen') + ' Zertifikate von CASTLE.');
+  if (f.zertifikate) teile.push(anzahlText(f.zertifikate, 'Postfach hat', 'Postfächer haben') + ' ein gültiges CASTLE-Zertifikat.');
   return teile.length ? teile.join(' ') + ' Bestellen, Erneuern und Signieren funktionieren weiter.\n\n' : '';
 }
 

@@ -746,6 +746,23 @@ def _erneuerung_gescheitert() -> dict:
                   "S/MIME → beim Postfach „Zurücksetzen“, dann das Zertifikat neu bestellen.")
 
 
+def _ausnahmen_wirkungslos() -> dict:
+    """Ausnahmen im Mailfluss (Empfängerdomäne, externe Empfänger) wirken nur mit dem Rückweg smtp (reinject._senden).
+    Nach einem Wechsel der Betriebsart bleiben sie gespeichert, die Post geht aber still an Exchange Online."""
+    import domain_routing
+    import settings_store
+    name = "Ausnahmen im Mailfluss wirken in der eingestellten Betriebsart"
+    routen = settings_store.get("DOMAIN_ROUTES") or {}
+    namen = sorted(d for d, ziel in routen.items() if ziel != domain_routing.EXO)
+    if settings_store.get("EXTERN_ROUTE"):
+        namen.append("externe Empfänger")
+    if not namen or settings_store.reinject_mode() == "smtp":
+        return _punkt(name, OK, "Keine gespeicherte Ausnahme ist ohne Wirkung.")
+    return _punkt(name, OFFEN, f"Gespeichert, aber ohne Wirkung: {', '.join(namen[:5])}" + (" …" if len(namen) > 5 else "")
+                  + ". Solche Ausnahmen gibt es nur in der Betriebsart „SMTP Port 25“, die Post geht jetzt an Exchange Online.",
+                  "Einstellungen → Mailfluss → Ausnahmen: entfernen, oder in der Einrichtung zu „SMTP Port 25“ wechseln.")
+
+
 def _castle_ohne_freigabe() -> dict:
     """Ist die Freigabe für CASTLE entfernt, CASTLE aber noch als Bezugsweg eingestellt? Bestellt wird trotzdem;
     die eigene Prüfung eingehender Signaturen erkennt solche Zertifikate aber nicht mehr an. Nur lokal."""
@@ -1987,7 +2004,7 @@ PRUEFUNGEN = (_aussenadresse, _tls, _listener_zertifikate, _tls_neustart, _anmel
               _ablauf_ohne_erneuerung, _postfach_abgleich, _erneuerung_gescheitert,
               _admin_passwort, _update_dienst, _fair_use, _wartende_zertifikate, _tls_rueckweg, _direktversand_probe, _dmarc_berichte,
               _smime_regeln_stand,
-              _bestand_durchsicht, _castle_ohne_freigabe, _tenant_herkunft, _quell_ip_liste, _exo_erkennung,
+              _bestand_durchsicht, _castle_ohne_freigabe, _ausnahmen_wirkungslos, _tenant_herkunft, _quell_ip_liste, _exo_erkennung,
               _tenant_ohne_kennung_anhaltend, _quell_ip_liste_leer, _graph_rueckfall,
               _csp_berichte, _notbetrieb_lokal, _debug_aufzeichnung, _notbetrieb_passphrase, _notbetrieb_kopie_verschluesselt, _teams_katalog_signatur, _teams_katalog_notfall)
 
@@ -2000,6 +2017,7 @@ PRUEFUNGEN = (_aussenadresse, _tls, _listener_zertifikate, _tls_neustart, _anmel
 # muss sich also entscheiden.
 NUR_MIT_GATEWAY = {
     "_rueckweg": "Post geht an Exchange zurück",
+    "_ausnahmen_wirkungslos": "Ausnahmen im Mailfluss",
     "_absender_unbestaetigt": "Post von außen mit eigener Absenderadresse",
     "_regel_empfaenger": "Signatur-Regel ohne Empfängerbedingung",
     "_regel_kennung": "Regel erkennt bearbeitete Post",

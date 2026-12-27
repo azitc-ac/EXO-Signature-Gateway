@@ -144,7 +144,9 @@ AUFGABEN: tuple[Aufgabe, ...] = (
     Aufgabe("bestand-durchsicht", "Empfängerzertifikate ohne bekannten Aussteller durchsehen",
             abnahme._bestand_durchsicht, "/smime#durchsicht",
             seit="1.10.115"),
-    # Zustand aus zwei Einstellungen, kein Nachholschritt nach einem Update → ohne `seit`.
+    # Beide: Zustand aus zwei Einstellungen, kein Nachholschritt nach einem Update → ohne `seit`.
+    Aufgabe("ausnahmen-wirkungslos", "Ausnahmen im Mailfluss sind ohne Wirkung",
+            abnahme._ausnahmen_wirkungslos, "/settings/routing#ausnahmen"),
     Aufgabe("castle-freigabe", "CASTLE ist Bezugsweg, aber nicht mehr freigegeben",
             abnahme._castle_ohne_freigabe, "/settings/smime#aussteller-freigaben"),
     # Manifest des Verfassen-Add-ins geändert (interne Signatur, geteilte

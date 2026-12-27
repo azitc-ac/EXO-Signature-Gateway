@@ -163,15 +163,16 @@ def test_tenant_regel_waehlt_kein_ziel_vor(seite):  # noqa: F811
 
 @pytest.mark.parametrize("modus, zustand, text", [
     ("smtp", "ok", "SMTP Port 25"), ("", "ok", "SMTP Port 25"),
-    ("graph", "warnung", "Graph-only"), ("graph_plus", "warnung", "Graph++"),
-    ("imap", "warnung", "Graph++"),            # Altname: zeigt, was wirklich gilt
+    ("graph", "ok", "Graph-only"), ("graph_plus", "ok", "Graph++"),
+    ("imap", "ok", "Graph++"),                 # Altname: zeigt, was wirklich gilt
     ("addin", "warnung", "keine Post"),
 ])
 def test_rueckweg_zeigt_den_eigenen_stand(seite, monkeypatch, modus, zustand, text):  # noqa: F811
     import settings_store
     monkeypatch.setitem(settings_store._data, "REINJECT_MODE", modus)
     pg = _routing(seite, _stand())
-    # Warnung bei den Regeln nur, wenn eine Regelart nicht wirkt; sonst steht der Stand oben in „Rückweg“.
+    # Bei den Regeln steht der Modus nur, wenn dort keine wirkt; sonst steht der Stand oben in „Rückweg“.
+    # Gespeicherte Ausnahmen ohne Wirkung: tests/test_ausnahmen_karte.py.
     assert pg.locator("#regeln-rueckweg").count() == (0 if zustand == "ok" else 1)
     zeile = pg.locator("#rueckweg-stand" if zustand == "ok" else "#regeln-rueckweg")
     assert zeile.get_attribute("data-zustand") == zustand

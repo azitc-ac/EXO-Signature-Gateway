@@ -5,6 +5,14 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.206 — 2026-12-27 — Mailfluss: „Ausnahmen“ zeigt nur, was in der Betriebsart wirkt
+
+- **Graph-only und Graph++:** Die Karte „Ausnahmen“ zeigte dort immer eine gelbe Warnung, auch ohne eine einzige Ausnahme. Jetzt bietet sie nur an, was in diesen Betriebsarten wirkt: die Post eines fremden Tenants weiterreichen. Ein Satz sagt, dass es die beiden anderen Arten nur mit „SMTP Port 25“ gibt.
+- **Warnung nur mit Anlass:** Ist noch eine Ausnahme gespeichert, die in der Betriebsart nicht wirkt, nennt die Karte sie beim Namen, und du kannst sie dort entfernen. Dazu kommt die neue Aufgabe „Ausnahmen im Mailfluss sind ohne Wirkung“.
+- **„Selbst zustellen“:** Ausgeschaltet stand dort immer „an deine Zielserver“, auch wenn es keine gab. Jetzt nennt die Zeile die Zielserver, an die wirklich Post geht, sonst nur Exchange Online.
+
+**Zu tun:** Nur, wenn die Aufgabe erscheint: Einstellungen → Mailfluss → Ausnahmen, die genannten Ausnahmen entfernen oder zu „SMTP Port 25“ wechseln.
+
 ## v1.17.205 — 2026-12-27 — Die ab Werk gesetzte Freigabe für CASTLE lässt sich zurücknehmen
 
 - **Einstellungen → S/MIME → „Freigegebene Aussteller“:** Der ab Werk freigegebene Aussteller „CASTLE Platform IRE1“ hat jetzt wie die eigenen den Knopf „Freigabe zurücknehmen“. Das bleibt auch nach Updates so. „Wieder freigeben“ steht danach an derselben Stelle.

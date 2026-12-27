@@ -166,7 +166,7 @@ STELLEN = {
     "app/regel_probe.py": (1, "ausnahme: Hinweis zur fehlenden Mail.Send-Berechtigung nur im Modus smtp; addin hat keine Regelprobe"),
     "app/handler.py": (3, "ausnahme: gemischte Forks nur in Graph-Modi; Unzustellbarkeitsmeldung nimmt nur im Modus smtp zuerst den Smarthost; addin liefert keine Post"),
     "app/acme_state.py": (4, "ausnahme: Log/Docstring; ACME nur mit S/MIME"),
-    "app/abnahme.py": (5, "behandelt: NUR_MIT_GATEWAY/gilt_im_modus; Eingangs-Connector nur in Graph-Modi bzw. smtp; _rueckweg und _graph_rueckfall entfallen"),
+    "app/abnahme.py": (6, "behandelt: NUR_MIT_GATEWAY/gilt_im_modus; Eingangs-Connector nur in Graph-Modi bzw. smtp; _rueckweg und _graph_rueckfall entfallen; Ausnahmen im Mailfluss: mit addin läuft die Prüfung nicht (NUR_MIT_GATEWAY)"),
     "app/webui/app.py": (3, "ausnahme: Zähler und Testmail-Sperre verhalten sich wie Graph-Modi"),
     "app/webui/routen/setup.py": (7, "behandelt: Eingangs-Connector nur in Graph-Modi; Connector-Einrichtung gesperrt (braucht_gateway); Schrittliste je Betriebsart (setup_schritte)"),
     "app/webui/routen/settings.py": (4, "ausnahme: reicht den Wert an die Vorlage durch; Neustart-Hinweis; Wechsel stößt eingang_connector an"),
