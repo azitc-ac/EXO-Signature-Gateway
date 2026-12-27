@@ -97,7 +97,7 @@ function fuelleAuswahl() {
   b.innerHTML = _banners.map(function (n) {
     return '<option value="' + escAttr(n) + '">' + esc(n) + '</option>';
   }).join('');
-  if (behaltenB) b.value = behaltenB;
+  if (behaltenB) auswahlMitNachtrag(b, behaltenB, ' (andere Art)', false);
 
   const g = document.getElementById('k-group');
   const behaltenG = g.value;
@@ -105,7 +105,18 @@ function fuelleAuswahl() {
     + _groups.map(function (n) {
         return '<option value="' + escAttr(n) + '">' + esc(n) + '</option>';
       }).join('');
-  if (behaltenG) g.value = behaltenG;
+  if (behaltenG) auswahlMitNachtrag(g, behaltenG, ' (gibt es nicht mehr)', true);
+}
+// Wert wählen, auch wenn er nicht mehr zur Auswahl steht. Ohne den Eintrag spränge das Feld still auf einen anderen Wert:
+// eine fehlende Zielgruppe auf „alle Postfächer“, ein Banner anderer Art auf das erste in der Liste.
+function auswahlMitNachtrag(feld, wert, zusatz, fehlt) {
+  if (wert && !Array.prototype.some.call(feld.options, function (o) { return o.value === wert; })) {
+    const o = document.createElement('option');
+    o.value = wert; o.textContent = wert + zusatz;
+    if (fehlt) o.dataset.fehlt = '1';
+    feld.appendChild(o);
+  }
+  feld.value = wert;
 }
 
 const _STATUS = {
@@ -218,24 +229,8 @@ function kampagneBearbeiten(k) {
   document.getElementById('k-id').value = k.id || '';
   document.getElementById('k-name').value = k.name || '';
   fuelleAuswahl();
-  // Sicherheitsnetz: ein zugewiesenes Banner, das (noch) nicht als Art „banner"
-  // typisiert ist, steht sonst nicht in der Liste — die Auswahl spränge weg und
-  // Speichern überschriebe die Kampagne mit einem falschen Banner.
-  const bsel = document.getElementById('k-banner');
-  if (k.banner && !Array.prototype.some.call(bsel.options, function (o) { return o.value === k.banner; })) {
-    const o = document.createElement('option');
-    o.value = k.banner; o.textContent = k.banner + ' (andere Art)';
-    bsel.appendChild(o);
-  }
-  bsel.value = k.banner || '';
-  // Dasselbe für eine Zielgruppe, die es nicht mehr gibt: Ohne Eintrag stünde das Feld leer, und leer heißt „alle“.
-  const gsel = document.getElementById('k-group');
-  if (k.group && !Array.prototype.some.call(gsel.options, function (o) { return o.value === k.group; })) {
-    const o = document.createElement('option');
-    o.value = k.group; o.textContent = k.group + ' (gibt es nicht mehr)'; o.dataset.fehlt = '1';
-    gsel.appendChild(o);
-  }
-  gsel.value = k.group || '';
+  auswahlMitNachtrag(document.getElementById('k-banner'), k.banner || '', ' (andere Art)', false);
+  auswahlMitNachtrag(document.getElementById('k-group'), k.group || '', ' (gibt es nicht mehr)', true);
   document.getElementById('k-start').value = isoZuLokalInput(k.start);
   document.getElementById('k-end').value = isoZuLokalInput(k.end);
   document.getElementById('k-enabled').checked = k.enabled !== false;

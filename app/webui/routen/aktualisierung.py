@@ -19,6 +19,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 import config
+import absender_echt as _absender_echt
 import held_mails as _held_mails_mod
 import settings_store
 
@@ -122,6 +123,7 @@ async def api_system_info(user: str = Depends(_require_admin)):
         # Zurückgehalten, weil das Gateway selbst nicht sicher ist (nie automatisch wiederholt): der
         # Admin entscheidet — zustellen oder löschen.
         "unklar_count": (_held_mails_mod.count("zustellstatus_unklar")
+                         + _held_mails_mod.count(_absender_echt.GRUND)
                          + _held_mails_mod.count("schleife_vermutet")
                          + _held_mails_mod.count("bilanz_luecke")),
         # Teilmenge: nach 2 Tagen aufgegeben, wartet auf Entscheidung (keine Wiederholung mehr).

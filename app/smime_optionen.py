@@ -109,6 +109,13 @@ def intern_satz() -> str:
     return "Geht die Mail nur an Kollegen, wird sie nicht verschlüsselt."
 
 
+def ohne_zertifikat_satz() -> str:
+    """Was mit einer verschlüsselten Mail geschieht, wenn der Empfänger kein Zertifikat hat. Hängt am E-Mail-Portal."""
+    if portal_aktiv():
+        return "Hat er kein S/MIME-Zertifikat, bekommt er stattdessen einen Link und einen Code."
+    return "Liegt für ihn kein S/MIME-Zertifikat vor, wird sie nicht zugestellt, und du bekommst eine Nachricht."
+
+
 def aktiv() -> bool:
     return settings_store.get(SCHALTER) is True
 

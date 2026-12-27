@@ -76,6 +76,7 @@ OHNE_AUFGABE: dict[str, str] = {
               "Grund schon in der Einzelfassung (1.15.77, 1.15.147, 1.15.148–1.15.160, 1.15.163, 1.15.171)",
     "1.15.0": "Zusammenfassung des Stabil-Release: jeder Punkt hat seine Aufgabe bzw. seinen "
               "Grund schon in der Einzelfassung (1.14.5, 1.14.6, 1.14.8, 1.14.10)",
+    "1.17.215": "Hinweis an die Mitarbeiter, am Gateway ist nichts einzustellen und nichts zu prüfen",
     "1.17.213": "Aktualisieren behebt es; was früher hinausging, kann keine lokale Prüfung zurückholen, das Mailprotokoll zeigt es",
     "1.17.212": "freie Wahl des Betreibers, kein fehlender Schritt: Das Verhalten ist unverändert, nur die Anzeige nennt es jetzt",
     "1.17.209": "deckt die bestehende Aufgabe „vertragsbedingungen“ ab: Sie meldet jede neue Fassung, "

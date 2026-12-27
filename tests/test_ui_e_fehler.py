@@ -234,6 +234,10 @@ def _konto(seite, modus, karte, **mehr):
 def test_karte_zeigt_was_gilt(seite, modus, karte, da, fehlt):  # noqa: F811
     pg = _konto(seite, modus, karte)
     assert pg.is_visible("#acct-einzug") == (modus != "invoice"), "wer auf Rechnung zahlt, liest nichts vom Einzug"
+    if modus == "invoice":
+        pg.set_viewport_size({"width": 390, "height": 800})
+        pg.wait_for_timeout(400)
+        assert not pg.locator("#acct-einzug .hint-mehr, #acct-einzug a, #acct-einzug button").locator("visible=true").count(), "verwaistes „mehr“"
     text = pg.inner_text("#acct-karte")
     assert all(w in text for w in da) and not any(w in text for w in fehlt), text
 

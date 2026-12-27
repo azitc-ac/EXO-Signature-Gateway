@@ -297,9 +297,9 @@
       <div class="karte" id="smime-einzeln">
         <h2>Eine einzelne Mail verschlüsseln</h2>
         <p class="erklaer">Dafür brauchst du diese Seite nicht. Klick beim Schreiben in Outlook oben auf <b>„Verschlüsseln“</b>. Dann kann nur der Empfänger
-          die Mail lesen. Hat er kein S/MIME-Zertifikat, bekommt er stattdessen einen Link und einen Code. {{ verschluesseln_intern() }}<br>
+          die Mail lesen. {{ ohne_zertifikat() }} {{ verschluesseln_intern() }}<br>
           Siehst du den Knopf nicht, etwa am Handy? Dann schreib <b>{{ enc }}</b> in den Betreff.<br>
-          <b>Der Betreff wird nicht verschlüsselt.</b> Schreib dort nichts Vertrauliches hinein.
+          <b>Der Betreff wird nicht verschlüsselt, Termine und Einladungen auch nicht.</b> Schreib dort nichts Vertrauliches hinein.
           <a href="/self/hilfe" target="_blank" rel="noopener" class="link">Ausführlich erklärt</a></p>
       </div>
       <div class="karte" id="smime-alle">

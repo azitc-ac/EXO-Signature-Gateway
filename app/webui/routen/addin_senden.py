@@ -328,7 +328,7 @@ _OPTIONEN_SEITE = """
 </style>
 <h1>Einstellungen zum Verschlüsseln und Signieren</h1>
 <div class="erklaerung" style="margin:0 0 12px"><b>Nur diese eine Mail verschlüsseln?</b> Klick oben auf <b>„Verschlüsseln“</b>, nicht hier. Dann kann nur der Empfänger die
- Mail lesen. Hat er kein S/MIME-Zertifikat, bekommt er stattdessen einen Link und einen Code. {INTERN}<b>Der Betreff wird nicht verschlüsselt.</b>
+ Mail lesen. {OHNE_ZERTIFIKAT} {INTERN}<b>Der Betreff wird nicht verschlüsselt, Termine und Einladungen auch nicht.</b>
  <a href="/self/hilfe" target="_blank" rel="noopener">Mehr dazu</a></div>
 <div id="status" class="meldung" style="margin-left:0"></div>
 <button id="anmelden" type="button" style="display:none;margin:0 0 12px;padding:6px 14px;border:0;border-radius:4px;background:#0078d4;color:#fff;font-size:12px;cursor:pointer">Anmelden</button>
@@ -371,7 +371,8 @@ _OPTIONEN_SEITE = """
 async def senden_optionen():
     """Aufgabenbereich „S/MIME-Optionen“: persönliche Wahl der Standardwerte."""
     return HTMLResponse(
-        content=_seite(_OPTIONEN_SEITE.replace("{INTERN}", (smime_optionen.intern_satz() + " ").lstrip()) + f'<script src="/static/addin_dialog.js?v={config_version()}"></script>'
+        content=_seite(_OPTIONEN_SEITE.replace("{INTERN}", (smime_optionen.intern_satz() + " ").lstrip())
+                       .replace("{OHNE_ZERTIFIKAT}", smime_optionen.ohne_zertifikat_satz()) + f'<script src="/static/addin_dialog.js?v={config_version()}"></script>'
                        f'<script src="/static/hinweis_schalter.js?v={config_version()}"></script>'
                        f'<link rel="stylesheet" href="/static/addin_info.css?v={config_version()}">'
                        f'<script src="/static/addin_info.js?v={config_version()}"></script>'

@@ -497,3 +497,134 @@ def test_bereits_bearbeitete_post_mit_enc_wird_nicht_angehalten(anlage):
     h = handler.SignatureHandler()
     assert asyncio.run(h.handle_DATA(None, _Sitzung(), _Umschlag(roh))).startswith("250")
     assert len(anlage["zugestellt"]) == 1 and anlage["ndr"] == []
+
+
+# ── „Rein interne Mails auch signieren“ aus (ab Werk): Die Abkürzung für interne Post darf den Wunsch nicht übergehen ──
+
+def _ab_werk(anlage, kopf_intern):
+    """Umschlag rein intern; An/Cc intern oder, beim internen Teil einer von Exchange aufgeteilten Mail, auch extern."""
+    import intern
+    anlage["werte"].update(SIGN_INTERNAL_ONLY_MAIL=False)
+    anlage["mp"].setattr(intern, "alle_intern", lambda adr, absender: kopf_intern or not any("@anderswo.example" in a for a in adr))
+
+
+def _gemischt(monkeypatch):
+    """Interner Teil einer Mail, die auch an einen externen Empfänger geht."""
+    echt = _mail
+    monkeypatch.setattr(sys.modules[__name__], "_mail", lambda b: echt(b).replace(
+        f"To: {EMPF}\r\n".encode(), f"To: {EMPF}, dritter@anderswo.example\r\n".encode()))
+
+
+@pytest.mark.parametrize("wunsch", ["betreff", "knopf", "regel"])
+@pytest.mark.parametrize("lage", ["auch intern verschluesseln", "interner teil einer gemischten"])
+@pytest.mark.parametrize("ergebnis", ["zertifikat", "keins"])
+def test_wunsch_gilt_auch_fuer_interne_empfaenger(anlage, monkeypatch, wunsch, lage, ergebnis):
+    gemischt = lage.startswith("interner")
+    _ab_werk(anlage, kopf_intern=not gemischt)
+    anlage["werte"]["ENC_INTERN_NORMAL"] = gemischt          # gemischt gilt der Schalter nicht, sonst ist er aus
+    if gemischt:
+        _gemischt(monkeypatch)
+    if wunsch == "regel":
+        monkeypatch.setattr(handler, "_eval_smime_rules", lambda s, r: {"encrypt": True, "sign": False, "nosign": False})
+    elif wunsch == "knopf":
+        echt = sys.modules[__name__]._mail
+        monkeypatch.setattr(sys.modules[__name__], "_mail", lambda b: b"X-Exo-Smime: verschluesseln\r\n" + echt(b))
+    aufrufe = _verschluesselung(anlage, (ENC, []) if ergebnis == "zertifikat" else (None, [EMPF]))
+    assert _lauf("Vertrag #enc" if wunsch == "betreff" else "Vertrag").startswith("250")
+    assert not _klartext_hinaus(anlage), "trotz verlangter Verschlüsselung im Klartext an den Kollegen"
+    assert anlage["zugestellt"] or anlage["ndr"], "weder verschlüsselt zugestellt noch gemeldet"
+    if ergebnis == "zertifikat":
+        assert aufrufe == [[EMPF]]
+
+
+def test_interne_post_ohne_wunsch_geht_weiter_unveraendert(anlage):
+    _ab_werk(anlage, kopf_intern=True)
+    anlage["werte"]["ENC_INTERN_NORMAL"] = False
+    assert _lauf("Vertrag").startswith("250")
+    assert _klartext_hinaus(anlage) and anlage["ereignisse"] == ["internal_only_skip"]
+
+
+def test_intern_normal_zustellen_bleibt_unveraendert_ohne_signatur(anlage):
+    _ab_werk(anlage, kopf_intern=True)
+    anlage["werte"]["ENC_INTERN_NORMAL"] = True
+    assert _lauf("Vertrag #enc").startswith("250")
+    assert _klartext_hinaus(anlage) and anlage["ereignisse"] == ["internal_only_skip"] and anlage["ndr"] == []
+
+
+def test_standardwahl_gilt_fuer_den_internen_teil_einer_gemischten_mail(anlage, monkeypatch):
+    _standard_verschluesseln(anlage)
+    _ab_werk(anlage, kopf_intern=False)
+    _gemischt(monkeypatch)
+    aufrufe = _verschluesselung(anlage, (ENC, []))
+    assert _lauf("Vertrag").startswith("250")
+    assert aufrufe == [[EMPF]] and not _klartext_hinaus(anlage)
+
+
+def test_standardwahl_laesst_rein_interne_post_in_ruhe(anlage):
+    _standard_verschluesseln(anlage)
+    _ab_werk(anlage, kopf_intern=True)
+    assert _lauf("Vertrag").startswith("250")
+    assert _klartext_hinaus(anlage) and anlage["ereignisse"] == ["internal_only_skip"]
+
+
+# ── Fehler, BEVOR der Wunsch gelesen ist: Der Rückfall mit dem Original darf ihn nicht übergehen ──
+
+def _ausfall_vorlagen(anlage):
+    import policies
+    anlage["mp"].setattr(policies, "aufloesen", lambda *a, **k: 1 / 0)
+
+
+def _ausfall_intern(anlage):
+    """Dieselbe Ursache trifft auch die Prüfung des Wunsches."""
+    import intern
+    anlage["mp"].setattr(intern, "alle_intern", lambda *a, **k: 1 / 0)
+    anlage["werte"]["ENC_INTERN_NORMAL"] = True
+
+
+@pytest.mark.parametrize("ausfall", [_ausfall_vorlagen, _ausfall_intern], ids=lambda f: f.__name__)
+@pytest.mark.parametrize("wunsch", ["betreff", "knopf"])
+def test_frueher_fehler_schickt_das_original_nicht_im_klartext(anlage, monkeypatch, ausfall, wunsch):
+    ausfall(anlage)
+    anlage["werte"]["FALLBACK_ON_ERROR"] = True
+    monkeypatch.setattr(handler, "_ist_eigener_absender", lambda a: True)
+    if wunsch == "knopf":
+        echt = sys.modules[__name__]._mail
+        monkeypatch.setattr(sys.modules[__name__], "_mail", lambda b: b"X-Exo-Smime: verschluesseln\r\n" + echt(b))
+    assert _lauf("Vertrag #enc" if wunsch == "betreff" else "Vertrag").startswith("250")
+    assert not _klartext_hinaus(anlage) and len(anlage["ndr"]) == 1
+
+
+def test_frueher_fehler_ohne_wunsch_faellt_wie_bisher_zurueck(anlage):
+    _ausfall_vorlagen(anlage)
+    anlage["werte"]["FALLBACK_ON_ERROR"] = True
+    assert _lauf("Vertrag").startswith("250")
+    assert _klartext_hinaus(anlage) and anlage["ndr"] == []
+
+
+# ── Struktur: Wer eine Mail unverändert weitergibt, bevor über Verschlüsselung entschieden ist, prüft den Wunsch ──
+
+_PRUEFUNGEN = ("_client_wunsch_unerfuellbar(", "_durchreichen_unerlaubt(", "_verschluesselung_verlangt(", "_wunsch_enc")
+# Bedingung unmittelbar vor der Weitergabe → warum hier kein Wunsch übergangen wird.
+_OHNE_PRUEFUNG = {
+    'log.info("ACME passthrough: rebuilt clean MIME': "Antwort an die Zertifizierungsstelle, vom Gateway selbst erzeugt",
+    "if loop_detector.is_signed(msg):": "vom Gateway schon bearbeitet, der Wunsch ist dort entschieden",
+    "if _von_aussen:": "Post von außen, der Absender ist kein eigenes Postfach",
+}
+
+
+def test_jede_fruehe_weitergabe_prueft_den_wunsch():
+    zeilen = (WURZEL / "app/handler.py").read_text(encoding="utf-8").splitlines()
+    ab = next(i for i, z in enumerate(zeilen) if "async def _handle_DATA" in z)
+    bis = next(i for i, z in enumerate(zeilen) if "wants_encryption = enc_trigger in" in z)
+    lose = []
+    for i in range(ab, bis):
+        if "reinject.send(" not in zeilen[i]:
+            continue
+        ruf = " ".join(zeilen[i:i + 3])
+        if "raw" not in ruf or "inner_msg" in ruf:               # entschlüsselte oder abgenommene Post von außen
+            continue
+        davor = "\n".join(zeilen[max(ab, i - 32):i])
+        if not any(p in davor for p in _PRUEFUNGEN) and not any(a in davor for a in _OHNE_PRUEFUNG):
+            lose.append(f"{i + 1}: {zeilen[i].strip()[:80]}")
+    assert not lose, ("Mail wird unverändert weitergegeben, bevor über Verschlüsselung entschieden ist, ohne den Wunsch zu prüfen. "
+                      f"_verschluesselung_verlangt fragen oder in _OHNE_PRUEFUNG begründen: {lose}")

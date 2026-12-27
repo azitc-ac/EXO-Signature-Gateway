@@ -400,6 +400,48 @@ def _client_wunsch_unerfuellbar(msg, sender, recipients, client_grund: str) -> b
             and _ist_eigener_absender(sender) and not _enc_intern_normal(msg, sender, recipients))
 
 
+def _verschluesselung_verlangt(msg, sender, recipients) -> bool:
+    """Verlangt irgendetwas, dass diese Mail verschlüsselt wird — Betreff-Kürzel, Knopf, Antwort auf eine Portal-Antwort,
+    S/MIME-Regel oder die Standardwahl des Nutzers? Für Abkürzungen, die eine Mail VOR der eigentlichen Entscheidung
+    unverändert weitergeben. Dieselben Ausnahmen wie dort: rein intern mit ENC_INTERN_NORMAL; die Standardwahl nie rein
+    intern und nicht gegen eine ausdrückliche andere Wahl."""
+    if _enc_intern_normal(msg, sender, recipients):
+        return False
+    if (_client_enc_gewuenscht(msg) or _portal_rueckantwort(msg, recipients)
+            or _eval_smime_rules(sender, recipients)["encrypt"]):
+        return True
+    ohne = (settings_store.get("NODIGSIG_TRIGGER") or "#nodigsig").lower()
+    if (not smime_optionen.aktiv() or ohne in _decode_subject(msg.get("Subject", "")).lower()
+            or str(msg.get(smime_kopf.KOPF) or "").strip().lower() in ("signieren", "keine")
+            or not smime_optionen.wirksam(sender)["verschluesseln"]):
+        return False
+    import intern
+    kopf = [a for _n, a in email.utils.getaddresses((msg.get_all("To") or []) + (msg.get_all("Cc") or [])) if a]
+    return not intern.alle_intern(list(recipients) + kopf, sender)
+
+
+def _rueckfall_verboten(raw: bytes, sender, recipients, von_aussen: bool) -> bool:
+    """Die Verarbeitung ist gescheitert, womöglich bevor der Wunsch gelesen war: Darf das Original im Klartext hinaus? Hier
+    zählt im Zweifel der Schutz. Lässt sich der Wunsch nicht mehr sauber bestimmen (die Ursache kann dieselbe sein), genügt
+    das Kürzel im Betreff oder der Kopf des Knopfes."""
+    if von_aussen:
+        return False
+    try:
+        msg = email.message_from_bytes(raw or b"")
+        if loop_detector.is_signed(msg) or not _ist_eigener_absender(sender):
+            return False
+    except Exception:                                               # noqa: BLE001
+        msg = None
+    try:
+        return _verschluesselung_verlangt(msg, sender, recipients)
+    except Exception as exc:                                        # noqa: BLE001
+        log.error("Verschlüsselungswunsch nach dem Fehler nicht prüfbar: %s", exc)
+        kopf = (raw or b"").split(b"\r\n\r\n", 1)[0].lower()
+        kuerzel = (settings_store.get("ENC_TRIGGER") or "#enc").lower()
+        return (kuerzel in _betreff_aus(raw).lower() or kuerzel.encode() in kopf
+                or f"{smime_kopf.KOPF}: verschluesseln".lower().encode() in kopf)
+
+
 def _durchreichen_unerlaubt(msg, sender, recipients, von_aussen: bool) -> bool:
     """Für Post, die das Gateway unverändert weitergibt (Termine, automatisch erzeugte Mails), BEVOR es die Verschlüsselung
     prüft: Hat ein eigener Absender sie ausdrücklich verlangt, darf die Mail nicht im Klartext weiter."""
@@ -1808,6 +1850,7 @@ class SignatureHandler:
             # Einmal berechnet, hier und unten benutzt.
             _vorlagen = _pol_frueh.aufloesen(_sig_absender, _mailbox_cfg, _sender_cfg)
             _gw_signiert_intern = _pol_frueh.gateway_signiert_intern(_vorlagen)
+            _intern_nur_verschluesseln = False
             if not _gw_signiert_intern:
                 import exo_mailboxes
                 _known = exo_mailboxes.known_addresses()
@@ -1832,7 +1875,12 @@ class SignatureHandler:
                                        and _fork_mode == "send_to_all"
                                        and _sender_internal
                                        and not _hdr_all_internal)
-                    if not _is_mixed_fork:
+                    # Verlangte Verschlüsselung geht vor: nur die Signatur entfällt, wie es für interne Post eingestellt ist.
+                    _intern_nur_verschluesseln = (not _is_mixed_fork
+                                                  and _verschluesselung_verlangt(msg, sender, recipients))
+                    if _intern_nur_verschluesseln:
+                        log.info("Interne Post von %s mit Verschlüsselungswunsch: wird verschlüsselt, ohne Signatur", sender)
+                    elif not _is_mixed_fork:
                         log.info("Keine Signatur: rein interne Post von %s an %s — "
                                  "„Rein interne Mails auch signieren“ ist aus "
                                  "(Einstellungen → Signatur); unverändert weitergeleitet",
@@ -1902,7 +1950,7 @@ class SignatureHandler:
             # (analog zum #enc-Trigger), damit der Empfänger sie nicht sieht.
             _nosig_kw = (settings_store.get("NOSIG_TRIGGER") or "#nosig").lower()
             _nodigsig_kw = (settings_store.get("NODIGSIG_TRIGGER") or "#nodigsig").lower()
-            suppress_html_sig = bool(_nosig_kw and _nosig_kw in subject.lower())
+            suppress_html_sig = _intern_nur_verschluesseln or bool(_nosig_kw and _nosig_kw in subject.lower())
             suppress_smime_sig = bool(_nodigsig_kw and _nodigsig_kw in subject.lower())
             if _kopf_nodigsig:
                 suppress_smime_sig = True
@@ -2717,7 +2765,7 @@ class SignatureHandler:
             log.error("Processing failed for mail from=%s: %s", sender, exc)
             stats.increment("errors")
             _audit("error", error=str(exc))
-            if wants_encryption:
+            if wants_encryption or _rueckfall_verboten(raw, sender, recipients, absender_echt.von_aussen.get()):
                 # Never fall back to sending the original unencrypted mail.
                 # The user explicitly requested encryption — deliver nothing rather
                 # than reveal the plaintext.

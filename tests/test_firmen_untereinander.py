@@ -93,7 +93,7 @@ def _aufrufe(name):
 def test_jeder_aufrufer_nennt_den_absender():
     """Ohne ihn wäre die Einstellung an dieser Stelle still wirkungslos."""
     alle = list(_aufrufe("alle_intern"))
-    assert {d for d, _n in alle} == {"handler.py", "addin_verfassen.py", "app.py"} and len(alle) == 9
+    assert {d for d, _n in alle} == {"handler.py", "addin_verfassen.py", "app.py"} and len(alle) == 10
     for datei, n in alle:
         assert len(n.args) == 2 and getattr(n.args[1], "id", "") in ("sender", "ident", "absender"), (datei, n.lineno)
 

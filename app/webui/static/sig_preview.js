@@ -140,7 +140,7 @@ function auswahlSuchfeld(sel) {
     },
     leerText: 'Kein Postfach passt.',
   });
-  const zeigen = () => { huelle.hidden = sel.options.length <= SUCHFELD_AB; };
+  const zeigen = () => { huelle.hidden = Array.from(sel.options).filter(o => o.value).length <= SUCHFELD_AB; };
   zeigen();
   new MutationObserver(zeigen).observe(sel, {childList: true});
 }

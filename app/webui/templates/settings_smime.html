@@ -287,6 +287,7 @@
     Einzelne Mails steuerst du mit einem Wort im Betreff: <code>{{ s.ENC_TRIGGER or '#enc' }}</code> verschlüsselt,
     <code>{{ s.NODIGSIG_TRIGGER or '#nodigsig' }}</code> lässt die digitale Signatur weg. Ändern kannst du beide unter „Erweiterte Einstellungen“.
   </p>
+  <p class="hint" style="margin:0 0 10px">Termine und Einladungen laufen nicht über das Gateway. Sie werden nie verschlüsselt, auch nicht mit <code>{{ s.ENC_TRIGGER or '#enc' }}</code>.</p>
   <div class="settings-row" data-adv="einstellungen" style="margin-top:10px;display:none">
     <label for="nodigsig-trigger">Wort im Betreff: nicht digital signieren</label>
     <div class="settings-control">
@@ -351,7 +352,7 @@
     </label>
     <div class="settings-control" style="flex-basis:100%">
       <span class="hint">
-      Eingeschaltet stellt das Gateway Mails nur an interne Empfänger S/MIME-signiert, aber unverschlüsselt zu. Ausgeschaltet: E-Mail-Portal oder Abweisung. Mit auch externen Empfängern wird verschlüsselt; ist ein eigenes Postfach dabei, geht die Mail über das E-Mail-Portal. Standard: an. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#rein-interne-mails-signiert-nicht-verschlüsselt" target="_blank" rel="noopener">Mehr dazu</a>
+      Eingeschaltet stellt das Gateway Mails nur an interne Empfänger unverschlüsselt zu. Ausgeschaltet: E-Mail-Portal oder Abweisung. Mit auch externen Empfängern wird verschlüsselt; ist ein eigenes Postfach dabei, geht die Mail über das E-Mail-Portal. Standard: an. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#rein-interne-mails-signiert-nicht-verschlüsselt" target="_blank" rel="noopener">Mehr dazu</a>
     </span>
     </div>
   </div>
@@ -680,7 +681,7 @@
       Nimmst du eine Freigabe zurück, gelten für neue Zertifikate dieses Ausstellers wieder die Schalter oben. Bereits übernommene Zertifikate bleiben und werden weiter zum Verschlüsseln benutzt; löschen kannst du sie auf der <a href="/smime">S/MIME-Seite</a>.
     </p>
     <table class="config-table"><tbody id="aussteller-tbody"></tbody></table>
-    <div id="aussteller-result" style="margin-top:8px;display:none"></div>
+    <div id="aussteller-result" class="msg" style="margin-top:8px;display:none"></div>
   </div>
 </div>
 

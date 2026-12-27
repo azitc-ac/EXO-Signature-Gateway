@@ -1029,9 +1029,40 @@ def test_abwesenheit_ladefehler_behaelt_nicht_das_vorige_postfach(browser, serve
         assert pg.is_disabled("#abm-save") and not pg.is_visible("#abm-felder")
         pg.evaluate("document.getElementById('abm-save').click()")
         assert geschrieben == []
+        # Gelesen, aber ohne Stand: Vorbelegt ist „Aus“, gespeichert schaltete das eine laufende Abwesenheit ab.
+        anna.update(zugriff=False, zugriff_meldung="Der aktuelle Stand ließ sich nicht lesen.")
+        pg.evaluate("abSchliesse()")
+        pg.click("#ab-tbody tr:nth-child(1) button")
+        pg.wait_for_function("document.getElementById('abm-kein-zugriff').textContent.includes('nicht lesen')")
+        assert pg.is_disabled("#abm-save") and not pg.is_visible("#abm-felder") and pg.is_visible("#abm-kein-zugriff")
         ctx.close()
     finally:
         settings_store.update({"ABWESENHEIT_AKTIV": vorher})
+
+
+@pytest.mark.parametrize("ausgang", ["fehler", "kein_zugriff", "ohne_token"])
+def test_abwesenheit_ohne_gelesenen_stand_gibt_kein_aus_vor(server, monkeypatch, ausgang):
+    import asyncio
+    import json
+
+    import abwesenheit
+    import graph_client
+    import settings_store
+    from webui.routen import abwesenheit as r
+
+    async def _token():
+        return None if ausgang == "ohne_token" else "T"
+
+    async def _lesen(email, token):
+        return ausgang, None
+    monkeypatch.setattr(graph_client, "_acquire_token_async", _token)
+    monkeypatch.setattr(abwesenheit, "_get_setting", _lesen)
+    monkeypatch.setitem(settings_store._data, "MAILBOX_CONFIG", {"max@firma.example": {"sig": True, "primary": "max@firma.example"}})
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(1) as faden:                       # in diesem Faden läuft schon die Schleife des Browsers
+        antwort = faden.submit(lambda: asyncio.run(r.api_abwesenheit_postfach("max@firma.example", _user="x"))).result(20)
+    d = json.loads(antwort.body)
+    assert d["zugriff"] is False and len(d["zugriff_meldung"]) > 20, "ohne Grund wüsste niemand, warum gesperrt ist"
 
 
 # /smime fehlt bewusst: Das Feld erscheint dort nur mit S/MIME-Nutzern (die die
@@ -2862,6 +2893,21 @@ def test_lange_eingabe_breit_hoch_und_gross_bearbeitbar(seite, typ, feld, breite
 # ── Kampagnen: „Übernahme erzwingen für“ kommt beim Speichern an ─────────────
 # Fehlt `fuer` in der Anfrage, greift still die Vorgabe (Postfächer mit
 # Banner) — ein gewähltes „ohne Banner“ ginge ohne Meldung verloren.
+
+def test_kampagne_mit_fehlender_zielgruppe_wird_nie_zu_alle(seite):
+    """Die Liste lädt nach jeder Aktion neu und baut die Auswahl dabei neu auf. Der nachgetragene Eintrag muss bleiben."""
+    pg = seite("/kampagnen", breite=1280)
+    lage = pg.evaluate("""() => { _groups = ['Vertrieb']; _banners = ['Sommer'];
+        fuelleAuswahl();
+        kampagneBearbeiten({id: 'k1', name: 'A', banner: 'Altes', group: 'Gibtsnichtmehr', fuer: ['eigen'], enabled: true});
+        fuelleAuswahl(); fuelleAuswahl();
+        const g = document.getElementById('k-group'), b = document.getElementById('k-banner');
+        return {gruppe: g.value, text: g.selectedOptions[0].textContent, anzahl: g.options.length, banner: b.value}; }""")
+    assert lage == {"gruppe": "Gibtsnichtmehr", "text": "Gibtsnichtmehr (gibt es nicht mehr)", "anzahl": 3, "banner": "Altes"}
+    gesendet = pg.evaluate("""() => { let n = 0; postJSON = async () => { n++; return {ok: true, campaign: {id: 'k1'}}; };
+        return kampagneSpeichern(document.createElement('button')).then(() => [n, document.getElementById('k-result').innerText]); }""")
+    assert gesendet[0] == 0 and "Zielgruppe gibt es nicht mehr" in gesendet[1]
+
 
 def test_kampagne_meldung_ueberschreibt_keine_neuere(seite):
     """Die Liste lädt nach dem Speichern nach. Was der Nutzer inzwischen gemeldet bekam, bleibt stehen; sonst kommt die Warnung."""

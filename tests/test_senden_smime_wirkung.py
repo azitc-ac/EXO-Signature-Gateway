@@ -366,6 +366,19 @@ def test_leiste_sagt_keine_verschluesselung_zu_die_das_gateway_nicht_macht(monke
         assert _lauf("smimeNeueMail", empfaenger=[], optionen=_mit(verschluesseln=True))["hinweise"]["exo-smime"] == ausser_intern
 
 
+@pytest.mark.parametrize("portal", [True, False], ids=["portal an", "portal aus"])
+def test_link_und_code_nur_mit_portal_versprochen(monkeypatch, portal):
+    import settings_store
+    from fastapi.testclient import TestClient
+    from webui.app import app
+    alt = settings_store.get
+    monkeypatch.setattr(settings_store, "get", lambda k, *a: portal if k == "SECURE_PORTAL_ENABLED" else alt(k, *a))
+    text = TestClient(app).get(asn.OPTIONEN_HTML).text
+    assert ("einen Link und einen Code" in text) is portal and ("wird sie nicht zugestellt" in text) is not portal
+    assert "{OHNE" not in text and "{{ ohne_zertifikat() }}" in (
+        Path(__file__).resolve().parent.parent / "app/webui/templates/self.html").read_text("utf-8")
+
+
 @pytest.mark.parametrize("schalter", [True, False], ids=["intern normal", "auch intern"])
 def test_jede_erklaerung_zu_verschluesseln_nennt_die_ausnahme(monkeypatch, schalter):
     import settings_store
@@ -379,6 +392,7 @@ def test_jede_erklaerung_zu_verschluesseln_nennt_die_ausnahme(monkeypatch, schal
     for name, text in seiten.items():
         assert (satz in text) is schalter, name
         assert "{INTERN}" not in text, name
+        assert "Termine und Einladungen" in text, f"{name}: Termine laufen am Gateway vorbei, das muss dastehen"
     assert "verschluesseln_intern()" in (Path(__file__).resolve().parent.parent / "app/webui/templates/self.html").read_text("utf-8")
 
 

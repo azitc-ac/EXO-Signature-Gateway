@@ -5,6 +5,19 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.215 — 2026-12-27 — Verschlüsselung gilt auch für interne Empfänger, wenn sie verlangt ist; Abwesenheit und Kampagnen speichern keine falsche Vorbelegung
+
+- **Vertraulichkeit:** Ist „Rein interne Mails auch signieren“ aus (ab Werk), gab das Gateway Mails an interne Empfänger unverändert weiter, ohne `#enc`, „Verschlüsseln“ oder eine Verschlüsselungsregel zu beachten. Lesbar kamen sie deshalb in zwei Fällen an: wenn „an ausschließlich interne Empfänger normal zustellen“ ausgeschaltet war, und in der Betriebsart „SMTP Port 25“ bei den internen Empfängern einer Mail, die auch nach außen ging. Jetzt werden sie verschlüsselt, oder der Absender bekommt eine Meldung mit dem Grund.
+- **Fehler während der Verarbeitung:** Scheiterte die Bearbeitung einer Mail sehr früh, gab das Gateway das Original weiter, auch wenn Verschlüsselung verlangt war. Eine solche Mail geht jetzt nicht hinaus, der Absender bekommt eine Meldung. Ohne Verschlüsselungswunsch bleibt es bei der Weitergabe.
+- **Termine und Einladungen werden nie verschlüsselt, auch nicht mit `#enc` im Titel.** Sie laufen nicht über das Gateway: Exchange stellt sie direkt zu, damit sie sich annehmen und nachverfolgen lassen. Darauf weisen jetzt Outlook („S/MIME-Optionen“), Self-Service, die Hilfe für Mitarbeiter und Einstellungen → S/MIME hin.
+- **Abwesenheit → Bearbeiten:** Ließ sich der Stand nicht aus Exchange lesen, zeigte das Fenster „Aus“, und Speichern schaltete eine laufende Abwesenheit ab. Jetzt steht dort der Grund, und Speichern ist gesperrt.
+- **Kampagnen:** Gibt es die Zielgruppe nicht mehr, bleibt sie im Formular sichtbar. Vorher konnte das Feld nach einer Aktion in der Liste leer sein, und Speichern setzte die Kampagne auf alle Postfächer.
+- **„… Einstellungen weichen vom Standard ab“** öffnet auch zugeklappte Schritte der Einrichtung und zählt nur, was sich zeigen lässt.
+- **Hilfe zum Verschlüsseln:** „Einen Link und einen Code“ steht nur noch da, wenn das E-Mail-Portal eingeschaltet ist.
+- **Kleinigkeiten:** Die Übersicht zählt Mails mit nicht bestätigtem Absender zu denen, die auf deine Entscheidung warten. Der Verweis von Mailfluss zu „Modus & Funktionen“ springt an die richtige Stelle.
+
+**Zu tun:** Sag es den Mitarbeitern, die mit `#enc` arbeiten: Vertrauliches gehört in eine eigene Mail, nicht in den Termin.
+
 ## v1.17.214 — 2026-12-27 — Outlook zeigt geänderte S/MIME-Optionen bei der nächsten Mail
 
 - **Zeile über der Mail:** Wer „Alle meine Mails nach außen verschlüsseln“ oder „Alle meine Mails digital signieren“ umschaltete, sah in Outlook bis zu 15 Minuten lang noch den alten Stand, also auch „Wird verschlüsselt gesendet“, obwohl es schon ausgeschaltet war. Jetzt berichtigt sich die Zeile beim Öffnen der nächsten Mail, spätestens eine Minute nach der Änderung. Gesendet wurde schon immer nach dem neuen Stand.
@@ -13,11 +26,11 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ## v1.17.213 — 2026-12-27 — Verschlüsselung verlangt: drei Arten von Mails gingen trotzdem lesbar hinaus
 
-- **Betroffen:** Mails eines eigenen Absenders mit `#enc` im Betreff oder dem Knopf „Verschlüsseln“, die das Gateway sonst unverändert weitergibt. Das waren Mails, die Outlook schon selbst S/MIME-signiert hatte und die Exchange als Anlage verpackt lieferte, außerdem Mails mit Termin oder Kalenderdatei und automatisch erzeugte Mails (Kopfzeile `Auto-Submitted: auto-generated`). Sie kamen unverschlüsselt an, ohne Meldung.
+- **Betroffen:** Mails eines eigenen Absenders mit `#enc` im Betreff oder dem Knopf „Verschlüsseln“, die das Gateway sonst unverändert weitergibt. Das waren Mails, die Outlook schon selbst S/MIME-signiert hatte und die Exchange als Anlage verpackt lieferte, außerdem Mails mit Kalenderteil und automatisch erzeugte Mails (Kopfzeile `Auto-Submitted: auto-generated`), soweit sie über das Gateway laufen. Sie kamen unverschlüsselt an, ohne Meldung.
 - **Jetzt:** Eine solche Mail wird nicht gesendet, und der Absender bekommt eine Nachricht „Nicht zugestellt: …“ mit dem Grund und dem Ausweg. Kann das Gateway nicht feststellen, ob eine Mail schon verschlüsselt ist, sendet es sie mit diesem Wunsch ebenfalls nicht.
 - **Unverändert:** Ohne Verschlüsselungswunsch gehen diese Mails weiter wie bisher. Dasselbe gilt für vom Mailprogramm verschlüsselte Mails, Post von außen, Abwesenheitsantworten und Mails nur an interne Empfänger, solange „an ausschließlich interne Empfänger normal zustellen“ eingeschaltet ist.
 
-**Zu tun:** Aktualisiere zeitnah. Hat jemand Termine oder Mails mit Kalenderdatei mit `#enc` nach außen geschickt, sind sie unverschlüsselt angekommen. Unter Protokolle → Mails stehen sie als unverändert weitergegeben.
+**Zu tun:** Aktualisiere zeitnah. Betroffene Mails stehen unter Protokolle → Mails als unverändert weitergegeben. Termine und Einladungen aus Outlook laufen nicht über das Gateway und werden nie verschlüsselt, siehe v1.17.215.
 
 ## v1.17.212 — 2026-12-27 — „Verschlüsseln“ sagt jetzt, dass Mails nur an Kollegen normal gehen
 

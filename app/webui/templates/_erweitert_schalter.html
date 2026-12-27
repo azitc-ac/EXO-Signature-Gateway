@@ -52,8 +52,18 @@
     const o = el.options && Array.from(el.options).find(x => x.value === String(w));
     return o ? kurz(o.textContent) : String(w ?? '') || 'leer';
   }
+  // Steht das Feld in einem Bereich, den eine andere Einstellung ausblendet, wirkt es gerade nicht und lässt sich nicht zeigen:
+  // nicht mitzählen. Was der Knopf selbst öffnet (Erweitert, zugeklappte Schritte und Bereiche), zählt.
+  function ausgeblendet(m) {
+    for (let e = m.parentElement; e && e !== document.body; e = e.parentElement) {
+      if (e.hasAttribute('data-adv') || e.classList.contains('step-body')) continue;
+      if (getComputedStyle(e).display === 'none') return true;
+    }
+    return false;
+  }
+  function geaendert() { return marken.filter(m => !m.hidden && !ausgeblendet(m)); }
   function zaehlen() {
-    const n = marken.filter(m => !m.hidden).length, knopf = document.getElementById('abweichend-knopf');
+    const n = geaendert().length, knopf = document.getElementById('abweichend-knopf');
     knopf.hidden = !n;
     knopf.textContent = (n === 1 ? '1 Einstellung weicht' : n + ' Einstellungen weichen') + ' vom Standard ab';
   }
@@ -74,6 +84,7 @@
       felder.forEach(f => f.addEventListener('change', () => {
         marke.hidden = String(wert(felder)) === String(standard ?? '');
         zaehlen();
+        setTimeout(zaehlen);          // noch einmal nach den übrigen Reaktionen auf die Änderung: Sie blenden Bereiche ein und aus
       }));
     });
     zaehlen();
@@ -81,10 +92,13 @@
   window.abweichendeZeigen = function () {
     document.getElementById('adv-cb-{{ adv_id }}').checked = true;
     _toggleAdv({{ adv_id|tojson }}, true);
-    const offen = marken.filter(m => !m.hidden);
+    const offen = geaendert();
     offen.forEach(m => {
       for (let d = m.closest('details'); d; d = d.parentElement && d.parentElement.closest('details')) d.open = true;
+      const schritt = m.closest('.wizard-step[data-zu]');
+      if (schritt) schritt.removeAttribute('data-zu');
     });
+    zaehlen();
     // In der Reihenfolge der Seite, nicht des Registers.
     offen.sort((a, b) => a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1);
     const erste = offen.find(m => m.getClientRects().length);

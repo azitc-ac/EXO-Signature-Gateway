@@ -132,23 +132,25 @@ async def api_abwesenheit_postfach(email: str, _user: str = Depends(_require_adm
         "zugriff": True,
     }
     token = await graph_client._acquire_token_async()
-    if token:
-        status_lese, setting = await abwesenheit._get_setting(email, token)
-        if status_lese == "ok" and setting:
-            daten["ooo"]["status"] = setting.get("status", "disabled")
-            sd, sz = abwesenheit.datum_zeit(setting.get("scheduledStartDateTime"))
-            ed, ez = abwesenheit.datum_zeit(setting.get("scheduledEndDateTime"))
-            daten["ooo"]["start"], daten["ooo"]["ende"] = sd, ed
-            ganz = sz in ("", "00:00") and ez in ("", "23:59")
-            daten["ooo"]["ganztaegig"] = ganz
-            if not ganz:
-                daten["ooo"]["start_zeit"] = sz or "09:00"
-                daten["ooo"]["ende_zeit"] = ez or "17:00"
-        elif status_lese == "kein_zugriff":
-            daten["zugriff"] = False
-            daten["zugriff_meldung"] = abwesenheit.zugriff_meldung(email)
-    else:
+    status_lese, setting = await abwesenheit._get_setting(email, token) if token else ("fehler", None)
+    if status_lese == "ok" and setting:
+        daten["ooo"]["status"] = setting.get("status", "disabled")
+        sd, sz = abwesenheit.datum_zeit(setting.get("scheduledStartDateTime"))
+        ed, ez = abwesenheit.datum_zeit(setting.get("scheduledEndDateTime"))
+        daten["ooo"]["start"], daten["ooo"]["ende"] = sd, ed
+        ganz = sz in ("", "00:00") and ez in ("", "23:59")
+        daten["ooo"]["ganztaegig"] = ganz
+        if not ganz:
+            daten["ooo"]["start_zeit"] = sz or "09:00"
+            daten["ooo"]["ende_zeit"] = ez or "17:00"
+    elif status_lese == "kein_zugriff":
         daten["zugriff"] = False
+        daten["zugriff_meldung"] = abwesenheit.zugriff_meldung(email)
+    else:
+        # Nie die Vorbelegung „Aus“ als Stand ausgeben: Gespeichert, schaltete sie eine laufende Abwesenheit ab.
+        daten["zugriff"] = False
+        daten["zugriff_meldung"] = ("Der aktuelle Stand ließ sich nicht aus Exchange lesen. Deshalb lässt sich hier gerade nichts "
+                                    "ändern. Versuch es in ein paar Minuten noch einmal.")
     return JSONResponse(daten)
 
 

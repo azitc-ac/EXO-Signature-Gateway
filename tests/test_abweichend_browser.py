@@ -110,13 +110,19 @@ def _anders(k):
     return ["192.0.2.7"] if isinstance(v, list) else v + 1 if isinstance(v, int) else "anders"
 
 
+_BLENDET_AUS = ("NOTIFICATIONS_ENABLED",)
+
+
 @pytest.mark.parametrize("name", ["settings_signature.html", "settings_smime.html", "settings.html", "betrieb.html", "abwesenheit.html"])
 def test_jede_abweichung_ist_markiert_und_gezaehlt(seite, monkeypatch, alles_an, name):  # noqa: F811
-    _setzen(monkeypatch, "smtp", {k: _anders(k) for k in reg.FELD})
+    # Schalter, die ganze Bereiche ausblenden, bleiben auf dem Standard: Ausgeblendetes zählt nicht (eigener Test unten).
+    _setzen(monkeypatch, "smtp", {k: _anders(k) for k in reg.FELD if k not in _BLENDET_AUS})
     pg = seite(URL[name])
     lage = pg.evaluate(_LAGE)
-    assert lage and all(lage.values()), [f for f, an in lage.items() if not an]
-    assert pg.locator(".abweichend-knopf").inner_text() == f"{len(lage)} Einstellungen weichen vom Standard ab"
+    nicht = {f for f, an in lage.items() if not an} - {reg.FELD[k] for k in _BLENDET_AUS}
+    assert lage and not nicht, nicht
+    zahl = sum(lage.values())
+    assert pg.locator(".abweichend-knopf").inner_text() == f"{zahl} Einstellungen weichen vom Standard ab"
     pg.context.close()
 
 
@@ -146,3 +152,16 @@ def test_immer_sichtbares_feld_der_signaturseite_ist_ohne_aufklappen_markiert(se
     pg.uncheck("#sent-items")
     assert pg.locator(".abweichend-marke:visible").count() == 0 and not pg.locator(".abweichend-knopf").is_visible()
     pg.context.close()
+
+
+@pytest.mark.parametrize("url", sorted(URL.values()))
+def test_der_knopf_zaehlt_genau_was_er_zeigen_kann(seite, url):  # noqa: F811
+    """Alle Felder als geändert markieren: Nach dem Klick ist jede gezählte Marke zu sehen, auch in zugeklappten Schritten.
+    Was eine andere Einstellung ausblendet, wird nicht gezählt, sonst führte der Klick ins Leere."""
+    pg = seite(url, breite=1280)
+    lage = pg.evaluate("""() => { const m = [...document.querySelectorAll('.abweichend-marke')];
+        m.forEach(x => { x.hidden = false; });
+        abweichendeZeigen();
+        const zahl = parseInt(document.getElementById('abweichend-knopf').textContent, 10) || 0;
+        return {alle: m.length, zahl: zahl, sichtbar: m.filter(x => x.getClientRects().length).length}; }""")
+    assert lage["alle"] and lage["zahl"] == lage["sichtbar"], lage
