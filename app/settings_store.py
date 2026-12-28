@@ -440,6 +440,7 @@ DEFAULTS: dict = {
     # ── Update ───────────────────────────────────────────────────────────────
     # Kanal des Selbst-Updates: release = Stabil, main = Beta (update_core.KANAELE). Neue Installationen: release.
     "UPDATE_CHANNEL": "release",
+    "UPDATE_SELBST_BAUEN": False,       # True: nie ein fertiges Abbild laden, der Host baut; Beta = neuester Stand von main
     # Täglich bei GitHub nach der neuesten Fassung sehen (update_stand.taeglich_pruefen); aus = keine Verbindung.
     "UPDATE_PRUEFUNG": True,
     # ── Setup wizard ─────────────────────────────────────────────────────────

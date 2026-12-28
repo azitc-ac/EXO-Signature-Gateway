@@ -210,6 +210,7 @@ REGISTER: dict[str, E] = {
     "DKIM_ALT": E(art=ZUSTAND),
     "OOO_ENABLED": E(art=OPTION, ort="abwesenheit.html"),  # zentrale Abwesenheitsnotiz
     "UPDATE_PRUEFUNG": E(art=OPTION, ort="_betrieb_aktualisierung.html"),  # täglich nach neuer Fassung sehen
+    "UPDATE_SELBST_BAUEN": E(art=OPTION, ort="_betrieb_aktualisierung.html"),
     "UPDATE_CHANNEL": E(art=OPTION, ort="_betrieb_aktualisierung.html"),  # Update-Kanal release (Stabil) | main (Beta)
     "ABWESENHEIT_AKTIV": E(art=OPTION, ort="setup.html"),  # Funktion Abwesenheiten (Menü/Spalte/Abgleich)
     "NOTBETRIEB_AKTIV": E(art=OPTION, ort="setup.html"),   # Notbetrieb: Schatten-Abgleich
@@ -440,7 +441,7 @@ FELD: dict[str, str | dict[str, str]] = {
     "EWS_ONPREM_VERBINDEN": "ews-verbinden", "EWS_ONPREM_CA": "ews-ca", "EWS_LDAP_BASIS": "ews-ldap-basis", "EWS_BEREICH_OU": "ews-bereich-ou",
     "EWS_BEREICH_AUTO": "ews-bereich-auto", "OWA_SIGNATUR_LOKAL": "owa-signatur-lokal", "PER_RECIPIENT_ROUTING": "per-recipient",
     # Betrieb und Verbindung
-    "HUB_BASE_URL": "hub-base-select", "UPDATE_CHANNEL": "upd-channel", "UPDATE_PRUEFUNG": "upd-pruefung", "LOG_LEVEL": "log-level",
+    "HUB_BASE_URL": "hub-base-select", "UPDATE_CHANNEL": "upd-channel", "UPDATE_PRUEFUNG": "upd-pruefung", "UPDATE_SELBST_BAUEN": "upd-selbst", "LOG_LEVEL": "log-level",
     "LOG_TIMEZONE": "log-timezone", "LOG_RETENTION_DAYS": "log-retention", "KRYPTO_LOG_RETENTION_DAYS": "krypto-retention",
     "AENDERUNGEN_RETENTION_DAYS": "aenderungen-retention", "WEBUI_HINTER_TLS_PROXY": "hinter-tls-proxy",
     "WEBUI_VERTRAUTE_PROXYS": "vertraute-proxys-feld", "LE_AUTO_RENEW": "le-auto-renew", "LE_RENEW_DAYS": "le-renew-days",

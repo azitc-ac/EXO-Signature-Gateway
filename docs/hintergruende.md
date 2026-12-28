@@ -81,6 +81,8 @@ Microsoft zeigt nach der Anmeldung eine Zustimmungsseite mit diesen **delegierte
 
 Lädt das fertige, signierte Abbild der neuen Version und startet den Container damit neu; nur wenn es keines gibt, baut der Update-Dienst es aus dem Quelltext. Voraussetzung: der Update-Dienst (`exo-gateway-updater.service`) muss auf dem Host laufen (Einrichtung → Update-Dienst). Im Kanal „Stabil“ lässt sich gezielt eine neuere Version wählen. Läuft eine Beta, die neuer ist als die letzte stabile Version, geht es damit auch auf diese zurück. Die Einstellungen bleiben dabei unverändert.
 
+**Immer auf diesem Rechner bauen** (erweiterte Einstellungen): Der Update-Dienst lädt dann nie ein fertiges Abbild, sondern baut jede Version aus dem Quelltext. Das dauert länger und braucht mehr Speicher auf dem Host. Im Kanal „Stabil“ ändert sich sonst nichts. Im Kanal „Beta“ kommt damit der neueste Stand, auch wenn seine automatischen Prüfungen noch laufen oder gar nicht laufen; ohne den Haken wartet Beta auf den nächsten geprüften Stand.
+
 Startet die neue Version nicht gesund, holt der Update-Dienst die vorige von selbst zurück und nennt den Grund. Einstellungen und Daten fasst er dabei nicht an. War das Gateway schon vorher nicht gesund, bleibt die neue Version stehen, damit ein Update auch reparieren kann.
 
 ## Neustart des Hosts

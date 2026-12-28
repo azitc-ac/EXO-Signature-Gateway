@@ -47,6 +47,8 @@ def beta(tmp_path):
             subprocess.run(["sh", str(REPO / "tools/release_archiv.sh"), *a], env={**umg, **k}, check=True, capture_output=True)
     b.freigeben = freigeben
     b.holen = lambda ziel="": subprocess.run(["bash", str(ordner / "stand-auschecken.sh"), "main", ziel], env=umg, capture_output=True, text=True, timeout=60)
+    b.selbst = lambda ziel="": subprocess.run(["bash", str(ordner / "stand-auschecken.sh"), "main", ziel], env={**umg, "SELBST_BAUEN": "ja"},
+                                              capture_output=True, text=True, timeout=60)
     b.kopf = lambda: git("rev-parse", "HEAD", in_=ordner)
     return b
 
@@ -117,3 +119,70 @@ def test_oberflaeche_bietet_denselben_stand_an(monkeypatch):
     monkeypatch.setattr(updater._updater, "_get", lambda url: "<html>nicht da</html>")
     monkeypatch.setattr(updater._updater, "read_remote_version", lambda: "1.17.147")
     assert updater.check_update("main", "1.17.145")["latest"] == "1.17.147", "sonst wie bisher"
+
+
+# ── „Immer auf diesem Rechner bauen“ ─────────────────────────────────────────
+
+def test_selbstbau_nimmt_die_spitze_auch_ohne_bestandene_pruefungen(beta):
+    beta.freigeben(1)
+    r = beta.selbst()
+    assert r.returncode == 0 and beta.kopf() == beta.commits[2] and "so eingestellt" not in r.stdout and "eingestellt" in r.stdout
+
+
+def test_selbstbau_geht_nie_zurueck(beta):
+    (beta.ordner / "VERSION").write_text("1.3.0\n")
+    beta.git("reset", "-q", "--hard", beta.commits[2], in_=beta.ordner)
+    (beta.ordner / "VERSION").write_text("1.3.0\n")
+    beta.git("commit", "-qam", "weiter", in_=beta.ordner)
+    vorher = beta.kopf()
+    assert beta.selbst().returncode == 0 and beta.kopf() == vorher
+
+
+@pytest.fixture
+def oberflaeche(tmp_path, monkeypatch):
+    import settings_store
+    import updater
+    u = updater._GatewayUpdater(repo="x/y", user_agent="t", data_dir=str(tmp_path))
+    monkeypatch.setattr(u, "_get", lambda url, *a, **k: f"version 1.1.0\nkanal beta\ncommit {'a' * 40}\n")
+    monkeypatch.setattr(u, "_repo_datei", lambda pfad, ref="main": "1.2.0" if pfad == "VERSION" else "")
+
+    def stellen(an):
+        monkeypatch.setitem(settings_store._data, "UPDATE_SELBST_BAUEN", an)
+        return u
+    return stellen
+
+
+def test_anzeige_und_auftrag_folgen_der_einstellung(oberflaeche):
+    import json
+    for an, fassung in ((False, "1.1.0"), (True, "1.2.0")):
+        u = oberflaeche(an)
+        assert u.check_update("main", "1.0.0")["latest"] == fassung
+        assert u.request_update("max", "1.0.0", channel="main")["ok"]
+        assert json.loads(u.trigger.read_text()).get("selbst_bauen", False) is an
+        assert u.request_container_restart("max")["ok"] and "selbst_bauen" not in u.restart_trigger.read_text()
+
+
+@pytest.mark.parametrize("wert, soll", [(True, "ja"), (False, "nein"), (None, "nein"), ("ja; rm -rf /", "nein"), (1, "nein")])
+def test_der_host_liest_nur_ein_echtes_ja(tmp_path, wert, soll):
+    import json
+    p = tmp_path / "a.json"
+    p.write_text(json.dumps({"channel": "main", "target_version": "1.2.0", **({} if wert is None else {"selbst_bauen": wert})}))
+    fn = subprocess.run(["sed", "-n", "/^auftrag_lesen()/,/^}/p", str(REPO / "update-watcher.sh")], capture_output=True, text=True).stdout
+    r = subprocess.run(["bash", "-c", fn + '\nread -r A B C <<< "$(auftrag_lesen "$1")"; echo "$A|$B|$C"', "x", str(p)], capture_output=True, text=True)
+    assert r.stdout.strip() == f"main|{soll}|1.2.0"
+
+
+@pytest.mark.parametrize("selbst, erwartet", [("ja", ["--build"]), ("nein", ["holen", "--no-build"])])
+def test_dienst_laedt_dann_kein_abbild(tmp_path, selbst, erwartet):
+    import updater
+    (tmp_path / "tools").mkdir()
+    (tmp_path / "VERSION").write_text("1.2.0\n")
+    (tmp_path / "tools/abbild_holen.sh").write_text(f"#!/bin/bash\necho holen >> {tmp_path}/rufe\necho 'Fertiges Abbild v1.2.0 von ghcr.io verwendet (x)'\n")
+    (tmp_path / "tools/abbild_holen.sh").chmod(0o755)
+    fn = subprocess.run(["sed", "-n", "/^container_aktualisieren()/,/^}/p", str(REPO / "update-watcher.sh")], capture_output=True, text=True).stdout
+    kopf = f'set -euo pipefail; REPO="{tmp_path}"; CHANNEL=main; OFFLINE_PAKET=""; SELBST_BAUEN={selbst}; dc() {{ echo "$*" >> "{tmp_path}/rufe"; }}; DC=(dc)\n'
+    r = subprocess.run(["bash", "-c", kopf + fn + "\ncontainer_aktualisieren"], capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr
+    rufe = (tmp_path / "rufe").read_text().split()
+    assert [w for w in rufe if w in ("holen", "--build", "--no-build")] == erwartet
+    assert updater.weg(r.stdout) == ("Auf dem Host selbst gebaut, wie eingestellt." if selbst == "ja" else "Fertiges Abbild geladen.")

@@ -9,7 +9,7 @@
   <!-- Version + Check-Ergebnis -->
   <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:12px">
     <div style="font-size:13px;color:#374151">
-      Aktuelle Version: <code id="upd-current-version" style="background:#f1f5f9;padding:2px 6px;border-radius:4px">{{ version or 'unbekannt' }}</code>{% if s.UPDATE_CHANNEL in ('main', 'nightly') %} · Kanal Beta{% endif %}
+      Aktuelle Version: <code id="upd-current-version" style="background:#f1f5f9;padding:2px 6px;border-radius:4px">{{ version or 'unbekannt' }}</code>{% if s.UPDATE_CHANNEL in ('main', 'nightly') %} · Kanal Beta{% endif %}{% if s.UPDATE_SELBST_BAUEN %} · wird hier gebaut{% endif %}
     </div>
     <button class="btn secondary btn-sm" id="upd-check-btn" onclick="checkUpdate()">
       Auf Updates prüfen
@@ -51,6 +51,15 @@
     <span id="upd-rollback-warn" style="display:none;font-size:12px;color:#b45309">
       ⚠ Zurück auf eine ältere Version: Deine Einstellungen bleiben, wie sie sind. Was erst die Beta kannte, wirkt danach nicht. Erstelle vorher ein Backup.
     </span>
+  </div>
+
+  <div class="settings-row">
+    <label class="checkbox-label">
+      <input type="checkbox" id="upd-selbst" {% if s.UPDATE_SELBST_BAUEN %}checked{% endif %} onchange="_updSelbstSpeichern(this)">
+      Immer auf diesem Rechner bauen
+    </label>
+    <span id="upd-selbst-result" style="font-size:12px"></span>
+    <p class="hint" style="margin:2px 0 0">Baut jede Version aus dem Quelltext, statt das fertige Abbild zu laden. Das dauert länger. Im Kanal „Beta“ bekommst du damit den neuesten Stand, auch wenn seine automatischen Prüfungen noch fehlen. Ohne Haken wird nur gebaut, wenn es kein fertiges Abbild gibt.</p>
   </div>
 </div>
 
@@ -146,6 +155,10 @@ async function _updSaveChannel() {
 // Schalter ohne Begleitfeld: speichert sofort; scheitert das Speichern, geht der Haken zurück.
 async function _updPruefungSpeichern(haken) {
   if (!await savePartial({UPDATE_PRUEFUNG: haken.checked}, 'upd-pruefung-result', 'betrieb:updatepruefung')) haken.checked = !haken.checked;
+}
+async function _updSelbstSpeichern(haken) {
+  if (!await savePartial({UPDATE_SELBST_BAUEN: haken.checked}, 'upd-selbst-result', 'betrieb:selbstbauen')) { haken.checked = !haken.checked; return; }
+  checkUpdate();      // im Kanal Beta gibt es jetzt einen anderen Stand
 }
 let _updReleaseList = [];
 function _updRefreshVersionPicker() {

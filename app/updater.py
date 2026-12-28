@@ -26,12 +26,23 @@ from update_core import (              # noqa: F401  (Teil der Modul-API)
 GITHUB_REPO = "azitc-ac/EXO-Signature-Gateway"
 
 
+def selbst_bauen() -> bool:
+    """„Immer auf diesem Rechner bauen“: Der Update-Dienst lädt nie ein fertiges Abbild, im Kanal Beta gilt der neueste Stand."""
+    import settings_store
+    return settings_store.get("UPDATE_SELBST_BAUEN") is True
+
+
 class _GatewayUpdater(Updater):
     """Kanal Beta: Neu ist erst, was die Prüfungen bestanden hat. Das steht in der Liste am Vorab-Release `beta-abbild`;
     dieselbe nimmt der Update-Dienst (stand-auschecken.sh). Hier dient sie nur der Anzeige, geprüft wird sie dort."""
 
+    def _write_trigger(self, path, payload: dict) -> dict:
+        if path == self.trigger and selbst_bauen():
+            payload = {**payload, "selbst_bauen": True}
+        return super()._write_trigger(path, payload)
+
     def check_update(self, channel: str, current_version: str) -> dict:
-        if channel == "main":
+        if channel == "main" and not selbst_bauen():
             try:
                 liste = self._get(f"https://github.com/{self.repo}/releases/download/beta-abbild/IMAGE-DIGESTS")
                 if isinstance(liste, bytes):
@@ -55,8 +66,9 @@ _updater = _GatewayUpdater(repo=GITHUB_REPO, user_agent="EXO-Gateway/1")
 TRIGGER = _updater.trigger
 STATUS = _updater.status_file
 HEARTBEAT = _updater.heartbeat
-# Wie in update-watcher.sh: ab 3 prüft der Dienst den Start und nimmt sonst zurück, ab 4 startet er den Host neu.
-HELFER_STUFE = 4
+# Wie in update-watcher.sh: ab 3 prüft der Dienst den Start und nimmt sonst zurück, ab 4 startet er den Host neu,
+# ab 5 baut er auf Wunsch immer selbst.
+HELFER_STUFE = 5
 
 
 def stufe() -> int:
@@ -106,6 +118,8 @@ def weg(log: str) -> str:
     if re.search(r"^Fertiges Abbild v\S+ aus dem Offline-Paket verwendet", log or "", re.M):
         return "Aus dem Offline-Paket eingespielt."
     if m := re.search(r"^Fertiges Abbild nicht verwendet: (.*?) — Selbstbau$", log or "", re.M | re.S):
+        if m.group(1) == "so eingestellt":
+            return "Auf dem Host selbst gebaut, wie eingestellt."
         # „nicht abrufbar“ allein kann auch am Netz oder am Host liegen: Nur ein 404 heißt, dass es das Abbild nicht gab.
         if re.search(r"gehört zu Fassung|\berror: 404\b|HTTP Error 404", m.group(1)):
             return "Auf dem Host selbst gebaut: Das fertige Abbild dieser Version gab es noch nicht."

@@ -5,6 +5,13 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.248 — 2026-12-28 — Update: auf Wunsch immer auf dem eigenen Rechner bauen
+
+- **Einstellungen → Betrieb → Gateway aktualisieren** (erweiterte Einstellungen): Mit „Immer auf diesem Rechner bauen“ lädt das Update nie ein fertiges Abbild, sondern baut jede Version aus dem Quelltext. Vorgabe ist aus. Gibt es kein fertiges Abbild, baut das Gateway wie bisher von selbst.
+- **Kanal Beta:** Mit dem Haken kommt der neueste Stand, auch wenn seine automatischen Prüfungen noch fehlen. Ohne ihn wartet Beta weiter auf den nächsten geprüften Stand.
+
+**Zu tun:** Nichts.
+
 ## v1.17.247 — 2026-12-28 — Mailprotokoll nennt das benutzte Zertifikat
 
 - **Protokolle → Mails:** Klappst du eine Mail auf, steht dort, mit welchem Zertifikat sie signiert oder entschlüsselt und für welche Empfänger-Zertifikate sie verschlüsselt wurde: gültig bis, Aussteller, Seriennummer. Dazu steht, ob der Schlüssel aus dem Key Vault oder vom Gateway kam.

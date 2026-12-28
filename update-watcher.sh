@@ -12,11 +12,12 @@ NEUSTART_DATEI="${NEUSTART_DATEI:-/run/reboot-required}"   # legt Debian an, wen
 STATUS=$REPO/data/.update-status
 HEARTBEAT=$REPO/data/.update-heartbeat
 HELFER_MARKE=$REPO/data/.update-helfer   # Stufe dieses Dienstes; die Oberfläche erkennt daran einen veralteten Dienst
-HELFER_STUFE=4                            # 2 = Betriebssystem-Inventar (app/os_inventar_host.py), 3 = Gesund-Prüfung mit Rücknahme, 4 = Neustart des Hosts
+HELFER_STUFE=5                            # 2 = Betriebssystem-Inventar (app/os_inventar_host.py), 3 = Gesund-Prüfung mit Rücknahme, 4 = Neustart des Hosts, 5 = Selbstbau auf Wunsch
 DIENST=signature-gateway                  # Name in docker-compose.yml
 ABBILD=exo-signature-gateway:latest
 HEALTH_FRIST_S="${HEALTH_FRIST_S:-180}"
 HEALTH_TAKT_S="${HEALTH_TAKT_S:-5}"
+SELBST_BAUEN=nein                         # ja: nie ein fertiges Abbild (Einstellung „Immer auf diesem Rechner bauen“)
 EINMAL="${EINMAL:-}"                      # Tests: einen Auftrag bearbeiten, dann enden
 INVENTAR_TAKT=4320                        # Durchläufe à 5 s = 6 Stunden
 
@@ -44,7 +45,7 @@ except BaseException:
 ' "$1" 2>/dev/null || echo "WARNUNG: $1 nicht geschrieben" >&2
 }
 
-# Auftrag der Oberfläche → „kanal zielversion“. Unlesbar oder unbekannter Kanal: Fehler, nie ein Ersatzkanal.
+# Auftrag der Oberfläche → „kanal selbst_bauen zielversion“. Unlesbar oder unbekannter Kanal: Fehler, nie ein Ersatzkanal.
 auftrag_lesen() {   # $1 = Auftragsdatei
   python3 -I -c '
 import json, re, sys
@@ -56,7 +57,7 @@ except (OSError, ValueError, KeyError, TypeError, AttributeError):
     ok = False
 if not ok:
     sys.exit(1)
-print(kanal, ziel)
+print(kanal, "ja" if d.get("selbst_bauen") is True else "nein", ziel)
 ' "$1" 2>/dev/null
 }
 
@@ -119,7 +120,7 @@ do_git_update() {
     STAND_REPO="$REPO" bash "$HIER/stand-auschecken.sh" offline "$TARGET_VERSION" "$OFFLINE_PAKET/stand.bundle"
     return
   fi
-  bash "$REPO/stand-auschecken.sh" "$CHANNEL" "${TARGET_VERSION:-}"
+  SELBST_BAUEN="${SELBST_BAUEN:-nein}" bash "$REPO/stand-auschecken.sh" "$CHANNEL" "${TARGET_VERSION:-}"
 }
 
 # Container nach dem Auschecken: zuerst das fertige, signierte Abbild von ghcr.io (tools/abbild_holen.sh),
@@ -134,7 +135,10 @@ container_aktualisieren() {
     cd "$REPO" && "${DC[@]}" up -d --no-build --remove-orphans
     return
   fi
-  if [ -n "$ver" ] && [ -x "$REPO/tools/abbild_holen.sh" ] \
+  if [ "$SELBST_BAUEN" = ja ]; then
+    abbild_log="so eingestellt"
+  fi
+  if [ "$SELBST_BAUEN" != ja ] && [ -n "$ver" ] && [ -x "$REPO/tools/abbild_holen.sh" ] \
      && abbild_log=$(bash "$REPO/tools/abbild_holen.sh" "$ver" "$kanal" 2>&1); then
     echo "$abbild_log"
     cd "$REPO" && "${DC[@]}" up -d --no-build --remove-orphans
@@ -291,7 +295,7 @@ while true; do
       LOG="Der Update-Auftrag war nicht lesbar. Es wurde nichts geändert. Bitte das Update erneut starten."
       write_status error finished "$(jetzt)"
     else
-      read -r CHANNEL TARGET_VERSION <<< "$AUFTRAG" || true
+      read -r CHANNEL SELBST_BAUEN TARGET_VERSION <<< "$AUFTRAG" || true
       rm -f "$TRIGGER"
       if update_ausfuehren; then
         write_heartbeat

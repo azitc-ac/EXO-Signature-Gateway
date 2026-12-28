@@ -8,7 +8,8 @@
 #   release  letztes Release-Tag (v*, nach Versionsnummer sortiert);
 #            mit <version> genau dieses Tag, aber nie zurück auf eine ältere
 #            als die laufende (außer auf das jüngste Release, etwa von einer Beta)
-#   main     Beta: jüngster geprüfter Stand (nightly = alter Name dafür)
+#   main     Beta: jüngster geprüfter Stand (nightly = alter Name dafür);
+#            mit SELBST_BAUEN=ja in der Umgebung der neueste, geprüft oder nicht
 #   besitz   nichts auschecken, nur den Besitzer angleichen (Start des Update-Dienstes)
 #
 # Die Erstinstallation klont main. Ohne diesen Schritt bliebe sie dort, obwohl
@@ -86,7 +87,11 @@ elif [ "$KANAL" = "main" ]; then
   # dessen Liste nicht lesen lässt, gilt die Spitze von main.
   git fetch origin main 2>&1 || { echo "FEHLER: main nicht abrufbar"; exit 1; }
   stand=origin/main
-  if geprueft=$(bash "$REPO/tools/abbild_holen.sh" stand 2>&1); then
+  if [ "${SELBST_BAUEN:-nein}" = ja ]; then
+    # Der Host baut selbst, ein geprüftes Abbild braucht es nicht: neuester Stand, aber nie zurück.
+    echo "Auf diesem Rechner bauen ist eingestellt, es gilt der neueste Stand von main"
+    if git merge-base --is-ancestor origin/main HEAD; then stand=HEAD; fi
+  elif geprueft=$(bash "$REPO/tools/abbild_holen.sh" stand 2>&1); then
     commit="${geprueft##* }"
     if ! git merge-base --is-ancestor "$commit" origin/main 2>/dev/null; then
       echo "WARNUNG: Der geprüfte Stand ${commit:0:8} liegt nicht auf main, es gilt die Spitze von main"
@@ -100,7 +105,7 @@ elif [ "$KANAL" = "main" ]; then
   fi
   neu=$(git show "$stand:VERSION" | tr -d '[:space:]')
   if [ -n "$ZIEL" ] && [ "${ZIEL#v}" != "$neu" ]; then
-    echo "FEHLER: Im Kanal Beta gibt es nur den jüngsten geprüften Stand, das ist v$neu und nicht v${ZIEL#v}"
+    echo "FEHLER: Im Kanal Beta gibt es nur den jüngsten Stand, das ist v$neu und nicht v${ZIEL#v}"
     exit 1
   fi
   git reset --hard "$stand" 2>&1

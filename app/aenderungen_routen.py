@@ -353,7 +353,7 @@ NAMEN = {
     "NOTIFY_STARTUP": "Meldung: Neustart", "NOTIFY_USER_CERT": "Mails an Postfachinhaber", "NOTIFY_DMARC": "Meldung: DMARC",
     "IT_KONTAKT": "IT-Kontakt in Mails an Mitarbeiter", "PORTAL_BRAND_NAME": "Firmenname im E-Mail-Portal und in Mails", "PER_RECIPIENT_ROUTING": "Routing je Empfänger",
     "EXTERN_ROUTE": "Route für externe Empfänger", "DIREKT_ENABLED": "Direktversand", "DIREKT_MODUS": "Direktversand: Art",
-    "DIREKT_HELO": "Direktversand: Name (HELO)", "DIREKT_SMARTHOST": "Direktversand: Smarthost", "UPDATE_CHANNEL": "Update-Kanal",
+    "DIREKT_HELO": "Direktversand: Name (HELO)", "DIREKT_SMARTHOST": "Direktversand: Smarthost", "UPDATE_CHANNEL": "Update-Kanal", "UPDATE_SELBST_BAUEN": "Update immer selbst bauen",
     "UPDATE_PRUEFUNG": "Nach Updates sehen", "ABWESENHEIT_AKTIV": "Zentrale Abwesenheit", "OOO_ENABLED": "Abwesenheit steuern",
     "OOO_APPEND_SIGNATURE": "Signatur unter der Abwesenheit", "OOO_APPEND_BANNER": "Banner unter der Abwesenheit",
     "OOO_APPEND_DISCLAIMER": "Disclaimer unter der Abwesenheit", "NOTBETRIEB_AKTIV": "Ausfallschutz", "NOTBETRIEB_NUR": "Nur Ausfallschutz",

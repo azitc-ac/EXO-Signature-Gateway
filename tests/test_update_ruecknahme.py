@@ -70,8 +70,8 @@ def host(tmp_path):
     h.baum = lambda: ((ordner / "VERSION").read_text().strip(), git("rev-parse", "HEAD", in_=ordner))
     h.vorher = h.baum()
 
-    def update(kanal="main"):
-        (ordner / "data" / ".update-trigger").write_text(json.dumps({"channel": kanal}))
+    def update(kanal="main", **mehr):
+        (ordner / "data" / ".update-trigger").write_text(json.dumps({"channel": kanal, **mehr}))
         r = subprocess.run(["bash", str(ordner / "update-watcher.sh")], env=umgebung, capture_output=True, text=True, timeout=60)
         assert r.returncode == 0, r.stderr
         assert not (ordner / "data" / ".update-trigger").exists()
@@ -144,3 +144,23 @@ def test_gesunder_container_mit_alter_fassung_ist_kein_erfolg(host):
     docker.write_text(DOCKER.replace('cat VERSION > "$LAGE/tag"; cp "$LAGE/tag" "$LAGE/container" ;;', ":;;"))
     d = host.update()
     assert d["state"] == "error" and d["version_after"] == "1.0.0" and host.baum() == host.vorher
+
+
+@pytest.mark.parametrize("selbst, fassung, bau", [(False, "1.1.0", "--no-build"), (True, "1.2.0", "--build")])
+def test_immer_selbst_bauen_im_ganzen_ablauf(host, selbst, fassung, bau):
+    """Geprüft und als fertiges Abbild vorhanden ist 1.1.0, auf main liegt schon 1.2.0."""
+    def git(*a):
+        return subprocess.run(["git", "-C", str(host.server), "-c", "user.name=t", "-c", "user.email=t@example.invalid", *a], check=True,
+                              capture_output=True, text=True).stdout.strip()
+    geprueft = git("rev-parse", "HEAD")
+    holen = (f'#!/bin/bash\n[ "$1" != stand ] || {{ echo "1.1.0 {geprueft}"; exit 0; }}\n'
+             'echo "$1" > "$LAGE/tag"; echo "Fertiges Abbild v$1 von ghcr.io verwendet (x)"\n')
+    (host.server / "VERSION").write_text("1.2.0\n")
+    git("commit", "-qam", "neuer")
+    (host.ordner / "tools").mkdir()
+    (host.ordner / "tools" / "abbild_holen.sh").write_text(holen)
+    (host.ordner / "tools" / "abbild_holen.sh").chmod(0o755)
+    d = host.update(target_version=fassung, **({"selbst_bauen": True} if selbst else {}))
+    assert d["state"] == "success" and d["version_after"] == fassung == host.lies("container"), d["log"]
+    hoch = [z for z in host.lies("aufrufe").splitlines() if z.startswith("compose up")]
+    assert len(hoch) == 1 and bau in hoch[0].split()
