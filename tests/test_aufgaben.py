@@ -24,6 +24,7 @@ AB_VERSION = (1, 10, 80)
 
 # „Zu tun“ jenseits von „nichts“, das keine Aufgabe tragen KANN — mit Grund.
 OHNE_AUFGABE: dict[str, str] = {
+    "1.17.230": "der bisherige Stand wird übernommen; ob du die interne Signatur anders setzen willst, weiß das Gateway nicht",
     "1.17.229": "ob du den Link zur Hilfe an Leute ohne Firmenkonto gegeben hast, weiß das Gateway nicht",
     "1.17.223": "nur ein Hinweis, wie ältere Einträge im Änderungsprotokoll zu lesen sind; mit dem Aktualisieren ist es erledigt",
     "1.17.221": "ob ein Mitarbeiter in Outlook selbst signiert, weiß das Gateway erst bei der Mail; dann bekommt der Absender den Weg genannt",

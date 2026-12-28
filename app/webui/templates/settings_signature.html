@@ -75,6 +75,23 @@
       <p class="hint" id="bq-wieder-sig-hinweis" style="margin:2px 0 0 24px" hidden>Gilt nur, wenn das Gateway die Signatur anfügt.</p>
     </div>
     <p class="hint" id="bq-niemand-sig" style="margin:8px 0 0" hidden>Keine Signatur: weder Add-in noch Gateway setzen sie.</p>
+    {% set z = bausteine.zustand("intern") %}
+    <h4 style="margin:10px 0 4px">Interne Signatur</h4>
+    <p class="hint" style="margin:0 0 4px">Nur wenn alle Empfänger intern sind und unter <a href="/mailboxes" style="color:#0369a1">Postfächer</a> eine interne Signatur gewählt ist.</p>
+    <div class="settings-row">
+      <label class="checkbox-label">
+        <input type="checkbox" id="bq-intern-addin"{% if z[0] %} checked{% endif %}{% if addin_modus %} disabled{% endif %}>
+        Das Add-in setzt die interne Signatur beim Verfassen ein
+      </label>
+    </div>
+    <div class="settings-row">
+      <label class="checkbox-label">
+        <input type="checkbox" id="bq-intern-gateway" onchange="internZeigen()"{% if z[1] %} checked{% endif %}{% if addin_modus %} disabled{% endif %}>
+        Das Gateway fügt die interne Signatur beim Versand an
+      </label>
+      <p class="hint" style="margin:2px 0 0 24px">Damit bekommen sie auch interne Mails, die ohne Add-in geschrieben wurden. Das Gateway bearbeitet diese Mails dann wie Mails nach außen, auch mit S/MIME.</p>
+    </div>
+    <p class="hint" id="bq-niemand-intern" style="margin:8px 0 0" hidden>Keine interne Signatur: weder Add-in noch Gateway setzen sie.</p>
     {% set z = bausteine.zustand("banner") %}
     <h4 style="margin:10px 0 4px">Banner</h4>
     <div class="settings-row">
@@ -138,7 +155,7 @@
   {% if not addin_modus %}
   <div class="actions" style="margin-top:14px">
     <button class="btn secondary" id="bq-btn" data-wache-label="Quelle der Bausteine"
-            data-wache="bq-sig-addin,bq-sig-gateway,bq-sig-wieder,bq-banner-addin,bq-banner-gateway,bq-banner-wieder,bq-disclaimer-addin,bq-disclaimer-gateway,bq-disclaimer-wieder"
+            data-wache="bq-sig-addin,bq-sig-gateway,bq-sig-wieder,bq-intern-addin,bq-intern-gateway,bq-banner-addin,bq-banner-gateway,bq-banner-wieder,bq-disclaimer-addin,bq-disclaimer-gateway,bq-disclaimer-wieder"
             data-wache-hinweis="bq-result" onclick="bausteinquelleSpeichern(false)">Speichern</button>
     <span id="bq-result" style="font-size:12px;margin-left:8px"></span>
   </div>
@@ -223,10 +240,11 @@
       <span class="hint">
       Aus: Mails, die nur an eigene Postfächer oder Domänen gehen, bleiben unverändert – ohne Signatur und ohne S/MIME. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#rein-interne-mails-signieren" target="_blank" rel="noopener">Mehr dazu</a>
     </span>
+      <span class="hint">Wer eine eigene Signatur für interne Mails setzt, steht oben unter <a href="#bausteinquelle">{{ bausteine.ABSCHNITT }}</a>.</span>
       <span class="hint">Weitere Schalter: <a href="#interne-mails-erweitert">Erweiterte Einstellungen auf dieser Seite</a></span>
       {# regel_bedingung.py: Regeln aus Installationen vor v1.8.64 tragen noch
          „Empfänger außerhalb der Organisation“ — dann kommt interne Post hier nie an. #}
-      <div id="regel-bedingung"{% if not ((s.SIGN_INTERNAL_ONLY_MAIL or s.INTERN_OHNE_ADDIN) or (regel_stand and regel_stand.sent_to_scope)) %} hidden{% endif %} style="margin-top:8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px">
+      <div id="regel-bedingung"{% if not ((s.SIGN_INTERNAL_ONLY_MAIL or bausteine.zustand('intern')[1]) or (regel_stand and regel_stand.sent_to_scope)) %} hidden{% endif %} style="margin-top:8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px">
         <span id="regel-bedingung-stand" class="hint" style="margin:0">
           {%- if regel_stand and regel_stand.sent_to_scope -%}
             ⚠️ Die Transportregel trägt die Empfängerbedingung <code>{{ regel_stand.sent_to_scope }}</code> — interne Post erreicht das Gateway nicht, der Schalter wirkt nicht (Stand {{ regel_stand.am }}).
@@ -245,8 +263,8 @@
   </div>
 
   {# Wirkt, sobald das Gateway interne Post signiert: mit dem Schalter darüber ODER mit
-     „Interne Signatur auch ohne Add-in“ (policies.gateway_signiert_intern). #}
-  <div class="settings-row" id="intern-behaelt-zeile"{% if not (addin_modus or s.SIGN_INTERNAL_ONLY_MAIL or s.INTERN_OHNE_ADDIN) %} hidden{% endif %}>
+     der internen Signatur vom Gateway (Karte „Quelle der Bausteine“, policies.gateway_signiert_intern). #}
+  <div class="settings-row" id="intern-behaelt-zeile"{% if not (addin_modus or s.SIGN_INTERNAL_ONLY_MAIL or bausteine.zustand('intern')[1]) %} hidden{% endif %}>
     <label for="intern-behaelt">Banner und Disclaimer in internen Mails</label>
     <div class="settings-control">
       <select id="intern-behaelt">
@@ -264,19 +282,6 @@
   <div data-adv="einstellungen" style="display:none" id="interne-mails-erweitert">
   <div class="settings-row">
     <label class="checkbox-label">
-      <input type="checkbox" id="intern-ohne-addin" onchange="internZeigen()"
-             {% if s.INTERN_OHNE_ADDIN %}checked{% endif %}>
-      Interne Signatur auch ohne Add-in anhängen
-    </label>
-    <div class="settings-control" style="flex-basis:100%">
-      <span class="hint">Ist unter <em>Postfächer</em> eine <strong>interne Signatur</strong> zugeordnet, setzt
-        das Verfassen-Add-in sie, solange alle Empfänger intern sind. Mit diesem Schalter hängt auch das
-        Gateway sie an rein interne Mails, die ohne Add-in geschrieben wurden.</span>
-    </div>
-  </div>
-
-  <div class="settings-row">
-    <label class="checkbox-label">
       <input type="checkbox" id="intern-vor-antwort"
              {% if s.INTERN_VOR_ANTWORT %}checked{% endif %}>
       Interne Signatur hat Vorrang vor der Antwort-Signatur
@@ -289,7 +294,7 @@
   </div>
 
   <div class="actions" style="margin-top:14px">
-    <button class="btn secondary" id="intern-btn" data-wache-label="Interne Mails" data-wache="sign-internal-only,intern-behaelt,intern-ohne-addin,intern-vor-antwort"
+    <button class="btn secondary" id="intern-btn" data-wache-label="Interne Mails" data-wache="sign-internal-only,intern-behaelt,intern-vor-antwort"
             data-wache-hinweis="intern-btn-result"
             onclick="saveIntern()">Speichern</button>
     <span id="intern-btn-result" style="font-size:12px;margin-left:8px"></span>
@@ -513,18 +518,19 @@
 // savePartial() steht in common.js — eine Fassung fuer alle Seiten.
 
 // ── Quelle der Bausteine (bausteinquelle.py, policies.baustein_quelle) ──────
-const _BQ = ['sig', 'banner', 'disclaimer'];
+const _BQ = ['sig', 'intern', 'banner', 'disclaimer'];
 const _bqVorher = {};
 _BQ.forEach(b => { _bqVorher[b] = {addin: !!document.getElementById('bq-' + b + '-addin').checked,
                                   gateway: !!document.getElementById('bq-' + b + '-gateway').checked}; });
 
-const _BQ_NAME = {sig: 'Signatur', banner: 'Banner', disclaimer: 'Disclaimer'};
+const _BQ_NAME = {sig: 'Signatur', intern: 'Interne Signatur', banner: 'Banner', disclaimer: 'Disclaimer'};
 const _BQ_TEXT = {outlook: {{ bausteine.OHNE_OUTLOOK|tojson }}, objekt: {{ bausteine.OBJEKT|tojson }},
                   korrektur: {{ bausteine.KORREKTUR|tojson }}, teil: {{ bausteine.KORREKTUR_TEIL|tojson }}};
 
 function _bqLueckenZeigen() {
   // Lücken gibt es nur, wo das Add-in den Baustein baut und das Gateway nicht als Rückfall dient.
-  const betroffen = _BQ.filter(b => document.getElementById('bq-' + b + '-addin').checked
+  // Die interne Signatur zählt nicht mit: Dort ist „nur Add-in“ die Vorgabe, ihr Haken erklärt es selbst.
+  const betroffen = _BQ.filter(b => b !== 'intern' && document.getElementById('bq-' + b + '-addin').checked
                                     && !document.getElementById('bq-' + b + '-gateway').checked);
   const box = document.getElementById('bq-luecken');
   box.hidden = !betroffen.length;
@@ -564,6 +570,7 @@ function bausteinquelleAbbrechen() {
   document.getElementById('bq-rueckfrage').hidden = true;
   _bqLueckenZeigen();
   document.getElementById('bq-sig-gateway').dispatchEvent(new Event('change', {bubbles: true}));
+  internZeigen();
 }
 
 async function bausteinquelleSpeichern(bestaetigt) {
@@ -584,6 +591,7 @@ async function bausteinquelleSpeichern(bestaetigt) {
   const an = id => document.getElementById(id).checked;
   const werte = {
     BAUSTEIN_SIG_ADDIN: an('bq-sig-addin'), BAUSTEIN_SIG_GATEWAY: an('bq-sig-gateway'),
+    BAUSTEIN_INTERN_ADDIN: an('bq-intern-addin'), BAUSTEIN_INTERN_GATEWAY: an('bq-intern-gateway'),
     BAUSTEIN_BANNER_ADDIN: an('bq-banner-addin'), BAUSTEIN_BANNER_GATEWAY: an('bq-banner-gateway'),
     BAUSTEIN_DISCLAIMER_ADDIN: an('bq-disclaimer-addin'), BAUSTEIN_DISCLAIMER_GATEWAY: an('bq-disclaimer-gateway'),
     BAUSTEIN_SIG_WIEDER_EINFUEGEN: an('bq-sig-wieder'), BAUSTEIN_BANNER_WIEDER_EINFUEGEN: an('bq-banner-wieder'),
@@ -595,9 +603,8 @@ async function bausteinquelleSpeichern(bestaetigt) {
     _BQ.forEach(b => { _bqVorher[b] = {addin: document.getElementById('bq-' + b + '-addin').checked,
                                        gateway: document.getElementById('bq-' + b + '-gateway').checked}; });
     const teile = _BQ.map(b => {
-      const n = {sig: 'Signatur', banner: 'Banner', disclaimer: 'Disclaimer'}[b];
       const a = _bqVorher[b].addin, g = _bqVorher[b].gateway;
-      return n + ': ' + (a && g ? 'Add-in und Gateway' : a ? 'Add-in' : g ? 'Gateway' : 'niemand');
+      return _BQ_NAME[b] + ': ' + (a && g ? 'Add-in und Gateway' : a ? 'Add-in' : g ? 'Gateway' : 'niemand');
     });
     statusZeigen('bq-stand', 'ok', teile.join(' · '));
   }
@@ -618,7 +625,7 @@ async function saveSignatur() {
 }
 async function saveIntern() {
   wacheFertig('intern-btn', await savePartial(_feldwerte({
-    SIGN_INTERNAL_ONLY_MAIL: 'sign-internal-only', INTERN_BEHAELT: 'intern-behaelt', INTERN_OHNE_ADDIN: 'intern-ohne-addin',
+    SIGN_INTERNAL_ONLY_MAIL: 'sign-internal-only', INTERN_BEHAELT: 'intern-behaelt',
     INTERN_VOR_ANTWORT: 'intern-vor-antwort'}), 'intern-btn-result'));
 }
 async function saveWeitere() {
@@ -630,7 +637,7 @@ async function saveWeitere() {
 // Banner und Disclaimer in internen Mails nur zeigen, wenn das Gateway interne Post signiert.
 // Die Regelprüfung bleibt sichtbar, solange eine Empfängerbedingung im Weg steht.
 function internZeigen() {
-  const an = document.getElementById('sign-internal-only').checked || document.getElementById('intern-ohne-addin').checked;
+  const an = document.getElementById('sign-internal-only').checked || document.getElementById('bq-intern-gateway').checked;
   document.getElementById('intern-behaelt-zeile').hidden = !an && !{{ addin_modus|tojson }};   // Modus „Add-in“: gilt immer
   document.getElementById('regel-bedingung').hidden = !an && document.getElementById('regel-bedingung-entfernen').hidden;
 }

@@ -17,7 +17,7 @@ def eigene_datei(tmp_path, monkeypatch):
     yield
     settings_store.update({k: vorher.get(k) for k in (
         "WEBSITE_URL", "LOOP_HEADER", "SKIP_DUPLICATE_SIG", "SKIP_SIG_IN_THREAD",
-        "SIGN_INTERNAL_ONLY_MAIL", "INTERN_OHNE_ADDIN", "CUSTOM_TEMPLATE_VARS")})
+        "SIGN_INTERNAL_ONLY_MAIL", "BAUSTEIN_INTERN_GATEWAY", "CUSTOM_TEMPLATE_VARS")})
 
 
 def _sichtbar(pg, id_):
@@ -25,7 +25,7 @@ def _sichtbar(pg, id_):
 
 
 def test_interne_auswahl_erscheint_mit_dem_schalter(seite):  # noqa: F811
-    settings_store.update({"SIGN_INTERNAL_ONLY_MAIL": False, "INTERN_OHNE_ADDIN": False})
+    settings_store.update({"SIGN_INTERNAL_ONLY_MAIL": False, "BAUSTEIN_INTERN_GATEWAY": False})
     pg = seite(PFAD, breite=1280)
     assert not _sichtbar(pg, "intern-behaelt")
     pg.check("#sign-internal-only")
@@ -35,11 +35,29 @@ def test_interne_auswahl_erscheint_mit_dem_schalter(seite):  # noqa: F811
     pg.context.close()
 
 
+def test_quelle_der_internen_signatur_wird_gespeichert(seite):  # noqa: F811
+    settings_store.update({"SIGN_INTERNAL_ONLY_MAIL": False, "BAUSTEIN_INTERN_GATEWAY": False})
+    pg = seite(PFAD, breite=1280)
+    assert "Interne Signatur: Add-in ·" in pg.inner_text("#bq-stand") and not pg.is_visible("#bq-luecken"), "ab Werk keine Warnung"
+    pg.check("#bq-intern-gateway")
+    assert _sichtbar(pg, "intern-behaelt"), "das Gateway bearbeitet jetzt interne Mails"
+    pg.click("#bq-btn")
+    pg.wait_for_function("document.getElementById('bq-result').dataset.zustand === 'fertig'")
+    assert settings_store.get("BAUSTEIN_INTERN_GATEWAY") is True and "Interne Signatur: Add-in und Gateway" in pg.inner_text("#bq-stand")
+    # Abschalten fragt nach, wie bei den anderen Bausteinen.
+    pg.uncheck("#bq-intern-gateway")
+    pg.click("#bq-btn")
+    assert "Interne Signatur nur noch vom Add-in?" in pg.inner_text("#bq-rueckfrage")
+    pg.click("#bq-abbrechen")
+    assert pg.is_checked("#bq-intern-gateway") and _sichtbar(pg, "intern-behaelt") and settings_store.get("BAUSTEIN_INTERN_GATEWAY") is True
+    pg.context.close()
+
+
 def test_verweis_klappt_die_erweiterten_einstellungen_auf(seite):  # noqa: F811
     pg = seite(PFAD, breite=1280)
-    assert not _sichtbar(pg, "intern-ohne-addin")
+    assert not _sichtbar(pg, "intern-vor-antwort")
     pg.click("a[href='#interne-mails-erweitert']")
-    pg.wait_for_function("document.getElementById('intern-ohne-addin').getClientRects().length > 0")
+    pg.wait_for_function("document.getElementById('intern-vor-antwort').getClientRects().length > 0")
     assert pg.is_checked("#adv-cb-einstellungen")
     pg.context.close()
 

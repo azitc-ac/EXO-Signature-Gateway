@@ -506,24 +506,6 @@ def test_gruppenkarte_immer_da_vorlagenwahl_erst_erweitert(seite, monkeypatch): 
     pg.context.close()
 
 
-@pytest.mark.parametrize("ohne_addin", [False, True])
-def test_interne_signatur_sagt_an_der_auswahl_wenn_nur_das_addin_sie_setzt(seite, monkeypatch, ohne_addin):  # noqa: F811
-    import settings_store
-    monkeypatch.setitem(settings_store._data, "SIGN_INTERNAL_ONLY_MAIL", False)
-    monkeypatch.setitem(settings_store._data, "INTERN_OHNE_ADDIN", ohne_addin)
-    pg = seite("/mailboxes", breite=1280)
-    pg.wait_for_load_state("networkidle")
-    assert not pg.is_visible("#intern-hinweis-vorgabe"), "ohne gewählte interne Signatur kein Hinweis"
-    pg.evaluate("""() => { const s = document.getElementById('policy-intern-tpl');
-      s.add(new Option('Intern_kurz', 'Intern_kurz')); s.value = 'Intern_kurz'; s.dispatchEvent(new Event('change', {bubbles: true})); }""")
-    assert pg.is_visible("#intern-hinweis-vorgabe") is (not ohne_addin)
-    if not ohne_addin:
-        pg.click("#intern-hinweis-vorgabe a")
-        pg.wait_for_url("**/settings/signature*")
-        pg.wait_for_function("() => document.getElementById('intern-ohne-addin').offsetParent !== null")
-    pg.context.close()
-
-
 def test_links_im_app_paket_stehen_beim_app_paket(seite, monkeypatch):  # noqa: F811
     import settings_store
     for k, w in {"CLIENT_ID": "x", "TENANT_DOMAIN": "firma.example", "ADDIN_ENABLED": True, "TEAMS_APP_AKTIV": True,

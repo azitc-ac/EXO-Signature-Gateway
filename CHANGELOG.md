@@ -5,6 +5,15 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.230 — 2026-12-28 — Interne Signatur hat eigene Haken unter „Quelle der Bausteine“
+
+- **Einstellungen → Signatur → Quelle der Bausteine** hat eine Zeile „Interne Signatur“ mit den Haken Add-in und Gateway, wie Signatur, Banner und Disclaimer. Der Haken „Gateway“ ersetzt den Schalter „Interne Signatur auch ohne Add-in anhängen“.
+- Bisher hing die interne Signatur im Add-in am Haken der normalen Signatur. Jetzt lassen sich beide getrennt wählen.
+- **„Rein interne Mails auch signieren“** legt weiter fest, ob das Gateway Mails nur an Kollegen überhaupt bearbeitet. Ist unter „Quelle der Bausteine“ das Gateway für die interne Signatur aus, setzt es sie auch dann nicht. Ohne zugeordnete interne Signatur gilt wie bisher die normale.
+- Der Hinweis „Die interne Signatur setzt nur das Outlook-Add-in“ auf der Postfächer-Seite entfällt.
+
+**Zu tun:** Nur wenn du die interne Signatur nutzt: Sieh einmal unter „Quelle der Bausteine“ nach, ob beide Haken so stehen, wie du es willst. Deine bisherigen Einstellungen wurden übernommen. Ausnahme: Kam die normale Signatur nur vom Add-in und war „Interne Signatur auch ohne Add-in anhängen“ an, setzt das Gateway die interne Signatur jetzt tatsächlich, vorher blieb der Schalter dort wirkungslos.
+
 ## v1.17.229 — 2026-12-28 — Hilfeseite für Mitarbeiter nur noch mit Microsoft-Anmeldung
 
 - **`/self/hilfe`** war bisher ohne Anmeldung lesbar. Jetzt meldet sich der Mitarbeiter mit seinem Microsoft-Konto an, meist ohne etwas einzugeben, und landet danach auf der Hilfe, auch beim richtigen Abschnitt.

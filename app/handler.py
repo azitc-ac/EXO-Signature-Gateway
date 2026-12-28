@@ -1852,7 +1852,7 @@ class SignatureHandler:
             # condition kept internal-only mail from ever reaching the gateway.
             # „Intern“ = Postfach des Tenants ODER eigene Domäne (intern.py, EINE
             # Definition mit dem Verfassen-Add-in). Ist eine interne Signatur
-            # zugeordnet und INTERN_OHNE_ADDIN an, signiert das Gateway rein
+            # zugeordnet und das Gateway ihre Quelle, signiert das Gateway rein
             # interne Mail auch ohne SIGN_INTERNAL_ONLY_MAIL — mit dieser Vorlage.
             import intern as _intern
             import policies as _pol_frueh
@@ -2153,8 +2153,14 @@ class SignatureHandler:
 
             _per_nosig = suppress_html_sig     # #nosig im Betreff (für Banner/Disclaimer)
             # Baut das Gateway die Signatur überhaupt? Sonst fasst es die des
-            # Add-ins nicht an: keine Korrektur, kein Ersetzen (BAUSTEIN_SIG_GATEWAY).
-            _sig_gw = _pol_frueh.gateway_baut("sig")
+            # Add-ins nicht an: keine Korrektur, kein Ersetzen. Welche Signatur hier gälte,
+            # entscheidet über die Quelle: Die interne hat eigene Haken (BAUSTEIN_INTERN_*).
+            import reinject as _rj_w
+            _empf_alle_intern = (_alle_intern
+                                 and _intern.alle_intern(_rj_w._header_recipients(raw) or recipients, sender))
+            _sig_baustein = _pol_frueh.signatur_baustein(
+                _pol_frueh.vorlage_waehlen(_vorlagen, _in_kette, _empf_alle_intern)[1])
+            _sig_gw = _pol_frueh.gateway_baut(_sig_baustein)
             # Nur-Text-Entwurf mit Kopf des Add-ins: Der Kopf allein gilt nicht — löscht
             # die Nutzerin den Block, fügt das Gateway ihn wieder an. Dazu muss ein
             # Text-Block einer Vorlage (Signatur, Antwort-, interne Signatur) im
@@ -2183,7 +2189,7 @@ class SignatureHandler:
             _sig_geloescht = (_sig_gw and not _im_entwurf and not suppress_html_sig
                               and ((_addin_wahl is not None and _addin_sig_gesetzt) or _text_kopf_gesetzt))
             if _sig_geloescht:
-                _sig_wieder = _policies_mod.wieder_einfuegen("sig")
+                _sig_wieder = _policies_mod.wieder_einfuegen(_sig_baustein)
                 log.info("SIGNATUR: vom Nutzer im Entwurf gelöscht → %s für %s",
                          "wieder eingefügt" if _sig_wieder else "gelassen", sender)
             # Auf iPhone und Android sucht das Gateway dem Add-in die beantwortete Mail heraus
@@ -2209,9 +2215,6 @@ class SignatureHandler:
             # wählt, sonst nur entfernen. Erkannt am Kopf des Add-ins: Er nennt die
             # eingesetzte Vorlage auch dann, wenn jemand die Signatur bearbeitet hat.
             # Ohne Kopf (Handy) am Text.
-            import reinject as _rj_w
-            _empf_alle_intern = (_alle_intern
-                                 and _intern.alle_intern(_rj_w._header_recipients(raw) or recipients, sender))
             if not _empf_alle_intern and _vorlagen.get("intern") and _vorlagen["intern"] != _vorlagen.get("sig"):
                 import interne_erkennung
                 _i_html, _ = signature_engine.render(user_data, template_name=_vorlagen["intern"], extra=_vorlage_extra)

@@ -1108,5 +1108,5 @@ def test_auswahl_fuer_interne_mails_im_modus_addin_sichtbar(monkeypatch):
     i = quelle.index('<div class="settings-row" id="intern-behaelt-zeile"')
     zeile = quelle[i:quelle.index(">", quelle.index("{% endif %}", i))]
     for modus in (True, False):
-        html = Environment().from_string(zeile).render(addin_modus=modus, s={})
+        html = Environment().from_string(zeile).render(addin_modus=modus, s={}, bausteine=type("B", (), {"zustand": staticmethod(lambda b: (True, False))}))
         assert (" hidden" not in html) is modus

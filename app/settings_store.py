@@ -231,6 +231,10 @@ DEFAULTS: dict = {
     # nicht. Nur policies.baustein_quelle() liest sie.
     "BAUSTEIN_SIG_ADDIN": True,
     "BAUSTEIN_SIG_GATEWAY": True,
+    # Interne Signatur (Vorlagen-Slot „intern“): nur wenn alle Empfänger intern sind. Ab Werk setzt sie allein das Add-in.
+    # GATEWAY an: Das Gateway hängt sie auch an rein interne Mails, die ohne Add-in geschrieben wurden.
+    "BAUSTEIN_INTERN_ADDIN": True,
+    "BAUSTEIN_INTERN_GATEWAY": False,
     "SENDEN_PRUEFUNG_AKTIV": False,    # Add-in „Senden & S/MIME“: Prüfung beim Senden (erster Wurf: ohne Wirkung)
     "BAUSTEIN_BANNER_ADDIN": False,
     "BAUSTEIN_BANNER_GATEWAY": True,
@@ -250,11 +254,8 @@ DEFAULTS: dict = {
     # Interne Signatur (Vorlagen-Slot „intern“, seit v1.11.56):
     # INTERN_VOR_ANTWORT — sind alle Empfänger intern, gilt die interne Vorlage
     #   auch in einer Antwortkette (sonst hat die Antwort-Signatur Vorrang).
-    # INTERN_OHNE_ADDIN — das Gateway hängt die interne Vorlage auch ohne Add-in
-    #   an rein interne Mails (sonst bleiben sie wie bisher unsigniert, solange
-    #   SIGN_INTERNAL_ONLY_MAIL aus ist).
+    #   Wer sie setzt, steht in BAUSTEIN_INTERN_ADDIN/_GATEWAY (oben).
     "INTERN_VOR_ANTWORT": False,
-    "INTERN_OHNE_ADDIN": False,
     # ── Re-injection ─────────────────────────────────────────────────────────
     # Rückweg an Exchange. Kanonische Werte:
     #   `smtp`       — Port 25 (klassisch, Smarthost)
@@ -700,6 +701,7 @@ INTERNAL_KEYS = frozenset({
 # Oberfläche, um sie zu löschen. Zugangsdaten einer früher konfigurierten
 # Sectigo- oder SwissSign-Anbindung blieben sonst in der Datei.
 OBSOLETE_KEYS = {
+    "INTERN_OHNE_ADDIN":           "jetzt BAUSTEIN_INTERN_GATEWAY (Quelle der Bausteine) — Migration v13→v14",
     "PRIVAT_SIG_AKTIV":            "Private Mails (#privat) entfernt — die Werte werden vor dem Löschen gesichert (OBSOLETE_SICHERN)",
     "PRIVAT_TRIGGER":              "Private Mails (#privat) entfernt — die Werte werden vor dem Löschen gesichert (OBSOLETE_SICHERN)",
     "PRIVAT_SIGNATUREN":           "Private Mails (#privat) entfernt — die Werte werden vor dem Löschen gesichert (OBSOLETE_SICHERN)",
@@ -828,7 +830,7 @@ def purge_obsolete() -> list:
 # new DEFAULTS key does NOT need a migration — that's handled automatically by
 # the dict-merge in init(). Migrations run once, in order, and are recorded via
 # the internal "_SCHEMA_VERSION" key so they never re-run on an already-migrated file.
-SETTINGS_SCHEMA_VERSION = 13
+SETTINGS_SCHEMA_VERSION = 14
 
 
 def _migrate_v0_to_v1(data: dict) -> dict:
@@ -1142,6 +1144,21 @@ def _migrate_v12_to_v13(data: dict) -> dict:
     return data
 
 
+def _migrate_v13_to_v14(data: dict) -> dict:
+    """INTERN_OHNE_ADDIN wird zum Haken „Gateway“ der internen Signatur (BAUSTEIN_INTERN_GATEWAY).
+
+    Bisher hing das Gateway die interne Signatur auch an, wenn es wegen SIGN_INTERNAL_ONLY_MAIL jede interne Mail
+    bearbeitet, und das Add-in folgte dem Haken der normalen Signatur. Beides wird übernommen, damit sich keine Mail ändert."""
+    alt = data.pop("INTERN_OHNE_ADDIN", None)
+    gateway = alt is True or (data.get("SIGN_INTERNAL_ONLY_MAIL") is True and data.get("BAUSTEIN_SIG_GATEWAY") is not False)
+    if gateway:
+        data.setdefault("BAUSTEIN_INTERN_GATEWAY", True)
+        log.info("settings_store: Interne Signatur kommt weiter auch vom Gateway (Quelle der Bausteine)")
+    if data.get("BAUSTEIN_SIG_ADDIN") is False:
+        data.setdefault("BAUSTEIN_INTERN_ADDIN", False)
+    return data
+
+
 # Ordered list of (target_version, migration_fn). Each fn receives the full
 # settings dict and returns the migrated dict. Append new entries as the
 # schema evolves — never remove, reorder, or renumber existing ones, since a
@@ -1160,6 +1177,7 @@ _MIGRATIONS: list[tuple[int, Callable[[dict], dict]]] = [
     (11, _migrate_v10_to_v11),
     (12, _migrate_v11_to_v12),
     (13, _migrate_v12_to_v13),
+    (14, _migrate_v13_to_v14),
 ]
 
 

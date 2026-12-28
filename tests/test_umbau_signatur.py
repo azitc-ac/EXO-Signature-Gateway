@@ -65,8 +65,8 @@ def test_schutzschalter_zeigen_den_geltenden_wert(client, monkeypatch, name, fel
     (False, False, False), (True, False, True), (False, True, True)])
 def test_interne_auswahl_nur_wo_sie_wirkt(client, monkeypatch, schalter, ohne_addin, sichtbar):  # noqa: F811
     """Banner/Disclaimer intern wirken, sobald das Gateway interne Post signiert —
-    auch allein über „Interne Signatur auch ohne Add-in“ (policies.gateway_signiert_intern)."""
-    html = _seite(client, monkeypatch, SIGN_INTERNAL_ONLY_MAIL=schalter, INTERN_OHNE_ADDIN=ohne_addin)
+    auch allein über die Quelle „Gateway“ der internen Signatur (policies.gateway_signiert_intern)."""
+    html = _seite(client, monkeypatch, SIGN_INTERNAL_ONLY_MAIL=schalter, BAUSTEIN_INTERN_GATEWAY=ohne_addin)
     zeile = re.search(r'<div[^>]*id="intern-behaelt-zeile"[^>]*>', html).group(0)
     assert (" hidden" not in zeile) is sichtbar
 

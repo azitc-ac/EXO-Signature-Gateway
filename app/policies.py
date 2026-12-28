@@ -539,7 +539,12 @@ GRUND_ADDIN_ALLEIN = "addin_allein"                # Signatur kommt nur vom Add-
 GRUND_GATEWAY_ALLEIN = "gateway_allein"            # Signatur kommt nur vom Gateway
 
 # Woher ein Baustein kommt (Einstellungen BAUSTEIN_<SLOT>_ADDIN/_GATEWAY).
-BAUSTEINE = ("sig", "banner", "disclaimer")
+BAUSTEINE = ("sig", "intern", "banner", "disclaimer")
+
+
+def signatur_baustein(art: str) -> str:
+    """Baustein zur Signatur-Art aus `vorlage_waehlen`: Die interne Signatur hat eine eigene Quelle, alle anderen teilen sich „sig“."""
+    return "intern" if art == "intern" else "sig"
 
 
 def baustein_quelle(baustein: str) -> tuple[bool, bool]:
@@ -562,8 +567,10 @@ def wieder_einfuegen(baustein: str) -> bool:
     wieder an? Nur wo das Gateway ihn baut; sonst gibt es nichts einzufügen."""
     if baustein not in BAUSTEINE or not baustein_quelle(baustein)[1]:
         return False
-    w = settings_store.get(f"BAUSTEIN_{baustein.upper()}_WIEDER_EINFUEGEN")
-    return bool(settings_store.DEFAULTS[f"BAUSTEIN_{baustein.upper()}_WIEDER_EINFUEGEN"] if w is None else w)
+    # Für die interne Signatur gilt die Wahl der Signatur mit: Gelöscht ist gelöscht, gleich welche Vorlage es war.
+    schluessel = f"BAUSTEIN_{'SIG' if baustein == 'intern' else baustein.upper()}_WIEDER_EINFUEGEN"
+    w = settings_store.get(schluessel)
+    return bool(settings_store.DEFAULTS[schluessel] if w is None else w)
 
 
 def gateway_baut(baustein: str) -> bool:
@@ -602,10 +609,10 @@ def zusatz_umfang(per_nosig: bool, in_kette: bool, alle_intern: bool = False) ->
 
 def gateway_signiert_intern(vorlagen: dict) -> bool:
     """Signiert das Gateway rein interne Post? SIGN_INTERNAL_ONLY_MAIL, oder
-    INTERN_OHNE_ADDIN mit zugeordneter interner Signatur. Sonst leitet der
-    handler sie unverändert weiter (internal_only_skip)."""
+    die Quelle „Gateway“ für die interne Signatur, wenn eine zugeordnet ist. Sonst
+    leitet der handler sie unverändert weiter (internal_only_skip)."""
     return (settings_store.get("SIGN_INTERNAL_ONLY_MAIL") is True
-            or (settings_store.get("INTERN_OHNE_ADDIN") is True and bool(vorlagen.get("intern"))))
+            or (gateway_baut("intern") and bool(vorlagen.get("intern"))))
 
 
 def entscheiden(sender: str, *, in_kette: bool, alle_intern: bool, per_nosig: bool = False,
@@ -651,7 +658,8 @@ def _baustein_filter(erg: dict, fuer: str) -> dict:
     sonst gälte); `signatur_unterdrueckt` ist wahr und `grund` nennt die
     Quelle. Banner und Disclaimer entfallen samt ihrem Platz in `zusatz`."""
     idx = 1 if fuer == "gateway" else 0
-    if not baustein_quelle("sig")[idx]:
+    slot = (erg["signatur"] or {}).get("slot", "")
+    if not baustein_quelle(signatur_baustein(slot))[idx]:
         if erg["signatur"] is not None and not erg["signatur_unterdrueckt"]:
             erg["signatur_unterdrueckt"] = True
             erg["grund"] = GRUND_ADDIN_ALLEIN if fuer == "gateway" else GRUND_GATEWAY_ALLEIN

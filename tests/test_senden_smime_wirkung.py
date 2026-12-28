@@ -379,7 +379,7 @@ def test_leiste_und_seiten_sagen_interner_post_keine_signatur_zu(monkeypatch, si
     import settings_store
     from fastapi.testclient import TestClient
     from webui.app import app
-    werte = {"SIGN_INTERNAL_ONLY_MAIL": sign_intern, "INTERN_OHNE_ADDIN": ohne_addin}
+    werte = {"SIGN_INTERNAL_ONLY_MAIL": sign_intern, "BAUSTEIN_INTERN_GATEWAY": ohne_addin}
     alt = settings_store.get
     monkeypatch.setattr(settings_store, "get", lambda k, *a: werte[k] if k in werte else alt(k, *a))
     p = _lauf("smimeNeueMail", empfaenger=[], intern_wie_eingestellt=True)

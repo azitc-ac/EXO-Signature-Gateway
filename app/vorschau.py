@@ -31,8 +31,8 @@ GRUND_TEXT = {
         "Das Postfach ist im Gateway nicht aktiviert — seine Post läuft unverändert durch.",
     policies.GRUND_INTERN_UNVERAENDERT:
         "Rein interne Post leitet das Gateway unverändert weiter (Einstellungen → Signatur: "
-        "„Rein interne Mails auch signieren“ und „Interne Signatur auch ohne Add-in "
-        "anhängen“ aus). Eine interne Signatur setzt dann nur das Verfassen-Add-in beim "
+        "„Rein interne Mails auch signieren“ aus, und die interne Signatur kommt nicht vom "
+        "Gateway). Eine interne Signatur setzt dann nur das Verfassen-Add-in beim "
         "Schreiben.",
     policies.GRUND_POSTFACH_OHNE_SIGNATUR:
         "Das Postfach ist nur für S/MIME freigeschaltet (Haken „Signatur“ aus) — das "

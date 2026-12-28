@@ -79,7 +79,7 @@ def test_unbekanntes_format_wird_abgewiesen(monkeypatch):
 def anlage(monkeypatch):
     werte = {"MAILBOX_CONFIG": {"max@firma.example": {"sig": True, "smime": False, "template": "Sig",
                                                  "use_policy": False}},
-             "SIGN_INTERNAL_ONLY_MAIL": False, "INTERN_OHNE_ADDIN": False}
+             "SIGN_INTERNAL_ONLY_MAIL": False, "BAUSTEIN_INTERN_GATEWAY": False}
     import settings_store
     monkeypatch.setattr(settings_store, "get", lambda k, d=None, *a, **kw: werte.get(k, d))
     import intern

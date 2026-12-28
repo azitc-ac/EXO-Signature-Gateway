@@ -407,7 +407,7 @@ def test_schalter_heissen_im_protokoll_wie_in_worten():
     import aenderungen_routen
     import einstellungen_register as reg
     assert not [k for k in aenderungen_routen.NAMEN if k not in reg.REGISTER], "Name ohne Einstellung"
-    assert {"INTERN_OHNE_ADDIN", "SECURE_PORTAL_ENABLED", "ENC_TRIGGER"} <= set(aenderungen_routen.NAMEN)
+    assert {"BAUSTEIN_INTERN_GATEWAY", "SECURE_PORTAL_ENABLED", "ENC_TRIGGER"} <= set(aenderungen_routen.NAMEN)
 
 
 def test_gruppenname_hat_eine_grenze(klient, speicher):

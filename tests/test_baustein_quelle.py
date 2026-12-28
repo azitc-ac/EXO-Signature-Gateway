@@ -23,6 +23,7 @@ def test_vorgaben_sind_der_bisherige_stand():
     assert policies.baustein_quelle.__doc__
     d = settings_store.DEFAULTS
     assert (d["BAUSTEIN_SIG_ADDIN"], d["BAUSTEIN_SIG_GATEWAY"]) == (True, True)
+    assert (d["BAUSTEIN_INTERN_ADDIN"], d["BAUSTEIN_INTERN_GATEWAY"]) == (True, False)
     assert (d["BAUSTEIN_BANNER_ADDIN"], d["BAUSTEIN_BANNER_GATEWAY"]) == (False, True)
     assert (d["BAUSTEIN_DISCLAIMER_ADDIN"], d["BAUSTEIN_DISCLAIMER_GATEWAY"]) == (False, True)
 
@@ -30,6 +31,7 @@ def test_vorgaben_sind_der_bisherige_stand():
 def test_fehlender_schluessel_gilt_als_vorgabe(anlage):
     # Die Fixture liefert für nicht gesetzte Schlüssel None — wie eine alte Datei.
     assert policies.baustein_quelle("sig") == (True, True)
+    assert policies.baustein_quelle("intern") == (True, False)
     assert policies.baustein_quelle("banner") == (False, True)
     assert policies.baustein_quelle("disclaimer") == (False, True)
 
@@ -90,3 +92,31 @@ def test_zusatzblock_ist_eine_stelle(anlage):
     html, txt = signature_engine.block_zusammensetzen("<p>S</p>", "S\n", teile)
     assert html == "<p>S</p><p>[StdBan]</p><p>[StdDis]</p>"
     assert txt == "S\n\n[StdBan]\n\n[StdDis]\n"
+
+
+# ── Interne Signatur: Übernahme des früheren Einzelschalters ─────────────────
+
+@pytest.mark.parametrize("alt, gateway, addin", [
+    ({"INTERN_OHNE_ADDIN": True}, True, True),
+    ({"INTERN_OHNE_ADDIN": False}, False, True),
+    ({}, False, True),
+    # Bisher setzte das Gateway sie auch hier. Ohne Übernahme verlören diese Mails ihre Signatur.
+    ({"INTERN_OHNE_ADDIN": False, "SIGN_INTERNAL_ONLY_MAIL": True}, True, True),
+    ({"SIGN_INTERNAL_ONLY_MAIL": True, "BAUSTEIN_SIG_GATEWAY": False}, False, True),
+    ({"BAUSTEIN_SIG_ADDIN": False}, False, False),
+    ({"INTERN_OHNE_ADDIN": True, "BAUSTEIN_INTERN_GATEWAY": False}, False, True)])     # eigene Wahl geht vor
+def test_uebernahme_des_alten_schalters(alt, gateway, addin):
+    neu, geaendert = settings_store._run_migrations({"_SCHEMA_VERSION": 13, **alt})
+    assert geaendert and "INTERN_OHNE_ADDIN" not in neu
+    d = {**settings_store.DEFAULTS, **neu}
+    assert (d["BAUSTEIN_INTERN_GATEWAY"], d["BAUSTEIN_INTERN_ADDIN"]) == (gateway, addin)
+    assert "INTERN_OHNE_ADDIN" not in settings_store.DEFAULTS and "INTERN_OHNE_ADDIN" in settings_store.OBSOLETE_KEYS
+
+
+def test_wieder_einfuegen_folgt_bei_der_internen_ihrer_quelle(anlage):
+    anlage.update(BAUSTEIN_INTERN_GATEWAY=False)
+    assert not policies.wieder_einfuegen("intern") and policies.wieder_einfuegen("sig")
+    anlage.update(BAUSTEIN_INTERN_GATEWAY=True)
+    assert policies.wieder_einfuegen("intern")
+    anlage.update(BAUSTEIN_SIG_WIEDER_EINFUEGEN=False)
+    assert not policies.wieder_einfuegen("intern")

@@ -97,6 +97,7 @@ DOKU_URL = ("https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/" + DOK
 
 BAUSTEINE = (
     ("sig", "Signatur"),
+    ("intern", "Interne Signatur"),
     ("banner", "Banner"),
     ("disclaimer", "Disclaimer"),
 )

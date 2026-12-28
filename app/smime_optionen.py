@@ -111,8 +111,9 @@ def intern_satz() -> str:
 
 def intern_unsigniert() -> bool:
     """Gehen Mails nur an Kollegen ohne digitale Signatur hinaus? So ab Werk (policies.gateway_signiert_intern). Mit
-    INTERN_OHNE_ADDIN hängt es an der internen Signatur des Postfachs; das weiß erst das Gateway beim Versand."""
-    return settings_store.get("SIGN_INTERNAL_ONLY_MAIL") is not True and settings_store.get("INTERN_OHNE_ADDIN") is not True
+    der internen Signatur vom Gateway hängt es an der Zuordnung am Postfach; das weiß erst das Gateway beim Versand."""
+    import policies
+    return settings_store.get("SIGN_INTERNAL_ONLY_MAIL") is not True and not policies.gateway_baut("intern")
 
 
 def signieren_intern_satz() -> str:

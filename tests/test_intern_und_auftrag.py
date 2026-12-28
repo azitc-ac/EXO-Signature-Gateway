@@ -2,7 +2,7 @@
 
 Interne Signatur (Vorlagen-Slot „intern“):
 - alle Empfänger intern (Postfach oder eigene Domäne, intern.py) → interne
-  Vorlage, wenn das Gateway rein interne Mail signiert (INTERN_OHNE_ADDIN oder
+  Vorlage, wenn das Gateway rein interne Mail signiert (BAUSTEIN_INTERN_GATEWAY oder
   SIGN_INTERNAL_ONLY_MAIL); sonst unverändert durch wie bisher;
 - in einer Antwortkette hat die Antwort-Signatur Vorrang (INTERN_VOR_ANTWORT
   kehrt das um);
@@ -68,7 +68,7 @@ def anlage(monkeypatch):
         },
         "SMIME_SIGNING_ENABLED": True, "SKIP_SIG_IN_THREAD": True,
         "NOSIG_TRIGGER": "#nosig", "NODIGSIG_TRIGGER": "#nodigsig", "ENC_TRIGGER": "#enc",
-        "SIGN_INTERNAL_ONLY_MAIL": False, "INTERN_OHNE_ADDIN": False, "INTERN_VOR_ANTWORT": False,
+        "SIGN_INTERNAL_ONLY_MAIL": False, "BAUSTEIN_INTERN_GATEWAY": False, "INTERN_VOR_ANTWORT": False,
         "SECURE_PORTAL_ENABLED": False, "TENANT_ID": "aaaaaaaa-1111-2222-3333-444444444444",
     }
     import settings_store
@@ -157,41 +157,63 @@ def test_nicht_aktivierter_absender_nennt_den_grund_im_protokoll(anlage, caplog)
 
 
 def test_intern_mit_schalter_bekommt_die_interne(anlage):
-    anlage["werte"]["INTERN_OHNE_ADDIN"] = True
+    anlage["werte"]["BAUSTEIN_INTERN_GATEWAY"] = True
     _lauf(MAX, [INTERN])
     assert _sig("Intern", MAX, MAX) in _text(anlage)
 
 
+@pytest.mark.parametrize("gateway", [True, False])
+def test_haken_gateway_gilt_auch_wenn_interne_mails_signiert_werden(anlage, gateway):
+    """„Rein interne Mails auch signieren“ sagt, OB das Gateway sie bearbeitet; der Haken, ob es die interne Signatur setzt."""
+    anlage["werte"].update(SIGN_INTERNAL_ONLY_MAIL=True, BAUSTEIN_INTERN_GATEWAY=gateway)
+    _lauf(MAX, [INTERN])
+    assert ("Signatur Intern" in _text(anlage)) is gateway
+    assert "Signatur Sig" not in _text(anlage), "nie ersatzweise die Signatur für Externe"
+    assert "internal_only_skip" not in anlage["ereignisse"]
+    # Ohne zugeordnete interne Signatur gilt die normale, deren Haken bleibt an.
+    anlage["werte"]["MAILBOX_CONFIG"][MAX]["intern_template"] = ""
+    _lauf(MAX, [INTERN])
+    assert _sig("Sig", MAX, MAX) in _text(anlage)
+
+
+def test_interne_signatur_vom_gateway_auch_wenn_die_normale_nur_vom_addin_kommt(anlage):
+    anlage["werte"].update(BAUSTEIN_INTERN_GATEWAY=True, BAUSTEIN_SIG_GATEWAY=False)
+    _lauf(MAX, [INTERN])
+    assert _sig("Intern", MAX, MAX) in _text(anlage)
+    _lauf(MAX, [EXTERN])
+    assert "Signatur" not in _text(anlage)
+
+
 def test_domaene_zaehlt_als_intern(anlage):
     """Verteiler/Kontakt ohne Postfach, aber unter der eigenen Domäne."""
-    anlage["werte"]["INTERN_OHNE_ADDIN"] = True
+    anlage["werte"]["BAUSTEIN_INTERN_GATEWAY"] = True
     _lauf(MAX, ["alle@firma.example"])
     assert _sig("Intern", MAX, MAX) in _text(anlage)
 
 
 def test_schalter_ohne_interne_vorlage_wie_bisher(anlage):
-    anlage["werte"]["INTERN_OHNE_ADDIN"] = True
+    anlage["werte"]["BAUSTEIN_INTERN_GATEWAY"] = True
     anlage["werte"]["MAILBOX_CONFIG"][MAX]["intern_template"] = ""
     _lauf(MAX, [INTERN])
     assert anlage["ereignisse"] == ["internal_only_skip"]
 
 
 def test_gemischt_bekommt_die_standardsignatur(anlage):
-    anlage["werte"]["INTERN_OHNE_ADDIN"] = True
+    anlage["werte"]["BAUSTEIN_INTERN_GATEWAY"] = True
     _lauf(MAX, [INTERN, EXTERN])
     t = _text(anlage)
     assert _sig("Sig", MAX, MAX) in t and "Intern" not in t
 
 
 def test_in_der_kette_hat_die_antwort_vorrang(anlage):
-    anlage["werte"]["INTERN_OHNE_ADDIN"] = True
+    anlage["werte"]["BAUSTEIN_INTERN_GATEWAY"] = True
     anlage["kette"]["an"] = True
     _lauf(MAX, [INTERN], kopf_extra="In-Reply-To: <alt@firma.example>\r\nReferences: <alt@firma.example>\r\n")
     assert _sig("Min", MAX, MAX) in _text(anlage)
 
 
 def test_schalter_gibt_intern_vorrang_vor_antwort(anlage):
-    anlage["werte"]["INTERN_OHNE_ADDIN"] = True
+    anlage["werte"]["BAUSTEIN_INTERN_GATEWAY"] = True
     anlage["werte"]["INTERN_VOR_ANTWORT"] = True
     anlage["kette"]["an"] = True
     _lauf(MAX, [INTERN], kopf_extra="In-Reply-To: <alt@firma.example>\r\nReferences: <alt@firma.example>\r\n")
@@ -217,7 +239,7 @@ def test_standardsignatur_des_addins_bleibt_bei_externen(anlage):
 
 
 def test_interne_signatur_des_addins_bleibt_bei_internen(anlage):
-    anlage["werte"]["INTERN_OHNE_ADDIN"] = True
+    anlage["werte"]["BAUSTEIN_INTERN_GATEWAY"] = True
     _lauf(MAX, [INTERN], koerper=_addin("Intern"))
     t = _text(anlage)
     assert t.count("Signatur Intern") == 1 and "Signatur Sig" not in t

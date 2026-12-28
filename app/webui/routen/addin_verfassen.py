@@ -851,7 +851,7 @@ async def verfassen_signatur(request: Request):
     # Signatur selbst wählt weiter vorlage_waehlen — dieselbe Regel, die
     # entscheiden benutzt; der Mailweg darf Rein-Intern-Post unverändert
     # lassen, das Add-in setzt dort die interne Signatur trotzdem.
-    if not policies.addin_baut("sig"):
+    if not policies.addin_baut(policies.signatur_baustein(art)):
         vorlage = ""
     kette, user_data = False, None
     antwort = _antwort(request)
@@ -860,7 +860,7 @@ async def verfassen_signatur(request: Request):
         if in_kette is None:
             return JSONResponse({"html": ""}, headers=_CORS)
         vorlage, art = policies.vorlage_waehlen(vorlagen, in_kette, alle_intern)
-        if not policies.addin_baut("sig"):
+        if not policies.addin_baut(policies.signatur_baustein(art)):
             vorlage = ""
         if in_kette:
             # Merkmal wie im Handler, damit `grep SIG-KETTE` jeden Fall findet.
@@ -930,11 +930,11 @@ async def verfassen_signatur(request: Request):
                     vorlage, email, zu_gross, OUTLOOK_SIGNATUR_MAX,
                     "ohne die Bilder gezählt, zu lang ist der Text" if inline
                     else "Client ohne Inline-Anhänge, eingebettete Bilder zählen mit",
-                    "das Gateway signiert beim Versand" if policies.gateway_baut("sig")
+                    "das Gateway signiert beim Versand" if policies.gateway_baut(policies.signatur_baustein(art))
                     else "das Gateway ist für die Signatur nicht zuständig", plattform)
         return JSONResponse({"html": "", "kette": kette, "vorlage": vorlage,
                              "zu_gross": zu_gross, "max": OUTLOOK_SIGNATUR_MAX,
-                             "gateway": policies.gateway_baut("sig")},
+                             "gateway": policies.gateway_baut(policies.signatur_baustein(art))},
                             headers=_CORS)
     log.info("Verfassen-Add-in: Signatur %r für %s geliefert (%s%s%s)", vorlage, ident, plattform,
              ", alle Empfänger intern" if art == "intern" else "",

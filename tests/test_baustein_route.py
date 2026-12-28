@@ -77,3 +77,15 @@ def test_alles_nein_liefert_nichts(richtlinie, rendern):
 def test_addin_nein_bei_banner_laesst_ihn_weg(richtlinie, rendern):
     richtlinie.update(BAUSTEIN_BANNER_ADDIN=False, BAUSTEIN_DISCLAIMER_ADDIN=True)
     assert _namen(_abrufen()["html"]) == ["default", "Dis"]
+
+
+def test_interne_signatur_folgt_ihrem_eigenen_haken(richtlinie, rendern, monkeypatch):
+    import intern
+    richtlinie["TEMPLATE_POLICIES"] = {"sig": "default", "intern": "Kurz"}
+    for alle_intern in (True, False):
+        monkeypatch.setattr(intern, "alle_intern", lambda *a, w=alle_intern: w)
+        for haken, erwartet in (({}, ["Kurz"] if alle_intern else ["default"]),
+                                ({"BAUSTEIN_INTERN_ADDIN": False}, [] if alle_intern else ["default"]),
+                                ({"BAUSTEIN_SIG_ADDIN": False}, ["Kurz"] if alle_intern else [])):
+            richtlinie.update({"BAUSTEIN_INTERN_ADDIN": True, "BAUSTEIN_SIG_ADDIN": True, **haken})
+            assert _namen(_abrufen()["html"]) == erwartet, (alle_intern, haken)

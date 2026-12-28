@@ -59,7 +59,7 @@ def _grund_werte():
         "REINJECT_MODE": "smtp", "SMTP_RELAY_ENABLED": False, "RELAY_TENANT_CHECK": False,
         "SMIME_SIGNING_ENABLED": False, "SKIP_SIG_IN_THREAD": True,
         "NOSIG_TRIGGER": "#nosig", "NODIGSIG_TRIGGER": "#nodigsig", "ENC_TRIGGER": "#enc",
-        "SIGN_INTERNAL_ONLY_MAIL": False, "INTERN_OHNE_ADDIN": False, "INTERN_VOR_ANTWORT": False,
+        "SIGN_INTERNAL_ONLY_MAIL": False, "BAUSTEIN_INTERN_GATEWAY": False, "INTERN_VOR_ANTWORT": False,
         "SECURE_PORTAL_ENABLED": False,
         "TEMPLATE_POLICIES": {"sig": "StdSig", "min": "StdMin", "banner": "StdBan",
                               "disclaimer": "StdDis"},
@@ -191,7 +191,7 @@ def _k_nosig_banner(w):
 
 def _k_intern(w):
     w["MAILBOX_CONFIG"][ABS]["intern_template"] = "InternSig"
-    w["INTERN_OHNE_ADDIN"] = True
+    w["BAUSTEIN_INTERN_GATEWAY"] = True
 
 
 def _k_intern_vor_antwort(w):
