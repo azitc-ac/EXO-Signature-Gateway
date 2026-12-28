@@ -82,6 +82,7 @@ REGISTER: dict[str, E] = {
     "VERFASSEN_HINWEIS_PC": E(art=OPTION, ort="setup.html"),
     "TEAMS_APP_AKTIV": E(art=OPTION, ort="setup.html"),   # Teams-App bereitgestellt → Katalog prüfen
     "ADMIN_PASSWORD_HASH": E(art=GEHEIMNIS, ort="/api/setup/change-password"),
+    "AUSGESCHIEDEN": E(art=ZUSTAND),
     "ADMIN_USERS": E(art=STRUKTUR, ort="/api/admin-users"),
     "APP_POOL": E(art=GEHEIMNIS, ort="/api/setup/app-pool/add"),
     "AZURE_APP_CREATED": E(art=ZUSTAND),

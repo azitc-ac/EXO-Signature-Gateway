@@ -91,7 +91,7 @@ def test_felder_fuer_das_ziel_gibt_es_und_keines_traegt_ein_geheimnis():
 def test_einstellungsrouten_erreichen_den_speicher():
     """„Einstellungen“ heißt: Der Speicher meldet jeden Wert. Dann muss die Route ihn auch benutzen."""
     ueber = {"sso_mod.aendern", "banner_campaigns.", "domain_routing.", "massenaktion.", "_mailboxes_save",
-             "settings_store.", "_ss.", "direktversand.", "to_thread("}
+             "settings_store.", "_ss.", "direktversand.", "to_thread(", "ausscheiden."}
     routen = _schreibende()
     for k, e in ar.ROUTEN.items():
         if e == ar.EINSTELLUNGEN:

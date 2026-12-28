@@ -7,6 +7,7 @@ import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+import ausscheiden
 import fristen
 import gesundheit_store
 import settings_store
@@ -520,7 +521,7 @@ def _check_smime_lifecycle() -> None:
     # Speicher: Ein täglich neu startendes Gateway mahnte sonst täglich weiter.
     gemeldet_alt = settings_store.get("_ZERT_ABGELAUFEN_GEMELDET") or {}
     gemeldet = {}
-    for c in smime_store.list_certs():
+    for c in ausscheiden.ohne_ausgeschiedene(smime_store.list_certs()):
         if c.get("error"):
             continue
         email = c.get("email", "")
@@ -548,7 +549,7 @@ def _check_smime_lifecycle() -> None:
         settings_store.force_update({"_ZERT_ABGELAUFEN_GEMELDET": gemeldet})
 
     # ── User renewal notifications (signing certs only) ────────────────────
-    for c in smime_store.list_certs():
+    for c in ausscheiden.ohne_ausgeschiedene(smime_store.list_certs()):
         if c.get("error"):
             continue
         email = c.get("email", "")

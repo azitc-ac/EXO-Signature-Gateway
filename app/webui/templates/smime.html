@@ -153,6 +153,8 @@
       b.style.display = match ? '' : 'none';
       if (match) shown++;
     });
+    var weg = document.getElementById('ausgeschieden');
+    if (weg) weg.hidden = !Array.from(blocks).some(function(b) { return b.dataset.ausgeschieden && b.style.display !== 'none'; });
     var nr = document.getElementById('smime-noresults');
     if (nr) nr.style.display = (shown === 0 && blocks.length) ? 'block' : 'none';
   }
@@ -163,7 +165,13 @@
     {% set ca_cfg = ca_user_config.get(u.email, {}) %}
     {% set _weg = wege.get(u.email, 'assisted_manual') %}
     {% set _search = (u.email ~ ' ' ~ (u.certs | map(attribute='subject') | select | join(' ')) ~ ' ' ~ (u.certs | map(attribute='issuer') | select | join(' '))) | lower %}
-    <div class="smime-user" data-search="{{ _search }}" style="border:1px solid #e2e8f0;border-radius:6px;margin-bottom:14px;">
+    {% if u.ausgeschieden and not (loop.previtem is defined and loop.previtem.ausgeschieden) %}
+    <div id="ausgeschieden" style="margin:22px 0 10px">
+      <h3 style="margin:0 0 4px">Ausgeschiedene Postfächer</h3>
+      <p class="hint" style="margin:0">Die Schlüssel bleiben hier, damit sich alte verschlüsselte Mails weiter öffnen lassen. Das Gateway erneuert sie nicht mehr.</p>
+    </div>
+    {% endif %}
+    <div class="smime-user"{% if u.ausgeschieden %} data-ausgeschieden="1"{% endif %} data-search="{{ _search }}" style="border:1px solid #e2e8f0;border-radius:6px;margin-bottom:14px;">
       <!-- ⚠️ Der KOPF ist der Umschalter, nicht ein Pfeil daneben: Klick auf
            die Zeile klappt die Zertifikate auf, Klick auf „…“ zusätzlich
            „Bezug und Erneuerung“.
@@ -173,8 +181,9 @@
       <div class="user-hdr" onclick="_zeileUmschalten(event, this)" style="cursor:pointer">
         <div class="user-hdr-info">
           <strong style="font-size:14px">{{ u.email }}</strong>
-          <span class="zert-stand" data-art="{{ u.stand.art }}">{{ u.stand.text }}</span>
-          {% if u.altlast %}<span class="zert-stand" data-art="altlast">S/MIME ist aus</span>{% endif %}
+          {% if u.ausgeschieden %}<span class="zert-stand" data-art="altlast">Schlüssel aufbewahrt seit {{ u.ausgeschieden }}</span>
+          {% else %}<span class="zert-stand" data-art="{{ u.stand.art }}">{{ u.stand.text }}</span>{% endif %}
+          {% if u.altlast and not u.ausgeschieden %}<span class="zert-stand" data-art="altlast">S/MIME ist aus</span>{% endif %}
           {% if multi %}<span class="zert-stand" data-art="anzahl">{{ u.certs|length }} Zertifikate</span>{% endif %}
           {% if bezug_gesperrt.get(u.email) %}
             <span style="font-size:11px;color:#92400e;background:#fef3c7;border-radius:10px;padding:1px 7px;white-space:nowrap"
@@ -182,7 +191,7 @@
           {% endif %}
         </div>
         <div class="user-hdr-actions">
-          <button class="btn secondary btn-sm" onclick="openImportModal({{ u.email|tojson|forceescape }})">Importieren</button>
+          {% if not u.ausgeschieden %}<button class="btn secondary btn-sm" onclick="openImportModal({{ u.email|tojson|forceescape }})">Importieren</button>{% endif %}
           {% set _backend_name = _weg %}
           {% set _backend_info = (backends | selectattr('name','equalto',_backend_name) | list | first) or {} %}
           {% set _sperre = bezug_gesperrt.get(u.email, '') if _backend_info.get('liest_postfach') else '' %}

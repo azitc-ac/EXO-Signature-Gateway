@@ -1148,6 +1148,20 @@
     "name": "api_get_mailboxes"
   },
   {
+    "pfad": "/api/mailboxes/ausscheiden",
+    "methoden": [
+      "POST"
+    ],
+    "name": "api_ausscheiden"
+  },
+  {
+    "pfad": "/api/mailboxes/ausscheiden/vorschau",
+    "methoden": [
+      "POST"
+    ],
+    "name": "api_ausscheiden_vorschau"
+  },
+  {
     "pfad": "/api/mailboxes/dg-status",
     "methoden": [
       "GET"

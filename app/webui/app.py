@@ -588,7 +588,8 @@ async def dashboard(request: Request, user: str = Depends(_check_auth)):
     # unter „⚠ Ablaufende Zertifikate" unnötig dringlich; sie bleiben in der
     # S/MIME-Verwaltungsseite sichtbar. (Gleiche Begründung wie im Tagesbericht
     # und im Admin-Alarm, scheduler._check_smime_lifecycle.)
-    expiring_certs = [c for c in signing_certs
+    import ausscheiden
+    expiring_certs = [c for c in ausscheiden.ohne_ausgeschiedene(signing_certs)
                       if not c.get("error") and c.get("days_left", 999) <= warn_days]
     prev_yearly = _stats_mod2.get_period(prev_year)
     # Welche Zeilen der Mail-Tabelle gelten hier überhaupt (sonst stehen Zeilen

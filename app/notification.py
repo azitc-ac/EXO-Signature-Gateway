@@ -793,7 +793,8 @@ def send_daily_report(daily: dict, total: dict) -> bool:
     # unter einem roten „⚠ Ablaufende Zertifikate" wirkt es unnötig dringlich.
     # (Gleiche Begründung wie im Admin-Alarm, scheduler._check_smime_lifecycle.)
     warn_days = fristen.tage("CERT_WARN_DAYS")
-    warn_certs = [c for c in smime_store.list_certs()
+    import ausscheiden
+    warn_certs = [c for c in ausscheiden.ohne_ausgeschiedene(smime_store.list_certs())
                   if not c.get("error") and c.get("days_left", 999) <= warn_days]
     warn_block = ""
     if warn_certs:

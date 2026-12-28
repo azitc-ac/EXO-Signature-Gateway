@@ -72,6 +72,8 @@ ROUTEN: dict[str, R | str] = {
     # ── Postfächer ──
     "POST /api/mailboxes/save": EINSTELLUNGEN,
     "POST /api/mailboxes/massen": EINSTELLUNGEN,
+    "POST /api/mailboxes/ausscheiden/vorschau": _VORSCHAU,
+    "POST /api/mailboxes/ausscheiden": EINSTELLUNGEN,        # dazu eigene Zeilen aus ausscheiden.py
     "POST /api/mailboxes/migrate/apply": EINSTELLUNGEN,
     "POST /api/mailboxes/fetch-bookings-urls": R(POSTF, "Buchungsadressen aus Exchange geholt"),
     "POST /api/mailboxes/regel-probe": R(POSTF, "Regelprobe gestartet", ("emails",)),
@@ -316,7 +318,7 @@ TABELLE = _Tabelle(ROUTEN)
 
 # Lesbare Namen für Einstellungen, die oft geändert werden. Ohne Eintrag zeigt die Seite den Schlüssel.
 NAMEN = {
-    "MAILBOX_CONFIG": "Postfach", "TEMPLATE_POLICIES": "Standardrichtlinie", "CUSTOM_POLICIES": "Gruppen-Regeln",
+    "MAILBOX_CONFIG": "Postfach", "AUSGESCHIEDEN": "Vermerk „ausgeschieden“", "TEMPLATE_POLICIES": "Standardrichtlinie", "CUSTOM_POLICIES": "Gruppen-Regeln",
     "INTERNAL_GROUPS": "Interne Gruppe", "DYNAMIC_GROUPS": "Dynamische Gruppe", "GROUP_VARS": "Variablen einer Gruppe",
     "USER_OVERRIDES": "Eigene Angaben eines Postfachs", "USER_WEBSITES": "Webseite eines Postfachs",
     "USER_BOOKINGS": "Buchungsadresse eines Postfachs", "CUSTOM_TEMPLATE_VARS": "Eigene Variablen",

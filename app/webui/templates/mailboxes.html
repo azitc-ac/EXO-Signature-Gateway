@@ -56,7 +56,6 @@
   .mb-kurz { display:none }
   @media (max-width:600px) { .mb-lang { display:none } .mb-kurz { display:inline } .mb-werkzeug > span:first-child { flex-basis:40px !important } }
   #mb-filter-count:empty { display:none }
-  #mb-verlassen-dialog, #mb-massen-dialog { margin:auto }
   @media (max-width:600px) {
     #mb-seite-text { order:3; flex-basis:100% }
     #mb-seiten label { margin-left:0 !important }
@@ -92,6 +91,9 @@
   .mb-detail-feld > strong { display:block; font-size:12px }
   .mb-detail-feld > small { display:block; font-size:11px; color:#64748b; min-height:1.4em; margin-bottom:2px }
   [data-theme="dark"] .mb-detail-feld > small { color:#94a3b8 }
+  .mb-detail-weg { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-top:14px }
+  .mb-detail-weg > small { font-size:11px; color:#64748b }
+  [data-theme="dark"] .mb-detail-weg > small { color:#94a3b8 }
   .mb-detail select { width:100%; max-width:260px !important }
   .mb-detail .wahl-ausnahme, .mb-detail .wahl-fest { margin-left:0; max-width:none }
   /* Telefon, Grundansicht: je Postfach ein Block statt einer Zeile, die rechts hinausragt. */
@@ -479,6 +481,27 @@ async function ankerAnwenden() {
         <button type="button" class="btn secondary btn-sm" data-antwort="abbrechen" onclick="mbFrageAntwort(this.dataset.antwort)">Abbrechen</button>
         <button type="button" class="btn danger btn-sm" data-antwort="verwerfen" onclick="mbFrageAntwort(this.dataset.antwort)">Verwerfen</button>
         <button type="button" class="btn primary btn-sm" id="mb-verlassen-speichern" data-antwort="speichern" onclick="mbFrageAntwort(this.dataset.antwort)">Speichern und weiter</button>
+      </div>
+    </dialog>
+    <dialog id="mb-aus-dialog" aria-labelledby="mb-aus-titel"
+            style="background:#fff;color:#1e293b;border:1px solid #e2e8f0;border-radius:8px;padding:20px 24px;max-width:560px">
+      <h3 id="mb-aus-titel" style="margin:0 0 4px">Postfach ausscheiden</h3>
+      <p id="mb-aus-wer" style="margin:0 0 12px;color:#64748b;overflow-wrap:anywhere"></p>
+      <ul id="mb-aus-liste" style="margin:0 0 12px;padding-left:20px;color:#334155"></ul>
+      <p id="mb-aus-schluessel" style="margin:0 0 12px;color:#334155"></p>
+      <label class="checkbox-label" id="mb-aus-widerruf-teil" style="margin:0 0 12px" hidden>
+        <input type="checkbox" id="mb-aus-widerruf"> <span>Zertifikat bei CASTLE widerrufen. Das lässt sich nicht zurücknehmen. Alte Mails bleiben lesbar.</span>
+      </label>
+      <p id="mb-aus-aussteller" class="hint" style="margin:0 0 12px" hidden></p>
+      <div id="mb-aus-rechte" style="margin:0 0 12px;color:#334155" hidden>
+        <strong>Bleibt bestehen, bitte selbst prüfen:</strong>
+        <ul id="mb-aus-rechte-liste" style="margin:4px 0 0;padding-left:20px"></ul>
+      </div>
+      <div id="mb-aus-dg" role="status" style="margin:0 0 12px" hidden></div>
+      <span id="mb-aus-ergebnis" hidden style="display:block;margin-bottom:8px;font-size:12px"></span>
+      <div class="actions" style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap">
+        <button type="button" class="btn secondary btn-sm" id="mb-aus-zu" onclick="document.getElementById('mb-aus-dialog').close()">Abbrechen</button>
+        <button type="button" class="btn danger btn-sm" id="mb-aus-ok" onclick="mbAusscheiden()">Ausscheiden</button>
       </div>
     </dialog>
     <dialog id="mb-massen-dialog" aria-labelledby="mb-massen-titel"
@@ -1675,6 +1698,7 @@ function renderMailboxTable(mailboxes) {
     tr.className = 'mb-zeile';
     tr.style.borderBottom = '1px solid #f0f0f0';
     if (isResource) tr.style.opacity = '0.7';
+    tr.dataset.email = mb.email;
     tr.dataset.search = (mb.email + ' ' + (mb.name || '')).toLowerCase();
     // Raum und Gerät teilen sich einen Filtereintrag — beide zählen nicht zur Lizenz
     tr.dataset.mbtype = isResource ? 'resource' : (mb.type || 'shared');
@@ -1889,6 +1913,12 @@ function mbBearbeiten(knopf) {
     felder.appendChild(feld);
   });
   td.appendChild(felder);
+  var weg = document.createElement('div');
+  weg.className = 'mb-detail-weg';
+  weg.innerHTML = '<button type="button" class="btn secondary btn-sm" onclick="mbAusscheidenOeffnen(this)">Ausscheiden …</button>'
+    + '<small>Die Person verlässt die Firma. Du siehst zuerst, was passiert.</small><span hidden></span>';
+  weg.firstChild.dataset.email = tr.dataset.email;
+  td.appendChild(weg);
   zeile.appendChild(td);
   tr.after(zeile);
   knopf.textContent = 'Schließen';
@@ -2182,6 +2212,66 @@ async function mbMassenAnwenden() {
     await _mbSeiteLaden(m.body.adressen ? _mbSeite.nr : 1);
     ladeAktive();
   });
+}
+// ── Postfach ausscheiden ─────────────────────────────────────────────────────
+// Vorschau und Ergebnis stehen im selben Fenster: Nach dem Lauf ersetzt je Schritt das Ergebnis die Ankündigung.
+var _mbAus = null;
+function _mbAusListe(id, zeilen) {
+  var liste = document.getElementById(id);
+  liste.textContent = '';
+  liste.style.listStyleType = zeilen.some(function(z) { return 'ok' in z; }) ? 'none' : '';
+  zeilen.forEach(function(z) {
+    var li = document.createElement('li');
+    if (z.link) { var a = document.createElement('a'); a.href = z.link; a.textContent = z.text; li.appendChild(a); }
+    else li.textContent = (z.ok === true ? '✓ ' : z.ok === false ? '✗ ' : '') + z.text;
+    liste.appendChild(li);
+  });
+}
+async function mbAusscheidenOeffnen(knopf) {
+  var email = knopf.dataset.email;
+  if (!(await _mbVerlassenOk())) return;
+  var d = await knopfAktion(knopf, 'Prüfe…', function() { return postJSON('/api/mailboxes/ausscheiden/vorschau', {email: email}); });
+  if (!d.ok) { showMsg(knopf.parentNode.lastChild, 'Fehler: ' + errText(d), false); return; }
+  _mbAus = d;
+  document.getElementById('mb-aus-wer').textContent = (d.name && d.name !== d.email ? d.name + ' · ' : '') + d.email;
+  _mbAusListe('mb-aus-liste', d.schritte.length ? d.schritte : [{text: d.ausgeschieden
+    ? 'Dieses Postfach ist schon ausgeschieden, es ist nichts offen.' : 'Für dieses Postfach ist hier nichts eingerichtet.'}]);
+  document.getElementById('mb-aus-schluessel').textContent = d.zertifikate
+    ? anzahlText(d.zertifikate, 'Zertifikat bleibt', 'Zertifikate bleiben') + ' samt Schlüssel auf der Seite S/MIME, damit sich alte Mails weiter öffnen lassen. Löschen kannst du sie nur dort.' : '';
+  document.getElementById('mb-aus-widerruf').checked = false;
+  document.getElementById('mb-aus-widerruf-teil').hidden = !d.widerrufbar;
+  var aussteller = document.getElementById('mb-aus-aussteller');
+  aussteller.hidden = !d.andere_aussteller.length;
+  aussteller.textContent = (d.widerrufbar ? 'Andere Zertifikate' : 'Das Zertifikat') + ' kannst du nur beim Aussteller widerrufen: ' + d.andere_aussteller.join(', ') + '.';
+  document.getElementById('mb-aus-rechte').hidden = !d.rechte.length;
+  _mbAusListe('mb-aus-rechte-liste', d.rechte);
+  document.getElementById('mb-aus-ergebnis').hidden = document.getElementById('mb-aus-dg').hidden = true;
+  document.getElementById('mb-aus-zu').textContent = 'Abbrechen';
+  document.getElementById('mb-aus-ok').hidden = !d.schritte.length && !d.widerrufbar;
+  document.getElementById('mb-aus-ok').textContent = d.ausgeschieden ? 'Nachholen' : 'Ausscheiden';
+  document.getElementById('mb-aus-dialog').showModal();
+}
+async function mbAusscheiden() {
+  if (!_mbAus) return;
+  var body = {email: _mbAus.email, widerrufen: document.getElementById('mb-aus-widerruf').checked};
+  var d = await knopfAktion('mb-aus-ok', 'Läuft…', function() { return postJSON('/api/mailboxes/ausscheiden', body); }, {anzeige: 'mb-aus-ergebnis'});
+  if (!d.ok) { showMsg('mb-aus-ergebnis', 'Fehler: ' + errText(d), false); return; }
+  _mbAusListe('mb-aus-liste', d.schritte);
+  document.getElementById('mb-aus-widerruf-teil').hidden = true;
+  document.getElementById('mb-aus-ok').hidden = d.vollstaendig;
+  document.getElementById('mb-aus-ok').textContent = 'Nachholen';
+  document.getElementById('mb-aus-zu').textContent = 'Schließen';
+  showMsg('mb-aus-ergebnis', d.vollstaendig ? 'Das Postfach ist ausgeschieden.' : 'Nicht alles hat geklappt. Den Rest kannst du nachholen.', d.vollstaendig);
+  if (d.dg_running) {
+    var kasten = document.getElementById('mb-aus-dg');
+    kasten.className = 'alert';
+    kasten.textContent = 'Die Verteilerliste in Exchange wird im Hintergrund aktualisiert …';
+    kasten.hidden = false;
+    _pollDgStatus(kasten, d);
+  }
+  refreshFairUse();
+  await _mbSeiteLaden(_mbSeite.nr);
+  ladeAktive();
 }
 function _mbZahl(n) { return Number(n).toLocaleString('de-DE'); }
 function _mbSeitenAnzeige() {

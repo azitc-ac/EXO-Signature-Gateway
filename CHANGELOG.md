@@ -5,6 +5,17 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.236 — 2026-12-28 — Postfach ausscheiden
+
+- **Eine Person verlässt die Firma:** Unter „Postfächer“ → „Bearbeiten“ gibt es jetzt „Ausscheiden …“. Du siehst zuerst, was bei diesem Postfach passiert, und bestätigst dann. Das Gateway bearbeitet seine Mails nicht mehr, nimmt es aus Verteilerliste und Gruppen, schaltet die automatische Erneuerung aus, bricht laufende Zertifikatsbestellungen ab, macht offene Links ungültig und löscht seine persönlichen Angaben.
+- **Zertifikate und Schlüssel bleiben**, damit sich alte verschlüsselte Mails weiter öffnen lassen. Sie stehen auf der Seite „S/MIME“ unter „Ausgeschiedene Postfächer“. An ihren Ablauf erinnert das Gateway nicht mehr. Löschen kannst du sie nur dort, mit „Entfernen“.
+- Ein Zertifikat von CASTLE wird nur widerrufen, wenn du den Haken dafür setzt. Bei anderen Zertifizierungsstellen nennt das Fenster den Aussteller.
+- Darf sich die Person an der Verwaltung anmelden oder bekommt sie Benachrichtigungen, zeigt das Fenster das mit einem Link zur Stelle. Entzogen wird es nicht von selbst.
+- Klappt ein Schritt nicht, laufen die übrigen weiter, und du kannst den Rest nachholen. Kommt die Person zurück, aktivierst du das Postfach neu.
+- Der Filter „nur ruhende Zuweisungen“ erscheint nur noch, wenn es ruhende Zuweisungen gibt.
+
+**Zu tun:** Nichts.
+
 ## v1.17.235 — 2026-12-28 — „Lokal“ statt „örtlich“
 
 - Oberfläche, Änderungsprotokoll und Anleitungen sprechen jetzt einheitlich vom lokalen Kennwort, vom lokalen Konto und von der lokalen Anmeldung. Im Änderungsprotokoll steht zum Beispiel „Angemeldet mit dem lokalen Kennwort“. Ältere Einträge behalten ihren Wortlaut.

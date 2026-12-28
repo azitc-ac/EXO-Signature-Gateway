@@ -634,6 +634,31 @@ async def api_massenaktion(body: dict, _=Depends(_require_admin)):
     return {**antwort, **ergebnis, "gespeichert": True}
 
 
+def _eine_adresse(body: dict) -> str:
+    email = str(body.get("email") or "").strip().lower()
+    return email if "@" in email else ""
+
+
+@router.post("/api/mailboxes/ausscheiden/vorschau")
+async def api_ausscheiden_vorschau(body: dict, _=Depends(_require_admin)):
+    """Was beim Ausscheiden dieses Postfachs geschähe. Ändert nichts."""
+    import ausscheiden
+    if not (email := _eine_adresse(body)):
+        return JSONResponse({"ok": False, "error": "Kein Postfach angegeben."}, status_code=400)
+    return {"ok": True, **await asyncio.to_thread(ausscheiden.vorschau, email)}
+
+
+@router.post("/api/mailboxes/ausscheiden")
+async def api_ausscheiden(body: dict, user: str = Depends(_require_admin)):
+    """Ein Postfach ausscheiden (ausscheiden.py). `ok` heißt: Der Vorgang lief; ob etwas offen blieb, sagt `vollstaendig`."""
+    import ausscheiden
+    if not (email := _eine_adresse(body)):
+        return JSONResponse({"ok": False, "error": "Kein Postfach angegeben."}, status_code=400)
+    async with _speicher_sperre():
+        r = await ausscheiden.ausfuehren(email, user, _speichern, widerrufen=body.get("widerrufen") is True)
+    return {**r, "ok": True, "vollstaendig": r["ok"]}
+
+
 # Felder, die andere Stellen als die Postfachliste in einen Eintrag schreiben.
 _UEBERNAHME_FELDER = ("ooo_calendar", "oof_announce", "oof_announce_mode", "oof_announce_x",
                       "oof_announce_privat", "oof_announce_extern", "self_templates")
@@ -896,6 +921,8 @@ async def _speichern(body: dict) -> dict:
         endstand.update(gesamt)
         return gesamt
     settings_store.aendern("MAILBOX_CONFIG", _schreiben, nur_bei_aenderung=False)
+    import ausscheiden
+    ausscheiden.zurueck(settings_store.get("MAILBOX_CONFIG") or {})
     if teil:
         config_map = endstand
         enabled_members = _mitglieder_aus_config(config_map, hybrid_wirkt)

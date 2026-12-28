@@ -684,6 +684,7 @@ def _ablauf_ohne_erneuerung() -> dict:
     abgewählt, ein Bezugsweg, der nicht selbst bestellt, oder von Hand hochgeladen? Ein gültiger Nachfolger erledigt es.
     Nach dem Ablauf geht die Post unsigniert (smime_signer.nur_abgelaufen). Ab 30 Tagen nach dem Ablauf nicht mehr
     gemeldet — dann ist das Weglassen offenkundig gewollt. Nur lokal."""
+    import ausscheiden
     import ca_backends
     import settings_store
     import smime_store
@@ -691,7 +692,7 @@ def _ablauf_ohne_erneuerung() -> dict:
     warn = fristen.tage("CERT_WARN_DAYS")
     cfg_alle = settings_store.get("CA_USER_CONFIG") or {}
     offen = []
-    for c in smime_store.list_certs():
+    for c in ausscheiden.ohne_ausgeschiedene(smime_store.list_certs()):
         cfg = cfg_alle.get(c.get("email", "")) or {}
         tage = c.get("days_left", 999)
         if c.get("error") or not isinstance(cfg, dict) or not -30 <= tage <= warn:

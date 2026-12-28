@@ -32,6 +32,7 @@ DEFAULTS: dict = {
     # gibt es seit v1.12.99 nicht mehr (policies.use_policy_abloesen, _migrate_v8_to_v9).
     "DG_ABGLEICH_FEHLER": "",   # Grund des letzten gescheiterten Abgleichs der Verteilerliste, leer = gelungen
     "MAILBOX_CONFIG": {},
+    "AUSGESCHIEDEN": {},        # {adresse: {"am", "von", "schluessel", "adressen"}} — ausgeschiedene Postfächer (ausscheiden.py)
     "TEMPLATE_POLICIES": {"sig": "default", "min": "Minimal", "addin": "*"},  # Standardrichtlinie je Slot (unterste Ebene) — policies.py
     "INTERNAL_GROUPS": {},      # {"Vertrieb": ["<guid>", ...], ...} — interne Postfach-Gruppen
     "DYNAMIC_GROUPS": {},       # {"Vertrieb": {"regel": {...}, "immer": [...], "nie": [...]}} — dynamische interne Gruppen (dynamische_gruppen.py); Name steht zusätzlich in INTERNAL_GROUPS (Reihenfolge)

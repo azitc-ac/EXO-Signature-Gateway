@@ -122,6 +122,8 @@ async def api_smime_entfernen(email: str, user: str = Depends(_require_admin)):
     smime_store.delete_cert(email)
     einwilligung.vergessen(email)
     erneuerung_vorankuendigung.erledigt(email)
+    import ausscheiden
+    ausscheiden.vergessen(email)
 
     def _austragen(alle):
         alle.pop(email, None)        # ohne Rückgabe: aendern() nähme sie als neuen Wert
@@ -222,10 +224,13 @@ async def smime_page_v2(request: Request, user: str = Depends(_require_admin)):
     smime_from_certs = {c["email"] for c in smime_store.list_certs()}
     all_emails = sorted(smime_from_config | smime_from_certs)
     smime_users = [{"email": email, "certs": smime_store.list_user_certs(email)} for email in all_emails]
+    import ausscheiden
+    ausgeschieden = ausscheiden.seit()
     for u in smime_users:
         u["stand"] = _zertifikat_stand(u["email"], u["certs"])
         u["altlast"] = u["email"] not in smime_from_config      # nur wegen eines vorhandenen Zertifikats hier
-    smime_users.sort(key=lambda u: (u["altlast"], u["stand"]["rang"], u["email"]))      # Handlungsbedarf zuerst
+        u["ausgeschieden"] = ausgeschieden.get(u["email"], "") if u["altlast"] else ""
+    smime_users.sort(key=lambda u: (bool(u["ausgeschieden"]), u["altlast"], u["stand"]["rang"], u["email"]))      # Handlungsbedarf zuerst
     acme_orders = {em: _acme_state.get_order(em) for em in all_emails if _acme_state.get_order(em)}
     # Zeile unter „Automatisch erneuern“: für das Standard-Zertifikat, dieselbe Regel wie im Tageslauf.
     import erneuerung_vorankuendigung as _ev

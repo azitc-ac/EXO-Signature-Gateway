@@ -141,6 +141,21 @@ def freigabe_bereinigt(neue_namen, karte: dict) -> list:
     return [karte.get(n, n) for n in settings_store.get("SELF_TEMPLATE_GROUPS") or [] if n in vorher and karte.get(n, n) in danach]
 
 
+def eingetragen_in(schluessel: str) -> tuple[list[str], list[str]]:
+    """(Gruppen, in denen der Schlüssel von Hand steht; dynamische Gruppen mit „immer dabei“). Wer nur über eine Regel oder über
+    „Alle Postfächer“ dazugehört, steht nicht darin: Das fällt mit dem Postfach von selbst weg."""
+    dyn = settings_store.get("DYNAMIC_GROUPS") or {}
+    return ([n for n, m in (settings_store.get("INTERNAL_GROUPS") or {}).items() if schluessel in (m or []) and not ist_berechnet(n)],
+            [n for n, d in dyn.items() if schluessel in ((d or {}).get("immer") or [])])
+
+
+def austragen(schluessel: str) -> None:
+    """Den Schlüssel aus allem nehmen, was `eingetragen_in` nennt."""
+    settings_store.aendern("INTERNAL_GROUPS", lambda d: {n: [m for m in (ms or []) if m != schluessel] for n, ms in d.items()})
+    settings_store.aendern("DYNAMIC_GROUPS", lambda d: {n: {**x, "immer": [m for m in x["immer"] if m != schluessel]}
+                                                        if schluessel in ((x or {}).get("immer") or []) else x for n, x in d.items()})
+
+
 def nur_gespeicherte(gruppen: dict) -> dict:
     """Für den Schreibweg: berechnete Gruppen nie persistieren."""
     return {name: mitglieder for name, mitglieder in (gruppen or {}).items()
