@@ -292,7 +292,7 @@ def test_bedingung_wird_nicht_an_erkannte_felder_geheftet():
 # gerade nicht sucht. Dann speichert er.
 
 def _pruefvorlagen():
-    """Mitgelieferte Prüfvorlagen — plus der örtliche Bestand, wo vorhanden.
+    """Mitgelieferte Prüfvorlagen — plus der lokale Bestand, wo vorhanden.
 
     `templates/` enthält Betriebsdaten und ist in einem frischen Auschecken
     leer; eine Prüfung allein dagegen prüfte dort nichts.
@@ -300,7 +300,7 @@ def _pruefvorlagen():
     `tests/vorlagen/` deckt deshalb die Formen ab, auf die es ankommt: im
     Baukasten erzeugte Vorlagen, eine handgeschriebene fremde Signatur ohne
     einen einzigen Platzhalter und eine mit Entities und Sonderzeichen. Der
-    örtliche Bestand kommt dazu, wenn er da ist — dort stehen die Muster, die
+    lokale Bestand kommt dazu, wenn er da ist — dort stehen die Muster, die
     sich niemand ausgedacht hat.
     """
     from pathlib import Path
@@ -714,7 +714,7 @@ def test_praefix_wird_nicht_doppelt_maskiert():
 
 
 def _standardvorlagen():
-    """Die MITGELIEFERTE Standardvorlage (app/seed_templates/) — plus die örtliche
+    """Die MITGELIEFERTE Standardvorlage (app/seed_templates/) — plus die lokale
     Fassung in templates/, wo vorhanden.
 
     Nur `templates/` zu lesen genügt nicht: Das ist in einem frischen

@@ -1,7 +1,7 @@
 """Sitzungen enden mit Kennwortwechsel und Rollenentzug (v1.11.3).
 
 Ein Sitzungsmerkmal gilt nicht mehr seine vollen 8 Stunden, sobald das
-örtliche Kennwort geändert oder einem Entra-Konto die Rolle entzogen ist.
+lokale Kennwort geändert oder einem Entra-Konto die Rolle entzogen ist.
 """
 import pytest
 

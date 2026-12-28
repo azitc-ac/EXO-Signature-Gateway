@@ -41,7 +41,7 @@ import pytest
 ERLAUBT_OHNE_ANMELDUNG: dict[str, str] = {
     # ── Die Anmeldung selbst. Eine Wache davor wäre ein Zirkelschluss.
     "/auth/login":            "Anmeldeformular",
-    "/auth/local":            "Anmeldung mit örtlichem Kennwort",
+    "/auth/local":            "Anmeldung mit lokalem Kennwort",
     "/auth/logout":           "Abmelden",
     "/auth/callback":         "Rückweg vom Anmeldedienst",
     "/auth/id-callback":      "Rückweg des Implicit-id_token-Logins (Nutzer noch nicht angemeldet; das Token wird IM Handler signaturgeprüft)",

@@ -87,7 +87,7 @@ async def list_backends_aktuell() -> list[dict]:
     Der Katalog liegt in einem Zwischenspeicher, den der Zeitplaner regelmässig
     füllt. Ein frisch gestarteter Prozess hat ihn noch nicht, und war der Hub
     beim Start kurz nicht erreichbar, bleibt er leer. `list_backends()` meldet
-    dann wahrheitsgemäss, aber irreführend: nur die örtlichen Bezugswege. In
+    dann wahrheitsgemäss, aber irreführend: nur die lokalen Bezugswege. In
     einer Auswahlliste sieht das nicht nach „noch nicht geladen" aus, sondern
     nach „gibt es nicht" — dann fehlt etwa die Hälfte der
     Zertifizierungsstellen, ohne dass etwas kaputt ist.

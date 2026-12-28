@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.235 — 2026-12-28 — „Lokal“ statt „örtlich“
+
+- Oberfläche, Änderungsprotokoll und Anleitungen sprechen jetzt einheitlich vom lokalen Kennwort, vom lokalen Konto und von der lokalen Anmeldung. Im Änderungsprotokoll steht zum Beispiel „Angemeldet mit dem lokalen Kennwort“. Ältere Einträge behalten ihren Wortlaut.
+
+**Zu tun:** Nichts.
+
 ## v1.17.234 — 2026-12-28 — Mail zum neuen Zertifikat nennt den richtigen Weg
 
 - **Benachrichtigung an die Verwaltung:** Nach jeder Ausstellung über CASTLE stand dort „per Self-Service erneuert“, auch bei der automatischen Erneuerung. Jetzt nennt sie den Weg, zum Beispiel „wurde automatisch erneuert“ oder „wurde von Hand bestellt“. Statt „Subject“ steht der Aussteller da.

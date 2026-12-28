@@ -269,7 +269,7 @@ def _anmeldung() -> dict:
         return _punkt("Anmeldung möglich", OK, f"{_zahl(len(admins), 'Entra-Konto', 'Entra-Konten')} zugelassen")
     return _punkt(
         "Anmeldung möglich", OFFEN, "Kein Entra-Konto zugelassen.",
-        "Mindestens ein Konto eintragen. Der örtliche Notfallzugang bleibt "
+        "Mindestens ein Konto eintragen. Der lokale Notfallzugang bleibt "
         "bestehen, ist aber kein Dauerzustand.")
 
 

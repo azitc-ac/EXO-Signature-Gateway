@@ -276,7 +276,7 @@ einen vorhandenen öffentlichen Schlüssel, einen in Azure gespeicherten, oder d
 lässt das Portal ein neues Paar generieren; den privaten Schlüssel lädst du dann
 beim Erstellen herunter. Er wird nur für die Wartung per SSH gebraucht. Das Kennwort
 geht verschlüsselt an die VM (Custom-Script-Erweiterung) und gilt für die
-örtliche Anmeldung der Weboberfläche; das Gateway startet erst, wenn es
+lokale Anmeldung der Weboberfläche; das Gateway startet erst, wenn es
 angekommen ist. Eine VM aus der Vorlage ist also nie mit dem Kennwort `admin`
 erreichbar. Die Vorlage legt an:
 

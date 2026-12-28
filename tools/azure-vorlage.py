@@ -139,7 +139,7 @@ def vorlage(cloud_init: str) -> dict:
             "repoUrl": {"type": "string", "defaultValue": REPO_URL,
                         "metadata": {"description": "Git-Repository des Gateways."}},
             "webuiPassword": {"type": "securestring", "minLength": 12, "maxLength": 128,
-                              "metadata": {"description": "Anfangskennwort der Weboberfläche (örtliche Anmeldung). "
+                              "metadata": {"description": "Anfangskennwort der Weboberfläche (lokale Anmeldung). "
                                                           "Mindestens 12 Zeichen, ohne Leerzeichen und ohne ' \" ` \\ $ #."}},
         },
         "variables": {

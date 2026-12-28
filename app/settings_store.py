@@ -711,7 +711,7 @@ OBSOLETE_KEYS = {
     "_NOTBETRIEB_PROBE":           "Stand der Direktversand-Probe — jetzt _DIREKTVERSAND_PROBE",
     "_DMARC_GRUPPE":               "Rollen-Soll für Group-Conversation.Read.All wird seit v1.12.146 beim Lesen abgeleitet (dmarc_berichte.gruppen_rolle_noetig) — der gespeicherte Wert folgte dem Umschalten der Eingrenzung nicht",
     "SMTP_CLIENTZERT_BEOBACHTEN":  "Messschalter — durch EXO_ERKENNUNG ersetzt (v1.11.24), das das Client-Zertifikat nur anfordert, wo die Adresse nicht reicht",
-    "WEBUI_USERNAME":              "örtliche Anmeldung nur mit Kennwort (v1.10.77) — es gibt genau ein örtliches Konto",
+    "WEBUI_USERNAME":              "lokale Anmeldung nur mit Kennwort (v1.10.77) — es gibt genau ein lokales Konto",
     "STRIP_CLIENT_SIGS":           "jetzt STRIP_CLIENT_SIGS_MOBILE — Migration v2→v3",
     "STRIP_CLIENT_SIGS_DESKTOP":   "Entfernen selbst erstellter Desktop-Signaturen (experimentell) — entfernt",
     "SIG_STRIP_MIN_MATCH_PCT":     "Schwellenwert dazu — entfernt",

@@ -2,7 +2,7 @@
 
 Der Anbieterkatalog liegt in einem Zwischenspeicher, den der Zeitplaner füllt;
 ein frisch gestarteter Prozess hat ihn noch nicht. `list_backends()` meldet
-dann wahrheitsgemäss nur die örtlichen Bezugswege — im Auswahlfeld
+dann wahrheitsgemäss nur die lokalen Bezugswege — im Auswahlfeld
 „Zertifizierungsstelle" sieht das aber nicht nach „noch nicht geladen" aus,
 sondern nach „gibt es nicht".
 

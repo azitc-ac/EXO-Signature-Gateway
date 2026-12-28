@@ -1,4 +1,4 @@
-"""Örtliche Admin-Anmeldung: EINE Prüfung, auch für die Einrichtungsseite auf Port 80.
+"""Lokale Admin-Anmeldung: EINE Prüfung, auch für die Einrichtungsseite auf Port 80.
 
 Die Einrichtungsseite (Port 80, vor dem ersten TLS-Zertifikat) nimmt Hostname,
 Let's-Encrypt-Bestellung, PFX-Upload und DNS-01 entgegen. Ohne Anmeldung
@@ -136,7 +136,7 @@ def test_jedes_formular_hat_anmeldefelder():
     assert len(formulare) == 5, len(formulare)
     for f in formulare:
         assert 'name="admin_pass"' in f, f[:120]
-        assert 'name="admin_user"' not in f, "kein Benutzerfeld — es gibt genau ein örtliches Konto"
+        assert 'name="admin_user"' not in f, "kein Benutzerfeld — es gibt genau ein lokales Konto"
 
 
 def test_anonymer_aufruf_zeigt_keine_gespeicherte_email():
@@ -146,7 +146,7 @@ def test_anonymer_aufruf_zeigt_keine_gespeicherte_email():
 
 
 # ── 5. Kein Benutzername ───────────────────────────────────────────────────────
-# Es gibt genau ein örtliches Konto und deshalb kein Benutzerfeld — ein solches
+# Es gibt genau ein lokales Konto und deshalb kein Benutzerfeld — ein solches
 # Feld verleitet dazu, den Benutzer des Betriebssystems einzutragen.
 
 def test_drossel_bremst_auch_ueber_viele_adressen(umgebung):

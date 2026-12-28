@@ -202,3 +202,19 @@ def test_kuerzel_wird_nur_erklaert_wenn_es_im_betreff_steht(monkeypatch, betreff
     assert ("In deinem Betreff steht #enc." in m.get_content()) is erklaert
 
 
+
+
+def test_lokal_statt_oertlich():
+    """„Lokal“ ist der geläufige Ausdruck: lokales Kennwort, lokales Konto, lokale Anmeldung. Gilt für alles, was Nutzer und
+    Betreiber lesen. „wörtlich“ ist nicht gemeint."""
+    wurzel = APP.parent
+    muster = re.compile(r"\börtlich\w*", re.I)
+    dateien = [p for o in ("app", "docs", "deploy") for p in (wurzel / o).rglob("*")
+               if p.suffix in {".py", ".html", ".js", ".md", ".json", ".yaml", ".yml", ".sh", ".ps1"}] + [wurzel / "README.md", wurzel / "UPDATE.md"]
+    assert len(dateien) > 200
+    funde = [f"{p.relative_to(wurzel)}: {m.group(0)}" for p in dateien for m in muster.finditer(p.read_text(encoding="utf-8", errors="replace"))]
+    assert funde == []
+    assert "mit dem lokalen Kennwort" in (APP / "webui/routen/anmeldung.py").read_text(encoding="utf-8")
+    for form in ("örtliches Kennwort", "Örtliche Freigaben", "nicht örtlich ein"):
+        assert muster.search(form), form
+    assert not muster.search("steht wörtlich da")

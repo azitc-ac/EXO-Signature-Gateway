@@ -1,6 +1,6 @@
 """Anmeldung, Sitzungen und Zugangsberechtigte.
 
-Der Weg hinein: Anmeldung über den Microsoft-Dienst, örtliches Kennwort als
+Der Weg hinein: Anmeldung über den Microsoft-Dienst, lokales Kennwort als
 Notzugang, Abmeldung — und die Verwaltung derer, die überhaupt hereindürfen.
 
 ⚠️ Was hier steht, entscheidet über den Zugang zum ganzen Gateway. Zwei
@@ -723,7 +723,7 @@ async def auth_local(request: Request):
                             headers={"Retry-After": str(int(warte) + 1)})
     if ok:
         cookie_val = sso_mod.create_session_cookie(LOKALER_ADMIN, local=True)
-        angemeldet_protokollieren(LOKALER_ADMIN, sso_mod.ROLE_ADMIN, "mit dem örtlichen Kennwort")
+        angemeldet_protokollieren(LOKALER_ADMIN, sso_mod.ROLE_ADMIN, "mit dem lokalen Kennwort")
         resp = JSONResponse({"ok": True})
         resp.set_cookie(
             sso_mod.SESSION_COOKIE, cookie_val,

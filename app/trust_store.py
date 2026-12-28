@@ -11,7 +11,7 @@ Diese Datei beantwortet die Frage in drei Stufen:
 
 1. **Microsofts Wurzelspeicher** — dieselbe Liste, gegen die Windows und Outlook
    prüfen. Automatisch gepflegt, täglich abgeholt, kein eigener Pflegeaufwand.
-2. **Örtliche Freigaben** des Gateway-Betreibers, für alles, was dort fehlt.
+2. **Lokale Freigaben** des Gateway-Betreibers, für alles, was dort fehlt.
 3. **Alles Übrige wartet** auf eine Entscheidung, statt stillschweigend benutzt
    zu werden.
 
@@ -222,7 +222,7 @@ def wurzeln(jetzt: datetime | None = None) -> dict[str, str]:
     """Die geltende Liste. Holt sie nach, wenn sie fehlt oder zu alt ist.
 
     Ist der Bezug abgeschaltet, bleibt sie leer — dann zählen ausschliesslich
-    die örtlichen Freigaben. Das ist für Umgebungen gedacht, die keine
+    die lokalen Freigaben. Das ist für Umgebungen gedacht, die keine
     ausgehenden Verbindungen zulassen oder ihre Aussteller selbst führen wollen.
     """
     if settings_store.get("TRUST_MS_ROOTS") is False:
@@ -241,7 +241,7 @@ def wurzeln(jetzt: datetime | None = None) -> dict[str, str]:
 
 
 def freigaben() -> dict[str, str]:
-    """Örtliche Freigaben des Betreibers, samt der ab Werk gesetzten, die er nicht entfernt hat."""
+    """Lokale Freigaben des Betreibers, samt der ab Werk gesetzten, die er nicht entfernt hat."""
     weg = werk_entfernt()
     eigene = settings_store.get("TRUSTED_ISSUERS") or {}
     return {**{fp: n for fp, n in AB_WERK.items() if fp not in weg}, **{k.upper(): v for k, v in eigene.items()}}
@@ -551,7 +551,7 @@ def entscheiden(kette: list[x509.Certificate]) -> tuple[str, str]:
     den Normalfall ohne Zutun tragen:
 
     * `TRUST_MS_ROOTS` — Microsofts Liste beziehen (Vorgabe an). Aus heisst:
-      nur örtliche Freigaben zählen.
+      nur lokale Freigaben zählen.
     * `TRUST_AUTO_KNOWN` — von bekannten Wurzeln ausgestellte Zertifikate ohne
       Rückfrage annehmen (Vorgabe an). Aus ist für Häuser gedacht, die JEDEN
       Kommunikationspartner einzeln bestätigen wollen.

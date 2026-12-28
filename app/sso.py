@@ -81,10 +81,10 @@ def _normalisieren(users: list) -> list[dict]:
 
 # ── Widerruf (seit v1.11.3) ──────────────────────────────────────────────────
 # Ohne Widerruf gilt ein Sitzungsmerkmal seine vollen 8 Stunden — auch nachdem
-# das örtliche Kennwort geändert oder einem Entra-Konto die Rolle entzogen ist.
+# das lokale Kennwort geändert oder einem Entra-Konto die Rolle entzogen ist.
 # Wer das Kennwort ändert, weil es bekannt geworden ist, sperrte damit niemanden
 # aus. Deshalb prüft `verify_session_cookie` bei JEDER Anfrage:
-#   * örtliche Sitzung: Kennung des gerade gültigen Kennworts (`k`) — ein
+#   * lokale Sitzung: Kennung des gerade gültigen Kennworts (`k`) — ein
 #     Kennwortwechsel macht alle älteren Sitzungen ungültig;
 #   * Entra-Sitzung: Rolle noch dieselbe wie in ADMIN_USERS — Entzug oder
 #     Herabstufung beenden die Sitzung.
@@ -92,7 +92,7 @@ def _normalisieren(users: list) -> list[dict]:
 # sie hängen an keiner Verwaltungsrolle und bleiben unberührt.
 
 def _kennwort_kennung() -> str:
-    """Kurze Kennung des gültigen örtlichen Kennworts — kein Rückschluss darauf."""
+    """Kurze Kennung des gültigen lokalen Kennworts — kein Rückschluss darauf."""
     import hashlib
     import config
     grundlage = (settings_store.get("ADMIN_PASSWORD_HASH")

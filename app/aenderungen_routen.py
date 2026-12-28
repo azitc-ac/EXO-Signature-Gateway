@@ -68,7 +68,7 @@ ROUTEN: dict[str, R | str] = {
     "PUT /api/admin-users": EINSTELLUNGEN,
     "PATCH /api/admin-users/{upn}": EINSTELLUNGEN,
     "DELETE /api/admin-users/{upn}": EINSTELLUNGEN,
-    "POST /api/setup/change-password": R(ZUGANG, "Kennwort der örtlichen Verwaltung geändert"),
+    "POST /api/setup/change-password": R(ZUGANG, "Kennwort der lokalen Verwaltung geändert"),
     # ── Postfächer ──
     "POST /api/mailboxes/save": EINSTELLUNGEN,
     "POST /api/mailboxes/massen": EINSTELLUNGEN,

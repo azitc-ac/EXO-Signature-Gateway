@@ -485,7 +485,7 @@ NUR_MIT_VORGABE_KENNWORT = frozenset({"/api/setup/change-password"})
 
 
 def _vorgabe_kennwort_sperre(request: Request, user: str) -> None:
-    """Örtlicher admin mit Vorgabe-Kennwort → nur Kennwort ändern.
+    """Lokaler admin mit Vorgabe-Kennwort → nur Kennwort ändern.
 
     ⚠️ Das Auslieferungs-Kennwort (`admin`) darf nicht voll anmelden; ein
     Hinweis im Assistenten und im Sammelpunkt allein sperrt nichts. Wer ein
@@ -541,15 +541,15 @@ def client_ip(request, ersatz: str = "?") -> str:
     return (c.host if c and c.host else "") or ersatz
 
 
-# Kennung der örtlichen Verwaltung in Sitzung und Protokoll. Einen
-# Benutzernamen fragt die Anmeldung nicht ab: Es gibt genau ein örtliches
+# Kennung der lokalen Verwaltung in Sitzung und Protokoll. Einen
+# Benutzernamen fragt die Anmeldung nicht ab: Es gibt genau ein lokales
 # Konto, und ein Feld verleitete dazu, den SSH-Benutzer des Rechners
 # einzutragen.
 LOKALER_ADMIN = "admin"
 
 
 def admin_anmeldung(password_in: str, ip: str, art: str) -> tuple[bool, float]:
-    """Die EINE Prüfung der örtlichen Admin-Anmeldung: Drossel, Vergleich, Buchung.
+    """Die EINE Prüfung der lokalen Admin-Anmeldung: Drossel, Vergleich, Buchung.
 
     Rückgabe `(ok, warte)`. `warte > 0`: gedrosselt, nicht geprüft — der
     Aufrufer meldet „kurz warten“. `art` erscheint im Anmeldeprotokoll
@@ -636,7 +636,7 @@ def _get_session_role(request: Request) -> str:
 
 def _check_auth(request: Request,
                 credentials: HTTPBasicCredentials = Depends(security)) -> str:
-    """Sitzungskeks → örtliches HTTP-Basic → 401 bzw. Weiterleitung.
+    """Sitzungskeks → lokales HTTP-Basic → 401 bzw. Weiterleitung.
 
     Setzt `request.state.angemeldet`. ⚠️ base.html zeigt Aufgaben und
     Betriebsbänder NUR damit: `user_role` aus der Middleware steht auch ohne
@@ -656,7 +656,7 @@ def _check_auth(request: Request,
         request.state.angemeldet = True
         aenderungsprotokoll.wer(user, _get_session_role(request))
         return user
-    # Örtliche Verwaltung als Notzugang — bleibt immer erreichbar.
+    # Lokale Verwaltung als Notzugang — bleibt immer erreichbar.
     # Der Benutzername der Basic-Anmeldung zählt nicht (LOKALER_ADMIN).
     if credentials and credentials.password:
         ip = client_ip(request)

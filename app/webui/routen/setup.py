@@ -719,8 +719,8 @@ async def api_change_password(request: Request, user: str = Depends(_require_adm
     settings_store.update({"ADMIN_PASSWORD_HASH": hashed})
     log.info("Admin password changed by %s", user)
     resp = JSONResponse({"ok": True})
-    # Der Wechsel beendet alle örtlichen Sitzungen (sso._kennwort_kennung) —
-    # auch die eigene. Wer gerade örtlich angemeldet ist, bekommt deshalb sofort
+    # Der Wechsel beendet alle lokalen Sitzungen (sso._kennwort_kennung) —
+    # auch die eigene. Wer gerade lokal angemeldet ist, bekommt deshalb sofort
     # ein neues Merkmal; alle anderen müssen sich neu anmelden.
     import sso as sso_mod
     from webui.deps import LOKALER_ADMIN
