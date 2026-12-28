@@ -90,7 +90,7 @@ def test_unbekannter_anbieter_steht_nie_als_kennung_in_der_mail(monkeypatch):
     g = _abfangen(monkeypatch)
     assert hub_orders._anbieter_label("firma_test") == ""
     einwilligung.anfrage_senden("e@x.example", "hub:firma_test", erneut=True)
-    notification.send_user_cert_ready("e@x.example", hub_orders._anbieter_label("firma_test"))
+    notification.send_user_cert_ready("e@x.example", hub_orders._ca_name("firma_test"))
     assert len(g) == 2
     for m in g:
         assert "firma_test" not in m["html"] + m["subject"]
@@ -114,9 +114,9 @@ def test_erfolgsmail_traegt_die_originale_als_anhang(monkeypatch):
     monkeypatch.setattr(notification, "_should_notify", lambda *_: True)
     monkeypatch.setattr(notification.settings_store, "get", lambda *a, **k: "")
     anhang = [{"name": "1-Mail.eml", "type": "message/rfc822", "data": "QQ=="}]
-    assert notification.send_user_ca_mails_ersetzt("e@x.example", "<b>Certum</b>", anhang) is True
+    assert notification.send_user_cert_ready("e@x.example", "<b>Certum</b>", anhang) is True
     assert gesendet[0]["anhang"] == anhang
-    assert "Klick darin nichts an" in gesendet[0]["html"] and "Die Mail von" in gesendet[0]["html"]
+    assert "Klick darin nichts an" in gesendet[0]["html"] and "Die Mail der Zertifizierungsstelle" in gesendet[0]["html"]
     assert "<b>Certum</b>" not in gesendet[0]["html"]          # maskiert
 
 
@@ -125,14 +125,15 @@ def test_erfolgsmail_abgeschaltet_sendet_nichts(monkeypatch):
     gesendet = []
     monkeypatch.setattr(notification, "_graph_send", lambda *a, **k: gesendet.append(a) or True)
     monkeypatch.setattr(notification, "_should_notify", lambda s: s != "NOTIFY_USER_CERT")
-    assert notification.send_user_ca_mails_ersetzt("e@x.example", "Certum", [{"name": "a"}]) is False
+    assert notification.send_user_cert_ready("e@x.example", "Certum", [{"name": "a"}]) is False
     assert gesendet == []
 
 
-@pytest.mark.parametrize("fertig, satz", [(True, "werden ab sofort auf dem Mailserver digital signiert"), (False, "für dein Signaturzertifikat bestätigt")])
-def test_erfolgsmail_sagt_bei_castle_dass_das_zertifikat_da_ist(monkeypatch, fertig, satz):
+def test_erfolgsmail_sagt_dass_das_zertifikat_da_ist(monkeypatch):
     g = _abfangen(monkeypatch)
-    notification.send_user_ca_mails_ersetzt("e@x.example", "Stelle", [{"name": "1.eml", "type": "x", "data": ""}] * 2, fertig=fertig)
-    assert satz in g[0]["html"] and "hängen zur Information an" in g[0]["html"]
-    notification.send_user_ca_mails_ersetzt("e@x.example", "", [])
-    assert "Zertifizierungsstelle hat" in re.sub("<[^>]+>", "", g[1]["html"]), "ohne Namen kein Doppel „Zertifizierungsstelle unserer …“"
+    notification.send_user_cert_ready("e@x.example", "Stelle", [{"name": "1.eml", "type": "x", "data": ""}] * 2)
+    assert "werden ab sofort auf dem Mailserver digital signiert" in g[0]["html"] and "hängen zur Information an" in g[0]["html"]
+    notification.send_user_cert_ready("e@x.example", "", [{"name": "1.eml", "type": "x", "data": ""}])
+    assert "Die Mail der Zertifizierungsstelle dazu hängt" in re.sub("<[^>]+>", "", g[1]["html"]), "ohne Namen kein Doppel „Zertifizierungsstelle unserer …“"
+    notification.send_user_cert_ready("e@x.example", "Stelle")
+    assert "anhäng" not in g[2]["html"] and "hängt" not in g[2]["html"] and "auffordert" in g[2]["html"]

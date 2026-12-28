@@ -6,6 +6,7 @@ holt das fertige Zertifikat per Polling ab (hub_orders). Anbieter, Label,
 Beschreibung und Preis kommen dynamisch aus hub_catalog — neue Anbieter
 oder Preisänderungen brauchen kein Gateway-Release.
 """
+import re
 import logging
 from html import escape as _esc
 
@@ -33,6 +34,10 @@ def zustimmung_merken(email: str, provider_id: str, zeitpunkt: str) -> None:
     eintrag[provider_id] = zeitpunkt
     alle[(email or "").lower()] = eintrag
     settings_store.force_update({"_CA_ZUSTIMMUNG": alle})
+
+_STELLEN = ("Certum", "SwissSign", "Sectigo", "DigiCert", "SSL.com")
+_LAUFZEIT = re.compile(r",?\s*\b\d+\s*(?:Jahre?|Monate?)\b", re.I)
+
 
 class HubProviderBackend(CABackend):
 
@@ -69,6 +74,14 @@ class HubProviderBackend(CABackend):
             return ""            # nur die interne Kennung bekannt — die sagt einem Postfachinhaber nichts
         name = self._p.get("label") or self._p.get("id", "")
         return f"{name} (Test)" if hub_catalog.umgebung(self._p) == "test" and "test" not in name.lower() else name
+
+    def get_ca_name(self) -> str:
+        # Der Katalog des Hubs nennt Produkte („Certum S/MIME (EU), 2 Jahre“). Eine unbekannte Stelle: ohne die Laufzeit.
+        name = self.get_kurzname()
+        stelle = next((s for s in _STELLEN if name.lower().startswith(s.lower())), "")
+        if not stelle:
+            return _LAUFZEIT.sub("", name).strip()
+        return f"{stelle} (Test)" if name.lower().endswith("(test)") or "[test]" in name.lower() else stelle
 
     def pruefweg(self) -> str:
         return "link" if self._p.get("validation") == "mailbox" else ""
@@ -205,7 +218,7 @@ class HubProviderBackend(CABackend):
             import notification
             if self.pruefweg():
                 import ca_mails
-                notification.send_user_cert_verification_pending(email, self.get_kurzname(), ca_mails.fasst_zusammen(self))
+                notification.send_user_cert_verification_pending(email, self.get_ca_name(), ca_mails.fasst_zusammen(self))
         except Exception as exc:
             log.warning("Hub-Backend: Vorab-Hinweis an %s fehlgeschlagen: %s", email, exc)
         log.info("Hub-Backend %s: Order %s für %s eingereicht — Zertifikat wird "

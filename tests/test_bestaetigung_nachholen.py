@@ -282,7 +282,7 @@ def test_gleichzeitiges_abholen_spielt_nur_einmal_ein(offen, monkeypatch):
         return {"slot_id": "s1"}
     monkeypatch.setattr(hub_client, "cert_get_order", _ausgestellt)
     monkeypatch.setattr(smime_store, "store_pem_slot", _einspielen)
-    monkeypatch.setattr(hub_orders, "_notify_issued", lambda e, p, info: gemeldet.append(e))
+    monkeypatch.setattr(hub_orders, "_notify_issued", lambda e, p, info, order: gemeldet.append(e))
 
     ergebnisse = []
     laeufe = [threading.Thread(target=lambda: ergebnisse.append(hub_orders.poll_all_sync()))

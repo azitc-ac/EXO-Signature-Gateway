@@ -74,9 +74,9 @@ def test_mails_an_den_postfachinhaber(post, monkeypatch, weg):
         monkeypatch.setattr(hub_provider, "_generate_key_and_csr_pem", lambda e: (b"", b""))
         einwilligung.erteilen(ADRESSE, "nutzer")
         asyncio.run(ca_backends.get_backend(weg).initiate_renewal(ADRESSE, cfg))          # „gleich kommt eine Mail“, nur wenn die CA eine schickt
-        name = hub_orders._anbieter_label(weg[4:])
+        name = hub_orders._ca_name(weg[4:])
         notification.send_user_cert_ready(ADRESSE, name)
-        notification.send_user_ca_mails_ersetzt(ADRESSE, name, [])
+        notification.send_user_cert_ready(ADRESSE, name, [{"name": "1.eml", "type": "x", "data": ""}])
     erwartet = 6 if weg == "hub:firma_a" else 5 if weg.startswith("hub:") else 3 if weg != "assisted_manual" else 2
     if weg == "digicert_direct":           # braucht keine Zustimmung: angekündigt wird nur der Verwaltung
         assert post.pop(0)[0] == "it@firma.example"

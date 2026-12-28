@@ -1214,7 +1214,7 @@ def send_license_expiry_warning(st: dict, days_left: int) -> bool:
     return _graph_send(to, subject, _html_wrap(title, color, body))
 
 
-def _sende_nutzer_mail(schluessel: str, user_email: str, ca_label: str, **werte) -> bool:
+def _sende_nutzer_mail(schluessel: str, user_email: str, ca_label: str, anhaenge: list[dict] | None = None, **werte) -> bool:
     """Eine der anpassbaren Nachrichten an den Postfachinhaber verschicken.
 
     Text und Betreff kommen aus `usermail` — entweder aus der vom Betreiber
@@ -1233,7 +1233,7 @@ def _sende_nutzer_mail(schluessel: str, user_email: str, ca_label: str, **werte)
     if gerendert is None:
         return False
     betreff, html = gerendert
-    return _graph_send(user_email, betreff, html)
+    return bool(_graph_send(user_email, betreff, html, **({"attachments": anhaenge} if anhaenge else {})))
 
 
 def _vorlage_rendern(schluessel: str, kopf: str = "", footer: str | None = None,
@@ -1348,7 +1348,7 @@ def send_einwilligung_anfrage(user_email: str, link: str, backend, gueltig_bis: 
     knopf = (_knopf(link, "Ansehen und entscheiden") + f'<p>Der Link führt zu {_esc(urlsplit(link).hostname or "")}'
              + (f" und gilt bis zum {_esc(gueltig_bis)}" if gueltig_bis else "") + ".</p>")
     p = pruefung_text(backend)
-    gerendert = _vorlage_rendern("einwilligung", nachsatz=knopf, empfaenger=user_email, ca=backend.get_kurzname(),
+    gerendert = _vorlage_rendern("einwilligung", nachsatz=knopf, empfaenger=user_email, ca=backend.get_ca_name(),
                                  pruefung=p["pruefung"], test=p["test"], gueltig_bis=gueltig_bis, ablauf=ablauf, ab=ab)
     if gerendert is None:
         return False
@@ -1371,35 +1371,23 @@ def send_user_cert_verification_pending(user_email: str, ca_label: str, abschlus
     return _sende_nutzer_mail("cert_pending", user_email, ca_label, abschlussmail=abschlussmail)
 
 
-def send_user_cert_ready(user_email: str, ca_label: str) -> bool:
+def send_user_cert_ready(user_email: str, ca_label: str, originale: list[dict] | None = None) -> bool:
     """An den POSTFACHINHABER: fertig — und die Installationsaufforderung der
     CA ist für dieses Setup gegenstandslos.
 
     Die Ausstellungsmail der Zertifizierungsstelle lädt zum Installieren ein.
     Hier hält der Server den privaten Schlüssel; wer dem Link folgt, landet in
     einer Sackgasse und ruft anschließend beim Support an.
+    `originale`: deren Mails als .eml-Anhang, wenn das Gateway sie ersetzt (ca_mails).
+    True nur, wenn der Versand angenommen wurde.
     """
-    return _sende_nutzer_mail("cert_ready", user_email, ca_label)
+    return _sende_nutzer_mail("cert_ready", user_email, ca_label, anhaenge=originale, originale=bool(originale),
+                             mehrere=len(originale or []) > 1)
 
 
 def mails_an_inhaber() -> bool:
     """Gehen Mails an Postfachinhaber hinaus? Sonst fasst `ca_mails` ihren Posteingang nicht an."""
     return _should_notify("NOTIFY_USER_CERT")
-
-
-def send_user_ca_mails_ersetzt(user_email: str, ca_label: str, anhaenge: list[dict], fertig: bool = False) -> bool:
-    """An den POSTFACHINHABER: Erfolgsmail anstelle der Mails der Zertifizierungsstelle,
-    deren Originale als .eml-Anhang beiliegen. True nur, wenn der Versand angenommen wurde.
-    `fertig`: Das Zertifikat ist schon eingerichtet, und keine weitere Mail sagt es (CASTLE).
-    Folgt NOTIFY_USER_CERT (aus = nichts gesendet, `ca_mails` fasst dann auch nichts an)."""
-    if not mails_an_inhaber():
-        return False
-    gerendert = _vorlage_rendern("cert_mails_ersetzt", empfaenger=user_email, ca=ca_label or "", fertig=fertig,
-                                 mehrere=len(anhaenge) != 1)
-    if gerendert is None:
-        return False
-    betreff, html = gerendert
-    return _graph_send(user_email, betreff, html, attachments=anhaenge)
 
 
 def send_hub_cert_issued(email: str, provider: str, cert_info: dict | None = None) -> bool:

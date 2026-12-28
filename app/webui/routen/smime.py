@@ -799,7 +799,7 @@ def _einwilligung_werte(a: dict) -> dict:
     weg = _ca.get_backend(a.get("anbieter", ""))
     # `bestellung_ab` steht nur in Anfragen, die zugleich eine Verlängerung ankündigen.
     ablauf = erneuerung_vorankuendigung.aktueller_ablauf(a["email"]) if a.get("bestellung_ab") else ""
-    return {"email": a["email"], "ca": weg.get_kurzname() or "der Zertifizierungsstelle", "pruefweg": weg.pruefweg(),
+    return {"email": a["email"], "ca": weg.get_ca_name() or "der Zertifizierungsstelle", "pruefweg": weg.pruefweg(),
             "abschlussmail": ca_mails.fasst_zusammen(weg), "ablauf": ablauf, "ab": einwilligung.bestellung_erst_ab(a),
             "widerruf_wo": mitarbeiter.seite() if self_service_rolle(a["email"]) else "", **pruefung_text(weg)}
 

@@ -122,44 +122,27 @@ VORLAGEN: dict[str, dict] = {
         "anzeige": "Zertifikat: fertig eingerichtet",
         "gruppe": "intern",
         "ueberschrift": True,
-        "platzhalter": _CERT_PLATZHALTER,
-        "beispiel": _CERT_BEISPIEL,
+        "platzhalter": {**_CERT_PLATZHALTER,
+                        "ca_name": "derselbe Name, leer, wenn er nicht bekannt ist",
+                        "originale": "wahr, wenn Mails der Zertifizierungsstelle anhängen",
+                        "mehrere": "wahr, wenn es mehr als eine ist"},
+        "beispiel": {**_CERT_BEISPIEL, "ca_name": _CERT_BEISPIEL["ca"], "originale": True, "mehrere": True},
         # ⚠️ Der zweite Absatz ist der Grund für diese Nachricht, nicht bloss
         # eine Höflichkeit: Die Ausstellungsmail der Zertifizierungsstelle lädt
         # zum INSTALLIEREN ein. Hier hält der Server den privaten Schlüssel; wer
         # dem Link folgt, landet in einer Sackgasse und ruft beim Support an.
         "zweck": ("Geht an den Postfachinhaber, wenn das Zertifikat einsatzbereit "
-                  "ist. Sagt ihm, dass er nichts tun muss — und dass er die "
-                  "Installationsaufforderung der Zertifizierungsstelle ignorieren "
-                  "kann."),
+                  "ist. Sagt ihm, dass er nichts tun muss, auch wenn die "
+                  "Zertifizierungsstelle zum Installieren auffordert. Ersetzt das "
+                  "Gateway deren Mails, hängen die Originale als .eml an; im "
+                  "Postfach liegen sie in „Gelöschte Elemente“."),
         "betreff": "Dein Signaturzertifikat ist eingerichtet",
         "farbe": "#16a34a",
         "bloecke": [
             _abs('Mails von **{{ empfaenger }}** werden ab sofort auf dem Mailserver digital signiert. In Outlook ist nichts '
-                 'einzustellen, auch wenn dich eine Mail von **{{ ca }}** dazu auffordert.'),
-        ],
-    },
-    "cert_mails_ersetzt": {
-        "anzeige": "Zertifikat: Mails der Zertifizierungsstelle ersetzt",
-        "gruppe": "intern",
-        "ueberschrift": True,
-        "platzhalter": {**_CERT_PLATZHALTER,
-                        "ca_name": "derselbe Name, leer, wenn er nicht bekannt ist",
-                        "fertig": "wahr, wenn das Zertifikat damit schon eingerichtet ist (CASTLE)",
-                        "mehrere": "wahr, wenn mehrere Mails anhängen"},
-        "beispiel": {**_CERT_BEISPIEL, "ca_name": _CERT_BEISPIEL["ca"], "fertig": False, "mehrere": True},
-        "zweck": ("Geht an den Postfachinhaber, nachdem das Gateway die Adresse bei der "
-                  "Zertifizierungsstelle bestätigt hat. Ersetzt deren Mails im Posteingang; "
-                  "die Originale hängen als .eml an und liegen in „Gelöschte Elemente“."),
-        "betreff": "{% if fertig %}Dein Signaturzertifikat ist eingerichtet{% else %}Deine Adresse ist bestätigt{% endif %}",
-        "farbe": "#16a34a",
-        "bloecke": [
-            _abs('{% if fertig %}Mails von **{{ empfaenger }}** werden ab sofort auf dem Mailserver digital signiert. In Outlook ist '
-                 'nichts einzustellen. {% if mehrere %}Die Mails{% else %}Die Mail{% endif %} der Zertifizierungsstelle **{{ ca }}** dazu '
-                 '{% if mehrere %}hängen{% else %}hängt{% endif %} zur Information an. Klick darin nichts an.'
-                 '{% else %}Die Zertifizierungsstelle{% if ca_name %} **{{ ca }}**{% endif %} hat **{{ empfaenger }}** für dein Signaturzertifikat bestätigt. '
-                 '{% if mehrere %}Die Mails{% else %}Die Mail{% endif %} von {{ ca }} dazu {% if mehrere %}hängen{% else %}hängt{% endif %} '
-                 'zur Information an. Klick darin nichts an.{% endif %}'),
+                 'einzustellen{% if originale %}. {% if mehrere %}Die Mails{% else %}Die Mail{% endif %} der Zertifizierungsstelle'
+                 '{% if ca_name %} **{{ ca }}**{% endif %} dazu {% if mehrere %}hängen{% else %}hängt{% endif %} zur Information an. '
+                 'Klick darin nichts an.{% else %}, auch wenn dich eine Mail von **{{ ca }}** dazu auffordert.{% endif %}'),
         ],
     },
     "cert_renewal": {
@@ -541,6 +524,25 @@ def datei_entfernen(schluessel: str) -> Path | None:
     import signature_engine
     signature_engine._reload_env()
     return ziel
+
+
+# Nachrichten, die es nicht mehr gibt (Schlüssel → aufgegangen in). Ihre Dateien erschienen sonst als gewöhnliche Vorlage.
+ENTFALLEN = {"cert_mails_ersetzt": "cert_ready"}
+
+
+def entfallene_entfernen() -> list[str]:
+    """Beim Start: Dateien entfallener Nachrichten in den Sicherungsordner verschieben, auch eigene Fassungen."""
+    weg = []
+    for k, neu in ENTFALLEN.items():
+        try:
+            ziel = datei_entfernen(k)
+        except Exception as exc:                                        # noqa: BLE001 — der Start hängt nicht daran
+            log.error("Nutzer-Mail %s: entfallene Vorlage nicht entfernt: %s", k, exc)
+            continue
+        if ziel:
+            weg.append(k)
+            log.info("Nutzer-Mail „%s“ ist in „%s“ aufgegangen, Sicherung in %s", k, VORLAGEN[neu]["anzeige"], ziel)
+    return weg
 
 
 def alte_vorgaben_entfernen() -> list[str]:

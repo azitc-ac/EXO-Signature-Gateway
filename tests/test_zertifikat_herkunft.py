@@ -117,7 +117,7 @@ def test_hub_bestellung_behaelt_die_herkunft_bis_zur_abholung(ablage, monkeypatc
         return {"ok": True, "status": "issued", "cert_pem": cert.decode()}
     monkeypatch.setattr(hub_client, "cert_get_order", antwort)
     gemeldet = []
-    monkeypatch.setattr(hub_orders, "_notify_issued", lambda e, p, info: gemeldet.append(info["herkunft"]))
+    monkeypatch.setattr(hub_orders, "_notify_issued", lambda e, p, info, order: gemeldet.append(info["herkunft"]))
     (meta,) = hub_orders.list_pending()
     assert asyncio.run(hub_orders._abholen(meta)) == 1
     ((was, ziel),) = ablage()

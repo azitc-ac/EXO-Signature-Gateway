@@ -58,8 +58,7 @@ def welt(monkeypatch, tmp_path):
         w["geloescht"].append(kennung)
         return True
 
-    def _versenden(email, ca, anhaenge, fertig=False):
-        w["fertig"] = fertig
+    def _versenden(email, ca, anhaenge):
         if not w["versand_ok"]:
             return False
         w["gesendet"].append((email, ca, anhaenge))
@@ -72,11 +71,14 @@ def welt(monkeypatch, tmp_path):
     return w
 
 
-def _vormerken(w, wann=T0):
+def _vormerken(w, wann=T0, eingerichtet=20):
+    """Bestätigt um `wann`; das Zertifikat ist `eingerichtet` Minuten später eingespielt (None: noch nicht)."""
     ca_mails.vormerken("order1", EMAIL, REF, "Certum")
     z = json.loads(ca_mails._pfad("order1").read_text())
     z["bestaetigt_am"] = wann.isoformat()
     ca_mails._speichern(z)
+    if eingerichtet is not None:
+        ca_mails._marke("order1").write_text((wann + timedelta(minutes=eingerichtet)).isoformat())
 
 
 def _lauf(w, minuten):
@@ -100,7 +102,7 @@ def test_jede_mail_verschwindet_sofort_und_haengt_an_der_einen_erfolgsmail(welt)
     welt["mails"].append(_erstellt("e1"))
     _lauf(welt, 7)                                                 # vollständig: nicht bis zum Ende des Fensters warten
     ((_, _, anhaenge),) = welt["gesendet"]
-    assert welt["geloescht"] == ["m1", "m2", "e1"] and welt["fertig"] is False
+    assert welt["geloescht"] == ["m1", "m2", "e1"]
     import base64
     inhalt = [base64.b64decode(a["data"]).decode() for a in anhaenge]
     assert [k for k in ("m1", "m2", "e1") if any(f"Subject: {k}" in t for t in inhalt)] == ["m1", "m2", "e1"] and len(inhalt) == 3
@@ -533,7 +535,6 @@ def test_acme_challenge_mail_wird_sofort_ersetzt(welt):
     welt["mails"] = [_acme("c1")]
     _lauf_acme(1)
     assert len(welt["gesendet"]) == 1 and welt["gesendet"][0][1] == "CASTLE"
-    assert welt["fertig"] is True, "sonst sagt dem Inhaber keine Mail, dass das Zertifikat eingerichtet ist"
     assert welt["geloescht"] == ["c1"]
 
 
@@ -671,6 +672,7 @@ def _bestellt(w, minuten_vor_bestaetigung):
     z = json.loads(ca_mails._pfad("order1").read_text())
     z["bestaetigt_am"] = T0.isoformat()
     ca_mails._speichern(z)
+    ca_mails._marke("order1").write_text((T0 + timedelta(minutes=5)).isoformat())
 
 
 def test_mails_70_min_vor_der_bestaetigung_werden_ersetzt(posteingang):
@@ -719,6 +721,14 @@ def test_hub_bestellung_gibt_ihren_zeitpunkt_weiter():
     import inspect
     import hub_orders
     assert 'bestellt_am=meta.get("created", "")' in inspect.getsource(hub_orders)
+
+
+def test_hub_bestellung_merkt_die_zertifizierungsstelle_nicht_das_produkt():
+    import inspect
+    import hub_orders
+    quelle = inspect.getsource(hub_orders._bestaetigen)
+    aufruf = quelle[quelle.index("ca_mails.vormerken("):]
+    assert "_ca_name(" in aufruf[:260] and "_anbieter_label" not in aufruf[:260]
 
 
 # ── Takt: unabhängig von der Hub-Registrierung ───────────────────────────────
@@ -836,3 +846,86 @@ def test_abschlussmail_wird_nur_versprochen_wenn_sie_kommt(monkeypatch, weg, an,
 def test_nur_die_mails_von_certum_sind_beim_hub_bekannt(anbieter, soll):
     from ca_backends.hub_provider import HubProviderBackend
     assert HubProviderBackend(anbieter).ca_mails_bekannt() is soll
+
+
+# ── EINE Mail: erst wenn das Zertifikat eingerichtet ist, mit den Originalen ─────────────────────────
+
+@pytest.fixture
+def inhaber(welt, monkeypatch):
+    """Alles, was der Postfachinhaber bekommt, egal über welchen Weg: [(Betreff, HTML, Zahl der Anhänge)]."""
+    import notification
+    mails = []
+    monkeypatch.setattr(ca_mails, "_versenden", lambda e, ca, a: notification.send_user_cert_ready(e, ca, a))
+    monkeypatch.setattr(notification, "_graph_send", lambda an, betreff, html, attachments=None, **k: (
+        mails.append((betreff, html, len(attachments or []))) or True) if an == EMAIL else True)
+    monkeypatch.setattr(notification, "_should_notify", lambda k: True)
+    monkeypatch.setattr(notification, "send_hub_cert_issued", lambda *a: True)
+    import hub_catalog
+    monkeypatch.setattr(hub_catalog, "get", lambda pid: {"id": pid, "label": "Certum S/MIME (EU), 2 Jahre", "umgebung": "prod"})
+    return mails
+
+
+def _eingespielt():
+    import hub_orders
+    hub_orders._notify_issued(EMAIL, "certum_2j", {}, "order1")
+
+
+def test_eine_mail_statt_zwei(welt, inhaber):
+    _vormerken(welt, eingerichtet=None)
+    welt["mails"] = [_mail("m1"), _mail("m2")]
+    for minute in (1, 5, 29, 31, 90):
+        _lauf(welt, minute)
+    assert inhaber == [] and welt["geloescht"] == ["m1", "m2"], "bestätigt, aber noch nicht eingerichtet: nichts zu melden"
+    _eingespielt()
+    assert inhaber == [], "die Abschlussmail sagt es"
+    welt["mails"].append(_erstellt("e1"))
+    _lauf(welt, 91)
+    _lauf(welt, 200)
+    ((betreff, html, anhaenge),) = inhaber
+    assert betreff == "Dein Signaturzertifikat ist eingerichtet" and anhaenge == 3
+    assert "ab sofort auf dem Mailserver digital signiert" in html and "hängen zur Information an" in html
+    assert "Certum" in html and "2 Jahre" not in html and "S/MIME (EU)" not in html
+
+
+def test_ohne_mails_der_stelle_kommt_die_mail_ohne_anhang(welt, inhaber, monkeypatch):
+    _vormerken(welt, eingerichtet=None)
+    _eingespielt()
+    seit = ca_mails._eingerichtet_am({"order_id": "order1"})
+    z = json.loads(ca_mails._pfad("order1").read_text())
+    z["bestaetigt_am"] = seit.isoformat()
+    ca_mails._speichern(z)
+    for minute, zahl in ((1, 0), (9, 0), (10, 1), (12, 1)):
+        asyncio.run(ca_mails._bearbeiten(json.loads(ca_mails._pfad("order1").read_text()), seit + timedelta(minutes=minute)))
+        assert len(inhaber) == zahl, minute
+    assert inhaber[0][2] == 0 and "auffordert" in inhaber[0][1]
+
+
+@pytest.mark.parametrize("lage", ["nichts vorgemerkt", "ausgeschaltet", "ohne Zustimmung", "schon gesendet"])
+def test_laeuft_hier_nichts_kommt_die_mail_sofort(welt, inhaber, lage):
+    if lage != "nichts vorgemerkt":
+        _vormerken(welt, eingerichtet=None)
+    welt["aktiv"], welt["einwilligung"] = lage != "ausgeschaltet", lage != "ohne Zustimmung"
+    if lage == "schon gesendet":
+        z = json.loads(ca_mails._pfad("order1").read_text())
+        z["erfolg_gesendet_am"] = "x"
+        ca_mails._speichern(z)
+    _eingespielt()
+    assert [(b, n) for b, _, n in inhaber] == [("Dein Signaturzertifikat ist eingerichtet", 0)]
+    assert "Certum" in inhaber[0][1] and "2 Jahre" not in inhaber[0][1]
+
+
+def test_zustimmung_inzwischen_widerrufen_die_mail_kommt_trotzdem(welt, inhaber):
+    _vormerken(welt, eingerichtet=None)
+    _eingespielt()
+    welt["einwilligung"] = False
+    _lauf(welt, 60)
+    assert inhaber == []
+    assert _lauf(welt, 24 * 60 + 1) is True and len(inhaber) == 1 and not ca_mails._marke("order1").exists()
+
+
+@pytest.mark.parametrize("label, name", [
+    ("Certum S/MIME (EU), 2 Jahre", "Certum"), ("Certum S/MIME [TEST], 2 Jahre", "Certum (Test)"), ("SwissSign Personal S/MIME", "SwissSign"),
+    ("Muster-Zertifikate, 1 Jahr", "Muster-Zertifikate"), ("Muster-Zertifikate", "Muster-Zertifikate")])
+def test_name_der_zertifizierungsstelle_ohne_produkt_und_laufzeit(label, name):
+    from ca_backends.hub_provider import HubProviderBackend
+    assert HubProviderBackend({"id": "a", "label": label}).get_ca_name() == name

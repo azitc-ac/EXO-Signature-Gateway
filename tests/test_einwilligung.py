@@ -324,6 +324,7 @@ def verlaengerung(ablage, monkeypatch):
         def can_auto_renew(self): return True
         def liest_postfach(self): return True
         def get_kurzname(self): return "CASTLE"
+        def get_ca_name(self): return "CASTLE"
         def pruefweg(self): return "antwort"
         def ist_test(self): return False
         def ca_mails_bekannt(self): return True

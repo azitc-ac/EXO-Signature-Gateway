@@ -279,6 +279,18 @@
      "text": "**Du musst nichts tun.** Fordert dich eine Mail von {{ ca }} auf, etwas zu installieren, kannst du das ignorieren. Das Signieren erledigt dein Firmenserver."
     }
    ]
+  },
+  {
+   "ab": "",
+   "abgeloest_mit": "1.17.252",
+   "abgeloest_am": "2026-12-28",
+   "betreff": "Dein Signaturzertifikat ist eingerichtet",
+   "blocks": [
+    {
+     "type": "text",
+     "text": "Mails von **{{ empfaenger }}** werden ab sofort auf dem Mailserver digital signiert. In Outlook ist nichts einzustellen, auch wenn dich eine Mail von **{{ ca }}** dazu auffordert."
+    }
+   ]
   }
  ],
  "portal_notification": [
@@ -913,72 +925,6 @@
      "bold": true,
      "size": "13pt",
      "color": "#1e293b"
-    }
-   ]
-  }
- ],
- "cert_mails_ersetzt": [
-  {
-   "ab": "",
-   "abgeloest_mit": "1.17.158",
-   "abgeloest_am": "2026-12-24",
-   "betreff": "✓ Deine E-Mail-Adresse ist bei der Zertifizierungsstelle bestätigt",
-   "blocks": [
-    {
-     "type": "text",
-     "text": "Das Gateway hat **{{ empfaenger }}** bei {{ ca }} bestätigt — mit der erteilten Zustimmung. **Du musst nichts tun.**"
-    },
-    {
-     "type": "text",
-     "text": "Die Mails von {{ ca }} zu dieser Bestätigung hat das Gateway aus dem Posteingang genommen. Sie hängen als Anhang an, falls du sie lesen möchtest; außerdem liegen sie in „Gelöschte Elemente“."
-    }
-   ]
-  },
-  {
-   "ab": "",
-   "abgeloest_mit": "1.17.168",
-   "abgeloest_am": "2026-12-24",
-   "betreff": "✓ Deine Adresse ist bestätigt",
-   "blocks": [
-    {
-     "type": "text",
-     "text": "**{{ ca }}** hat bestätigt, dass **{{ empfaenger }}** deine Adresse ist. Das hat dein Firmenserver mit deiner Zustimmung erledigt. **Du musst nichts tun.**"
-    },
-    {
-     "type": "text",
-     "text": "Die Mails von {{ ca }} dazu liegen in „Gelöschte Elemente“ und hängen hier an, falls du sie lesen möchtest."
-    }
-   ]
-  },
-  {
-   "ab": "",
-   "abgeloest_mit": "1.17.183",
-   "abgeloest_am": "2026-12-26",
-   "betreff": "✓ Deine Adresse ist bestätigt",
-   "blocks": [
-    {
-     "type": "text",
-     "text": "**{{ ca }}** hat bestätigt, dass **{{ empfaenger }}** deine Adresse ist. Das hat dein Firmenserver mit deiner Zustimmung erledigt. **Du musst nichts tun.**"
-    },
-    {
-     "type": "text",
-     "text": "Die Mails von {{ ca }} brauchst du nicht mehr. Dein Firmenserver hat sie in „Gelöschte Elemente“ gelegt, sie hängen hier an, falls du sie lesen möchtest."
-    }
-   ]
-  },
-  {
-   "ab": "",
-   "abgeloest_mit": "1.17.194",
-   "abgeloest_am": "2026-12-27",
-   "betreff": "✓ Deine Adresse ist bestätigt",
-   "blocks": [
-    {
-     "type": "text",
-     "text": "**{{ ca }}** hat bestätigt, dass **{{ empfaenger }}** deine Adresse ist. Diese Bestätigung hat dein Firmenserver für dich erledigt. **Du musst nichts tun.**"
-    },
-    {
-     "type": "text",
-     "text": "Die Mails von {{ ca }} brauchst du nicht mehr. Dein Firmenserver hat sie in „Gelöschte Elemente“ gelegt, sie hängen hier an, falls du sie lesen möchtest."
     }
    ]
   }

@@ -5,6 +5,14 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.252 — 2026-12-28 — Zertifikat eingerichtet: eine Mail statt zwei
+
+- **Postfachinhaber bekommen nach der Ausstellung nur noch eine Mail:** „Dein Signaturzertifikat ist eingerichtet“. Ersetzt das Gateway die Mails der Zertifizierungsstelle, hängen die Originale dort an. „Deine Adresse ist bestätigt“ gibt es nicht mehr.
+- **Name der Zertifizierungsstelle:** Mails und Seiten für Postfachinhaber nennen die Stelle, zum Beispiel „Certum“, statt des Produkts mit Laufzeit.
+- **Signaturen → Vorlagen:** Aus „Zertifikat: fertig eingerichtet“ und „Zertifikat: Mails der Zertifizierungsstelle ersetzt“ wird eine Vorlage. Nicht angepasste Texte bekommen die neue Fassung beim Update von selbst. Hast du die erste angepasst, gilt dein Text weiter, und der Editor weist auf die neue Fassung hin. Eine eigene Fassung der zweiten wird nicht mehr benutzt und liegt danach im Datenordner unter `vorlagen-alt`.
+
+**Zu tun:** Nichts.
+
 ## v1.17.251 — 2026-12-28 — Key Vault: Status je Zertifikat, ältere Mails sicher lesbar
 
 - **S/MIME → Schlüsselverwaltung, „Key Vault Status prüfen“:** Geprüft wird jetzt jedes Zertifikat statt nur die Adresse. Fehlt im Key Vault der Schlüssel zu einem Zertifikat, steht das in dessen Zeile.

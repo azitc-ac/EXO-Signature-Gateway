@@ -334,7 +334,7 @@ async def _abholen(meta: dict) -> int:
             log.info("hub_orders: Zertifikat für %s importiert (Order %s, Slot %s)",
                      email, order_id, info.get("slot_id"))
             _remove(order_id)
-            _notify_issued(email, meta.get("provider", ""), info)
+            _notify_issued(email, meta.get("provider", ""), info, order_id)
             return 1
         except Exception as exc:
             log.error("hub_orders: Import für %s fehlgeschlagen: %s", email, exc)
@@ -449,24 +449,27 @@ def poll_all_sync() -> int:
     return asyncio.run(poll_all())
 
 
-def _notify_issued(email: str, provider: str, info: dict) -> None:
+def _notify_issued(email: str, provider: str, info: dict, order_id: str = "") -> None:
     try:
+        import ca_mails
         import notification
         notification.send_hub_cert_issued(email, _anbieter_label(provider) or provider, info)          # an die Administration
-        notification.send_user_cert_ready(email, _anbieter_label(provider))
+        if not ca_mails.eingerichtet(order_id):         # sonst sagt es die Abschlussmail, mit den Originalen im Anhang
+            notification.send_user_cert_ready(email, _ca_name(provider))
     except Exception as exc:
         log.warning("hub_orders: Benachrichtigung (issued) fehlgeschlagen: %s", exc)
 
 
 def _anbieter_label(provider_id: str) -> str:
-    """Klarname des Anbieters fuer die Nutzer-Mail.
-
-    Dem Postfachinhaber sagt eine Kennung wie "certum_test" nichts; er soll den
-    Namen wiedererkennen, der auch im Absender der CA-Mail steht. Steht der
-    Anbieter nicht im Katalog: "" — die Mail nennt ihn dann allgemein.
-    """
+    """Name des Produkts für Mails an die Verwaltung. Steht der Anbieter nicht im Katalog: ""."""
     import ca_backends
     return ca_backends.get_backend(f"hub:{provider_id}").get_kurzname()
+
+
+def _ca_name(provider_id: str) -> str:
+    """Name der Zertifizierungsstelle für Mails an den Postfachinhaber. Unbekannt: "", die Mail nennt sie dann allgemein."""
+    import ca_backends
+    return ca_backends.get_backend(f"hub:{provider_id}").get_ca_name()
 
 
 def _notify_rejected(email: str, provider: str, note: str) -> None:
@@ -725,7 +728,7 @@ async def _bestaetigen(meta: dict) -> tuple[bool, str]:
         _merken_bestaetigt(meta["order_id"])
         import ca_mails
         ca_mails.vormerken(meta["order_id"], adresse, res.get("ref", ""),
-                         _anbieter_label(meta.get("provider", "")), bestellt_am=meta.get("created", ""))
+                         _ca_name(meta.get("provider", "")), bestellt_am=meta.get("created", ""))
     else:
         # Für die Anzeige, nicht nur im Protokoll.
         _merken(meta["order_id"], bestaetigung_fehler=meldung,

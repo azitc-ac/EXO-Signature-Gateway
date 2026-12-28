@@ -68,6 +68,7 @@ async def _lifespan(application):
     # Gespeicherte Kopien einer mitgelieferten Nachricht hielten berichtigte Texte auf.
     try:
         import usermail
+        usermail.entfallene_entfernen()
         usermail.alte_vorgaben_entfernen()
     except Exception as exc:
         logging.getLogger(__name__).error("Aufräumen der Nutzer-Mail-Vorlagen fehlgeschlagen: %s", exc)

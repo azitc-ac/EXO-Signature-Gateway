@@ -15,9 +15,11 @@ nach der Ausstellung verschwindet, Nachzügler aber noch kommen können):
    Takt in den Zustand übernommen und gleich danach nach „Gelöschte Elemente“ verschoben, damit im
    Posteingang nichts herumliegt. In dieser Reihenfolge: Der Anhang braucht das Postfach nicht mehr,
    auch wenn der Inhaber „Gelöschte Elemente“ leert (und Exchange vergibt beim Verschieben eine neue Kennung).
-2. Erfolgsmail senden, sobald die je Mail-Art erwartete Zahl da ist, spätestens nach `SAMMELFENSTER_MIN`
-   Minuten mit dem, was da ist. Certum schickt zwei Mails zur Bestätigung (Abstand 15 s bis 2 min) und rund
-   sechs Minuten nach der Bestätigung „Certificate has been created“.
+2. EINE Erfolgsmail, wenn das Zertifikat eingerichtet ist (`eingerichtet`) und die erwarteten Mails da sind, spätestens
+   `NACH_EINRICHTUNG_MIN` Minuten nach dem Einrichten mit dem, was da ist. Es ist dieselbe Nachricht wie ohne Anhang (usermail „cert_ready“). Certum schickt
+   zwei Mails zur Bestätigung (Abstand 15 s bis 2 min) und nach der Ausstellung „Certificate has been created“.
+   Lässt die Ausstellung länger als `NACHZUEGLER_H` Stunden auf sich warten, meldet das Einrichten später dieselbe Mail ohne
+   Anhang; die Originale liegen dann nur in „Gelöschte Elemente“. Bei ACME ist das Zertifikat schon da: Dort gilt `SAMMELFENSTER_MIN`.
    Scheitert der Versand, bleiben die Originale lesbar in „Gelöschte Elemente“, und jeder Takt versucht es
    erneut, bis `NACHZUEGLER_H` Stunden nach der Bestätigung.
 3. Nachzügler (Mail trifft nach der Erfolgsmail ein): ebenso verschieben, keine neue Mail, nur bis
@@ -55,7 +57,8 @@ import threading
 
 log = logging.getLogger(__name__)
 
-SAMMELFENSTER_MIN = 30      # die letzte Mail von Certum kommt rund sechs Minuten nach der Bestätigung
+SAMMELFENSTER_MIN = 30      # nur ACME: so lange nach der Ausstellung wird auf die Mail gewartet
+NACH_EINRICHTUNG_MIN = 10   # „Certificate has been created“ kommt Sekunden bis wenige Minuten nach der Ausstellung
 NACHZUEGLER_H = 24
 # In der ersten Stunde wird bei jedem Lauf nachgesehen, danach je Bestellung seltener: Der Zustand
 # bleibt für Nachzügler 24 h liegen und soll das Postfach nicht alle zwei Minuten abfragen.
@@ -167,6 +170,44 @@ def vormerken(order_id: str, email: str, ref: str, ca: str = "", art: str = ART_
             })
         except Exception as exc:                                   # noqa: BLE001
             log.warning("ca_mails: Zustand für %s nicht geschrieben: %s", order_id, exc)
+
+
+def _marke(order_id: str) -> Path:
+    """„Zertifikat eingerichtet“ als eigene Datei: Der Takt liest und schreibt den Zustand in einem anderen Faden."""
+    return _DIR / f"{order_id}.eingerichtet"
+
+
+def eingerichtet(order_id: str) -> bool:
+    """Das Zertifikat dieser Bestellung ist eingespielt. True: Die Abschlussmail sagt es dem Inhaber, der Aufrufer schickt
+    keine eigene. False: Hier läuft nichts mehr für diese Bestellung."""
+    if not aktiv() or not order_id:
+        return False
+    try:
+        z = json.loads(_pfad(order_id).read_text())
+        if z.get("erfolg_gesendet_am") or not _erreichbar(z["email"]):
+            return False
+        secure_io.write_secret_text(_marke(order_id), datetime.now(timezone.utc).isoformat())
+        return True
+    except FileNotFoundError:
+        return False
+    except Exception as exc:                                   # noqa: BLE001 — dann lieber eine Mail mehr als keine
+        log.warning("ca_mails: Einrichten zu %s nicht vermerkt: %s", order_id, exc)
+        return False
+
+
+def _eingerichtet_am(z: dict) -> datetime | None:
+    try:
+        return datetime.fromisoformat(_marke(z["order_id"]).read_text().strip())
+    except (OSError, ValueError):
+        return None
+
+
+def _erreichbar(email: str) -> bool:
+    import einwilligung
+    import ews_onprem
+    import notification
+    return bool(einwilligung.liegt_vor(email) and notification.mails_an_inhaber()
+                and ews_onprem.postfach_weg(email) != ews_onprem.WEG_GESPERRT)
 
 
 def _speichern(z: dict) -> None:
@@ -292,9 +333,9 @@ async def _loeschen(email: str, kennung: str) -> bool:
     return False
 
 
-def _versenden(email: str, ca: str, anhaenge: list[dict], fertig: bool = False) -> bool:
+def _versenden(email: str, ca: str, anhaenge: list[dict]) -> bool:
     import notification
-    return bool(notification.send_user_ca_mails_ersetzt(email, ca, anhaenge, fertig=fertig))
+    return bool(notification.send_user_cert_ready(email, ca, anhaenge))
 
 
 def _dateiname(betreff: str, nr: int) -> str:
@@ -345,15 +386,22 @@ async def _einsammeln(z: dict, mails: list, jetzt: datetime) -> None:
 
 
 async def _erfolgsmail(z: dict, jetzt: datetime) -> None:
-    """EINE Erfolgsmail mit allen Originalen, sobald sie vollständig sind oder das Fenster zu ist."""
+    """EINE Erfolgsmail mit allen Originalen, sobald das Zertifikat eingerichtet ist und sie vollständig sind oder das
+    Fenster zu ist. Kam bis dahin keine Mail der Zertifizierungsstelle, geht sie ohne Anhang hinaus."""
     da = [o["art"] for o in z["originale"]]
     vollstaendig = all(da.count(e["art"]) >= e["erwartet"] for e in POSITIVLISTE
                        if e["art"] in arten(z.get("art") or ART_VORGABE))
-    if not da or not (vollstaendig or jetzt >= _seit(z) + timedelta(minutes=SAMMELFENSTER_MIN)):
+    acme, seit = z.get("art") == ART_ACME, _eingerichtet_am(z)
+    if acme:
+        schluss = _seit(z) + timedelta(minutes=SAMMELFENSTER_MIN)
+    elif seit:
+        schluss = seit + timedelta(minutes=NACH_EINRICHTUNG_MIN)
+    else:
+        return                                         # noch nicht eingerichtet: Es gibt nichts zu melden
+    if not (vollstaendig or jetzt >= schluss) or (acme and not da):
         return
     anhaenge = [{"name": o["name"], "type": "application/octet-stream", "data": o["data"]} for o in z["originale"]]
-    if not await asyncio.to_thread(_versenden, z["email"], z.get("ca", ""), anhaenge,
-                                   z.get("art") == ART_ACME):
+    if not await asyncio.to_thread(_versenden, z["email"], z.get("ca", ""), anhaenge):
         log.warning("ca_mails: Erfolgsmail an %s nicht versendet — nächster Versuch beim nächsten Takt, die Originale "
                     "liegen in „Gelöschte Elemente“", z["email"])
         return
@@ -365,9 +413,6 @@ async def _erfolgsmail(z: dict, jetzt: datetime) -> None:
 
 async def _bearbeiten(z: dict, jetzt: datetime) -> bool:
     """Einen Zustand weiterbringen. True, wenn er abgeschlossen ist (Datei kann weg)."""
-    import einwilligung
-    import ews_onprem
-    import notification
     email = z["email"]
     z.setdefault("originale", [])                      # Zustand aus einer älteren Fassung
     ende = _seit(z) + timedelta(hours=NACHZUEGLER_H)
@@ -375,11 +420,12 @@ async def _bearbeiten(z: dict, jetzt: datetime) -> bool:
         if z["originale"]:
             log.warning("ca_mails: Erfolgsmail an %s endgültig nicht versendet — %d Original(e) liegen in „Gelöschte "
                         "Elemente“", email, len(z["originale"]))
+        if _eingerichtet_am(z) and not z["erfolg_gesendet_am"]:       # etwa Zustimmung inzwischen widerrufen
+            await asyncio.to_thread(_versenden, email, z.get("ca", ""), [])
+        _marke(z["order_id"]).unlink(missing_ok=True)
         return True
-    if not einwilligung.liegt_vor(email) or not notification.mails_an_inhaber():
-        return False
-    if ews_onprem.postfach_weg(email) == ews_onprem.WEG_GESPERRT:
-        return False                                   # Hybrid ohne Anbindung: nicht erreichbar
+    if not _erreichbar(email):
+        return False                                   # ohne Zustimmung, Mails aus, oder Hybrid ohne Anbindung
 
     liste = await _liste(email, _ab(z), z["ref"])
     eigene = [m for m in liste or [] if m.get("id")
@@ -405,7 +451,7 @@ async def _bearbeiten(z: dict, jetzt: datetime) -> bool:
 
 
 def _dran(name: str, z: dict, jetzt: datetime) -> bool:
-    if jetzt < _seit(z) + timedelta(minutes=EILIG_MIN):
+    if jetzt < _seit(z) + timedelta(minutes=EILIG_MIN) or (_eingerichtet_am(z) and not z.get("erfolg_gesendet_am")):
         return True
     zuletzt = _zuletzt.get(name)
     return zuletzt is None or jetzt >= zuletzt + timedelta(minutes=RUHIG_ABSTAND_MIN)
@@ -435,6 +481,7 @@ async def _nachholen() -> int:
             if not an:
                 if jetzt > _seit(z) + timedelta(hours=NACHZUEGLER_H):
                     datei.unlink(missing_ok=True)
+                    _marke(z["order_id"]).unlink(missing_ok=True)
                 continue
             if not _dran(datei.name, z, jetzt):
                 continue

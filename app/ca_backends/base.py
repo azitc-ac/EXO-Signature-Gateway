@@ -17,6 +17,11 @@ class CABackend(ABC):
         "" = unbekannt; die Mails sagen dann „unserer Zertifizierungsstelle“, nie die Kennung."""
         return self.get_label()
 
+    def get_ca_name(self) -> str:
+        """Die Zertifizierungsstelle selbst, ohne Produkt und Laufzeit: Der Postfachinhaber soll den Namen aus dem Absender
+        ihrer Mails wiedererkennen. "" = unbekannt."""
+        return self.get_kurzname()
+
     @abstractmethod
     def can_auto_renew(self) -> bool:
         """True if this backend supports fully automated renewal without user action."""

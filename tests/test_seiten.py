@@ -786,6 +786,7 @@ def test_einwilligung_zustimmung_startet_bestellung(client, ew_ablage, monkeypat
 
     class _Weg:
         def get_kurzname(self): return "CASTLE"
+        def get_ca_name(self): return "CASTLE"
         def pruefweg(self): return "antwort"
         def ist_test(self): return False
         def ca_mails_bekannt(self): return True

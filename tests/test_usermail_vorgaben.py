@@ -205,3 +205,21 @@ def test_ohne_abgeloeste_vorgabe_gibt_es_nichts_neueres(verz, monkeypatch):
     monkeypatch.setattr(usermail, "fruehere_vorgaben", lambda k: [])
     _legen(verz, _eigene(), tage_alt=4000)
     assert usermail.vorgabe_neuer(K) is False
+
+
+@pytest.mark.parametrize("eigen", [False, True])
+def test_entfallene_vorlage_weicht_mit_sicherung(verz, tmp_path, eigen):
+    """Auch eine eigene Fassung: Sie würde nie mehr verschickt, stünde aber weiter unter den Vorlagen."""
+    assert not set(usermail.ENTFALLEN) & set(usermail.VORLAGEN) and set(usermail.ENTFALLEN.values()) <= set(usermail.VORLAGEN)
+    k = "cert_mails_ersetzt"
+    _legen(verz, {**_eigene(), "usermail_key": k, "betreff": "Unser Text" if eigen else "Deine Adresse ist bestätigt"}, k)
+    _legen(verz, _eigene("cert_ready"), "cert_ready")
+    assert usermail.entfallene_entfernen() == [k]
+    assert sorted(p.name.split(".")[0] for p in verz.iterdir()) == ["usermail_cert_ready"] * 3, "die eigene Fertigmeldung bleibt"
+    (ordner,) = (tmp_path / "data" / "vorlagen-alt").iterdir()
+    assert len(list(ordner.iterdir())) == 3 and usermail.entfallene_entfernen() == []
+
+
+def test_der_start_raeumt_beides_auf():
+    quelle = (Path(usermail.__file__).parent / "webui" / "app.py").read_text(encoding="utf-8")
+    assert "usermail.entfallene_entfernen()" in quelle and "usermail.alte_vorgaben_entfernen()" in quelle
