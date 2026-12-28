@@ -225,7 +225,8 @@
         <!-- Laufende Bestellung bei einer Zertifizierungsstelle: Wer bestellt
              hat, sieht noch kein Zertifikat und soll erkennen, ob auf ihn, auf
              die CA oder auf gar nichts gewartet wird. -->
-        <div class="hub-order" data-email="{{ u.email }}"
+        {% set _std = u.certs | selectattr('is_default') | first | default({}) %}
+        <div class="hub-order" data-email="{{ u.email }}" data-slot="{{ _std.get('slot_id', '') }}" data-bis="{{ _std.get('expiry', '') }}"
              id="hub-order-{{ u.email | replace('@','_') | replace('.','_') }}"
              style="display:none"></div>
         <!-- ⚠️ Die Statusmeldung der Zertifizierungsstelle steht UNTER der
@@ -437,7 +438,7 @@
               Nächste Erneuerung: <span style="color:#9ca3af">–</span>
               {% endif %}
             </div>
-            <div class="hint" style="margin:4px 0 0 22px">Möchtest du jetzt schon ein neues Zertifikat, klicke oben auf „Zertifikat bestellen“. Automatisch bestellt wird {{ bestelltage_text }} vor Ablauf (<a href="/settings/smime#auto-enroll-card">ändern</a>), angekündigt {{ vorlauf }} Tage vor der Bestellung. Setzt du den Haken erst nach dem Bestelltermin, bestellt das Gateway sofort. Ohne Einwilligung fragt es zuerst den Postfachinhaber.</div>
+            <div class="hint" style="margin:4px 0 0 22px">Möchtest du schon jetzt ein neues Zertifikat, klicke oben auf „Zertifikat bestellen“. Automatisch bestellt wird {{ bestelltage_text }} vor Ablauf (<a href="/settings/smime#auto-enroll-card">ändern</a>), angekündigt {{ vorlauf }} Tage vor der Bestellung. Ist dieser Termin beim Einschalten vorbei, wird sofort bestellt. Ohne Einwilligung wird zuerst der Postfachinhaber gefragt.</div>
             <span class="field-msg lc-stand"></span>
           </div>
           <!-- Einwilligung (einwilligung.py): Das Gateway liest das Postfach und
@@ -919,6 +920,36 @@ async function _fetchAcmeStatus(email) {
 // Takt und auch ohne offene Seite (hub_orders.nachfassen).
 const _HUB_ABSTAENDE = [5000, 10000, 20000, 30000, 60000];
 const _hubTimer = {};
+const _hubLief = {};             // Bestellungen, die diese Seite laufen sah
+
+// Nach einer Ausstellung neu laden: Die Zertifikate rendert der Server. Gemerkt wird das bisherige Standard-Zertifikat,
+// damit die Seite danach nur dann „ist da“ sagt, wenn wirklich ein anderes gilt.
+const _ZERT_VORHER = 'smime-zert-vorher';
+
+function _nachAusstellungLaden(email, warten) {
+  try {
+    const vorher = JSON.parse(sessionStorage.getItem(_ZERT_VORHER) || '{}');
+    vorher[email] = (_hubOrderEl(email) || {dataset: {}}).dataset.slot || '';
+    sessionStorage.setItem(_ZERT_VORHER, JSON.stringify(vorher));
+  } catch (e) { /* ohne Speicher entfällt nur die Meldung */ }
+  setTimeout(() => location.reload(), warten || 0);
+}
+
+document.addEventListener('DOMContentLoaded', function () {
+  let vorher = {};
+  try {
+    vorher = JSON.parse(sessionStorage.getItem(_ZERT_VORHER) || '{}');
+    sessionStorage.removeItem(_ZERT_VORHER);
+  } catch (e) { return; }
+  Object.keys(vorher).forEach(function (email) {
+    const el = _hubOrderEl(email);
+    if (!el || !el.dataset.slot || el.dataset.slot === vorher[email]) return;
+    el.dataset.neu = '1';
+    el.dataset.zustand = 'ok';
+    el.textContent = '✓ Neues Zertifikat ist da, gültig bis ' + el.dataset.bis + '. Das Gateway signiert ab jetzt damit.';
+    el.style.display = '';
+  });
+});
 
 function _hubOrderEl(email) {
   return document.getElementById('hub-order-' + email.replace(/[@.]/g, '_'));
@@ -982,7 +1013,7 @@ function _hubOrderText(d) {
 function _renderHubOrder(email, d) {
   const el = _hubOrderEl(email);
   if (!el) return;
-  if (!d || (!d.aktiv && !d.beendet)) { el.style.display = 'none'; return; }
+  if (!d || (!d.aktiv && !d.beendet)) { if (!el.dataset.neu) el.style.display = 'none'; return; }
   d.email = email;
   const [text, zustand] = _hubOrderText(d);
   // ⚠️ Der Zeitstempel kommt in UTC. Zeichen herauszuschneiden ergäbe im Sommer
@@ -1040,13 +1071,24 @@ async function hubOrderAbbrechen(email, knopf) {
 
 async function _pollHubOrder(email, versuch) {
   const d = await getJSON('/api/smime/hub-order/' + encodeURIComponent(email));
-  if (!d.ok) return;
+  if (!d.ok) {
+    // Kurz keine Verbindung: weiter nachfragen, sonst bliebe der Kasten auf dem letzten Stand stehen.
+    if (d.abrufFehler && _hubLief[email]) _hubTimer[email] = setTimeout(() => _pollHubOrder(email, versuch + 1), 10000);
+    return;
+  }
   _renderHubOrder(email, d);
-  if (!d || !d.aktiv) { delete _hubTimer[email]; return; }
+  if (!d.aktiv) {
+    delete _hubTimer[email];
+    // Lief eben noch und endete ohne Absage: Der Server hat das Zertifikat zwischen zwei Abfragen selbst eingespielt.
+    if (_hubLief[email] && !d.beendet) _nachAusstellungLaden(email);
+    delete _hubLief[email];
+    return;
+  }
+  _hubLief[email] = true;
   if (d.status === 'issued') {
     // Das Zertifikat liegt bereit, das Einspielen dauert Sekunden: nicht auf den nächsten Takt warten.
     await sendJSON('POST', '/api/smime/hub-order/' + encodeURIComponent(email) + '/abholen');
-    setTimeout(() => location.reload(), 1500);
+    _nachAusstellungLaden(email, 1500);
     return;
   }
   if (d.status === 'rejected') { delete _hubTimer[email]; return; }
@@ -1388,7 +1430,7 @@ function _startAcmePolling(email) {
       // bliebe bei „kein Zertifikat“. Neu laden
       // beim beobachteten Übergang „lief → fertig“, nicht beim ersten Blick
       // (sonst Ladeschleife bei einer längst erledigten Bestellung).
-      if (warAktiv && !(data && data.active && data.status === 'error')) location.reload();
+      if (warAktiv && !(data && data.active && data.status === 'error')) _nachAusstellungLaden(email);
     }
   }
   tick();

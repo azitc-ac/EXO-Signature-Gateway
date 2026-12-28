@@ -5,6 +5,14 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.245 — 2026-12-28 — Neues Zertifikat erscheint von selbst auf der S/MIME-Seite
+
+- **S/MIME, Zertifikat bestellen:** Spielt das Gateway das Zertifikat im Hintergrund ein, während die Seite offen ist, lädt sie jetzt immer von selbst neu. Bisher konnte der Fortschrittskasten verschwinden, und das alte Zertifikat blieb bis zum Neuladen stehen.
+- Danach steht beim Postfach „Neues Zertifikat ist da, gültig bis …“.
+- Bricht die Verbindung während der Bestellung kurz ab, fragt die Seite weiter nach.
+
+**Zu tun:** Nichts.
+
 ## v1.17.244 — 2026-12-28 — Hinweis bei „Automatisch erneuern“ klarer
 
 - **S/MIME, je Postfach unter „…“:** Der Hinweis nennt den Weg zu einem neuen Zertifikat vor dem Ablauf: „Zertifikat bestellen“. „Automatisch erneuern“ bestellt erst kurz vor dem Ablauf; wie viele Tage vorher, steht dabei.
