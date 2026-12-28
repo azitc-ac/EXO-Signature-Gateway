@@ -271,7 +271,7 @@ def test_einzelheiten_nennen_das_zertifikat(seite, breite):  # noqa: F811
     for name, da in (("Neu", True), ("Alt", False)):
         pg.locator("#mail-zeilen tr", has_text=name).locator(".mail-auf").click()
         text = pg.locator(".mail-details", has_text=name).inner_text()
-        assert ("Signiert mit" in text) is da
+        assert ("Signiert mit" in text) is da and "Ereignis" in text
         if da:
             assert "Zertifikat von max@firma.at, gültig bis 27.12.2028" in text and "Seriennummer 1A2B3C4D5E6F" in text
             assert "Schlüssel: Gateway" in text and "Muster-CA <b>" in text

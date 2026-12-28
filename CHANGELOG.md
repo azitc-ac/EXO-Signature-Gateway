@@ -5,6 +5,13 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.250 — 2026-12-28 — Anleitung zum Umstieg auf Debian 13
+
+- **Einstellungen → Betrieb:** Der Hinweis „Umstieg auf Debian 13 empfohlen“ führt jetzt zu einer Anleitung: vorher sichern, umsteigen, prüfen, zurück. Auf arm64-VMs in der Cloud ist vor dem Neustart ein zusätzlicher Schritt nötig, sonst startet der Rechner womöglich nicht mehr.
+- **Protokolle → Mails:** In der aufgeklappten Mail heißt die erste Zeile „Ereignis“.
+
+**Zu tun:** Nichts.
+
 ## v1.17.249 — 2026-12-28 — Drehender Pfeil hört nach dem Ergebnis auf
 
 - **Einstellungen → Betrieb, Neustart des Hosts:** Neben „Der Host ist neu gestartet, das Gateway läuft wieder“ dreht sich kein Pfeil mehr. Dasselbe gilt für andere Stellen, an denen ein Ergebnis auf eine Fortschrittsanzeige folgt, etwa wenn sich die Postfächer nicht laden lassen.

@@ -273,7 +273,7 @@ function mailAuf(knopf, nr) {
   const tr = document.createElement('tr');
   tr.className = 'mail-details';
   tr.innerHTML = '<td colspan="6"><dl>'
-    + paar('Was geschah', esc(ERKLAERUNG[e.action] || aktionText(e.action)))
+    + paar('Ereignis', esc(ERKLAERUNG[e.action] || aktionText(e.action)))
     + zertAngaben(e)
     + paar('Grund', esc(e.error || ''))
     + paar('Betreff', esc(e.subject || ''))

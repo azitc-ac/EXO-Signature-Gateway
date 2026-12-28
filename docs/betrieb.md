@@ -409,6 +409,85 @@ der Ausgabestelle sperren lassen. Mailprotokoll und Änderungsprotokoll laufen n
 Bis dahin stellt Exchange die Post zurück und versucht es weiter. Soll sie inzwischen ohne Signatur laufen, deaktiviere im Exchange
 Admin Center die Transportregel des Gateways und schalte sie danach wieder ein.
 
+## Umstieg auf Debian 13
+
+Einen Knopf dafür gibt es bewusst nicht: Das Betriebssystem wechselst du von Hand, mit einer Sicherung und einem Zugang, der ohne SSH
+funktioniert. Das Gateway selbst läuft in Containern und merkt vom Wechsel nichts, solange Docker danach wieder startet. Debian 12
+bekommt noch bis 30.06.2028 Sicherheitsupdates (Langzeitunterstützung), du kannst den Zeitpunkt also in Ruhe wählen.
+
+Der Ablauf folgt den Release Notes von Debian, [Kapitel 4](https://www.debian.org/releases/trixie/release-notes/upgrading.en.html)
+und [Kapitel 5](https://www.debian.org/releases/trixie/release-notes/issues.en.html) (Stand der Seiten 28.12.2026). Lies sie vorher
+durch, sie gehen vor. Die Schritte gelten für Debian 12, nicht für Raspberry Pi OS.
+
+**Welcher Weg?**
+
+| Weg | Geeignet, wenn |
+|---|---|
+| **Vorhandenen Server umstellen** | auf dem Host im Wesentlichen nur das Gateway läuft und du ihn als Ganzes sichern kannst (Momentaufnahme). Name und IP-Adresse bleiben, am Connector ändert sich nichts. |
+| **Neuer Server mit Debian 13** | du keine Momentaufnahme machen kannst oder der Host schon mehrfach umgebaut wurde. Weiter mit „Server verloren: so kommst du zurück“. Der alte Server bleibt als Rückweg stehen, schalte dort das Gateway aus. Neue IP-Adresse: DNS und Connector anpassen. |
+
+**Vorher**
+
+1. **Gateway sichern:** *Einstellungen → Betrieb → Backup erstellen* und die Datei herunterladen.
+2. **Server sichern:** In Azure eine Momentaufnahme des OS-Datenträgers:
+   `az snapshot create --resource-group <Gruppe> --source <OS-Datenträger-ID> --name vor-debian13`. Zurück auf Debian 12 führt nur
+   diese Sicherung, die Release Notes beschreiben kein Zurückstufen.
+3. **Zugang ohne SSH prüfen:** Melde dich einmal an der Konsole des Servers an. Die serielle Konsole in Azure braucht die
+   Startdiagnose und ein Konto **mit Kennwort**, ein SSH-Schlüssel genügt dort nicht.
+4. **Debian 12 auf den letzten Stand bringen und neu starten:** `sudo apt update && sudo apt full-upgrade`, danach `sudo reboot`.
+   Prüfe die Fassung von OpenSSH: `dpkg -l openssh-server` muss mindestens `1:9.2p1-2+deb12u7` zeigen. Mit einer älteren kann eine
+   Unterbrechung während des Umstiegs den SSH-Zugang kosten.
+5. **Voraussetzungen prüfen:**
+
+   ```bash
+   dpkg --audit                                     # keine Ausgabe
+   apt-mark showhold                                # keine Ausgabe
+   dpkg -l 'linux-image*' | grep ^ii | grep -i meta # mindestens eine Zeile, sonst zuerst linux-image-<Architektur> installieren
+   df -h / /boot                                    # eigene /boot-Partition: mindestens 768 MB groß, 300 MB frei
+   grep -rn bookworm /etc/apt                       # diese Einträge werden gleich umgestellt
+   ```
+
+**Umstieg** (das Gateway ist dabei nicht erreichbar, Exchange Online stellt Mails verzögert zu; Geräte am SMTP-Relay können nichts senden)
+
+1. In `tmux` oder `screen` arbeiten, damit eine abgerissene Verbindung den Lauf nicht beendet: `sudo apt install tmux && tmux`
+2. Update-Dienst und Gateway anhalten: `sudo systemctl stop exo-gateway-updater`, dann im Ordner des Gateways `docker compose stop`
+3. Paketquellen umstellen. Einträge mit `bookworm-backports` und `bookworm-proposed-updates` vorher entfernen, fremde Quellen außer
+   der von Docker abschalten. Docker bietet seine Pakete auch für Debian 13 an:
+
+   ```bash
+   sudo cp -a /etc/apt /root/apt-debian12
+   sudo find /etc/apt \( -name '*.list' -o -name '*.sources' \) -exec sed -i 's/bookworm/trixie/g' {} +
+   grep -rn trixie /etc/apt --include='*.list' --include='*.sources'
+   ```
+4. Umsteigen, in zwei Stufen:
+
+   ```bash
+   sudo apt update
+   sudo apt upgrade --without-new-pkgs
+   sudo apt full-upgrade
+   ```
+
+   Fragt ein Paket nach einer geänderten Konfigurationsdatei, behalte im Zweifel deine. Sieh dir vor der Bestätigung an, was
+   `full-upgrade` entfernen will: Docker (`docker-ce`, `containerd.io`) und `openssh-server` dürfen nicht darunter sein.
+5. ⚠️ **Nur bei arm64-VMs in der Cloud, vor dem Neustart:** Ohne diesen Schritt startet die VM womöglich nicht mehr.
+
+   ```bash
+   sudo touch /etc/grub.d/enable_cloud
+   sudo apt install grub-cloud-arm64
+   ```
+6. `sudo reboot`
+
+**Danach**
+
+1. Im Ordner des Gateways `docker compose start`. Von selbst startet es nicht, weil du es angehalten hast.
+2. Prüfen: `cat /etc/os-release` nennt Debian 13, `systemctl status exo-gateway-updater` ist aktiv. Unter *Einstellungen → Betrieb*
+   verschwindet der Hinweis zu Debian 12, sobald der Update-Dienst den Host neu gemeldet hat. Schick dir eine Testmail nach außen.
+3. Aufräumen: `sudo apt autoremove`, danach `sudo apt modernize-sources`. Die Momentaufnahme erst löschen, wenn alles einige Tage läuft.
+
+**Zurück auf Debian 12:** Aus der Momentaufnahme einen Datenträger gleicher Größe anlegen und als OS-Datenträger einsetzen,
+[Anleitung von Microsoft](https://learn.microsoft.com/azure/virtual-machines/linux/os-disk-swap). Was das Gateway seither gespeichert
+hat, etwa neue Zertifikate, steht dort nicht drin: vorher ein Backup erstellen und danach einspielen.
+
 ## Umstieg von CodeTwo oder Exclaimer
 
 Übernimm das HTML unter *Signaturen → Vorlagen*. Unbekannte Platzhalter zählt die Seite einzeln auf. Die üblichen Entsprechungen:

@@ -222,3 +222,21 @@ def test_aelterer_dienst_zeigt_grund_statt_knopf(seite, host):  # noqa: F811
     pg, _ = _oeffnen(seite)
     assert pg.locator("#host-neustart-btn").count() == 0
     assert "noch nicht neu starten" in pg.locator("#upd-os").inner_text() and pg.locator("#upd-os a[href='/setup#step-watcher']").count() == 1
+
+
+@pytest.mark.parametrize("fassung, da", [("12", True), ("13", False)])
+def test_hinweis_auf_debian_12_fuehrt_zur_anleitung(seite, host, fassung, da):  # noqa: F811
+    ordner, _ = host
+    p = ordner / ".os-inventar.json"
+    d = json.loads(p.read_text())
+    d["os"] = {"id": "debian", "version_id": fassung, "pretty": f"Debian {fassung}"}
+    p.write_text(json.dumps(d))
+    pg = seite("/settings/betrieb", breite=393)
+    pg.locator("#upd-os", has_text=f"Debian {fassung}").wait_for()
+    link = pg.locator("#upd-os a", has_text="So geht der Umstieg")
+    assert link.count() == (1 if da else 0)
+    if da:
+        datei, anker = link.get_attribute("href").split("/blob/main/")[1].split("#")
+        text = (Path(__file__).resolve().parent.parent / datei).read_text(encoding="utf-8")
+        assert anker in [z[3:].strip().lower().replace(" ", "-") for z in text.splitlines() if z.startswith("## ")]
+    assert pg.evaluate("document.documentElement.scrollWidth") <= 393
