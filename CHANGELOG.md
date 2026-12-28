@@ -5,6 +5,14 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.234 — 2026-12-28 — Mail zum neuen Zertifikat nennt den richtigen Weg
+
+- **Benachrichtigung an die Verwaltung:** Nach jeder Ausstellung über CASTLE stand dort „per Self-Service erneuert“, auch bei der automatischen Erneuerung. Jetzt nennt sie den Weg, zum Beispiel „wurde automatisch erneuert“ oder „wurde von Hand bestellt“. Statt „Subject“ steht der Aussteller da.
+- Die Mail zu Bestellungen über den Hub ist genauso aufgebaut und nennt den Anbieter mit Namen statt mit seiner Kennung.
+- Der Betreff heißt nur noch bei einer automatischen Erneuerung „S/MIME-Zertifikat erneuert“, sonst „Neues S/MIME-Zertifikat“. Klappt das Hochladen über den Link nicht, heißt er „S/MIME-Zertifikat nicht hochgeladen“.
+
+**Zu tun:** Nur wenn du diese Mails nach dem Betreff sortierst: Passe deine Regel an.
+
 ## v1.17.233 — 2026-12-28 — Änderungsprotokoll: auch Abwahl und Hochladen über einen Link nennen das Postfach
 
 - Schaltet der Postfachinhaber die automatische Verlängerung über den Link in der Ankündigung ab oder lädt er sein Zertifikat über einen Link hoch, steht jetzt das Postfach unter „Wer“, mit dem Weg dahinter. Bisher stand dort „ohne Anmeldung“.

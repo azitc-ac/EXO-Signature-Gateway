@@ -334,7 +334,7 @@ async def _abholen(meta: dict) -> int:
             log.info("hub_orders: Zertifikat für %s importiert (Order %s, Slot %s)",
                      email, order_id, info.get("slot_id"))
             _remove(order_id)
-            _notify_issued(email, meta.get("provider", ""))
+            _notify_issued(email, meta.get("provider", ""), info)
             return 1
         except Exception as exc:
             log.error("hub_orders: Import für %s fehlgeschlagen: %s", email, exc)
@@ -449,10 +449,10 @@ def poll_all_sync() -> int:
     return asyncio.run(poll_all())
 
 
-def _notify_issued(email: str, provider: str) -> None:
+def _notify_issued(email: str, provider: str, info: dict) -> None:
     try:
         import notification
-        notification.send_hub_cert_issued(email, provider)          # an die Administration
+        notification.send_hub_cert_issued(email, _anbieter_label(provider) or provider, info)          # an die Administration
         notification.send_user_cert_ready(email, _anbieter_label(provider))
     except Exception as exc:
         log.warning("hub_orders: Benachrichtigung (issued) fehlgeschlagen: %s", exc)
@@ -472,7 +472,7 @@ def _anbieter_label(provider_id: str) -> str:
 def _notify_rejected(email: str, provider: str, note: str) -> None:
     try:
         import notification
-        notification.send_hub_cert_rejected(email, provider, note)
+        notification.send_hub_cert_rejected(email, _anbieter_label(provider) or provider, note)
     except Exception as exc:
         log.warning("hub_orders: Benachrichtigung (rejected) fehlgeschlagen: %s", exc)
 

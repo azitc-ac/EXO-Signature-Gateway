@@ -116,11 +116,13 @@ def test_hub_bestellung_behaelt_die_herkunft_bis_zur_abholung(ablage, monkeypatc
     async def antwort(oid):
         return {"ok": True, "status": "issued", "cert_pem": cert.decode()}
     monkeypatch.setattr(hub_client, "cert_get_order", antwort)
-    monkeypatch.setattr(hub_orders, "_notify_issued", lambda *a: None)
+    gemeldet = []
+    monkeypatch.setattr(hub_orders, "_notify_issued", lambda e, p, info: gemeldet.append(info["herkunft"]))
     (meta,) = hub_orders.list_pending()
     assert asyncio.run(hub_orders._abholen(meta)) == 1
     ((was, ziel),) = ablage()
     assert was == f"{erwartet}: Zertifikat gespeichert" and f"gültig bis {_tag(365)}" in ziel
+    assert gemeldet == [erwartet]
 
 
 def test_hochladen_nennt_sich_so(ablage):
@@ -150,3 +152,31 @@ def test_jeder_aufrufer_nennt_eine_herkunft():
     assert re.search(r"als\(zertifikat_herkunft\.AUTOMATISCH\):\s+_erneuerung_starten\(backend\.initiate_renewal", quelle)
     for datei in ("acme_state.py", "ca_backends/hub_provider.py", "ca_backends/digicert_direct.py"):
         assert "zertifikat_herkunft.bestellung_gestartet(" in (APP / datei).read_text(encoding="utf-8"), datei
+
+
+HERKUENFTE = {n: w for n, w in vars(zh).items() if n.isupper() and isinstance(w, str)}
+
+
+def test_jede_herkunft_hat_einen_satz_fuer_die_mail():
+    assert len(HERKUENFTE) >= 8
+    assert set(HERKUENFTE.values()) == set(zh.MAIL_SATZ), "neue Herkunft: Satz in MAIL_SATZ eintragen"
+    assert len(set(zh.MAIL_SATZ.values())) == len(zh.MAIL_SATZ)
+    assert [h for h, s in zh.MAIL_SATZ.items() if "automatisch" in s] == [zh.AUTOMATISCH], "sonst ist „automatisch“ nicht trennscharf"
+
+
+@pytest.mark.parametrize("herkunft", sorted(HERKUENFTE.values()))
+@pytest.mark.parametrize("weg", ["castle", "hub"])
+def test_erfolgsmail_nennt_weg_und_aussteller(ablage, monkeypatch, herkunft, weg):
+    import notification
+    da = []
+    monkeypatch.setattr(notification, "_should_notify", lambda *_: True)
+    monkeypatch.setattr(notification, "_get_notify_to", lambda: ["admin@firma.at"])
+    monkeypatch.setattr(notification, "_graph_send", lambda to, betreff, html, **k: da.append((betreff, html)) or True)
+    with zh.als(herkunft):
+        info = smime_store.store_pem_slot(EMAIL, *_pem(*_zert(180)))
+    notification.send_cert_renewal_success(EMAIL, info) if weg == "castle" else notification.send_hub_cert_issued(EMAIL, "Certum", info)
+    ((betreff, html),) = da
+    assert zh.MAIL_SATZ[herkunft] in html and "CASTLE Platform" in html and _tag(180) in html
+    assert "Self-Service" not in html and "Subject" not in html
+    titel = "S/MIME-Zertifikat erneuert" if herkunft == zh.AUTOMATISCH else "Neues S/MIME-Zertifikat"
+    assert betreff == f"✓ {titel} – {EMAIL}"

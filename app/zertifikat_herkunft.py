@@ -17,6 +17,18 @@ UEBER_LINK = "Vom Inhaber über den Link hochgeladen"
 IMPORT = "Aus einer Sicherung eingespielt"
 UNBEKANNT = "Herkunft unbekannt"              # Bestellung aus einer Fassung, die sie noch nicht vermerkte
 
+# Für Mails: „Das Zertifikat für … <Satz>“. Jede Herkunft braucht einen (tests/test_zertifikat_herkunft.py).
+MAIL_SATZ = {
+    AUTOMATISCH: "wurde automatisch erneuert.",
+    VON_HAND: "wurde von Hand bestellt und ist jetzt gespeichert.",
+    SAMMEL: "wurde mit einer Sammelbestellung bezogen und ist jetzt gespeichert.",
+    NACH_ZUSTIMMUNG: "wurde nach Zustimmung des Inhabers bestellt und ist jetzt gespeichert.",
+    HOCHGELADEN: "wurde von Hand hochgeladen.",
+    UEBER_LINK: "hat der Inhaber über den Link hochgeladen.",
+    IMPORT: "wurde aus einer Sicherung eingespielt.",
+    UNBEKANNT: "wurde ausgestellt und ist jetzt gespeichert.",
+}
+
 _jetzt: contextvars.ContextVar[str] = contextvars.ContextVar("zertifikat_herkunft", default="")
 
 
@@ -37,6 +49,10 @@ def aktuell() -> str:
 def satz(was: str) -> str:
     h = aktuell()
     return f"{h}: {was}" if h else was
+
+
+def mail_satz(herkunft: str) -> str:
+    return MAIL_SATZ.get(herkunft) or MAIL_SATZ[UNBEKANNT]
 
 
 def bestellung_gestartet(email: str, anbieter: str) -> None:

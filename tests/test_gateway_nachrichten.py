@@ -253,7 +253,7 @@ BOESE = '<script>alert(1)</script>'
 
 
 @pytest.mark.parametrize("aufruf", [
-    lambda: notification.send_cert_renewal_success("a@b.example", {"subject": BOESE, "expiry": BOESE}),
+    lambda: notification.send_cert_renewal_success("a@b.example", {"issuer": BOESE, "expiry": BOESE}),
     lambda: notification.send_cert_renewal_failure(BOESE, BOESE),
     lambda: notification.send_hub_cert_issued(BOESE, BOESE),
     lambda: notification.send_hub_cert_rejected(BOESE, BOESE, BOESE),

@@ -1098,42 +1098,43 @@ def send_renewal_notification_to_user(
     return _graph_send(user_email, subject, html)
 
 
+def _zertifikat_da(user_email: str, info: dict) -> tuple[str, str, str]:
+    """(Titel, Satz, Zeilen) der Erfolgsmeldung, für jeden Weg gleich. `info` kommt aus smime_store.store_*."""
+    import zertifikat_herkunft
+    herkunft = info.get("herkunft") or ""
+    titel = ("S/MIME-Zertifikat erneuert" if herkunft == zertifikat_herkunft.AUTOMATISCH else "Neues S/MIME-Zertifikat")
+    return (titel, f'<p>Das S/MIME-Signaturzertifikat für <strong>{_esc(user_email)}</strong> {zertifikat_herkunft.mail_satz(herkunft)}</p>',
+            f'{_row("Postfach", user_email)}{_row("Aussteller", info.get("issuer") or "–")}'
+            f'{_row("Gültig bis", info.get("expiry") or "–", "#27ae60")}')
+
+
 def send_cert_renewal_success(user_email: str, cert_info: dict) -> bool:
-    """Notify admin that a self-service cert renewal succeeded."""
+    """An die Verwaltung: Ein Zertifikat ist da (CASTLE oder über den Link hochgeladen)."""
     if not _should_notify("NOTIFY_CERT_RENEWAL"):
         return False
     to = _get_notify_to()
     if not to:
         return False
-    body = (
-        f'<p>Das S/MIME-Signaturzertifikat für <strong>{_esc(user_email)}</strong> '
-        f'wurde per Self-Service erfolgreich erneuert.</p>'
-        f'<table>'
-        f'{_row("Postfach", user_email)}'
-        f'{_row("Subject", cert_info.get("subject", "–"))}'
-        f'{_row("Gültig bis", cert_info.get("expiry", "–"), "#27ae60")}'
-        f'</table>'
-    )
-    html = _html_wrap("✓ S/MIME-Zertifikat erfolgreich erneuert", "#27ae60", body)
-    return _graph_send(to, f"✓ S/MIME-Zertifikat erneuert – {user_email}", html)
+    titel, satz, zeilen = _zertifikat_da(user_email, cert_info)
+    return _graph_send(to, f"✓ {titel} – {user_email}", _html_wrap(f"✓ {titel}", "#27ae60", f"{satz}<table>{zeilen}</table>"))
 
 
 def send_cert_renewal_failure(user_email: str, error: str) -> bool:
-    """Notify admin that a self-service cert upload failed."""
+    """An die Verwaltung: Der Inhaber konnte sein Zertifikat nicht über den Link hochladen."""
     if not _should_notify("NOTIFY_CERT_RENEWAL"):
         return False
     to = _get_notify_to()
     if not to:
         return False
     body = (
-        f'<p>Der Self-Service-Zertifikat-Upload für <strong>{_esc(user_email)}</strong> '
-        f'ist fehlgeschlagen.</p>'
-        f'<table>{_row("Fehler", error, "#e74c3c")}</table>'
-        f'<p style="margin-top:12px">Bitte prüfen Sie die Logs und unterstützen Sie '
-        f'den Benutzer manuell.</p>'
+        f'<p>Der Inhaber von <strong>{_esc(user_email)}</strong> wollte sein S/MIME-Zertifikat über den Link hochladen. '
+        f'Das hat nicht geklappt.</p>'
+        f'<table>{_row("Grund", error, "#e74c3c")}</table>'
+        f'<p style="margin-top:12px">Nächster Schritt: Hilf dem Inhaber weiter oder lade die Datei selbst unter S/MIME beim '
+        f'Postfach hoch.</p>'
     )
-    html = _html_wrap("✗ S/MIME-Zertifikat-Upload fehlgeschlagen", "#e74c3c", body)
-    return _graph_send(to, f"✗ S/MIME-Upload fehlgeschlagen – {user_email}", html)
+    titel = "S/MIME-Zertifikat nicht hochgeladen"
+    return _graph_send(to, f"✗ {titel} – {user_email}", _html_wrap(f"✗ {titel}", "#e74c3c", body))
 
 
 def send_erneuerung_gescheitert(user_email: str, grund: str, ohne_zertifikat: bool) -> bool:
@@ -1400,18 +1401,14 @@ def send_user_ca_mails_ersetzt(user_email: str, ca_label: str, anhaenge: list[di
     return _graph_send(user_email, betreff, html, attachments=anhaenge)
 
 
-def send_hub_cert_issued(email: str, provider: str) -> bool:
-    """Admin-Info: Hub-Zertifikatsbestellung ausgestellt und importiert."""
+def send_hub_cert_issued(email: str, provider: str, cert_info: dict | None = None) -> bool:
+    """An die Verwaltung: Ein über den Hub oder direkt bestelltes Zertifikat ist da."""
     to = _get_notify_to()
     if not to:
         return False
-    body = (
-        f'<p>Ein über den Hub bestelltes S/MIME-Zertifikat wurde ausgestellt '
-        f'und automatisch eingespielt.</p>'
-        f'<table>{_row("Postfach", email)}{_row("Anbieter", provider)}</table>'
-    )
-    html = _html_wrap("✓ S/MIME-Zertifikat ausgestellt", "#16a34a", body)
-    return _graph_send(to, f"✓ S/MIME-Zertifikat für {email} eingespielt", html)
+    titel, satz, zeilen = _zertifikat_da(email, cert_info or {})
+    return _graph_send(to, f"✓ {titel} – {email}",
+                       _html_wrap(f"✓ {titel}", "#27ae60", f'{satz}<table>{zeilen}{_row("Anbieter", provider)}</table>'))
 
 
 def send_hub_cert_rejected(email: str, provider: str, note: str = "") -> bool:

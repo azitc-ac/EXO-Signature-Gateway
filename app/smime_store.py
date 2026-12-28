@@ -642,6 +642,7 @@ def store_p12_slot(email: str, p12_bytes: bytes, password: str = "", andere_adre
     info["slot_id"] = slot
     info["is_default"] = (default_file.read_text().strip() == slot)
     _protokoll("Zertifikat gespeichert", email, slot, info)
+    info["herkunft"] = __import__("zertifikat_herkunft").aktuell()      # für die Meldung an die Administration
     return info
 
 
@@ -979,6 +980,7 @@ def store_pem_slot(email: str, cert_chain_pem: bytes, key_pem: bytes) -> dict:
     log.info("S/MIME cert (ACME) stored for %s — slot %s", email, slot)
     info = _cert_info(cert, email)
     _protokoll("Zertifikat gespeichert", email, slot, info)
+    info["herkunft"] = __import__("zertifikat_herkunft").aktuell()      # für die Meldung an die Administration
     info["slot_id"] = slot
     info["is_default"] = True
     return info

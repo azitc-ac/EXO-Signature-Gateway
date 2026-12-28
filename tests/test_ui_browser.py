@@ -3739,7 +3739,7 @@ _BASIS_ERWEITERT = {
     "/settings/signature": (["website-url", "nosig-trigger", "nosig-behaelt", "kette-behaelt", "sign-internal-only",
                              "sent-items", "antwort-letztes-wort"],
                             ["fallback", "loop-header", "sig-image-mode", "skip-duplicate-sig",
-                             "skip-sig-in-thread", "intern-ohne-addin"], "einstellungen"),
+                             "skip-sig-in-thread", "intern-vor-antwort"], "einstellungen"),
     "/settings/smime": (["auto-enroll-weg", "smime-key-encrypt", "smime-signing-enabled", "portal-enabled"],
                         ["crl-check", "kv-url", "enc-trigger", "nodigsig-trigger", "smime-schluesseltyp",
                          "smime-tag-encrypted", "smime-rules-btn", "trust-ms-roots", "smime-ereignisse"], "einstellungen"),
