@@ -49,6 +49,7 @@ Gruppen-Regeln (`CUSTOM_POLICIES`, Format seit v1.12.90):
 """
 from __future__ import annotations
 
+import contextvars
 import gruppen
 import mailbox_match
 import settings_store
@@ -547,9 +548,20 @@ def signatur_baustein(art: str) -> str:
     return "intern" if art == "intern" else "sig"
 
 
+# Mail aus einem Programm ohne Add-in (Notfall-Webmail, notbetrieb_senden._durch_den_handler): Dort setzt das Gateway jeden
+# Baustein, den sonst Add-in oder Gateway setzt.
+ohne_addin: contextvars.ContextVar[bool] = contextvars.ContextVar("policies_ohne_addin", default=False)
+
+
 def baustein_quelle(baustein: str) -> tuple[bool, bool]:
     """(Add-in baut ihn, Gateway baut ihn) — EINE Stelle für alle Leser.
+    Im Webmail (`ohne_addin`) übernimmt das Gateway den Anteil des Add-ins; was niemand setzt, bleibt auch dort weg.
     Unbekannter Baustein: Gateway ja, Add-in nur bei der Signatur."""
+    addin, gateway = _gewaehlte_quelle(baustein)
+    return (False, addin or gateway) if ohne_addin.get() else (addin, gateway)
+
+
+def _gewaehlte_quelle(baustein: str) -> tuple[bool, bool]:
     if baustein not in BAUSTEINE:
         return (baustein == "sig", True)
     if settings_store.addin_modus():

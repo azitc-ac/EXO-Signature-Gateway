@@ -141,6 +141,7 @@ CONTEXTVAR_VORGABEN = {
     ("notbetrieb", "webmail_bearbeiter"): "",
     ("ews_onprem", "_sperre_umgehen"): False,
     ("ews_onprem", "_zugang_probe"): None,
+    ("policies", "ohne_addin"): False,
     ("probelauf", "_aktiv"): False,
     ("mail_trace", "_current"): "",
 }

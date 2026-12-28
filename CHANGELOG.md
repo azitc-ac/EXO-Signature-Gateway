@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.240 — 2026-12-28 — Notfall-Webmail immer mit Signatur
+
+- **Notfall-Webmail:** Dort gibt es kein Add-in. Mails von dort bekommen Signatur, Banner und Disclaimer deshalb immer vom Gateway, auch wenn sie sonst nur vom Add-in kommen. Die Vorschau zeigt sie wie bisher. Was du unter „Quelle der Bausteine“ für beide ausgeschaltet hast, bleibt auch im Webmail weg.
+
+**Zu tun:** Nichts.
+
 ## v1.17.239 — 2026-12-28 — Neue Installationen: Signatur vom Add-in, die Einrichtung fragt danach
 
 - **Neue Installationen:** Die Signatur und die interne Signatur setzt ab Werk nur das Outlook-Add-in, Banner und Disclaimer weiter das Gateway. So sieht jeder seine Signatur schon beim Schreiben.

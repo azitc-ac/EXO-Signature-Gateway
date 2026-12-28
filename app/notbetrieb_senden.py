@@ -461,17 +461,20 @@ async def _durch_den_handler(benutzer: str, postfach: str, recht: str, alle: lis
     das Postfach. Nur so erkennt der Handler die Person als Bearbeiter
     ({{ bearbeiter.* }} in der Signatur des geteilten Postfachs)."""
     import handler
+    import policies
     import reinject
     zustellungen: list[tuple[str, list, bytes]] = []
     umschlag = benutzer if recht == "auftrag" else postfach
     # „Senden als“: kein Sender-Kopf, den Bearbeiter sagt das Webmail dem
     # Handler direkt (notbetrieb.webmail_bearbeiter) — wie das Add-in in Outlook.
     marke = notbetrieb.webmail_bearbeiter.set(benutzer if recht == "als" else "")
+    marke_quelle = policies.ohne_addin.set(True)
     try:
         with reinject.umleiten(lambda von, empf, roh: zustellungen.append((von, empf, roh))):
             antwort = await handler.SignatureHandler().handle_DATA(
                 None, _Sitzung(), _Umschlag(umschlag, alle, inhalt))
     finally:
+        policies.ohne_addin.reset(marke_quelle)
         notbetrieb.webmail_bearbeiter.reset(marke)
     return str(antwort), zustellungen
 

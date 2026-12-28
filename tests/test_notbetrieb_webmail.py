@@ -1637,3 +1637,23 @@ def test_katalog_laedt_das_gewaehlte_paket(schatten, monkeypatch):
     from fastapi import HTTPException
     with pytest.raises(HTTPException):
         asyncio.run(anmeldung.setup_teams_katalog_aktualisieren(request=None, app="fremd", _="admin"))
+
+
+# ── Quelle der Bausteine: im Webmail gibt es kein Add-in ─────────────────────
+
+@pytest.mark.parametrize("an", ["kunde@extern.example", "b@firma.at"])
+def test_webmail_setzt_die_signatur_auch_wenn_sie_sonst_vom_addin_kommt(postfix, schatten, an):
+    schatten.update(BAUSTEIN_SIG_GATEWAY=False, BAUSTEIN_SIG_ADDIN=True, SIGN_INTERNAL_ONLY_MAIL=True)
+    v = _vorschau("a@firma.at", "a@firma.at", an)
+    assert v["zustand"] == "angehaengt" and "SIG Anna Muster" in v["html"]
+    _senden("a@firma.at", "a@firma.at", an, betreff="Sig", text="Hallo")
+    gesendet, = _lokal("a@firma.at", "sentitems")
+    text, html = _teile(notbetrieb_schluessel.lesen(gesendet["datei"]))
+    assert "SIG Anna Muster" in text and "SIG Anna Muster" in html
+    import policies
+    assert policies.baustein_quelle("sig") == (True, False), "gilt nur im Webmail"
+
+
+def test_was_niemand_setzt_bleibt_auch_im_webmail_weg(postfix, schatten):
+    schatten.update(BAUSTEIN_SIG_GATEWAY=False, BAUSTEIN_SIG_ADDIN=False)
+    assert _vorschau("a@firma.at", "a@firma.at", "kunde@extern.example")["zustand"] == "nichts"
