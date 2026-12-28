@@ -5,6 +5,73 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.18.0 — 2026-12-29 — Stabil-Release: Zusammenfassung seit v1.17.0
+
+v1.18.0 ist das nächste Stabil-Release nach v1.17.0 und entspricht inhaltlich v1.17.228. Schwerpunkte:
+
+- **Neu: Änderungsprotokoll.** Unter *Protokolle → Änderungen* steht, wer wann was geändert hat, bei Einstellungen, Postfächern und SMTP-Geräten mit altem und neuem Wert. Geheimes ist verdeckt. Einträge bleiben 365 Tage, einstellbar (v1.17.129).
+- **Neu: Outlook-Add-ins direkt aus dem Gateway hochladen.** Du meldest dich jedes Mal mit einem Code als globaler Administrator an, das Gateway lädt fehlende Add-ins hoch und bringt vorhandene auf die neue Fassung. Die Anmeldung wird nicht gespeichert. Der Weg von Hand bleibt (v1.17.104).
+- **Neu: Zugriff der Gateway-App einschränken.** Die App erreicht auf Wunsch nur noch die Postfächer, die das Gateway verarbeitet (v1.17.88).
+- **Neu: Hilfeseite für Mitarbeiter.** Unter `/self/hilfe` steht in Alltagssprache, wie Signatur und Verschlüsseln funktionieren, ohne Anmeldung (v1.17.158).
+- **Betriebsrolle „Nur Notbetrieb“ (Preview).** Das Gateway hält nur die Kopie für den Ernstfall bereit und versendet im Notfall direkt (v1.17.8, v1.17.10).
+- **Ausfallschutz.** Die Kopie liegt nur noch verschlüsselt auf der Platte und wird mit deiner Passphrase entsperrt (v1.17.9, v1.17.20–1.17.22). Bei Konten mit gleichem Namen in mehreren Domänen zählt nur das wirklich angemeldete; „Weg prüfen“ prüft jeden lokalen Zielserver (v1.17.122).
+- **Zustellung.** Blindkopie-Empfänger bleiben verdeckt und gehen nicht leer aus (v1.17.83, v1.17.89). Mehrfach genannte Empfänger bekommen die Mail nur einmal (v1.17.14), und eine nach einem Neustart wiederholte Einlieferung wird erkannt (v1.17.13). Post an Microsoft-365-Gruppen, die nur interne Absender annehmen, kommt an (v1.17.84). Beschädigtes HTML hält den Mailfluss nicht mehr auf (v1.17.85). Alle akzeptierten Domänen des Tenants gelten als eigene, auch ohne Postfach in der Cloud (v1.17.122). Benennst du ein Postfach oder eine Gruppe in Exchange um, übernehmen die Einstellungen die neue Adresse (v1.17.92).
+- **S/MIME.** Verlangt eine Mail Verschlüsselung und ist sie nicht möglich, bekommt der Absender eine Meldung statt einer unverschlüsselten Zustellung (v1.17.28–1.17.31). Eine gescheiterte Entschlüsselung wird immer erkannt (v1.17.97). Interne Exchange-Kopfzeilen stehen nicht mehr im signierten Teil (v1.17.102). Eine Erfolgsmail ersetzt auf Wunsch die Mails der Zertifizierungsstelle (v1.17.38–1.17.48, v1.17.59). Bestellungen über den Hub sichern den Schlüssel vorab und werden nicht doppelt ausgelöst (v1.17.50).
+- **S/MIME mit Azure Key Vault.** Nach einer Erneuerung waren Signaturen ungültig, bis der neue Schlüssel in den Key Vault übertragen war. Jetzt sucht das Gateway zu jedem Zertifikat den passenden Schlüssel, nimmt sonst den lokalen und prüft jede Signatur vor dem Versand. Gateways ohne Key Vault waren nicht betroffen (v1.17.226).
+- **Vertraulichkeit: Verschlüsselung verlangt heißt verschlüsselt oder nicht gesendet.** Mails, die Outlook schon selbst signiert hatte, dazu Mails mit Kalenderteil und automatisch erzeugte, gingen trotz `#enc` oder „Verschlüsseln“ lesbar hinaus, ebenso Mails an interne Empfänger, wenn interne Mails nicht signiert werden. Jetzt werden sie nicht gesendet, und der Absender erfährt den Grund (v1.17.213, v1.17.215). Automatische S/MIME-Regeln „Verschlüsseln“ gelten jetzt auch für Mails, die Outlook selbst signiert hat (v1.17.221). Outlook, Self-Service und Hilfe sagen außerdem, dass Mails nur an Kollegen normal gehen und dass Termine und Einladungen nie verschlüsselt werden, auch nicht mit `#enc` (v1.17.212, v1.17.214, v1.17.215).
+- **Vertraulichkeit bei internen Signaturen.** Eine Signatur, die du für interne Mails vorgesehen hast, geht nicht mehr nach außen, auch wenn jemand sie vorher bearbeitet hat. Das Gateway nimmt sie auch aus der reinen Textfassung der Mail. Lässt sie sich nicht sicher entfernen, geht die Mail nicht hinaus, und der Absender bekommt eine Meldung (v1.17.138).
+- **Outlook-Add-in.** Banner und Disclaimer passen immer zu Empfänger, Absender und Kampagne (v1.17.113). Eigener Text in der Signatur, eine gelöschte und eine von Hand gewählte Signatur bleiben beim Empfängerwechsel erhalten (v1.17.125, v1.17.126, v1.17.132, v1.17.137). Beginnt oder endet eine Kampagne vor dem Senden, steht genau ein Banner in der Mail (v1.17.128, v1.17.130).
+- **Backup und Update.** Ein Backup mit Signaturvorlagen lässt sich wieder einspielen; seit v1.15.140 brach das ab (v1.17.135). Startet eine neue Version nach dem Update nicht gesund, holt das Gateway die vorige zurück und nennt den Grund (v1.17.133). Es gibt nur noch die Kanäle „Stabil“ und „Beta“; zurück geht es von einer Beta auf die letzte stabile Version (v1.17.136).
+- **Sicherheit.** Post von außen mit einer Adresse deiner eigenen Organisation gilt als Post von außen; besteht sie die Echtheitsprüfung von Exchange nicht, wartet sie auf deine Entscheidung (v1.17.77). Obergrenzen schützen Port 25 und 587 (v1.17.87). Adressen aus Zertifikaten, Dateinamen, die Herkunft von Anfragen und Portal-Codes werden strenger geprüft (v1.17.78, v1.17.79, v1.17.95, v1.17.96). Zugangsdaten für die Notfall-Anmeldung und den Zugriffsbereich gehen nur an den eingetragenen Domänencontroller (v1.17.134). Die TLS-Pflicht auf Port 587 gilt je Sende-Identität (v1.17.34).
+- **Sicheres E-Mail-Portal** (bisher „Nachrichtenportal“, v1.17.203). Benachrichtigungen und Antworten gelten erst als erledigt, wenn die Zustellung belegt ist; Absender sehen den Verlauf ihrer eigenen Nachrichten (v1.17.69, v1.17.72).
+- **Oberfläche.** Einrichtung, Einstellungen, Postfächer, S/MIME, Signatur-Editor, Ausfallschutz, Protokolle und Übersicht sind neu geordnet: Alltägliches zuerst, Seltenes eingeklappt (v1.17.105–1.17.116). Mails lassen sich durchsuchen (v1.17.111).
+- **Outlook-Add-ins auf einen Blick.** Eine Tabelle zeigt je Add-in, welche Version im Gateway und welche im Admin Center liegt und ob du etwas hochladen musst. Mehrere aktualisierst du mit einer einzigen Anmeldung (v1.17.140).
+- **Schnellere Updates im Kanal Beta.** Wie bei „Stabil“ lädt das Gateway ein fertiges, signiertes Abbild, statt selbst zu bauen (v1.17.141). „Letztes Update“ bleibt mit Zeit und Weg sichtbar (v1.17.146).
+- **Eingaben werden geprüft.** Unbrauchbare Aufbewahrungsfristen löschten das Mailprotokoll oder verhinderten den Start; sie werden jetzt abgewiesen (v1.17.142). Auch Hostname, doppelte Relay-Geräte und Zertifikate auf fremde Adressen fallen auf (v1.17.143, v1.17.144).
+- **Für Mitarbeiter und Empfänger.** Der eigene Abwesenheitstext bleibt erhalten, wenn keine Vorlage zugewiesen ist. Meldungen an Absender nennen die betroffene Mail, und das E-Mail-Portal führt nach falschem oder verlorenem Zugangscode weiter (v1.17.145).
+- **S/MIME-Zertifikate laufen von selbst.** Das Gateway bestätigt Bestellungen und spielt Zertifikate ein, auch wenn keine Seite offen ist (v1.17.194). Die Mails der Zertifizierungsstelle verschwinden aus dem Posteingang, der Mitarbeiter bekommt eine Mail mit allen Originalen (v1.17.192). Vor einer Verlängerung bekommt er eine Mail, in der er zustimmen oder ablehnen kann (v1.17.193). Ablehnen beendet weitere Anfragen, und auf seiner Seite kann er eine Zustimmung widerrufen (v1.17.190, v1.17.195). Den Bestelltag stellst du ein (v1.17.182).
+- **Antworten auf Portal-Nachrichten.** Schreibt dein Mitarbeiter auf die Antwort aus dem E-Mail-Portal zurück, geht seine Mail immer verschlüsselt hinaus, auch vom Handy (v1.17.165).
+- **Texte für Mitarbeiter.** Mails, Hilfe und Seiten sind kürzer und sagen, was los ist und was zu tun ist. Unten steht, wie sie eure IT erreichen, wenn du den Kontakt einträgst (v1.17.176, v1.17.195). Eigene Fassungen der Nachrichtentexte bleiben, die mitgelieferten kannst du vor dem Übernehmen ansehen (v1.17.189).
+- **Zustellung in den Graph-Modi.** Mails mancher Postfächer kamen von Exchange zum Gateway zurück und blieben in der Warteschlange. Die Ursache ist behoben, und was trotzdem zurückkommt, wird einmal erneut zugestellt (v1.17.200).
+- **Zertifikate bezahlst du bei der Bestellung.** Ein Guthaben gibt es nicht mehr. Du hinterlegst eine Karte, ohne dass etwas abgebucht wird; kommt eine Bestellung nicht zustande, geht der Betrag auf dieselbe Karte zurück (v1.17.209).
+- **Umstieg auf Debian 13.** Läuft dein Host noch mit Debian 12, führt der Hinweis unter *Einstellungen → Betrieb* zu einer [Anleitung](https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/debian-13-umstieg.md) (v1.17.227).
+- **Geänderte Einstellungen sind markiert.** Jede Einstellungsseite zeigt, was vom Standard abweicht, und nennt an jedem Feld den Standard (v1.17.202).
+- **Gateway-Name.** Passt er nicht zu den Regeln in Exchange, fragt das Gateway vor dem Speichern nach und meldet es als dringende Aufgabe (v1.17.201).
+- **CASTLE-Freigabe zurücknehmen.** Der ab Werk freigegebene Aussteller lässt sich wie jeder andere entfernen (v1.17.205).
+- **Neu: Eingangs-Connector nach dem Wechsel zu Graph entfernen.** Den Eingangs-Connector aus dem Modus SMTP braucht es in Graph-only und Graph++ nicht mehr. Das Gateway findet ihn und entfernt ihn auf Klick, wenn 7 Tage keine Post darüber kam (v1.17.198, v1.17.208).
+- **Host neu starten.** Steht nach Updates des Betriebssystems ein Neustart aus, löst du ihn in der Oberfläche aus (v1.17.178).
+- **Abmelden** beendet die Sitzung auch auf dem Server (v1.17.170).
+- **Neu erteilte Rechte** wirken nach wenigen Minuten statt nach bis zu 90 (v1.17.91, v1.17.211).
+- **Neuer Schlüssel für die Signatur der Releases.** Das Update bringt ihn mit. Archive bis v1.17.1 prüfst du von Hand weiter mit dem bisherigen (v1.17.228).
+- **Preview.** Funktionen, die noch nicht überall erprobt sind, tragen das Abzeichen „Preview“ (v1.17.118).
+- **Entfallen.** „Private Mails“ (`#privat`) gibt es nicht mehr. Mit `#nogw` im Betreff geht eine Mail unberührt durch das Gateway (v1.17.26). „Selbsterstellte Desktop-Signaturen entfernen“ ist gestrichen, weil sich solche Signaturen nicht sicher erkennen lassen (v1.17.202).
+
+**Zu tun:**
+- **Aktualisiere zeitnah**, wenn bei dir jemand `#enc` oder „Verschlüsseln“ nutzt, siehe „Vertraulichkeit“.
+- **Outlook:** Beende das klassische Outlook nach dem Update ganz und starte es neu. Aktualisiere im Microsoft 365 Admin Center das Add-in „Signatur automatisch einfügen“, von Hand oder mit „Add-ins hochladen“; die Aufgabe im Gateway führt dorthin. Die Verteilung dauert bis zu 72 Stunden.
+- **Eigene Signatur für interne Mails:** Aktualisiere zeitnah, siehe „Vertraulichkeit“.
+- **Bisher auf „Nightly“ oder „Entwicklung“:** Du stehst nach dem Update auf „Beta“. Willst du nur freigegebene Versionen, stell unter *Einstellungen → Betrieb* auf „Stabil“.
+- **Notfall-Anmeldung findet nach dem Update keine Konten mehr:** Trag die Basis-DN der Domäne ein, die dein Domänencontroller selbst führt.
+- **Ausfallschutz eingeschaltet:** Bestätige unter *Notbetrieb → Verschlüsselung der Kopie* die Passphrase schon vor dem Update, denn der Neustart sperrt die Kopie. Ist noch keine eingerichtet, richte sie ein und bewahre die Passphrase sicher auf; bis dahin ruht der Abgleich. Hast du mehrere lokale Zielserver, klicke auf „Weg prüfen“.
+- **Dienste, die von außen mit deiner Domäne senden:** Richte für sie SPF und DKIM ein, sonst hält das Gateway ihre Mails an.
+- **Mit Hub-Anbindung:** Stimme den neuen Bedingungen zu, sobald der Hinweis erscheint. Bis dahin sind neue kostenpflichtige Vorgänge gesperrt, der Mailfluss läuft weiter.
+- **Modus Graph++:** Erscheint die Aufgabe „Fehlende Berechtigungen der Gateway-App erteilen“, melde dich dort einmal als Administrator an.
+- **Graph-only und Graph++:** Erscheint die Aufgabe „Nicht mehr gebrauchten Eingangs-Connector entfernen“, entferne ihn dort.
+- **Kostenpflichtige Zertifikate über den Hub:** Prüfe unter *Einstellungen → Lizenz & Konto*, ob eine Karte hinterlegt ist.
+- **Warteschlange in Graph-only und Graph++:** Stelle Mails mit dem Grund „von Exchange zurückgekommen“ dort zu. Sie gehen jetzt hinaus.
+- **Aufgabe „Gateway-Name passt nicht zu den Objekten in Exchange“:** Trag den Namen ein, den sie nennt.
+- **Aufgabe „Ausnahmen im Mailfluss sind ohne Wirkung“:** Entferne die genannten Ausnahmen.
+- **„Selbsterstellte Desktop-Signaturen entfernen“ war eingeschaltet:** Bitte die Mitarbeiter, ihre eigene Signatur in Outlook am PC zu löschen.
+- **Betriebsart „Nur Add-in“:** Prüfe unter *Einstellungen → Signatur* die Auswahl unter „Interne Mails“.
+- **Mail-Routing mit dem Ziel „direkt“:** Sieh nach, ob an einer Regel „wirkt noch nicht“ steht.
+- **`#privat` genutzt:** Nimm für diese Mails `#nogw`.
+- **Eigene `docker-compose.yml`:** Ergänze am Gateway-Dienst `stop_grace_period: 40s`.
+- **Regel in Exchange oder Outlook auf „Signatur nicht bestätigt“:** Der Vermerk im Betreff heißt jetzt „Absender nicht bestätigt“. Stell die Regel um.
+- **Eigene Fassungen der Nachrichtentexte:** Sieh dir unter *Signaturen → Nachrichten an Postfachinhaber und externe Empfänger* die neuen Texte an. Eine eigene Fassung von „Zustimmung erbeten“ sagt sonst nichts von der Verlängerung.
+- **Eigene Anleitungen für Mitarbeiter:** Mehrere Mails haben neue Betreffzeilen, und angehaltene Mails melden sich mit „Nicht zugestellt: …“.
+- **IT-Kontakt:** Trag ihn unter *Einstellungen → IT-Kontakt für Mitarbeiter* ein.
+- **Empfohlen:** Schränke unter *Einrichtung → Zugriff der App auf Postfächer* den Zugriff ein. Bis Exchange das anwendet, vergehen 30 Minuten bis gut 3 Stunden.
+
 ## v1.17.228 — 2026-12-28 — Neuer Schlüssel für die Signatur der Releases
 
 - **Releases ab v1.18.0 tragen eine Signatur mit einem neuen Schlüssel.** Das Update legt ihn auf dem Host ab (`tools/release-schluessel.pem`), der Update-Dienst prüft damit fertige Abbilder und Offline-Pakete.
@@ -586,7 +653,7 @@ Wer in Outlook eine gesendete Mail über „Erneut senden“ an andere Empfänge
 - **Geändert:** Mails und Seiten für Mitarbeiter duzen jetzt durchgehend und kommen ohne Fachwörter aus. Statt „S/MIME-Zertifikat läuft in 12 Tagen ab“ steht dort „Deine digitale Unterschrift läuft in 12 Tagen ab“. Kam eine Mail nicht an, beginnt der Betreff mit „Nicht angekommen:“, und im Text steht, was zu tun ist. Externe Empfänger werden weiter gesiezt.
 - **Portal:** Die Hinweismail an Externe nennt den Betreff der geschützten Nachricht nicht mehr, denn er stand dort ungeschützt. In einer eigenen Fassung des Texts bleibt der Platzhalter `{{ betreff }}` möglich.
 - **Meine Signatur und Outlook-Add-in:** Ganz oben steht, wie man eine Mail vertraulich sendet und dass der Betreff nicht geschützt ist. Der Reiter „S/MIME“ heißt „Geschützte Mails“.
-- **Neu ist die Seite `/self/hilfe`:** Sie erklärt Mitarbeitern in Alltagssprache die Signatur, geschützte Mails und welche Nachrichten von dir kommen. Sie ist ohne Anmeldung lesbar und enthält keine Daten. Den Link findest du unter *Postfächer → Selbstbedienung der Mitarbeiter*.
+- **Neu: Hilfeseite für Mitarbeiter.** Die Seite `/self/hilfe` erklärt Mitarbeitern in Alltagssprache die Signatur, geschützte Mails und welche Nachrichten von dir kommen. Sie ist ohne Anmeldung lesbar und enthält keine Daten. Den Link findest du unter *Postfächer → Selbstbedienung der Mitarbeiter*.
 
 **Zu tun:** Hast du einen Nachrichtentext selbst angepasst, bleibt er unverändert. Eine Aufgabe weist dich darauf hin, dass es einen neuen mitgelieferten Text gibt: Vergleiche beide unter *Signaturen → Vorlagen*. Gib deinen Mitarbeitern den Link zu `/self/hilfe`, bevor die ersten neuen Mails kommen, sonst halten sie die ungewohnten Texte womöglich für Betrug.
 
@@ -837,7 +904,7 @@ Betrifft dich nur, wenn du für interne Mails eine eigene Signatur zugeordnet ha
 
 ## v1.17.129 — 2026-12-23 — Änderungsprotokoll: wer hat wann was geändert
 
-- **Neu unter Protokolle → Änderungen:** Jede Änderung an Einstellungen, Postfächern, Signaturen, Regeln, Zertifikaten, Routing und Notbetrieb steht dort mit Konto, IP-Adresse und Zeitpunkt. Bei Einstellungen, Postfächern, SMTP-Geräten und Sende-Identitäten siehst du den alten und den neuen Wert, bei Aktionen in Microsoft 365 auch, wenn sie nicht gelangen.
+- **Neu: Änderungsprotokoll.** Unter *Protokolle → Änderungen* steht jede Änderung an Einstellungen, Postfächern, Signaturen, Regeln, Zertifikaten, Routing und Notbetrieb mit Konto, IP-Adresse und Zeitpunkt. Bei Einstellungen, Postfächern, SMTP-Geräten und Sende-Identitäten siehst du den alten und den neuen Wert, bei Aktionen in Microsoft 365 auch, wenn sie nicht gelangen.
 - Anmeldungen an der Verwaltung und am Notfall-Postfach stehen ebenfalls darin. Abgewiesene Versuche zählen in einer Zeile hoch.
 - Kennwörter, Schlüssel und Zugangsdaten sind immer verdeckt. Du siehst nur, dass sie gesetzt, geändert oder entfernt wurden.
 - Was das Gateway von selbst ändert, etwa ein erneuertes Zertifikat, steht unter „System“.

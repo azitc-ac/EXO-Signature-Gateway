@@ -24,6 +24,8 @@ AB_VERSION = (1, 10, 80)
 
 # „Zu tun“ jenseits von „nichts“, das keine Aufgabe tragen KANN — mit Grund.
 OHNE_AUFGABE: dict[str, str] = {
+    "1.18.0": "Zusammenfassung des Stabil-Release: jeder Punkt hat seine Aufgabe bzw. seinen "
+              "Grund schon in der Einzelfassung",
     "1.17.224": "eine Wahl des Betreibers; ob er den Betreff in der Portal-Mail haben will, kann keine Prüfung wissen",
     "1.17.223": "nur ein Hinweis, wie ältere Einträge im Änderungsprotokoll zu lesen sind; mit dem Aktualisieren ist es erledigt",
     "1.17.221": "ob ein Mitarbeiter in Outlook selbst signiert, weiß das Gateway erst bei der Mail; dann bekommt der Absender den Weg genannt",
