@@ -282,6 +282,14 @@ def test_verwaltungsmails_maskieren_fremdtext(monkeypatch, aufruf):
     assert "&amp;lt;" not in html, "doppelt maskiert"
 
 
+def test_abgelehnte_bestellung_nennt_die_rueckzahlung(monkeypatch):
+    """Ein Guthaben gibt es nicht: Bezahlt wird je Bestellung, zurück geht der Betrag auf das Zahlungsmittel."""
+    g = _abfangen(monkeypatch, NOTIFICATION_RECIPIENTS=["admin@x.example"])
+    notification.send_hub_cert_rejected("a@b.example", "Muster", "Grund")
+    assert "Ein eingezogener Betrag geht auf dasselbe Zahlungsmittel zurück." in g[0]["html"]
+    assert "Prepaid" not in g[0]["html"] and "Guthaben" not in g[0]["html"]
+
+
 # ── Antwort aus dem Portal ───────────────────────────────────────────────────
 
 def _antwort(text="Danke, passt so.\nGruss", name="Max Muster", anhaenge=None):
