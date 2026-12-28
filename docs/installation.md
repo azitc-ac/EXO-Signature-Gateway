@@ -467,7 +467,9 @@ lege alle drei Dateien in einen Ordner.
 
 Linux (openssl ab 3.0), mit dem öffentlichen Schlüssel aus
 [`tools/release-schluessel.pem`](../tools/release-schluessel.pem)
-(SHA-256 der Datei: `179cace2ea28e13453b3a5025c16667273f31a89acb7393c4b65c598048f6dac`):
+(SHA-256 der Datei: `ffda5468ded29f1e37dfd42bbd5177fdb023e3fd033875c79fa575f40cdb2e1e`). Er gilt ab v1.18.0.
+Archive bis v1.17.1 prüfst du mit dem [bisherigen Schlüssel](https://github.com/azitc-ac/EXO-Signature-Gateway/blob/v1.17.1/tools/release-schluessel.pem)
+(SHA-256: `179cace2ea28e13453b3a5025c16667273f31a89acb7393c4b65c598048f6dac`):
 
 ```bash
 base64 -d SHA256SUMS.sig > SHA256SUMS.bin

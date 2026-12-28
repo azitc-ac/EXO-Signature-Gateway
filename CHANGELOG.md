@@ -5,6 +5,13 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.228 — 2026-12-28 — Neuer Schlüssel für die Signatur der Releases
+
+- **Releases ab v1.18.0 tragen eine Signatur mit einem neuen Schlüssel.** Das Update legt ihn auf dem Host ab (`tools/release-schluessel.pem`), der Update-Dienst prüft damit fertige Abbilder und Offline-Pakete.
+- **Prüfst du Archive von Hand,** nimm ab v1.18.0 den neuen Schlüssel. Archive bis v1.17.1 bleiben mit dem bisherigen gültig. Beide Fingerabdrücke stehen in der [Installationsanleitung](docs/installation.md#release-archiv-selbst-prüfen-optional).
+
+**Zu tun:** Nichts.
+
 ## v1.17.227 — 2026-12-28 — Debian 12: Anleitung zum Umstieg auf Debian 13
 
 - **Einstellungen → Betrieb:** Der Hinweis zur Unterstützung von Debian 12 führt jetzt zu einer Anleitung: vorher sichern, umsteigen, prüfen, zurück. Auf arm64-VMs in der Cloud ist vor dem Neustart ein zusätzlicher Schritt nötig, sonst startet der Rechner womöglich nicht mehr.
