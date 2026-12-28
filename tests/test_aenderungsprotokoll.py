@@ -379,7 +379,7 @@ def test_name_eines_bezugswegs(monkeypatch):
     monkeypatch.setattr(ca_backends.registry, "get_backend", lambda n, _echt=ca_backends.get_backend: Hub() if n == "hub:certum_test" else _echt(n))
     assert ca_backends.weg_name("hub:certum_test") == "Certum Test über den Hub"
     assert ca_backends.weg_name("gibt_es_nicht") == "gibt_es_nicht", "nie einen anderen Weg nennen"
-    assert ca_backends.weg_name("assisted_manual") == "Selbst besorgen und hochladen" and ca_backends.weg_name("") == "keiner"
+    assert ca_backends.weg_name("assisted_manual") == "Anderweitig besorgen und hier hochladen" and ca_backends.weg_name("") == "keiner"
 
 
 def test_einwilligung_mit_stand_vorher_und_nachher(bezugswege, monkeypatch):

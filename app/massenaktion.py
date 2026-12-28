@@ -29,7 +29,7 @@ G_NICHT_BEREIT = "Exchange hat das Postfach noch nicht erfasst"
 G_FEST = "durch eine Gruppe festgelegt"
 G_NICHTS = "nichts zu ändern"
 G_OHNE_SMIME = "S/MIME ist aus"
-G_BESTELLT_NICHT = "Zertifikat wird selbst besorgt, nichts zu erneuern"
+G_BESTELLT_NICHT = "Zertifikat wird anderweitig besorgt, nichts zu erneuern"
 
 
 def _zeile(z: dict, **felder) -> dict:

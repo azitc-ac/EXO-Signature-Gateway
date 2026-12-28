@@ -8,7 +8,7 @@ import settings_store
 import smime_store
 
 ADRESSE = "max@firma.at"
-WEGE = [{"name": "assisted_manual", "label": "Selbst besorgen", "auto": False, "ready": True, "liest_postfach": False},
+WEGE = [{"name": "assisted_manual", "label": "Anderweitig besorgen und hier hochladen", "auto": False, "ready": True, "liest_postfach": False},
         {"name": "castle_acme", "label": "CASTLE", "auto": True, "ready": True, "liest_postfach": True},
         {"name": "castle_acme_staging", "label": "Testserver", "auto": True, "ready": True, "liest_postfach": True},
         {"name": "hub:a", "label": "Anbieter A", "auto": True, "ready": True, "hub": True, "umgebung": "prod",

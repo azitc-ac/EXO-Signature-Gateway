@@ -19,7 +19,7 @@ class AssistedManualBackend(CABackend):
         return "assisted_manual"
 
     def get_label(self) -> str:
-        return "Selbst besorgen und hochladen"
+        return "Anderweitig besorgen und hier hochladen"
 
     def can_auto_renew(self) -> bool:
         return False

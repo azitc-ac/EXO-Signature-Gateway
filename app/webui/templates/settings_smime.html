@@ -23,7 +23,7 @@
   <div class="settings-row">
     <label for="auto-enroll-weg">So kommen neue Postfächer zu ihrem Zertifikat</label>
     <div class="settings-control">
-      {# Ohne Eintrag gilt „selbst besorgen“ (ca_backends.bezugsweg). Das steht auch da, wenn der gespeicherte Weg
+      {# Ohne Eintrag gilt „anderweitig besorgen“ (ca_backends.bezugsweg). Das steht auch da, wenn der gespeicherte Weg
          gerade nicht wählbar ist: Sonst zeigte der Browser den ersten Weg der Liste an, womöglich einen
          kostenpflichtigen, und ein Speichern machte ihn still zur Vorgabe. #}
       {% set _bekannt = enroll_wege | map(attribute='name') | list %}
@@ -31,7 +31,7 @@
         {% for g in weg_gruppen if g.wege or g.art == 'selbst' %}
         <optgroup label="{{ g.titel }}">
           {% if g.art == 'selbst' %}
-          <option value="" {% if s.SMIME_AUTO_ENROLL_CA not in _bekannt %}selected{% endif %}>Selbst besorgen und hochladen</option>
+          <option value="" {% if s.SMIME_AUTO_ENROLL_CA not in _bekannt %}selected{% endif %}>Anderweitig besorgen und hier hochladen</option>
           {% endif %}
           {% for b in g.wege %}
           <option value="{{ b.name }}"
@@ -48,7 +48,7 @@
     <li><strong>Kaufen</strong> (empfohlen für Post nach außen): Der Preis je Zertifikat steht beim Anbieter in der Liste.
       {% if not (weg_gruppen | selectattr('art', 'equalto', 'kaufen') | first).wege %}Derzeit ist kein Anbieter bereit; du richtest ihn unten unter <a href="#zertifikatskatalog">Zertifikatsbezug</a> ein.{% endif %}</li>
     <li><strong>CASTLE</strong>: kostenlos und automatisch. Empfänger müssen dem Aussteller erst vertrauen, stimme dich vorher mit ihnen ab.</li>
-    <li><strong>Selbst besorgen und hochladen</strong>: Du oder der Postfachinhaber lädt ein vorhandenes Zertifikat hoch.</li>
+    <li><strong>Anderweitig besorgen und hier hochladen</strong>: Du oder der Postfachinhaber lädt ein vorhandenes Zertifikat hoch.</li>
     <li><strong>Eigenes DigiCert-Konto</strong>: Das Gateway bestellt, abgerechnet wird direkt mit DigiCert. Den Schlüssel dafür trägst du unten unter <a href="#digicert">DigiCert-Direktanbindung</a> ein.</li>
     <li><strong>Testserver</strong>: nur zum Ausprobieren, die Zertifikate sind nicht vertrauenswürdig.</li>
   </ul>

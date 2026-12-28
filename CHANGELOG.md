@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.243 — 2026-12-28 — Bezugsweg heißt „Anderweitig besorgen und hier hochladen“
+
+- **S/MIME, Bezugsweg für Zertifikate:** Aus „Selbst besorgen und hochladen“ wird „Anderweitig besorgen und hier hochladen“. Das Zertifikat kommt von woanders, hochgeladen wird es im Gateway. Am Ablauf ändert sich nichts.
+
+**Zu tun:** Nichts.
+
 ## v1.17.242 — 2026-12-28 — Veralteter Add-in-Code: welches Postfach, welches Gerät
 
 - **Einstellungen → Signatur:** Der Hinweis „Postfach mit veraltetem Add-in-Code“ nennt jetzt die E-Mail-Adresse. Bisher stand dort bei den meisten Postfächern nur die Kennung aus Exchange.

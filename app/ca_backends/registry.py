@@ -57,7 +57,7 @@ def bezugsweg(user_cfg: dict | None) -> str:
 
     Eigener Eintrag (CA_USER_CONFIG[...]["backend"]) vor der Vorgabe
     „So kommen neue Postfächer zu ihrem Zertifikat“ (SMIME_AUTO_ENROLL_CA), sonst
-    „Selbst besorgen und hochladen“. Die Vorgabe zählt nur, wenn es den Weg gibt und er
+    „Anderweitig besorgen und hier hochladen“. Die Vorgabe zählt nur, wenn es den Weg gibt und er
     selbst bestellen kann — ein Weg, der nicht automatisch bestellt, wäre als
     Vorgabe für „Zertifikat bestellen“ eine Sackgasse.
 
@@ -208,5 +208,5 @@ def weg_name(weg: str) -> str:
     if not weg:
         return "keiner"
     b = get_backend(weg)
-    name = b.get_kurzname() if b.get_name() == weg else ""          # unbekannter Weg fiele still auf „selbst besorgen“
+    name = b.get_kurzname() if b.get_name() == weg else ""          # unbekannter Weg fiele still auf „anderweitig besorgen“
     return (name or weg) + (" über den Hub" if name and weg.startswith("hub:") else "")

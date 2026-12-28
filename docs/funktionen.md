@@ -157,7 +157,7 @@ Das Gateway überwacht Zertifikatsablaufdaten und kann Erneuerungen anstoßen. J
 
 | Bezugsweg | Typ | Beschreibung |
 |---|---|---|
-| **Selbst besorgen und hochladen** | manuell | Benutzer erhält E-Mail mit Link zum Portal der Zertifizierungsstelle und Link zum Hochladen |
+| **Anderweitig besorgen und hier hochladen** | manuell | Benutzer erhält E-Mail mit Link zum Portal der Zertifizierungsstelle und Link zum Hochladen |
 | **CASTLE (RFC 8823)** | vollautomatisch | ACME-Auftrag wird automatisch platziert, Zertifikat wird ohne Benutzerinteraktion importiert |
 
 ### CASTLE ACME – Ablauf
