@@ -112,7 +112,9 @@ def test_automatisch_erneuern_nennt_beide_tage(seite, postfach, monkeypatch, bre
     """Der Hinweis steht schon vor dem Einschalten da, die Tage kommen mit dem Haken."""
     tag = _zertifikat(monkeypatch, 90)
     pg = _offen(seite, breite=breite)
-    assert "Angekündigt wird 28 Tage vor Ablauf, bestellt 14 Tage davor" in pg.inner_text(".lc-auto-opts")
+    hinweis = pg.inner_text(".lc-auto-opts")
+    assert "Automatisch bestellt wird 14 Tage vor Ablauf" in hinweis and "angekündigt 14 Tage vor der Bestellung" in hinweis
+    assert "jetzt schon ein neues Zertifikat, klicke oben auf „Zertifikat bestellen“" in hinweis
     zeile = pg.locator(".lc-next-renewal")
     assert not zeile.is_visible()
     pg.check(".lc-auto-renew")

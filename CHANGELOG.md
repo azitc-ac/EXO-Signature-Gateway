@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.244 — 2026-12-28 — Hinweis bei „Automatisch erneuern“ klarer
+
+- **S/MIME, je Postfach unter „…“:** Der Hinweis nennt den Weg zu einem neuen Zertifikat vor dem Ablauf: „Zertifikat bestellen“. „Automatisch erneuern“ bestellt erst kurz vor dem Ablauf; wie viele Tage vorher, steht dabei.
+
+**Zu tun:** Nichts.
+
 ## v1.17.243 — 2026-12-28 — Bezugsweg heißt „Anderweitig besorgen und hier hochladen“
 
 - **S/MIME, Bezugsweg für Zertifikate:** Aus „Selbst besorgen und hochladen“ wird „Anderweitig besorgen und hier hochladen“. Das Zertifikat kommt von woanders, hochgeladen wird es im Gateway. Am Ablauf ändert sich nichts.

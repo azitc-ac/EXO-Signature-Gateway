@@ -279,7 +279,7 @@ async def smime_page_v2(request: Request, user: str = Depends(_require_admin)):
             "weg_gruppen": _ca.weg_gruppen(backends),
             "widerruf_gruende": {k: v[1] for k, v in __import__("acme_state").WIDERRUF_GRUENDE.items()},
             "ca_user_config": settings_store.get("CA_USER_CONFIG") or {},
-            "bestelltage": _bestelltage, "bestelltage_text": texte.zahl(_bestelltage, "Tag", "Tage"), "vorlauf": _ev.VORLAUF,
+            "bestelltage_text": texte.zahl(_bestelltage, "Tag", "Tage"), "vorlauf": _ev.VORLAUF,
             "einwilligungen": {em: __import__("einwilligung").zustand(em) for em in all_emails},
             # Hybrid-Nutzer ohne Anbindung an Exchange lokal: Bezugswege, die das
             # Postfach lesen (CASTLE, Hub), sind gesperrt — mit Grund am Knopf.
