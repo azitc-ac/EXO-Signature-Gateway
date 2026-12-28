@@ -16,6 +16,7 @@ def postfaecher(lage, monkeypatch):  # noqa: F811
     monkeypatch.setattr(exo_mailboxes, "mit_hybrid", lambda *_a: [dict(m) for m in liste])
     monkeypatch.setitem(mb._zeilen_cache, "daten", None)      # hängt an der Fassung der Einstellungen, die der Aufbau umgeht
     monkeypatch.setitem(mb._zeilen_cache, "bis", 0.0)
+    settings_store._revision += 1      # eine noch laufende ältere Abfrage legt ihr Ergebnis sonst als gültig ab
     monkeypatch.setitem(settings_store._data, "ADMIN_USERS", [{"upn": EMAIL, "role": "admin"}])
 
     async def wege():

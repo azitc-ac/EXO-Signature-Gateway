@@ -120,8 +120,11 @@ def seite(browser, server, monkeypatch):
     monkeypatch.setattr(sso, "_noch_gueltig", lambda p: True)
     keks = sso.create_session_cookie("chefin@example.org", role=sso.ROLE_ADMIN)
 
+    offen = []
+
     def oeffnen(pfad, breite=393, hoehe=850, thema="light", vorher=None):
         ctx = browser.new_context(viewport={"width": breite, "height": hoehe})
+        offen.append(ctx)
         ctx.add_cookies([{"name": sso.SESSION_COOKIE, "value": keks,
                           "domain": "127.0.0.1", "path": "/"}])
         pg = ctx.new_page()
@@ -133,7 +136,9 @@ def seite(browser, server, monkeypatch):
         pg.wait_for_timeout(400)
         return pg
 
-    return oeffnen
+    yield oeffnen
+    for ctx in offen:            # eine offene Seite fragt sonst im nächsten Test weiter ab
+        ctx.close()
 
 
 # ── Ankreuzfelder stehen neben ihrer Beschriftung ────────────────────────────
