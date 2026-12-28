@@ -67,12 +67,19 @@ def test_portal_nachricht_vorgabe_traegt_link_absender_und_frist(monkeypatch):
     m = g[0]
     assert m["to"] == "max@partner.example"
     assert m["sender"] == "erika@example.org"           # aus dem Absenderpostfach
-    assert m["subject"] == "Verschlüsselte Nachricht von Erika Muster"
-    assert "Vertrag" not in m["html"], "der Betreff ist vertraulich, die Hinweismail nicht"
+    assert m["subject"] == "Verschlüsselte Nachricht von Erika Muster: Vertrag"
+    assert "Betreff: <strong>Vertrag</strong>" in re.sub(r"<(/?)b>", r"<\1strong>", m["html"])
     assert 'href="https://p.example/portal/m/abc"' in m["html"]
     assert "Erika Muster &lt;erika@example.org&gt;" in m["html"]
     assert "30 Tage" in m["html"]
     assert "nichts installieren" in m["html"]
+
+
+def test_ohne_betreff_bleibt_keine_leere_angabe(monkeypatch):
+    g = _abfangen(monkeypatch)
+    _portal(subject="")
+    assert g[0]["subject"] == "Verschlüsselte Nachricht von Erika Muster"
+    assert "Betreff:" not in g[0]["html"]
 
 
 def test_zugangscode_satz_folgt_der_einstellung(monkeypatch):
@@ -90,17 +97,18 @@ def test_zugangscode_satz_folgt_der_einstellung(monkeypatch):
 def test_fremdtext_wird_maskiert_betreff_aber_nicht(monkeypatch):
     """Betreff und Absendername kommen aus der Originalmail, also von aussen."""
     g = _abfangen(monkeypatch)
-    _portal(sender_name="<script>x</script> & Co")
+    _portal(sender_name="<script>x</script> & Co", subject="<img src=x> & {{ link }}")
     assert "<script>" not in g[0]["html"]
     assert "&lt;script&gt;x&lt;/script&gt; &amp; Co" in g[0]["html"]
     assert "&amp;lt;" not in g[0]["html"], "doppelt maskiert"
-    assert g[0]["subject"] == "Verschlüsselte Nachricht von <script>x</script> & Co"
+    assert "<img src=x>" not in g[0]["html"]
+    assert g[0]["subject"] == "Verschlüsselte Nachricht von <script>x</script> & Co: <img src=x> & {{ link }}"
 
 
 def test_ohne_namen_steht_die_adresse(monkeypatch):
     g = _abfangen(monkeypatch)
     _portal(sender_name="")
-    assert g[0]["subject"] == "Verschlüsselte Nachricht von erika@example.org"
+    assert g[0]["subject"] == "Verschlüsselte Nachricht von erika@example.org: Vertrag"
 
 
 # ── Zugangscode und Lesebestätigung ──────────────────────────────────────────
@@ -147,8 +155,6 @@ def test_jede_vorlage_rendert_mit_ihren_beispielwerten():
         betreff, html = usermail.rendern(k, **usermail.beispielwerte(k))
         assert betreff and html, k
         for wert in v["beispiel"].values():
-            if (k, wert) == ("portal_notification", v["beispiel"]["betreff"] if k == "portal_notification" else None):
-                continue                        # wählbar, in der Vorgabe absichtlich nicht benutzt (vertraulich)
             if (k, wert) in ((k, v["beispiel"].get("gueltig_bis")), ("portal_reply", v["beispiel"].get("betreff"))) or (
                     k == "cert_pending" and wert == v["beispiel"]["ca"]):
                 continue                        # nur in eigenen Fassungen bzw. im anderen Zweig der Vorgabe

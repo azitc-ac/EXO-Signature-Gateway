@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.224 — 2026-12-28 — Portal-Mail nennt wieder den Betreff
+
+- **E-Mail-Portal:** Die Mail „Verschlüsselte Nachricht von …“ an externe Empfänger nennt wieder den Betreff der Nachricht, wie bis v1.17.157. So erkennt der Empfänger, worum es geht. Der Betreff ist damit so wenig geschützt wie beim Verschlüsseln mit S/MIME, dort steht er ebenfalls offen in der Mail. Text und Anhänge liegen weiter nur im Portal.
+
+**Zu tun:** Nur wenn der Betreff nicht in der Portal-Mail stehen soll: Nimm `{{ betreff }}` unter *Signaturen → Vorlagen* aus der Nachricht „E-Mail-Portal: verschlüsselte Nachricht bereit“, im Betreff und im Text. Eigene Fassungen bleiben unverändert.
+
 ## v1.17.223 — 2026-12-27 — Änderungsprotokoll: keine Einträge mehr ohne gültigen Link oder Sitzung
 
 - **Sicherheit:** Das Änderungsprotokoll nahm auch Aufrufe ohne Anmeldung auf, die nichts bewirkt hatten, etwa mit einem ungültigen Link zur Einwilligung oder ein Abmelden ohne Sitzung. So konnten falsche Einträge entstehen und das Protokoll füllen. Betroffen sind die Fassungen ab Einführung des Änderungsprotokolls. Zugang, Rechte und Zertifikate waren nicht betroffen.

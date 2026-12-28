@@ -29,12 +29,9 @@ def test_nachrichten_an_mitarbeiter(k):
     assert not TECHNIK.search(m["betreff"]), m["betreff"]
 
 
-def test_nachrichten_an_externe_siezen_und_verraten_den_betreff_nicht():
+def test_nachrichten_an_externe_siezen():
     for k in ("portal_notification", "portal_otp"):
         assert SIEZT.search(_text(str(template_builder.render_html(usermail.standard_meta(k)))))
-    betreff, html = usermail.rendern("portal_notification", **{**usermail.beispielwerte("portal_notification"),
-                                                               "betreff": "Gehalt Frau Muster"})
-    assert "Gehalt" not in betreff + str(html), "der Betreff ist vertraulich und stünde offen in der Hinweismail"
 
 
 def _ndr_texte() -> list[str]:
