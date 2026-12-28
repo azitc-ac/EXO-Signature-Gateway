@@ -279,6 +279,25 @@ def _build_pkcs7(
     return content_info
 
 
+def _signatur_passt(cert_pem: bytes, signatur: bytes, digest: bytes) -> bool:
+    """Prüft wie der Empfänger, bevor die Mail hinausgeht: Gehört die Signatur zum beigelegten Zertifikat?"""
+    from cryptography import x509
+    from cryptography.exceptions import InvalidSignature
+    from cryptography.hazmat.primitives import hashes
+    from cryptography.hazmat.primitives.asymmetric import ec, padding
+    from cryptography.hazmat.primitives.asymmetric.utils import Prehashed
+    pub = x509.load_pem_x509_certificate(cert_pem).public_key()
+    vorab = Prehashed(hashes.SHA256())
+    try:
+        if isinstance(pub, ec.EllipticCurvePublicKey):
+            pub.verify(signatur, digest, ec.ECDSA(vorab))
+        else:
+            pub.verify(signatur, digest, padding.PKCS1v15(), vorab)
+        return True
+    except InvalidSignature:
+        return False
+
+
 # ── Public API ────────────────────────────────────────────────────────────────
 
 async def sign_smime_keyvault(
@@ -286,6 +305,7 @@ async def sign_smime_keyvault(
     sender_email: str,
     cert_pem: bytes,
     kette_pem: bytes = b"",
+    version: str | None = None,
 ) -> bytes | None:
     """
     Sign an email message using Azure Key Vault.
@@ -294,6 +314,7 @@ async def sign_smime_keyvault(
     message_bytes: the full RFC 2822 message (as would be passed to openssl smime -sign)
     sender_email:  used to look up the key in Key Vault
     cert_pem:      PEM-encoded signer certificate
+    version:       Schlüsselversion zu diesem Zertifikat (keyvault.version_zum_zertifikat)
     """
     import keyvault
     import loop_detector
@@ -322,12 +343,15 @@ async def sign_smime_keyvault(
     key_type = _get_cert_key_type(cert_der)
     kv_algo = "ES256" if key_type == "EC" else "RS256"
     try:
-        kv_sig = await keyvault.sign(sender_email, digest_to_sign, algorithm=kv_algo)
+        kv_sig = await keyvault.sign(sender_email, digest_to_sign, algorithm=kv_algo, version=version)
     except Exception as exc:
         log.error("cms_sign: Key Vault sign failed for %s: %s", sender_email, exc)
         return None
     if key_type == "EC":
         kv_sig = _ec_raw_to_der_sig(kv_sig)
+    if not _signatur_passt(cert_pem, kv_sig, digest_to_sign):
+        log.error("cms_sign: Signatur aus dem Key Vault passt nicht zum Zertifikat von %s, sie wird nicht verwendet", sender_email)
+        return None
 
     # 5. Build PKCS#7 DER structure
     try:
