@@ -652,9 +652,11 @@ async def _eine_bestellung(adresse: str, provider_id: str,
         # ⚠️ Der Zustimmungsbeleg MUSS mit. Ohne ihn lehnt die Gegenstelle bei
         # jedem Anbieter mit Bedingungen ab — jede Bestellung eines Sammellaufs
         # einzeln und erst nach dem Start.
-        await backend.initiate_renewal(
-            adresse, cfg, extra={"ca_terms_accepted_at": ca_terms_accepted_at,
-                                 "sammel_id": sammel_id})
+        import zertifikat_herkunft
+        with zertifikat_herkunft.als(zertifikat_herkunft.SAMMEL):
+            await backend.initiate_renewal(
+                adresse, cfg, extra={"ca_terms_accepted_at": ca_terms_accepted_at,
+                                     "sammel_id": sammel_id})
         _automatisch_erneuern(adresse, provider_id)
         return {"email": adresse, "ok": True, "grund": ""}
     except Exception as exc:

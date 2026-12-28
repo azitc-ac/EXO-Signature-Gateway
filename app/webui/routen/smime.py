@@ -41,6 +41,7 @@ import portal_store
 import settings_store
 import smime_store as _smime_store
 import texte
+import zertifikat_herkunft
 from ca_backends.base import pruefung_text
 
 from webui.deps import self_service_rolle
@@ -81,10 +82,9 @@ async def api_smime_upload(
     import smime_store
     p12_bytes = await p12_file.read()
     try:
-        info = smime_store.store_p12_slot(email.lower().strip(), p12_bytes, password, andere_adresse=trotzdem == "1")
+        with zertifikat_herkunft.als(zertifikat_herkunft.HOCHGELADEN):
+            info = smime_store.store_p12_slot(email.lower().strip(), p12_bytes, password, andere_adresse=trotzdem == "1")
         log.info("S/MIME cert uploaded for %s by %s (slot %s)", email, user, info.get("slot_id"))
-        aenderungsprotokoll.merke("Zertifikate", "S/MIME-Zertifikat hochgeladen", f"{email.lower().strip()} · ausgestellt für "
-                                  f"{info.get('subject') or '?'}, gültig bis {info.get('expiry') or '?'}")
         return JSONResponse({"ok": True, "info": info})
     except (smime_store.AndereAdresse, smime_store.Abgelaufen) as exc:
         return JSONResponse({"ok": False, "andere_adresse": exc.adressen, "error": str(exc)}, status_code=409)
@@ -600,7 +600,8 @@ async def api_smime_selfservice_upload(
         raise HTTPException(403, "Link abgelaufen oder ungültig")
     try:
         p12_bytes = await p12_file.read()
-        info = smime_store.store_p12_slot(email, p12_bytes, password)
+        with zertifikat_herkunft.als(zertifikat_herkunft.UEBER_LINK):
+            info = smime_store.store_p12_slot(email, p12_bytes, password)
         log.info("Self-service cert upload for %s (slot %s)", email, info.get("slot_id"))
         if settings_store.get("NOTIFY_CERT_RENEWAL") is not False:
             await asyncio.to_thread(notification.send_cert_renewal_success, email, info)
@@ -675,7 +676,8 @@ async def api_acme_initiate(request: Request, email: str, user: str = Depends(_r
         return JSONResponse({"ok": True, "resumed": True})
 
     try:
-        await backend.initiate_renewal(email, ca_cfg, extra=body)
+        with zertifikat_herkunft.als(zertifikat_herkunft.VON_HAND):
+            await backend.initiate_renewal(email, ca_cfg, extra=body)
         log.info("ACME renewal initiated for %s by %s (%s)", email, user, backend_name)
         # Kam der Weg aus der Vorgabe, am Postfach festhalten: Verlängerung und
         # Anzeige sollen später denselben Weg sehen, auch wenn die Vorgabe wechselt.
@@ -831,8 +833,11 @@ async def einwilligung_antwort(request: Request, token: str):
                         eintrag["backend"] = weg
                         alle[email] = eintrag
                 settings_store.aendern("CA_USER_CONFIG", _weg_ergaenzen)
-            await _ca.get_backend(cfg.get("backend") or weg).initiate_renewal(
-                email, cfg, extra={"ca_terms_accepted_at": a.get("terms_at", "")})
+            # Hat die Verlängerung gefragt, ist es weiter eine automatische Erneuerung, nur einen Tag später.
+            with zertifikat_herkunft.als(zertifikat_herkunft.AUTOMATISCH if a.get("von") == "verlaengerung"
+                                         else zertifikat_herkunft.NACH_ZUSTIMMUNG):
+                await _ca.get_backend(cfg.get("backend") or weg).initiate_renewal(
+                    email, cfg, extra={"ca_terms_accepted_at": a.get("terms_at", "")})
             log.info("Bestellung nach Zustimmung des Inhabers gestartet: %s (%s)", email, weg)
         except Exception as exc:                          # noqa: BLE001
             log.error("Bestellung nach Zustimmung für %s gescheitert: %s", email, exc)

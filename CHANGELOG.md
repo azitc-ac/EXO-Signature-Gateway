@@ -5,6 +5,13 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.231 — 2026-12-28 — Änderungsprotokoll nennt, woher ein Zertifikat kommt
+
+- **Protokolle → Änderungen:** Bei einer Erneuerung stand dort nur „Zertifikat gespeichert“. Jetzt gibt es drei Zeilen: Erneuerung gestartet (mit Anbieter und Ablauf des bisherigen Zertifikats), altes Zertifikat widerrufen (nur bei CASTLE) und Zertifikat gespeichert (mit Aussteller und Ablauf).
+- Jede dieser Zeilen beginnt mit der Herkunft: „Automatische Erneuerung“, „Von Hand bestellt“, „Sammelbestellung“, „Nach Zustimmung des Inhabers bestellt“, „Von Hand hochgeladen“, „Vom Inhaber über den Link hochgeladen“ oder „Aus einer Sicherung eingespielt“. Suchst du nach „Automatische Erneuerung“, siehst du nur, was das Gateway von selbst getan hat.
+
+**Zu tun:** Nichts. Ältere Einträge bleiben, wie sie sind. Bestellungen, die beim Update schon liefen, stehen als „Herkunft unbekannt“ da.
+
 ## v1.17.230 — 2026-12-28 — Interne Signatur hat eigene Haken unter „Quelle der Bausteine“
 
 - **Einstellungen → Signatur → Quelle der Bausteine** hat eine Zeile „Interne Signatur“ mit den Haken Add-in und Gateway, wie Signatur, Banner und Disclaimer. Der Haken „Gateway“ ersetzt den Schalter „Interne Signatur auch ohne Add-in anhängen“.

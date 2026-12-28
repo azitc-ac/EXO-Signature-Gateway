@@ -52,6 +52,8 @@ class DigiCertDirectBackend(CABackend):
         import hub_orders
         if not digicert_client.is_configured():
             raise RuntimeError(self.not_ready_reason())
+        import zertifikat_herkunft
+        zertifikat_herkunft.bestellung_gestartet(email, self.get_kurzname())
         key_pem, csr_pem = _generate_key_and_csr_pem(email)
         result = await digicert_client.order(email, csr_pem.decode())
         if not result.get("ok"):

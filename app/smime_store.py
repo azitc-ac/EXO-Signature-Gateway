@@ -641,6 +641,7 @@ def store_p12_slot(email: str, p12_bytes: bytes, password: str = "", andere_adre
     info = _cert_info(cert, email)
     info["slot_id"] = slot
     info["is_default"] = (default_file.read_text().strip() == slot)
+    _protokoll("Zertifikat gespeichert", email, slot, info)
     return info
 
 
@@ -663,12 +664,26 @@ def import_signing_pem(email: str, cert_pem: bytes, key_pem: bytes) -> None:
         secure_io.write_secret_bytes(slot_dir / "key.pem", key_pem)
     (eigener_ordner(email) / "default").write_text(slot)
     log.info("S/MIME cert imported (config) for %s — slot %s", email, slot)
+    import zertifikat_herkunft
+    with zertifikat_herkunft.als(zertifikat_herkunft.aktuell() or zertifikat_herkunft.IMPORT):
+        _protokoll("Zertifikat gespeichert", email, slot, _cert_info(cert, email))
 
 
-def _protokoll(was: str, email: str, slot_id: str = "") -> None:
-    """Auch Läufe ohne Anfrage (Erneuerung, Hub, CASTLE) stehen so im Änderungsprotokoll."""
+def _protokoll(was: str, email: str, slot_id: str = "", info: dict | None = None) -> None:
+    """Auch Läufe ohne Anfrage (Erneuerung, Hub, CASTLE) stehen so im Änderungsprotokoll, mit ihrer Herkunft."""
     import aenderungsprotokoll
-    aenderungsprotokoll.merke("Zertifikate", was, f"{email} · {slot_id}" if slot_id else email)
+    import zertifikat_herkunft
+    teile = [email, slot_id]
+    if info:
+        teile += [f"Aussteller {info.get('issuer') or '?'}", f"gültig bis {info.get('expiry') or '?'}"]
+        if info.get("fremde_adresse"):
+            teile.append(f"ausgestellt für {info['fremde_adresse']}")
+    aenderungsprotokoll.merke("Zertifikate", zertifikat_herkunft.satz(was), " · ".join(t for t in teile if t))
+
+
+def widerruf_protokollieren(email: str, slot_id: str, vermerkt: bool = True) -> None:
+    """Widerruf vor einer Neuausstellung. Der Knopf „Widerrufen“ hat seine eigene Zeile (aenderungen_routen)."""
+    _protokoll("Altes Zertifikat widerrufen (ersetzt)" + ("" if vermerkt else ", Vermerk gescheitert"), email, slot_id)
 
 
 def set_default_slot(email: str, slot_id: str) -> None:
@@ -962,8 +977,8 @@ def store_pem_slot(email: str, cert_chain_pem: bytes, key_pem: bytes) -> dict:
     # ACME renewals always become the new default
     (user_dir / "default").write_text(slot)
     log.info("S/MIME cert (ACME) stored for %s — slot %s", email, slot)
-    _protokoll("Zertifikat gespeichert", email, slot)
     info = _cert_info(cert, email)
+    _protokoll("Zertifikat gespeichert", email, slot, info)
     info["slot_id"] = slot
     info["is_default"] = True
     return info

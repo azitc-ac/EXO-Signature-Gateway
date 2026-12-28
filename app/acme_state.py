@@ -650,7 +650,9 @@ async def _zertifikat_uebernehmen(order: dict, cert_pem, email: str, fid: str) -
     # Import into smime_store
     import smime_store
     key_pem = order["cert_key_pem"].encode()
-    info = smime_store.store_pem_slot(email, cert_pem, key_pem)
+    import zertifikat_herkunft
+    with zertifikat_herkunft.als(order.get("herkunft") or zertifikat_herkunft.UNBEKANNT):
+        info = smime_store.store_pem_slot(email, cert_pem, key_pem)
     log.info("[acme:%s] cert imported for %s: expiry=%s slot=%s", fid, email, info.get("expiry"), info.get("slot_id"))
 
     # Success notification to admin
@@ -691,9 +693,11 @@ async def _revoke_existing_cert_before_reissue(email: str, client: "AcmeClient",
         if not ist_castle_zertifikat(cert_path):
             continue
         try:
-            await _widerruf_ausfuehren(email, client, fid, cert_path, key_path, reason=4,
-                                       grund="ersetzt", wer="Neuausstellung")
+            if await _widerruf_ausfuehren(email, client, fid, cert_path, key_path, reason=4,
+                                          grund="ersetzt", wer="Neuausstellung"):
+                smime_store.widerruf_protokollieren(email, cert_path.parent.name)
         except Exception as exc:                                # noqa: BLE001
+            smime_store.widerruf_protokollieren(email, cert_path.parent.name, vermerkt=False)
             # Widerrufen, aber nicht vermerkt: Die Neuausstellung macht gleich ein
             # neues Zertifikat zum Standard — die Bestellung deshalb nicht abbrechen.
             log.error("[acme:%s] Widerruf für %s nicht vermerkt: %s", fid, email, exc)
@@ -1137,6 +1141,8 @@ async def initiate_acme_order(
         log.warning("[acme:%s] enrollment blocked for %s — keine Einwilligung", flow_id, email)
     einwilligung.verlangen(email)
 
+    import zertifikat_herkunft
+    zertifikat_herkunft.bestellung_gestartet(email, "CASTLE (Test)" if staging else "CASTLE")
     directory_url = CASTLE_STAGING if staging else CASTLE_DIRECTORY
     log.info("[acme:%s] ENROLLMENT START — %s via %s", flow_id, email, directory_url)
 
@@ -1165,6 +1171,7 @@ async def initiate_acme_order(
         await _revoke_existing_cert_before_reissue(email, client, flow_id)
 
     vorgang = {"email": email, "flow_id": flow_id, "staging": staging, "versuche": 0,
+               "herkunft": zertifikat_herkunft.aktuell(),
                "status": BESTELLUNG_WIEDERHOLEN, "created": datetime.now(timezone.utc).isoformat()}
     try:
         await _bestellung_aufgeben(email, client, vorgang)
@@ -1253,6 +1260,7 @@ async def _bestellung_aufgeben(email: str, client: "AcmeClient", vorgang: dict) 
     state = {
         "email": email,
         "flow_id": flow_id,
+        "herkunft": vorgang.get("herkunft", ""),
         "directory_url": client.directory_url,
         "order_url": order_url,
         "authz_url": authz_urls[0],

@@ -419,7 +419,9 @@ def _automatisch_erneuern(email: str, cert_info: dict, user_cfg: dict) -> str:
             return "wartet"
         vorher = ev.versuch_vermerken(email, cert_info)
         try:
-            _erneuerung_starten(backend.initiate_renewal(email, user_cfg))
+            import zertifikat_herkunft
+            with zertifikat_herkunft.als(zertifikat_herkunft.AUTOMATISCH):
+                _erneuerung_starten(backend.initiate_renewal(email, user_cfg))
             log.info("scheduler: auto-renewal initiated for %s via %s", email, backend_name)
             ev.bestellt(email)
             return "bestellt"

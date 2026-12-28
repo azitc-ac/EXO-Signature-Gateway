@@ -134,6 +134,7 @@ class HubProviderBackend(CABackend):
         import einwilligung
         einwilligung.verlangen(email)
         provider_id = self._p.get("id", "")
+        import zertifikat_herkunft
         # Zustimmungsbeleg: der mitgegebene (Bestellung aus der Oberfläche,
         # Sammellauf, Auto-Enrollment), sonst der der letzten Bestellung dieses
         # Postfachs beim selben Anbieter. Auch die automatische Verlängerung
@@ -147,6 +148,7 @@ class HubProviderBackend(CABackend):
         zusatz = {"sammel_id": (extra or {})["sammel_id"]} if (extra or {}).get("sammel_id") else {}
         # Schlüssel sichern, BEVOR etwas hinausgeht; sperrt zugleich eine zweite Bestellung.
         vorab = hub_orders.vorab_sichern(email, provider_id, key_pem, csr_pem.decode())
+        zertifikat_herkunft.bestellung_gestartet(email, self.get_kurzname() or provider_id)
         try:
             result = await hub_client.cert_order(email, csr_pem.decode(), {}, provider=provider_id,
                                                  ca_terms_accepted_at=ca_terms_accepted_at, **zusatz)

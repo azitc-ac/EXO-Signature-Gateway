@@ -147,6 +147,7 @@ def save_pending(order_id: str, email: str, provider: str,
         "price_cents": price_cents,
         "source": source,
         "created": datetime.now(timezone.utc).isoformat(),
+        "herkunft": __import__("zertifikat_herkunft").aktuell(),
         **(zusatz or {}),
     })
     log.info("hub_orders: pending order %s gespeichert (%s via %s, source=%s)",
@@ -197,7 +198,7 @@ def vorab_uebernehmen(kennung: str, order_id: str, price_cents: int = 0) -> None
     if not key_pem:
         raise RuntimeError(f"Schlüssel zu {kennung} fehlt.")
     save_pending(order_id, meta["email"], meta.get("provider", ""), key_pem, price_cents,
-                 zusatz={"created": meta["created"]})
+                 zusatz={"created": meta["created"], "herkunft": meta.get("herkunft", "")})
     _remove(kennung)                      # erst, wenn der neue Datensatz samt Schlüssel liegt
 
 
@@ -326,8 +327,10 @@ async def _abholen(meta: dict) -> int:
             return 0
         try:
             import smime_store
-            info = smime_store.store_pem_slot(
-                email, res["cert_pem"].encode(), key_pem)
+            import zertifikat_herkunft
+            with zertifikat_herkunft.als(meta.get("herkunft") or zertifikat_herkunft.UNBEKANNT):
+                info = smime_store.store_pem_slot(
+                    email, res["cert_pem"].encode(), key_pem)
             log.info("hub_orders: Zertifikat für %s importiert (Order %s, Slot %s)",
                      email, order_id, info.get("slot_id"))
             _remove(order_id)

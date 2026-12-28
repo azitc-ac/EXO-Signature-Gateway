@@ -101,6 +101,7 @@ def _ews_zuordnung_datenbank(tmp_path, monkeypatch):
 # (tests/test_contextvars_zuruecksetzen.py).
 CONTEXTVAR_VORGABEN = {
     ("aenderungsprotokoll", "_jetzt"): None,
+    ("zertifikat_herkunft", "_jetzt"): "",
     ("reinject", "_eingereiht"): None,
     ("ews_organisation", "_aktuell"): None,
     ("reinject", "_zuletzt"): False,
