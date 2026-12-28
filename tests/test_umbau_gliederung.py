@@ -152,7 +152,9 @@ def test_update_pruefung_im_scheduler_folgt_dem_schalter(monkeypatch, tmp_path, 
     import threading
 
     import config
+    import netz_sperre
     import scheduler
+    monkeypatch.setattr("urllib.request.urlopen", netz_sperre.urlopen_echt)       # gemessen wird darunter
     verbindungen = []
 
     def verbinden(*a, **k):

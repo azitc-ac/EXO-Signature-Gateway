@@ -24,6 +24,7 @@ erlaubt: set[str] = set()                      # nur während eines Tests mit @p
 NEBENABRUFE = {"api.github.com",                                                    # gibt es eine neue Fassung? (update_core)
                "api.ipify.org", "checkip.amazonaws.com", "ifconfig.me",          # eigene öffentliche Adresse (abnahme)
                "169.254.169.254"}                                                 # Azure-Metadaten der VM (azure_imds)
+_DOKU = [ipaddress.ip_network(n) for n in ("192.0.2.0/24", "2001:db8::/32")]
 NACHBARN = {"mta"}      # Containername aus docker-compose.yml, außerhalb nie auflösbar: gesperrt, aber kein Versuch nach außen
 _echt = {n: getattr(socket.socket, n) for n in ("connect", "connect_ex", "sendto")}
 _getaddrinfo, _popen = socket.getaddrinfo, subprocess.Popen.__init__
@@ -69,7 +70,15 @@ def _pruefen(sock, adresse, was: str) -> None:
         raise NetzGesperrt(f"Netz-Sperre der Tests: {adresse[0]}:{adresse[1]}")
 
 
+def _nur_quelladresse(sock, adresse) -> bool:
+    """UDP-connect zu einer Dokumentationsadresse: So fragt der Code das System nach der eigenen Adresse. Gesendet wird dabei nichts."""
+    return sock.type == socket.SOCK_DGRAM and _ist_ip(adresse[0]) and any(
+        ipaddress.ip_address(adresse[0]) in n for n in _DOKU if n.version == ipaddress.ip_address(adresse[0]).version)
+
+
 def _connect(self, adresse):
+    if self.family in (socket.AF_INET, socket.AF_INET6) and _nur_quelladresse(self, adresse):
+        return _echt["connect"](self, adresse)
     _pruefen(self, adresse, "Verbindung")
     return _echt["connect"](self, adresse)
 
@@ -104,14 +113,17 @@ def _kind(self, *a, **k):
     return _popen(self, *a, **k)
 
 
-def nebenabruf(anfrage, *a, _echt=urllib.request.urlopen, **k):
+urlopen_echt = urllib.request.urlopen
+
+
+def nebenabruf(anfrage, *a, **k):
     """Ersatz für urlopen: Was Seiten der Verwaltung nebenbei abfragen, gilt in jedem Test als nicht erreichbar.
 
     Alles reine Lesezugriffe ohne Anmeldung. Wer die Antwort prüft, ersetzt urlopen selbst."""
     url = anfrage if isinstance(anfrage, str) else anfrage.full_url
     if urllib.parse.urlsplit(url).hostname in NEBENABRUFE:
         raise urllib.error.URLError("in Tests nicht erreichbar")
-    return _echt(anfrage, *a, **k)
+    return urlopen_echt(anfrage, *a, **k)
 
 
 def _browser_sperren() -> None:
@@ -120,10 +132,12 @@ def _browser_sperren() -> None:
         from playwright.sync_api import BrowserType as S
     except ImportError:
         return
-    regel = "--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE 127.0.0.1 , EXCLUDE localhost"
+    regeln = ["--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE 127.0.0.1 , EXCLUDE localhost"]
+    if "NETZ_SPERRE_PROXY" in os.environ:                    # Messlauf: Der Mithörer sieht auch, was Seiten laden wollen
+        regeln += [f"--proxy-server={_LEER}", "--proxy-bypass-list=127.0.0.1;localhost"]
     for klasse in (A, S):
         def launch(self, *a, _echt_launch=klasse.launch, **k):
-            return _echt_launch(self, *a, **{**k, "args": [*(k.get("args") or []), regel]})
+            return _echt_launch(self, *a, **{**k, "args": [*(k.get("args") or []), *regeln]})
         klasse.launch = launch
 
 

@@ -46,6 +46,19 @@ def test_jeder_weg_nach_aussen_scheitert_und_wird_vermerkt(weg):
     assert _versuche()
 
 
+def test_eigene_adresse_erfragen_ist_kein_verkehr():
+    """Nur UDP-connect und nur zu Dokumentationsadressen; Senden bleibt gesperrt."""
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+        try:
+            s.connect((FREMD, 9))
+        except OSError:
+            pass                                          # Rechner ganz ohne Netzweg
+        assert not _versuche()
+        with pytest.raises(OSError):
+            s.connect(("198.18.0.1", 9))
+    assert _versuche()
+
+
 def test_eigener_rechner_bleibt_erreichbar():
     with socket.socket() as s:
         s.bind(("127.0.0.1", 0))
