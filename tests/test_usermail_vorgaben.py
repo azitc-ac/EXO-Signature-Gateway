@@ -221,5 +221,6 @@ def test_entfallene_vorlage_weicht_mit_sicherung(verz, tmp_path, eigen):
 
 
 def test_der_start_raeumt_beides_auf():
-    quelle = (Path(usermail.__file__).parent / "webui" / "app.py").read_text(encoding="utf-8")
+    from hilfen import webui_quelltext
+    quelle = webui_quelltext()
     assert "usermail.entfallene_entfernen()" in quelle and "usermail.alte_vorgaben_entfernen()" in quelle

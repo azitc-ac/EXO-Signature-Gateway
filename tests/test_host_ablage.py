@@ -65,9 +65,9 @@ def _auftrag(tmp_path, inhalt):
 
 
 def test_gueltiger_auftrag(tmp_path):
-    assert _auftrag(tmp_path, '{"channel": "release", "target_version": "1.17.0"}').stdout == "release 1.17.0\n"
-    assert _auftrag(tmp_path, '{"channel": "main"}').stdout.strip() == "main"
-    assert _auftrag(tmp_path, '{"channel": "nightly", "target_version": null}').stdout.strip() == "nightly"
+    assert _auftrag(tmp_path, '{"channel": "release", "target_version": "1.17.0"}').stdout == "release nein 1.17.0\n"
+    assert _auftrag(tmp_path, '{"channel": "main"}').stdout.strip() == "main nein"
+    assert _auftrag(tmp_path, '{"channel": "nightly", "target_version": null}').stdout.strip() == "nightly nein"
 
 
 def test_unlesbarer_auftrag_waehlt_keinen_kanal(tmp_path):
