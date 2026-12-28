@@ -32,6 +32,8 @@ from test_addin_verfassen import _Req, _token, rendern, umgebung  # noqa: E402,F
 from test_richtlinienergebnis import ABS, EXTERN, _Sitzung, _Umschlag, _namen, anlage  # noqa: E402,F401
 from webui.routen import addin, addin_senden, addin_verfassen as av  # noqa: E402
 
+pytestmark = pytest.mark.usefixtures("gateway_signiert")
+
 NODE = shutil.which("node")
 braucht_node = pytest.mark.skipif(not NODE, reason="node fehlt (in der CI vorhanden)")
 KETTE, VORLAGE, HAND = sig_thread.ADDIN_KOPF, sig_thread.VORLAGE_KOPF, sig_thread.HAND_KOPF

@@ -463,6 +463,44 @@
   </div>
 </div>
 
+<!-- ── Quelle der Bausteine ───────────────────────────────────────── -->
+<div class="wizard-step {{ 'done' if 'step-bausteine' in plan.erledigt }}" id="step-bausteine"{{ schritt_attr('step-bausteine') }}>
+  <div class="step-header">
+    {{ schritt_kopf('step-bausteine') }}
+    {% if 'step-bausteine' in plan.erledigt %}<span class="step-status done">{{ bausteine.kurz() }}</span>
+    {% else %}<span class="step-status pending">Bitte wählen</span>{% endif %}
+    {{ schritt_knopf('step-bausteine') }}
+  </div>
+  <div class="step-body" id="step-bausteine-inhalt">
+    <p style="font-size:13px;margin-bottom:8px;color:#555">Wer setzt Signatur, Banner und Disclaimer in die Mails?</p>
+    <ul style="margin:0 0 14px 18px;padding:0;font-size:13px;color:#374151;line-height:1.6">
+      <li><strong>Add-in:</strong> setzt sie beim Schreiben in Outlook ein. Jeder sieht sie vor dem Senden.</li>
+      <li><strong>Gateway:</strong> fügt sie erst beim Versand an, auch bei Mails von Druckern, Skripten und anderen Programmen.</li>
+      <li><strong>Beide:</strong> Das Gateway ergänzt nur, was fehlt.</li>
+    </ul>
+    {% for b, name in bausteine.BAUSTEINE %}
+    {% set z = bausteine.wahl(b) %}
+    <div class="settings-row">
+      <label for="bw-{{ b }}">{{ name }}{% if b == 'intern' %} (nur interne Empfänger){% endif %}</label>
+      <div class="settings-control">
+        <select id="bw-{{ b }}" onchange="bausteinHinweis()">
+          {% if not z %}<option value="" selected>Bitte wählen</option>{% endif %}
+          {% for wert, text in (('addin', 'Add-in'), ('gateway', 'Gateway'), ('beide', 'Beide')) %}
+          <option value="{{ wert }}"{% if z == wert %} selected{% endif %}>{{ text }}</option>{% endfor %}
+        </select>
+      </div>
+    </div>
+    {% endfor %}
+    <p id="bw-hinweis" class="alert warn" style="margin:4px 0 12px" hidden>Solange das Add-in nicht verteilt ist, gehen Mails ohne <span id="bw-was"></span> hinaus.
+      Bereitstellen kannst du es in {{ verweis('step-addin') }}. Microsoft braucht dafür bis zu {{ verteil_stunden }} Stunden.</p>
+    <div class="actions">
+      <button class="btn primary" id="bw-btn" onclick="saveBausteine()">Übernehmen</button>
+      <span id="bw-result" style="font-size:12px;margin-left:8px"></span>
+    </div>
+    <p class="hint" style="margin:10px 0 0">Später änderst du das unter Einstellungen → Signatur, Karte <a href="/settings/signature#bausteinquelle">{{ bausteine.ABSCHNITT }}</a>.</p>
+  </div>
+</div>
+
 <!-- ── TLS-Zertifikat (Let's Encrypt) ─────────────────────────────── -->
 <div class="wizard-step {{ 'done' if 'step-le' in plan.erledigt }}" id="step-le"{{ schritt_attr('step-le') }}>
   <div class="step-header">
@@ -983,8 +1021,8 @@
     {# Mit Tabelle steht der Stand dort (#addin-noetig), sonst hier. #}
     {% set addin_tab = addin_tabelle if addin_bereit.dran else none %}
     {% if not addin_tab %}{% call statuszeile('addin-bereit-stand', addin_bereit.farbe) %}{{ addin_bereit.text }}{% endcall %}{% endif %}
-    <p class="hint" style="margin:8px 0 8px">{% if not addin_modus %}Die Add-ins sind freiwillig: Die Signatur setzt auch ohne sie das
-      Gateway. {% endif %}Willst du sie, starte früh. Microsoft verteilt sie bis zu {{ verteil_stunden }} Stunden lang; du musst nicht warten, die übrige
+    <p class="hint" style="margin:8px 0 8px">{% if not addin_modus and bausteine.zustand('sig')[1] %}Die Add-ins sind freiwillig: Die Signatur setzt auch ohne sie das
+      Gateway. Willst du sie, starte früh. {% else %}Die Signatur kommt vom Add-in: Bis es verteilt ist, gehen Mails ohne sie hinaus. Starte früh. {% endif %}Microsoft verteilt sie bis zu {{ verteil_stunden }} Stunden lang; du musst nicht warten, die übrige
       Einrichtung geht inzwischen weiter.</p>
 
     {% if not addin_modus %}
@@ -2551,6 +2589,23 @@ async function _skriptSchritt(url, knopfId, arbeitsText, resultId, okText) {
 function setupExoConnector() {
   return _skriptSchritt('/api/setup/exo-connector', 'exo-btn',
     'Richtet Exchange ein… (kann 2 Min. dauern)', 'exo-result', 'Exchange ist eingerichtet. Noch läuft keine Post durchs Gateway. Das beginnt erst, wenn du unter Postfächer die ersten aktivierst.');
+}
+
+const BAUSTEINE = {{ bausteine.BAUSTEINE | tojson }};
+function bausteinHinweis() {
+  const vomAddin = BAUSTEINE.filter(([b]) => feldWert('bw-' + b) === 'addin');
+  // Fehlt die Signatur, fehlt auch die interne: einmal nennen genügt.
+  const nurAddin = vomAddin.filter(([b]) => b !== 'intern' || !vomAddin.some(([x]) => x === 'sig'))
+    .map(([b, name]) => b === 'intern' ? 'interne Signatur' : name);
+  document.getElementById('bw-was').textContent = nurAddin.join(', ').replace(/, ([^,]*)$/, ' und $1');
+  document.getElementById('bw-hinweis').hidden = !nurAddin.length;
+}
+bausteinHinweis();
+async function saveBausteine() {
+  const d = await knopfAktion('bw-btn', '', () => postJSON('/api/setup/bausteine',
+    Object.fromEntries(BAUSTEINE.map(([b]) => [b, feldWert('bw-' + b)]))), {anzeige: 'bw-result'});
+  showMsg('bw-result', d.ok ? 'Gespeichert' : errText(d), d.ok);
+  if (d.ok) setTimeout(() => location.reload(), 900);       // Hinweise und Nummern der folgenden Schritte kommen vom Server
 }
 
 async function saveWizardGatewayName() {

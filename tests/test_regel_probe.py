@@ -27,6 +27,8 @@ import handler
 import regel_probe as rp
 import gesundheit_store
 
+pytestmark = pytest.mark.usefixtures("gateway_signiert")
+
 WURZEL = Path(__file__).resolve().parent.parent
 ADR = "max.mustermann@firma.at"
 TENANT = "aaaaaaaa-1111-2222-3333-444444444444"

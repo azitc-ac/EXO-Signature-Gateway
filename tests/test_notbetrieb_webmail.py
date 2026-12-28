@@ -959,6 +959,8 @@ def test_vorschau_und_gelesen_endpunkte(client, postfix):
 
 import notbetrieb_pim as pim  # noqa: E402
 
+pytestmark = pytest.mark.usefixtures("gateway_signiert")
+
 
 class _Antwort:
     def __init__(self, status, daten):

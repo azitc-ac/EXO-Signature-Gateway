@@ -48,8 +48,8 @@ def test_bausteine_alle_vom_addin(modus):
     modus("addin")
     for b in policies.BAUSTEINE:
         assert policies.addin_baut(b) and not policies.gateway_baut(b), b
-    modus("smtp")                                   # Vorgabe bleibt der Bestand
-    assert policies.gateway_baut("sig") and policies.gateway_baut("banner")
+    modus("smtp")                                   # dort gelten wieder die Vorgaben
+    assert not policies.gateway_baut("sig") and policies.gateway_baut("banner")
 
 
 def test_ohne_gateway_gibt_es_keine_wartezeit(modus):

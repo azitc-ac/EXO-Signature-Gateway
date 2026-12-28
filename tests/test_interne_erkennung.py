@@ -11,6 +11,8 @@ from test_interne_signatur_vertraulich import (GEHEIM, INTERN, _block, _sauber, 
 from test_richtlinienergebnis import ABS, EXTERN, _Sitzung, _Umschlag, anlage  # noqa: F401
 from test_umbau_bausteine import kampagne  # noqa: F401
 
+pytestmark = pytest.mark.usefixtures("gateway_signiert")
+
 TABELLE = ('<div align=left><table class=MsoNormalTable><tr><td><p class=MsoNormal><img src="cid:logo@1"></p></td><td>'
            '<p class=MsoNormal><b>Max</b> Muster<o:p></o:p></p><p class=MsoNormal>Raum&nbsp;3.14<br>\r\nDurchwahl 123</p></td></tr></table></div>')
 OHNE_TABELLE = "<p class=MsoNormal>Max Muster<o:p></o:p></p><p class=MsoNormal>Raum 3.14<o:p></o:p></p><p class=MsoNormal>Durchwahl 123</p>"

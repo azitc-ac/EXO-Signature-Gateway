@@ -12,6 +12,8 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "app"))
 import handler  # noqa: E402
 
+pytestmark = pytest.mark.usefixtures("gateway_signiert")
+
 P1, P2 = "p00001@firma.example", "p00002@firma.example"
 EMPF = "kunde@extern.example"
 

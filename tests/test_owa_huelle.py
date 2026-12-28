@@ -20,6 +20,8 @@ import mail_processor as mp
 
 from test_zusatz_ohne_signatur import ABS, _mail, _versand, anlage  # noqa: F401
 
+pytestmark = pytest.mark.usefixtures("gateway_signiert")
+
 MERKMALE = {ABS}
 
 # Wie OWA lokal sie einfügt: signaturehtml aus OWA.UserOptions in einem

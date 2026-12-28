@@ -180,6 +180,7 @@ ROUTEN: dict[str, R | str] = {
     "POST /api/setup/keyvault/create": R(EXO, "Key Vault angelegt", ("vault_name",)),
     "POST /api/setup/keyvault/assign-role": R(EXO, "Rolle am Key Vault zugewiesen", ("vault_url",)),
     "POST /api/setup/keyvault/arm-paste": R(EXO, "Anmeldung für Azure eingelöst"),
+    "POST /api/setup/bausteine": EINSTELLUNGEN,
     "POST /api/setup/mark-complete": R(EXO, "Einrichtung abgeschlossen"),
     "POST /api/setup/modus-gewaehlt": "merkt nur, dass Schritt 3 besucht wurde; die Betriebsart selbst steht unter Einstellungen",
     "POST /api/setup/test-graph": _VORSCHAU,

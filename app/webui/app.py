@@ -1310,6 +1310,9 @@ async def api_config_import(
         except Exception:
             pass
 
+    # Export einer Fassung mit anderen Vorgaben: Was sie nicht kannte, galt dort nach der alten.
+    patch = {**settings_store.alte_vorgaben(patch), **patch}
+
     # Zurückgespielter Altstand: `use_policy` gleich ablösen,
     # sonst griffen dessen wirkungslose Banner-/Disclaimer-Felder als Wahl.
     if isinstance(patch.get("MAILBOX_CONFIG"), dict):

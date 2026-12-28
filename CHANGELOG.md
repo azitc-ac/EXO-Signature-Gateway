@@ -5,6 +5,14 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.239 — 2026-12-28 — Neue Installationen: Signatur vom Add-in, die Einrichtung fragt danach
+
+- **Neue Installationen:** Die Signatur und die interne Signatur setzt ab Werk nur das Outlook-Add-in, Banner und Disclaimer weiter das Gateway. So sieht jeder seine Signatur schon beim Schreiben.
+- **Neue Installationen:** Die Einrichtung hat dafür einen eigenen Schritt „Signatur und Banner: Add-in oder Gateway“. Dort wählst du für jeden Baustein Add-in, Gateway oder beide. Wählst du das Add-in, ist „Outlook-Add-ins bereitstellen“ gleich eingeschaltet. Solange das Add-in nicht verteilt ist, gehen Mails ohne Signatur hinaus.
+- Bestehende Installationen behalten ihre Einstellung, auch wenn du eine ältere Konfiguration importierst.
+
+**Zu tun:** Nichts.
+
 ## v1.17.238 — 2026-12-28 — Postfach ausscheiden meldet jeden offenen Schritt
 
 - „Ausscheiden …“ prüft jetzt, ob das Postfach danach wirklich nicht mehr aktiviert ist. Sind die Zertifikate gerade nicht lesbar, steht das als offener Schritt im Fenster, und du kannst den Rest nachholen.

@@ -12,6 +12,8 @@ import signature_engine
 from test_richtlinienergebnis import ABS, EXTERN, _Sitzung, _Umschlag, anlage  # noqa: F401
 from test_umbau_bausteine import HAND, VORLAGE, ZUSATZ, kampagne  # noqa: F401
 
+pytestmark = pytest.mark.usefixtures("gateway_signiert")
+
 INTERN = "<p>Max Muster</p><p>Raum 3.14</p><p>Durchwahl 123</p>"
 GEHEIM = ("Raum", "3.14", "Durchwahl", "123")
 
@@ -111,3 +113,13 @@ def test_protokoll_nennt_verlorene_aenderungen(firma, caplog):
     _senden(firma, _block(INTERN.replace("Max Muster", "Max Muster MITTENDRIN")))
     zeile = next(r.getMessage() for r in caplog.records if "INTERN-KORREKTUR" in r.getMessage())
     assert "Änderungen in ihren Zeilen gehen dabei verloren" in zeile and "MITTENDRIN" not in zeile
+
+
+@pytest.mark.parametrize("koepfe", [None, {}, {ZUSATZ: "keine; stand=1; block=0-0"}], ids=["Kopf", "Handy", "älteres Add-in"])
+@pytest.mark.parametrize("block", [INTERN, INTERN.replace("Max Muster", "Max Muster MITTENDRIN"), INTERN.replace("Raum", "Raum (neu)")])
+def test_signatur_nur_vom_addin_die_interne_geht_trotzdem_nicht_hinaus(firma, block, koepfe):
+    """Vorgabe neuer Installationen: Das Gateway hängt keine Signatur an, nimmt die interne aber weiter heraus."""
+    firma["BAUSTEIN_SIG_GATEWAY"] = False
+    aus = _senden(firma, _block(block), koepfe)
+    assert aus, "zugestellt"
+    _sauber(aus, extern=False)

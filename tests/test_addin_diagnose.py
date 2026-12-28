@@ -23,6 +23,8 @@ import signature_engine
 from webui.routen import addin, addin_verfassen as av
 from test_addin_verfassen import _OK, _VOLL, _Req, _handler_lauf, _token, umgebung, ohne_messung  # noqa: F401
 
+pytestmark = pytest.mark.usefixtures("gateway_signiert")
+
 GRENZE = addin.OUTLOOK_SIGNATUR_MAX
 
 

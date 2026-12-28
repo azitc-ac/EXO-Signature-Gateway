@@ -14,6 +14,8 @@ import graph_reinject
 import handler
 from test_zusatz_ohne_signatur import ABS, _mail, _Sitzung, _Umschlag, anlage  # noqa: F401
 
+pytestmark = pytest.mark.usefixtures("gateway_signiert")
+
 AN = "kunde@extern.example"
 
 

@@ -549,7 +549,7 @@ def signatur_baustein(art: str) -> str:
 
 def baustein_quelle(baustein: str) -> tuple[bool, bool]:
     """(Add-in baut ihn, Gateway baut ihn) — EINE Stelle für alle Leser.
-    Unbekannter Baustein: Vorgabe-Stand (Add-in nur bei der Signatur, Gateway ja)."""
+    Unbekannter Baustein: Gateway ja, Add-in nur bei der Signatur."""
     if baustein not in BAUSTEINE:
         return (baustein == "sig", True)
     if settings_store.addin_modus():

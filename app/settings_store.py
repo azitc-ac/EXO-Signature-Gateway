@@ -227,11 +227,12 @@ DEFAULTS: dict = {
     # des Add-ins, "addin" lässt stehen, was im Entwurf stand.
     "ANTWORT_LETZTES_WORT": "gateway",
     # Woher kommt ein Baustein? Je Baustein zwei Schalter: baut ihn das Add-in
-    # (im Verfassen-Fenster) und/oder das Gateway (beim Versand). Die Vorgaben
-    # sind der Stand vor diesen Schaltern — Bestandsinstallationen ändern sich
-    # nicht. Nur policies.baustein_quelle() liest sie.
+    # (im Verfassen-Fenster) und/oder das Gateway (beim Versand). Ab Werk setzt
+    # die Signatur allein das Add-in: Jeder sieht sie vor dem Senden. Die Einrichtung
+    # fragt danach (Schritt „step-bausteine“). Bestandsanlagen behalten ihren Stand,
+    # siehe ALTE_VORGABEN. Nur policies.baustein_quelle() liest sie.
     "BAUSTEIN_SIG_ADDIN": True,
-    "BAUSTEIN_SIG_GATEWAY": True,
+    "BAUSTEIN_SIG_GATEWAY": False,
     # Interne Signatur (Vorlagen-Slot „intern“): nur wenn alle Empfänger intern sind. Ab Werk setzt sie allein das Add-in.
     # GATEWAY an: Das Gateway hängt sie auch an rein interne Mails, die ohne Add-in geschrieben wurden.
     "BAUSTEIN_INTERN_ADDIN": True,
@@ -654,6 +655,7 @@ INTERNAL_KEYS = frozenset({
     "MAILBOX_HEALTH",             # gesundheit_store.py — nur noch Quelle der einmaligen Übernahme in mailbox_health.db
     "GATEWAY_AUDIT_LOG",          # health_check.py
     "_DAILY_LAST_RUN",            # scheduler.py
+    "_BAUSTEINE_GEWAEHLT",        # webui/routen/setup.py — „Add-in oder Gateway“ in der Einrichtung entschieden
     "_MODUS_GEWAEHLT",            # webui/routen/setup.py — Betriebsart bewusst gespeichert (Schritt 3 abgehakt)
     "_OOO_STATE",                 # abwesenheit.py — zuletzt gesetzter OOF-Text je Postfach
     "_OOO_LAST",                  # abwesenheit.py — Zählung des letzten Poll-Laufs
@@ -831,7 +833,25 @@ def purge_obsolete() -> list:
 # new DEFAULTS key does NOT need a migration — that's handled automatically by
 # the dict-merge in init(). Migrations run once, in order, and are recorded via
 # the internal "_SCHEMA_VERSION" key so they never re-run on an already-migrated file.
-SETTINGS_SCHEMA_VERSION = 14
+SETTINGS_SCHEMA_VERSION = 15
+
+# Geänderte Vorgaben: {Schema, mit dem die neue gilt: {Schlüssel: Vorgabe davor}}. Steht ein Schlüssel nicht in der Datei einer
+# Bestandsanlage, bekäme sie beim Start sonst still die NEUE Vorgabe, und _save() schriebe sie fest. In einer Migration ließe sich
+# das nicht mehr erkennen: Dort sind die Vorgaben schon untergelegt.
+ALTE_VORGABEN: dict[int, dict] = {15: {"BAUSTEIN_SIG_GATEWAY": True}}
+
+
+def _bestandsanlage(daten: dict) -> bool:
+    """Einrichtung begonnen."""
+    return bool(daten.get("SETUP_COMPLETE") or daten.get("TENANT_ID") or daten.get("CLIENT_ID"))
+
+
+def alte_vorgaben(gespeichert: dict) -> dict:
+    """Was einer Bestandsanlage mit diesem Inhalt an früheren Vorgaben fehlt; leer bei neuen Installationen."""
+    if not _bestandsanlage(gespeichert):
+        return {}
+    stand = gespeichert.get("_SCHEMA_VERSION") or 0
+    return {k: v for ziel, alt in ALTE_VORGABEN.items() if stand < ziel for k, v in alt.items() if k not in gespeichert}
 
 
 def _migrate_v0_to_v1(data: dict) -> dict:
@@ -953,7 +973,7 @@ def _migrate_v5_to_v6(data: dict) -> dict:
     Vor Schema v6 gab es den Schlüssel nicht; was hier ankommt, ist die Vorgabe
     aus DEFAULTS, keine Wahl des Betreibers.
     """
-    bestand = bool(data.get("SETUP_COMPLETE") or data.get("TENANT_ID") or data.get("CLIENT_ID"))
+    bestand = _bestandsanlage(data)
     data["UPDATE_CHANNEL"] = "nightly" if bestand else "release"
     log.info("settings_store: UPDATE_CHANNEL=%s (%s)", data["UPDATE_CHANNEL"],
              "Bestandsanlage" if bestand else "neue Installation")
@@ -1096,7 +1116,7 @@ def _migrate_v9_to_v10(data: dict) -> dict:
     Bestand soll sie erst nach eigener Entscheidung bekommen. Bestand =
     Einrichtung begonnen (wie `_migrate_v5_to_v6`). Dies ist die EINZIGE Stelle,
     an der Neuinstallation und Bestand sich unterscheiden."""
-    bestand = bool(data.get("SETUP_COMPLETE") or data.get("TENANT_ID") or data.get("CLIENT_ID"))
+    bestand = _bestandsanlage(data)
     if bestand:
         data["CA_MAILS_ERSETZEN"] = False
     log.info("settings_store: CA_MAILS_ERSETZEN=%s (%s)", data.get("CA_MAILS_ERSETZEN", DEFAULTS["CA_MAILS_ERSETZEN"]),
@@ -1162,6 +1182,14 @@ def _migrate_v13_to_v14(data: dict) -> dict:
     return data
 
 
+def _migrate_v14_to_v15(data: dict) -> dict:
+    """Neue Vorgabe „Signatur nur vom Add-in“ (BAUSTEIN_SIG_GATEWAY aus). Bestandsanlagen behalten ihren Stand (alte_vorgaben);
+    wer noch nicht eingerichtet hat, bekommt die neue Vorgabe, auch wenn die Datei schon die alte enthält."""
+    if not _bestandsanlage(data):
+        data["BAUSTEIN_SIG_GATEWAY"] = DEFAULTS["BAUSTEIN_SIG_GATEWAY"]
+    return data
+
+
 # Ordered list of (target_version, migration_fn). Each fn receives the full
 # settings dict and returns the migrated dict. Append new entries as the
 # schema evolves — never remove, reorder, or renumber existing ones, since a
@@ -1181,6 +1209,7 @@ _MIGRATIONS: list[tuple[int, Callable[[dict], dict]]] = [
     (12, _migrate_v11_to_v12),
     (13, _migrate_v12_to_v13),
     (14, _migrate_v13_to_v14),
+    (15, _migrate_v14_to_v15),
 ]
 
 
@@ -1214,9 +1243,7 @@ def revision() -> int:
 def init(env_seed: dict | None = None) -> None:
     global _data
     with _lock:
-        merged = dict(DEFAULTS)
-        if env_seed:
-            merged.update({k: v for k, v in env_seed.items() if k in DEFAULTS})
+        merged = {k: v for k, v in (env_seed or {}).items() if k in DEFAULTS}
         if SETTINGS_FILE.exists():
             try:
                 merged.update(json.loads(SETTINGS_FILE.read_text()))
@@ -1229,7 +1256,7 @@ def init(env_seed: dict | None = None) -> None:
                         log.warning("Loaded settings from backup %s", bak)
                     except Exception as bak_exc:
                         log.error("Backup also unreadable: %s — using defaults", bak_exc)
-        merged, migrated = _run_migrations(merged)
+        merged, migrated = _run_migrations({**DEFAULTS, **alte_vorgaben(merged), **merged})
         _data = merged
         _protokoll_stand.merken(merged)
         _hochzaehlen()

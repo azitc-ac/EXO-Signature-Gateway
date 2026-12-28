@@ -380,3 +380,12 @@ def manifest_gen(request, monkeypatch):
     import addin_umstieg
     monkeypatch.setattr(addin_umstieg, "MANIFEST_GENERATION", request.param)
     return request.param
+
+
+@pytest.fixture
+def gateway_signiert(monkeypatch):
+    """Anlage, in der das Gateway die Signatur anfügt (wie jede vor Schema 15). Ab Werk kommt sie allein vom Add-in; Tests des
+    Mailwegs, die eine Signatur vom Gateway erwarten, sagen das mit dieser Fixture."""
+    import settings_store
+    monkeypatch.setitem(settings_store.DEFAULTS, "BAUSTEIN_SIG_GATEWAY", True)
+    monkeypatch.setitem(settings_store._data, "BAUSTEIN_SIG_GATEWAY", True)

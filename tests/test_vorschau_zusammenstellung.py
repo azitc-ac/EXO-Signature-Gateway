@@ -13,6 +13,8 @@ Richtlinienergebnis). Beide Richtungen gehören geprüft.
 """
 import pytest
 
+pytestmark = pytest.mark.usefixtures("gateway_signiert")
+
 pytest.importorskip("starlette.testclient", reason="httpx wird für TestClient benötigt")
 
 

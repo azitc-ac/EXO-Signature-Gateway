@@ -29,6 +29,7 @@ SCHRITTE: list[tuple[str, tuple[str, ...], str]] = [
     ("step-1", ALLE, "Adminzugang sichern"),
     ("step-2", ALLE, "Öffentlicher Hostname"),
     ("step-mode", ALLE, "Modus & Funktionen"),
+    ("step-bausteine", OHNE_ADDIN_MODUS, "Signatur und Banner: Add-in oder Gateway"),
     ("step-le", ALLE, "TLS-Zertifikat"),         # HTTPS; bei smtp auch für den Listener
     ("step-gateway-name", ALLE, "Gateway-Name"),
     ("step-3", ALLE, "Entra-Login"),

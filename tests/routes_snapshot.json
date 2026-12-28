@@ -1848,6 +1848,13 @@
     "name": "api_auth_paste"
   },
   {
+    "pfad": "/api/setup/bausteine",
+    "methoden": [
+      "POST"
+    ],
+    "name": "api_setup_bausteine"
+  },
+  {
     "pfad": "/api/setup/berechtigungen",
     "methoden": [
       "GET"

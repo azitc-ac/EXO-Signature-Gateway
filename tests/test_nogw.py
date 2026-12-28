@@ -17,6 +17,8 @@ from test_zusatz_ohne_signatur import ABS, _Sitzung, _Umschlag, _mail, anlage  #
 import test_verschluesselung_nie_klartext as nk
 from test_verschluesselung_nie_klartext import anlage as nk_anlage  # noqa: F401
 
+pytestmark = pytest.mark.usefixtures("gateway_signiert")
+
 
 def _lauf(anlage, content):
     asyncio.run(handler.SignatureHandler().handle_DATA(None, _Sitzung(), _Umschlag(content)))

@@ -16,6 +16,8 @@ import reinject
 import stats
 from test_intern_und_auftrag import EXTERN, INTERN, MAX, _Sitzung, _Umschlag, anlage  # noqa: F401
 
+pytestmark = pytest.mark.usefixtures("gateway_signiert")
+
 AUSSEN = ("X-MS-Exchange-CrossTenant-FromEntityHeader: Internet\r\nX-MS-Exchange-CrossTenant-AuthAs: Anonymous\r\n"
           "Authentication-Results: spf=fail (sender IP is 192.0.2.9) smtp.mailfrom=firma.example; dkim=none (message not\r\n"
           " signed) header.d=none;dmarc=fail action=none\r\n header.from=firma.example;compauth=fail reason=601\r\n")

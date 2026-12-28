@@ -14,6 +14,9 @@ sys.path.insert(0, str(WURZEL / "tests"))
 import handler  # noqa: E402
 import sig_thread  # noqa: E402
 from test_richtlinienergebnis import anlage, _Sitzung, _Umschlag, ABS, EXTERN  # noqa: E402,F401
+import pytest
+
+pytestmark = pytest.mark.usefixtures("gateway_signiert")
 
 
 def _text_mail(kopf: str = "", block: str = "[StdSig]") -> bytes:

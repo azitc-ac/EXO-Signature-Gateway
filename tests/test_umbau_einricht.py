@@ -61,7 +61,7 @@ def test_nur_der_erste_offene_schritt_ist_aufgeklappt(seite):
 
 
 def test_freiwillige_schritte_halten_nicht_auf(seite):
-    bis_login = {"step-1", "step-2", "step-mode", "step-le"}
+    bis_login = {"step-1", "step-2", "step-mode", "step-bausteine", "step-le"}
     assert ss.aufgeklappt("smtp", False, bis_login) == {"step-gateway-name", "step-3"}
     bis_app = bis_login | {"step-gateway-name", "step-3", "step-4"}
     assert ss.aufgeklappt("smtp", False, bis_app) == {"step-addin", "step-7"}
@@ -218,3 +218,55 @@ def test_moduskarten_sagen_wann_sie_passen(seite):
         vorn, technik = karte.split("<details>")
         assert f'<label for="modus-{wert}">' in vorn and "Mehr dazu" in technik, wert
         assert not re.search(r"sendMail|IMAP|send-to-all|587|Connector", vorn), wert
+
+
+# ── Add-in oder Gateway ──────────────────────────────────────────────────────
+
+WERK = {"sig": "addin", "intern": "addin", "banner": "gateway", "disclaimer": "gateway"}
+
+
+def _gewaehlt(html):
+    return {b: re.search(rf'<select id="bw-{b}".*?</select>', html, re.S).group().split(" selected")[0].rsplit('value="', 1)[1].split('"')[0]
+            for b in WERK}
+
+
+def test_bausteine_werden_ausdruecklich_gefragt(seite):
+    seite()
+    settings_store.force_update({"_MODUS_GEWAEHLT": True})
+    html = seite()
+    assert _offen(html) == ["step-bausteine"], "die Vorgabe allein zählt nicht als Antwort"
+    assert _gewaehlt(html) == WERK
+    r = seite.client.post("/api/setup/bausteine", json={**WERK, "banner": "beide"})
+    assert r.status_code == 200
+    assert settings_store.get("BAUSTEIN_BANNER_ADDIN") is True and settings_store.get("BAUSTEIN_BANNER_GATEWAY") is True
+    assert settings_store.get("BAUSTEIN_SIG_GATEWAY") is False and settings_store.get("ADDIN_ENABLED") is True
+    html = seite(ADDIN_ENABLED=True)
+    assert "step-bausteine" not in _offen(html)
+    assert "Add-in: Signatur, Interne Signatur · Gateway: Disclaimer · Beide: Banner" in html
+
+
+def test_nur_gateway_laesst_das_addin_aus(seite):
+    seite()
+    assert seite.client.post("/api/setup/bausteine", json=dict.fromkeys(WERK, "gateway")).status_code == 200
+    assert not settings_store.get("ADDIN_ENABLED") and settings_store.get("BAUSTEIN_SIG_GATEWAY") is True
+
+
+@pytest.mark.parametrize("rumpf", [{}, {**WERK, "sig": ""}, {**WERK, "sig": "niemand"}])
+def test_ohne_vollstaendige_wahl_wird_nichts_gespeichert(seite, rumpf):
+    seite()
+    r = seite.client.post("/api/setup/bausteine", json=rumpf)
+    assert r.status_code == 400 and "Signatur" in r.json()["error"]
+    assert not settings_store.get("_BAUSTEINE_GEWAEHLT") and not settings_store.get("ADDIN_ENABLED")
+
+
+def test_abgeschlossene_einrichtung_fragt_nicht_nach(seite):
+    assert "step-bausteine" not in _offen(seite(SETUP_COMPLETE=True, AZURE_APP_CREATED=True, EXO_CONNECTOR_CREATED=True))
+
+
+def test_nur_add_in_kennt_den_schritt_nicht():
+    assert "step-bausteine" not in ss.nummern("addin") and "step-bausteine" in ss.nummern("smtp")
+
+
+def test_addin_schritt_nennt_es_nur_freiwillig_wenn_das_gateway_signiert(seite):
+    assert "Die Add-ins sind freiwillig" not in seite()
+    assert "Die Add-ins sind freiwillig" in seite(BAUSTEIN_SIG_GATEWAY=True)

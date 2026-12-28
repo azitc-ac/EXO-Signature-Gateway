@@ -17,6 +17,8 @@ import pytest
 import handler
 from test_verschluesselung_nie_klartext import ABS, EMPF, _Sitzung, anlage  # noqa: F401  (Fixture)
 
+pytestmark = pytest.mark.usefixtures("gateway_signiert")
+
 _ZUFALL = random.Random(20261211)
 BINAER = bytes(_ZUFALL.randrange(256) for _ in range(70_000)) + b"\r\n\r\n--grenze--\r\n.\r\n\n"
 PDFISCH = b"%PDF-1.7\n%\xe2\xe3\xcf\xd3\n1 0 obj\n<<>>\nendobj\n" + bytes(range(256)) * 40

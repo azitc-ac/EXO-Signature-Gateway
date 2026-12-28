@@ -15,7 +15,7 @@ def anlage(monkeypatch, tmp_path):
                            "EXO_CONNECTOR_CREATED": True, "ADDIN_ENABLED": True, "SMIME_ENABLED": True})
 
 
-ANKER = ["step-1", "step-2", "step-le", "step-mode", "step-gateway-name", "step-3", "step-4", "step-addin", "step-7",
+ANKER = ["step-1", "step-2", "step-le", "step-mode", "step-bausteine", "step-gateway-name", "step-3", "step-4", "step-addin", "step-7",
          "step-smime", "step-10", "step-entra-users", "step-watcher", "step-app-pool", "step-keyvault",
          "addin-hochladen", "addin-knopf", "addin-verfassen", "addin-senden", "addin-powershell", "addin-teams",
          "teams-app-schalter", "exo-auto-ausnahme", "le-domain", "addin-base-url"]
@@ -156,3 +156,27 @@ def test_gateway_name_fragt_auf_eingerichteter_anlage_nach(anlage, seite, einger
     pg.locator("#gateway-name-btn").click()
     pg.wait_for_timeout(300)
     assert len(gesendet) == gespeichert and ("wirkt nicht mehr" in pg.evaluate("window.gefragt")) is eingerichtet
+
+
+@pytest.mark.parametrize("breite", [1280, 393])
+def test_add_in_oder_gateway_waehlen(anlage, seite, breite):  # noqa: F811
+    settings_store.update({"CLIENT_ID": "", "AZURE_APP_CREATED": False, "EXO_CONNECTOR_CREATED": False, "ADDIN_ENABLED": False,
+                           "BAUSTEIN_SIG_GATEWAY": False})
+    pg = seite("/setup#step-bausteine", breite=breite, vorher=_vorher)
+    assert pg.is_visible("#bw-hinweis") and pg.inner_text("#bw-was") == "Signatur"
+    assert pg.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    for b in ("sig", "intern"):
+        pg.select_option(f"#bw-{b}", "beide")
+    assert not pg.is_visible("#bw-hinweis")
+    pg.select_option("#bw-intern", "addin")
+    pg.select_option("#bw-banner", "addin")
+    assert pg.inner_text("#bw-was") == "interne Signatur und Banner"
+    pg.select_option("#bw-intern", "beide")
+    pg.select_option("#bw-banner", "gateway")
+    pg.select_option("#bw-sig", "addin")
+    assert pg.inner_text("#bw-was") == "Signatur"
+    with pg.expect_navigation():
+        pg.click("#bw-btn")
+    assert settings_store.get("BAUSTEIN_SIG_GATEWAY") is False and settings_store.get("BAUSTEIN_INTERN_GATEWAY") is True
+    assert settings_store.get("ADDIN_ENABLED") is True
+    assert "Add-in: Signatur" in pg.inner_text("#step-bausteine .step-status")

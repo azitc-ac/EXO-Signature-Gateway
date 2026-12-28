@@ -11,6 +11,9 @@ import logging
 import handler
 
 from test_zusatz_ohne_signatur import ABS, _Sitzung, _Umschlag, anlage  # noqa: F401
+import pytest
+
+pytestmark = pytest.mark.usefixtures("gateway_signiert")
 
 
 def _text_mail(rumpf="Hallo"):

@@ -36,9 +36,9 @@ def test_interne_auswahl_erscheint_mit_dem_schalter(seite):  # noqa: F811
 
 
 def test_quelle_der_internen_signatur_wird_gespeichert(seite):  # noqa: F811
-    settings_store.update({"SIGN_INTERNAL_ONLY_MAIL": False, "BAUSTEIN_INTERN_GATEWAY": False})
+    settings_store.update({"SIGN_INTERNAL_ONLY_MAIL": False, "BAUSTEIN_INTERN_GATEWAY": False, "BAUSTEIN_SIG_GATEWAY": True})
     pg = seite(PFAD, breite=1280)
-    assert "Interne Signatur: Add-in ·" in pg.inner_text("#bq-stand") and not pg.is_visible("#bq-luecken"), "ab Werk keine Warnung"
+    assert "Interne Signatur: Add-in ·" in pg.inner_text("#bq-stand") and not pg.is_visible("#bq-luecken"), "die interne allein ist keine Warnung wert"
     pg.check("#bq-intern-gateway")
     assert _sichtbar(pg, "intern-behaelt"), "das Gateway bearbeitet jetzt interne Mails"
     pg.click("#bq-btn")

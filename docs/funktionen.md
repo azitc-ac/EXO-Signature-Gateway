@@ -22,7 +22,7 @@
 <img src="screenshots/baukasten-kompakt.png" width="820" alt="Baukasten: Bausteine Name und Telefon aufgeklappt mit ihren Einstellungen">
 
 ## Quelle der Bausteine: Add-in oder Gateway
-Signatur, Banner und Disclaimer kommen entweder vom Add-in (beim Verfassen in Outlook), vom Gateway (beim Versand) oder von beiden. Wer das Gateway für einen Baustein abschaltet (*Einstellungen → Signatur → Quelle der Bausteine*), verzichtet auf den Rückfall beim Versand. Dann gilt:
+Signatur, Banner und Disclaimer kommen entweder vom Add-in (beim Verfassen in Outlook), vom Gateway (beim Versand) oder von beiden. Neue Installationen: Die Einrichtung fragt danach (Schritt *Signatur und Banner: Add-in oder Gateway*). Vorgeschlagen sind die Signatur und die interne Signatur vom Add-in, Banner und Disclaimer vom Gateway. Solange das Add-in nicht verteilt ist, gehen Mails dann ohne Signatur hinaus. Wer das Gateway für einen Baustein abschaltet (*Einstellungen → Signatur → Quelle der Bausteine*), verzichtet auf den Rückfall beim Versand. Dann gilt:
 
 - Mails, die nicht aus Outlook kommen (Drucker, Skripte, andere Programme), bekommen den Baustein nicht — das Add-in greift nur beim Verfassen in Outlook.
 - Gelöschte oder falsch gewählte Signaturen sowie gelöschte Disclaimer werden nicht korrigiert. Ein Pflicht-Disclaimer lässt sich so nicht erzwingen: Wer das Add-in nicht lädt oder den Text im Entwurf löscht, sendet ohne ihn.

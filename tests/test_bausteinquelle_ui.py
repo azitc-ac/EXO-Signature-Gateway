@@ -65,7 +65,7 @@ def test_jeder_baustein_hat_beide_schalter_und_stand(client):
     html = _seite(client)
     for b, _ in bausteinquelle.BAUSTEINE:
         assert f'id="bq-{b}-addin"' in html and f'id="bq-{b}-gateway"' in html
-    assert 'id="bq-stand"' in html and "Signatur: Add-in und Gateway" in html
+    assert 'id="bq-stand"' in html and "Signatur: Add-in · Interne Signatur: Add-in · Banner: Gateway" in html
 
 
 def test_rueckfrage_ist_seitenelement(client):

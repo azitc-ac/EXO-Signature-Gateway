@@ -107,6 +107,7 @@ def _schrittplan(e: dict, addin: dict) -> dict:
         "step-1": not e["password_change_needed"],
         "step-2": e["public_hostname"],
         "step-mode": e["modus_gewaehlt"] or modus != "smtp",
+        "step-bausteine": settings_store.get("_BAUSTEINE_GEWAEHLT") or e["setup_complete"],
         "step-le": e["cert_exists"],
         "step-gateway-name": (e["azure_app_created"]
                               or (settings_store.get("GATEWAY_NAME") or "") not in
@@ -293,7 +294,7 @@ async def setup_wizard(
         request=request, name="setup.html",
         context={
             "s": s, "e": effective, "active": "setup", "gateway_name": _gateway_name(),
-            "addin_bereit": addin_bereit,
+            "addin_bereit": addin_bereit, "bausteine": __import__("bausteinquelle"),
             "self_datenschutz_url": settings_store.get("SELF_DATENSCHUTZ_URL") or "",
             "self_nutzung_url": settings_store.get("SELF_NUTZUNGSBEDINGUNGEN_URL") or "",
             "plan": _schrittplan(effective, addin_bereit), "verweis": _verweis, "adressen": _adressen(addin_base_url),
@@ -1076,6 +1077,25 @@ async def api_verify_sso(_=Depends(_require_admin)):
 async def api_setup_modus_gewaehlt(_: str = Depends(_require_admin)):
     """Merkt, dass die Betriebsart bewusst gespeichert wurde (auch wenn es die Vorgabe ist)."""
     settings_store.force_update({"_MODUS_GEWAEHLT": True})
+    return JSONResponse({"ok": True})
+
+
+QUELLEN = {"addin": (True, False), "gateway": (False, True), "beide": (True, True)}
+
+
+@router.post("/api/setup/bausteine")
+async def api_setup_bausteine(body: dict, user: str = Depends(_require_admin)):
+    """Wer setzt Signatur, interne Signatur, Banner und Disclaimer? Jeder Baustein braucht eine Antwort."""
+    from bausteinquelle import BAUSTEINE
+    wahl = {b: QUELLEN.get(str(body.get(b))) for b, _ in BAUSTEINE}
+    if ohne := [name for b, name in BAUSTEINE if wahl[b] is None]:
+        return JSONResponse({"ok": False, "error": "Keine Wahl für: " + ", ".join(ohne)}, status_code=400)
+    neu = {f"BAUSTEIN_{b.upper()}_{teil}": w for b, paar in wahl.items() for teil, w in zip(("ADDIN", "GATEWAY"), paar)}
+    if any(addin for addin, _ in wahl.values()):
+        neu["ADDIN_ENABLED"] = True             # sonst wäre das Add-in gewählt, aber nicht bereitzustellen
+    settings_store.update(neu)
+    settings_store.force_update({"_BAUSTEINE_GEWAEHLT": True})
+    log.info("Einrichtung: Quelle der Bausteine gewählt von %s: %s", user, {b: body[b] for b in wahl})
     return JSONResponse({"ok": True})
 
 

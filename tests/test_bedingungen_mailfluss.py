@@ -8,6 +8,8 @@ import handler
 import legal_consent
 from test_intern_und_auftrag import EXTERN, MAX, _lauf, _text, _sig, anlage  # noqa: F401
 
+pytestmark = pytest.mark.usefixtures("gateway_signiert")
+
 APP = Path(__file__).resolve().parent.parent / "app"
 
 

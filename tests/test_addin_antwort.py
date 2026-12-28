@@ -438,6 +438,8 @@ def test_letztes_wort_im_zweifel_gateway(monkeypatch, roh, erwartet):
 
 import mail_processor  # noqa: E402
 
+pytestmark = pytest.mark.usefixtures("gateway_signiert")
+
 ZITAT = '<div id="divRplyFwdMsg">Von: X</div><div>alt <div id="x_exo-sig-s">ALT-SIG</div></div>'
 
 

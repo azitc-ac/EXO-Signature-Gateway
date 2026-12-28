@@ -9,7 +9,7 @@ ZUSAGE = re.compile(r"(?=.*Gateway)(?=.*beim Versand)|beim Senden.*(darunter|von
 BEDINGUNG = re.compile(r"gateway_signiert|d\.gateway\b|von-selbst|von_selbst")
 # Beschreibung der Einstellung selbst („Das Gateway fügt die Signatur beim Versand an“ als
 # Beschriftung der Wahl) — dort steht kein Zustand, sondern die Option.
-OPTION = re.compile(r"^\s*(Das Gateway fügt (die|den) (interne )?\w+ beim Versand an\s*$|.*das <b>Gateway</b> fügt sie beim Versand an|.*Das Gateway kennt sie beim Versand genau|\s*Hat jemand .* fügt das Gateway (sie|ihn) beim Versand wieder ein\s*$)")
+OPTION = re.compile(r"^\s*(Das Gateway fügt (die|den) (interne )?\w+ beim Versand an\s*$|.*das <b>Gateway</b> fügt sie beim Versand an|.*<li><strong>Gateway:</strong> fügt sie erst beim Versand an|.*Das Gateway kennt sie beim Versand genau|\s*Hat jemand .* fügt das Gateway (sie|ihn) beim Versand wieder ein\s*$)")
 
 
 def _dateien():

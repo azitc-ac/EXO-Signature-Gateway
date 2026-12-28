@@ -111,6 +111,17 @@ def zustand(baustein: str) -> tuple[bool, bool]:
     return policies.addin_baut(baustein), policies.gateway_baut(baustein)
 
 
+def wahl(baustein: str) -> str:
+    """Stand als Wert der Auswahl im Einrichtungsassistenten; "" = niemand."""
+    return {(True, False): "addin", (False, True): "gateway", (True, True): "beide"}.get(zustand(baustein), "")
+
+
+def kurz() -> str:
+    """Für den Kopf des Einrichtungsschritts: „Add-in: Signatur, Interne Signatur · Gateway: Banner, Disclaimer“."""
+    je = {q: [name for b, name in BAUSTEINE if wahl(b) == q] for q in ("addin", "gateway", "beide", "")}
+    return " · ".join(f"{t}: {', '.join(je[q])}" for q, t in (("addin", "Add-in"), ("gateway", "Gateway"), ("beide", "Beide"), ("", "Niemand")) if je[q])
+
+
 def zeile() -> str:
     """Eine Zeile für die Statusanzeige: wer baut was."""
     teile = []

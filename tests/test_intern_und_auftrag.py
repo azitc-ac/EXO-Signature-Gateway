@@ -24,6 +24,8 @@ sys.path.insert(0, str(WURZEL / "app"))
 
 import handler  # noqa: E402
 
+pytestmark = pytest.mark.usefixtures("gateway_signiert")
+
 MAX = "max@firma.example"
 TEAM = "team@firma.example"
 INTERN = "erika@firma.example"

@@ -19,28 +19,29 @@ import settings_store  # noqa: E402
 from test_richtlinienergebnis import anlage, _versand, _vorschau  # noqa: E402,F401
 
 
-def test_vorgaben_sind_der_bisherige_stand():
+def test_vorgaben_signatur_vom_addin_banner_und_disclaimer_vom_gateway():
     assert policies.baustein_quelle.__doc__
     d = settings_store.DEFAULTS
-    assert (d["BAUSTEIN_SIG_ADDIN"], d["BAUSTEIN_SIG_GATEWAY"]) == (True, True)
+    assert (d["BAUSTEIN_SIG_ADDIN"], d["BAUSTEIN_SIG_GATEWAY"]) == (True, False)
     assert (d["BAUSTEIN_INTERN_ADDIN"], d["BAUSTEIN_INTERN_GATEWAY"]) == (True, False)
     assert (d["BAUSTEIN_BANNER_ADDIN"], d["BAUSTEIN_BANNER_GATEWAY"]) == (False, True)
     assert (d["BAUSTEIN_DISCLAIMER_ADDIN"], d["BAUSTEIN_DISCLAIMER_GATEWAY"]) == (False, True)
 
 
 def test_fehlender_schluessel_gilt_als_vorgabe(anlage):
-    # Die Fixture liefert für nicht gesetzte Schlüssel None — wie eine alte Datei.
-    assert policies.baustein_quelle("sig") == (True, True)
+    # Die Fixture liefert für nicht gesetzte Schlüssel None.
+    assert policies.baustein_quelle("sig") == (True, False)
     assert policies.baustein_quelle("intern") == (True, False)
     assert policies.baustein_quelle("banner") == (False, True)
     assert policies.baustein_quelle("disclaimer") == (False, True)
 
 
 @pytest.mark.parametrize("fall", ["neu", "antwort"])
-def test_vorgabe_aendert_den_mailweg_nicht(anlage, fall):
-    assert _versand(anlage, fall)  # läuft, mit allen Bausteinen wie bisher
+def test_ab_werk_haengt_das_gateway_keine_signatur_an(anlage, fall):
+    assert _versand(anlage, fall) == (["StdBan", "StdDis"] if fall == "neu" else [])
 
 
+@pytest.mark.usefixtures("gateway_signiert")
 def test_gateway_nein_laesst_je_baustein_weg(anlage):
     voll = _versand(anlage, "neu")
     assert voll == ["StdSig", "StdBan", "StdDis"]
@@ -70,6 +71,7 @@ def test_vorschau_sagt_dasselbe_wie_der_mailweg(anlage):
     assert "Banner kommt nicht vom Gateway" in erg["zusatz_text"]
 
 
+@pytest.mark.usefixtures("gateway_signiert")
 def test_entscheiden_fuer_addin_filtert_nach_addin_quelle(anlage):
     anlage["BAUSTEIN_BANNER_ADDIN"] = True
     anlage["BAUSTEIN_SIG_ADDIN"] = False
@@ -112,6 +114,7 @@ def test_uebernahme_des_alten_schalters(alt, gateway, addin):
     assert "INTERN_OHNE_ADDIN" not in settings_store.DEFAULTS and "INTERN_OHNE_ADDIN" in settings_store.OBSOLETE_KEYS
 
 
+@pytest.mark.usefixtures("gateway_signiert")
 def test_wieder_einfuegen_folgt_bei_der_internen_ihrer_quelle(anlage):
     anlage.update(BAUSTEIN_INTERN_GATEWAY=False)
     assert not policies.wieder_einfuegen("intern") and policies.wieder_einfuegen("sig")
