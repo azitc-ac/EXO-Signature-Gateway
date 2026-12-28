@@ -143,3 +143,28 @@ def test_aufgabe_meldet_unentschiedene_postfaecher(speicher, monkeypatch):
     assert "aus@x.example" not in p["befund"] and "hand@x.example" not in p["befund"]
     speicher["CA_USER_CONFIG"]["alt@x.example"]["auto_renew"] = True
     assert abnahme._erneuerung_unentschieden()["zustand"] == abnahme.OK
+
+
+@pytest.mark.parametrize("stelle", ["name", "protokoll"])
+def test_gescheiterte_protokollzeile_laesst_keine_sperre_stehen(speicher, hub, monkeypatch, tmp_path, stelle):
+    """Mit der echten Ablage: Danach liegt genau die angenommene Bestellung da, keine vorläufige, die jede weitere sperrt."""
+    import importlib
+
+    import hub_orders
+    import zertifikat_herkunft
+    echt = importlib.util.module_from_spec(hub_orders.__spec__)
+    hub_orders.__spec__.loader.exec_module(echt)
+    for n in ("vorab_sichern", "vorab_uebernehmen", "vorab_verwerfen"):
+        monkeypatch.setattr(hub_orders, n, getattr(echt, n))
+    for m in (hub_orders, echt):
+        monkeypatch.setattr(m, "_DIR", tmp_path / "hub")
+
+    def kaputt(*_a, **_k):
+        raise RuntimeError("kaputt")
+    if stelle == "name":
+        monkeypatch.setattr(hub.backend, "get_kurzname", kaputt)
+    else:
+        monkeypatch.setattr(zertifikat_herkunft, "bestellung_gestartet", kaputt)
+    asyncio.run(hub.backend.initiate_renewal("a@x.example", {}, extra={"ca_terms_accepted_at": "T1"}))
+    assert hub.gesendet == ["T1"]
+    assert [o["order_id"] for o in echt.list_pending()] == ["o-1"]

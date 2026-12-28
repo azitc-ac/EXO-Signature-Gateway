@@ -230,3 +230,41 @@ def test_aufgabe_ablauf_ohne_erneuerung_nennt_ausgeschiedene_nicht(lage, monkeyp
     assert abnahme._ablauf_ohne_erneuerung()["zustand"] == abnahme.OFFEN
     _los()
     assert abnahme._ablauf_ohne_erneuerung()["zustand"] == abnahme.OK
+
+
+def test_speichern_ohne_wirkung_gilt_nicht_als_erledigt(lage, monkeypatch):
+    _ablegen()
+
+    async def nichts(body):
+        return {"ok": True}
+    monkeypatch.setattr(mb, "_speichern", nichts)
+    r = _los()
+    assert not r["vollstaendig"] and not next(s for s in r["schritte"] if s["id"] == "verarbeitung")["ok"]
+
+    async def abgelehnt(body):
+        return {"ok": False, "error": "gesperrt"}
+    monkeypatch.setattr(mb, "_speichern", abgelehnt)
+    assert "gesperrt" in _los()["schritte"][0]["text"]
+
+
+def test_nicht_lesbare_zertifikate_am_ende_lassen_die_abschlusszeile_stehen(lage, monkeypatch):
+    _ablegen()
+    echt, n = ausscheiden._zertifikate, []
+
+    def spaeter_kaputt(lg):
+        n.append(1)
+        if len(n) > 1:                                    # die Vorschau liest noch, danach nicht mehr
+            raise OSError("Platte voll")
+        return echt(lg)
+    monkeypatch.setattr(ausscheiden, "_zertifikate", spaeter_kaputt)
+    r = _los()
+    assert not r["vollstaendig"] and "Platte voll" in r["schritte"][-1]["text"]
+    assert ("Postfach ausgeschieden", EMAIL) in lage() and ausscheiden.vermerk(EMAIL)
+
+
+def test_abgebrochene_bestellung_steht_mit_alt_und_neu_im_protokoll(lage, protokoll, monkeypatch):  # noqa: F811
+    monkeypatch.setitem(acme_state._orders, EMAIL, {"email": EMAIL, "status": "waiting_challenge"})
+    monkeypatch.setattr(acme_state, "_save_orders", lambda: None)
+    _los()
+    (z,) = [z for z in protokoll() if z["was"].startswith("Bestellung beim Ausscheiden")]
+    assert z["alt"] == "läuft: CASTLE" and "beendet" in z["neu"]

@@ -133,7 +133,7 @@ def vorschau(email: str) -> dict:
     if e:
         an = [n for k, n in (("sig", "Signatur"), ("smime", "S/MIME")) if e.get(k)]
         dazu("verarbeitung", "Das Gateway bearbeitet die Mails nicht mehr" + (f" ({' und '.join(an)} aus)" if an else "")
-             + ". Exchange übernimmt das in bis zu 3 Stunden.")
+             + ". Exchange übernimmt das mit Verzögerung.")
     hub, castle = _bestellungen(lage)
     if hub or castle:
         dazu("bestellung", "Die laufende Zertifikatsbestellung wird abgebrochen. Ist sie schon ausgestellt, kommt das Zertifikat nur "
@@ -180,6 +180,8 @@ async def ausfuehren(email: str, von: str, speichern, widerrufen: bool = False) 
     async def verarbeitung():
         r = await speichern({"mailboxes": [{"email": lage["email"], "entfernen": True}], "teil": True, "update_dg": True})
         abgleich["dg_running"] = bool(r.get("dg_running"))
+        if not r.get("ok") or _lage(lage["email"])["eintrag"]:
+            return "Nicht gelungen: " + (r.get("error") or "Das Postfach ist weiter aktiviert."), False
         return "Das Gateway bearbeitet die Mails nicht mehr.", True
 
     async def bestellung():
@@ -195,8 +197,9 @@ async def ausfuehren(email: str, von: str, speichern, widerrufen: bool = False) 
             for a in lage["adressen"]:
                 acme_state.clear_order(a)
             texte.append("Die Bestellung bei CASTLE ist beendet.")
+        alt = [f"{o.get('provider') or 'Hub'} {o['order_id']}" for o in hub] + (["CASTLE"] if castle else [])
         await asyncio.to_thread(aenderungsprotokoll.merke, "Zertifikate", "Bestellung beim Ausscheiden abgebrochen" + ("" if ok else " – nicht gelungen"),
-                                lage["email"])
+                                lage["email"], alt="läuft: " + ", ".join(alt), neu=" ".join(texte))
         return " ".join(texte), ok
 
     async def erneuerung():
@@ -237,18 +240,25 @@ async def ausfuehren(email: str, von: str, speichern, widerrufen: bool = False) 
     async def widerruf():
         import acme_state
         texte, ok = [], True
-        for a, slot in _zertifikate(lage)["widerrufbar"]:
+        for a, slot in z["widerrufbar"]:
             r = await acme_state.zertifikat_widerrufen(a, slot, "nicht_mehr_benoetigt", von)
             ok = ok and bool(r.get("ok"))
             texte.append("Zertifikat bei CASTLE widerrufen." if r.get("ok") else f"Widerruf nicht gelungen: {r.get('error')}")
             await asyncio.to_thread(aenderungsprotokoll.merke, "Zertifikate", "Zertifikat beim Ausscheiden widerrufen"
-                                    + ("" if r.get("ok") else " – nicht gelungen"), f"{a} · {slot}")
+                                    + ("" if r.get("ok") else " – nicht gelungen"), f"{a} · {slot}", alt="gültig",
+                                    neu="widerrufen" if r.get("ok") else "gültig")
         return " ".join(texte), ok
-    if widerrufen and _zertifikate(lage)["widerrufbar"]:
+    try:
+        z = _zertifikate(lage)
+    except Exception as exc:                                        # noqa: BLE001 — die Abschlusszeile im Protokoll kommt trotzdem
+        log.error("Ausscheiden von %s: Zertifikate nicht lesbar: %s", lage["email"], exc)
+        z = {"anzahl": 0, "widerrufbar": []}
+        ergebnis.append({"id": "zertifikate", "text": f"Zertifikate nicht lesbar: {exc}", "ok": False})
+    if widerrufen and z["widerrufbar"]:
         await schritt("widerruf", widerruf)
 
     ok = all(s["ok"] for s in ergebnis)
-    z = _zertifikate(lage)["anzahl"]
+    z = z["anzahl"]
     if ok and not z:
         vergessen(lage["email"])        # nichts aufzubewahren, also auch kein Vermerk
     await asyncio.to_thread(aenderungsprotokoll.merke, "Postfächer", "Postfach ausgeschieden" if neu else "Ausscheiden nachgeholt", lage["email"],

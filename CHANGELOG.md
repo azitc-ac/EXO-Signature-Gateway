@@ -5,6 +5,14 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.238 — 2026-12-28 — Postfach ausscheiden meldet jeden offenen Schritt
+
+- „Ausscheiden …“ prüft jetzt, ob das Postfach danach wirklich nicht mehr aktiviert ist. Sind die Zertifikate gerade nicht lesbar, steht das als offener Schritt im Fenster, und du kannst den Rest nachholen.
+- **Änderungsprotokoll:** Abgebrochene Bestellungen und widerrufene Zertifikate stehen dort mit dem Stand vorher und nachher.
+- **Bestellung über den Hub:** Lässt sich der Start nicht ins Änderungsprotokoll schreiben, wird trotzdem bestellt.
+
+**Zu tun:** Nichts.
+
 ## v1.17.237 — 2026-12-28 — Interne Signatur bleibt beim Update erhalten, Bezugsweg steht einmal im Protokoll
 
 - **Interne Signatur:** Kam sie bisher vom Gateway, setzt das Update den neuen Haken „Gateway“ dafür. Rein interne Mails behalten damit ihre Signatur. Kam sie wegen des Hakens der normalen Signatur nicht vom Add-in, bleibt auch das so.

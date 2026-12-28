@@ -148,7 +148,11 @@ class HubProviderBackend(CABackend):
         zusatz = {"sammel_id": (extra or {})["sammel_id"]} if (extra or {}).get("sammel_id") else {}
         # Schlüssel sichern, BEVOR etwas hinausgeht; sperrt zugleich eine zweite Bestellung.
         vorab = hub_orders.vorab_sichern(email, provider_id, key_pem, csr_pem.decode())
-        zertifikat_herkunft.bestellung_gestartet(email, self.get_kurzname() or provider_id)
+        try:
+            zertifikat_herkunft.bestellung_gestartet(email, self.get_kurzname() or provider_id)
+        except Exception as exc:
+            # Trotzdem bestellen: Bräche es hier ab, bliebe die eben gesetzte Sperre ohne Bestellung stehen.
+            log.warning("Hub-Backend: Bestellstart für %s nicht protokolliert: %s", email, exc)
         try:
             result = await hub_client.cert_order(email, csr_pem.decode(), {}, provider=provider_id,
                                                  ca_terms_accepted_at=ca_terms_accepted_at, **zusatz)
