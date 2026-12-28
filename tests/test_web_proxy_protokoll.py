@@ -56,7 +56,7 @@ def _geschlossen(s) -> bool:
         return True
 
 
-def _anfrage(port, vorspann: bytes | list[bytes] = b"", tls=True, warten=5):
+def _anfrage(port, vorspann: bytes | list[bytes] = b"", tls=True, warten=5, kopf: bytes = b""):
     """Verbindung öffnen, Vorspann senden (Liste = in Stücken, mit Pause), dann GET / — Antworttext oder rohe Bytes."""
     s = socket.create_connection(("127.0.0.1", port), timeout=warten)
     teile = vorspann if isinstance(vorspann, list) else [vorspann]
@@ -73,7 +73,7 @@ def _anfrage(port, vorspann: bytes | list[bytes] = b"", tls=True, warten=5):
         ctx.check_hostname = False
         ctx.verify_mode = ssl.CERT_NONE
         with ctx.wrap_socket(s, server_hostname="localhost") as ts:
-            ts.sendall(b"GET /x HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n")
+            ts.sendall(b"GET /x HTTP/1.1\r\nHost: localhost\r\n" + kopf + b"Connection: close\r\n\r\n")
             roh = b""
             while True:
                 d = ts.recv(4096)
@@ -181,3 +181,13 @@ def test_vorspann_ohne_tcp_adresse_liefert_keine(kopf):
     """UNSPEC, UNIX-Socket, LOCAL: verbraucht, aber ohne Ursprungsadresse (die Sitzung bleibt unter der des Proxys)."""
     zustand, laenge, adresse = web_proxys.proxy_kopf(web_proxys._V2_KENNUNG + kopf)
     assert (zustand, laenge, adresse) == ("ok", 16, None)
+
+
+def test_selbst_gesetztes_forwarded_for_ueberstimmt_den_vorspann_nicht(server):
+    """Die Weiche reicht den verschlüsselten Strom durch, der Kopf darin stammt also vom Anrufer. Mit Vorspann ist die Gegenstelle
+    der Anrufer selbst, kein eingetragener Proxy, und sein Kopf gilt nicht. Ohne Vorspann gälte er: Beides muss zusammen stehen."""
+    port, _ = server
+    kopf = b"X-Forwarded-For: 198.51.100.66\r\n"
+    assert _anfrage(port, V1, kopf=kopf) == "https 203.0.113.9 /x"
+    assert _anfrage(port, V2, kopf=kopf) == "https 203.0.113.9 /x"
+    assert _anfrage(port, kopf=kopf) == "https 198.51.100.66 /x"

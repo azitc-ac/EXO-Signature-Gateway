@@ -80,6 +80,16 @@ Fenster als „Ausfallschutz wirkt in bis zu 3 h“.
 > Intern hört der Container auf Port 8080; Docker mappt `443:8080`. Am Router / in der VM-Firewall
 > nur Port 443 (nicht 8080) öffnen.
 
+> **Weboberfläche hinter einem Proxy.** Steht ein Reverse-Proxy, Lastverteiler oder eine SNI-Weiche davor, sieht das
+> Gateway alle Nutzer unter dessen Adresse. Anmeldesperren träfen dann alle gemeinsam, und das Änderungsprotokoll zeigt
+> überall dieselbe Adresse. Trage die Adresse des Proxys unter *Einstellungen → Betrieb → Zugang → Adresse des Proxys oder Lastverteilers* ein, und
+> zwar die, unter der das Gateway ihn sieht (sie steht im Änderungsprotokoll unter „Wer“).
+> Terminiert der Proxy TLS, muss er `X-Forwarded-For` selbst setzen. Reicht er die Verbindung nur durch (nginx `stream`,
+> HAProxy im TCP-Modus), muss er das **PROXY-Protokoll** (v1/v2) senden, bei nginx `proxy_protocol on;`. **Reihenfolge:**
+> erst hier eintragen, dann am Proxy einschalten. Umgekehrt ist die Oberfläche so lange nicht erreichbar, weil das Gateway
+> den Vorspann nur von eingetragenen Adressen annimmt. Trage keine Weiche ein, die das PROXY-Protokoll nicht sendet: Dann
+> gälte ein `X-Forwarded-For`, das der Anrufer selbst gesetzt hat.
+
 > ⚠️ **Port 25 ohne Source-NAT weiterleiten.** Das Gateway lässt an Port 25 nur
 > Microsofts Exchange-Online-Adressbereiche zu. Schreibt die Firewall bei der
 > Weiterleitung die Absenderadresse auf ihre eigene um, sieht das Gateway nur die
