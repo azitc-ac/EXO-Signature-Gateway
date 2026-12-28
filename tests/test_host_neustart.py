@@ -221,3 +221,27 @@ def test_aelterer_dienst_zeigt_grund_statt_knopf(seite, host):  # noqa: F811
     pg, _ = _oeffnen(seite)
     assert pg.locator("#host-neustart-btn").count() == 0
     assert "noch nicht neu starten" in pg.locator("#upd-os").inner_text() and pg.locator("#upd-os a[href='/setup#step-watcher']").count() == 1
+
+
+@pytest.mark.parametrize("fassung, stand, da", [("12", "lts", True), ("12", "abgelaufen", True), ("12", "bald", True), ("13", "bald", False)])
+def test_hinweis_auf_debian_12_fuehrt_zur_anleitung(seite, host, monkeypatch, fassung, stand, da):  # noqa: F811
+    """In jeder Lage, in der die Karte vor Debian 12 warnt: bald Ende der regulären Unterstützung, LTS, abgelaufen."""
+    from datetime import date, timedelta
+
+    import os_inventar
+    heute, tage = date.today(), {"bald": (30, 900), "lts": (-30, 900), "abgelaufen": (-900, -30)}[stand]
+    monkeypatch.setitem(os_inventar.DEBIAN, fassung, {**os_inventar.DEBIAN[fassung], "regulaer": heute + timedelta(days=tage[0]),
+                                                      "lts": heute + timedelta(days=tage[1])})
+    ordner, _ = host
+    p = ordner / ".os-inventar.json"
+    d = json.loads(p.read_text())
+    d["os"] = {"id": "debian", "version_id": fassung, "pretty": f"Debian {fassung}"}
+    p.write_text(json.dumps(d))
+    pg = seite("/settings/betrieb", breite=393)
+    pg.locator("#upd-os .alert", has_text=f"Debian {fassung} (").wait_for()
+    link = pg.locator("#upd-os a", has_text="So geht der Umstieg")
+    assert link.count() == (1 if da else 0)
+    if da:
+        datei = link.get_attribute("href").split("/blob/main/")[1]
+        assert (Path(__file__).resolve().parent.parent / datei).is_file(), "der Link führt ins Leere"
+    assert pg.evaluate("document.documentElement.scrollWidth") <= 393

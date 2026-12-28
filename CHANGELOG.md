@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.227 — 2026-12-28 — Debian 12: Anleitung zum Umstieg auf Debian 13
+
+- **Einstellungen → Betrieb:** Der Hinweis zur Unterstützung von Debian 12 führt jetzt zu einer Anleitung: vorher sichern, umsteigen, prüfen, zurück. Auf arm64-VMs in der Cloud ist vor dem Neustart ein zusätzlicher Schritt nötig, sonst startet der Rechner womöglich nicht mehr.
+
+**Zu tun:** Nichts.
+
 ## v1.17.226 — 2026-12-28 — Key Vault: gültige Signatur auch nach einer Erneuerung
 
 - **Mit Azure Key Vault waren Signaturen nach einer Erneuerung ungültig**, bis der neue Schlüssel in den Key Vault übertragen war: Das Gateway signierte mit dem dort liegenden Schlüssel des alten Zertifikats und legte schon das neue bei. Empfänger sahen eine Warnung, der Inhalt der Mails war nicht betroffen. Gateways ohne Key Vault waren nicht betroffen.
