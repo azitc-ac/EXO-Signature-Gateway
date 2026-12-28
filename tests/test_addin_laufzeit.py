@@ -319,3 +319,55 @@ def test_uebersicht_zaehlt_nur_veraltete_postfaecher(stand):
     assert "1.15.67 aus, das Gateway hatte da schon 1.15.84." in u["eintraege"][0]["clients"][0]["satz"]
     al.gesehen(PF, "PC", "1.15.87", gateway="1.15.87")
     assert al.uebersicht()["postfaecher"] == 0
+
+
+def test_uebersicht_nennt_die_adresse_statt_der_kennung(stand, monkeypatch):
+    """Gespeichert ist unter der ExchangeGuid; damit kann niemand den Menschen dahinter finden."""
+    import exo_mailboxes
+    guid, weg, fremd = "11111111-2222-3333-4444-555555555555", "22222222-2222-3333-4444-555555555555", "33333333-2222-3333-4444-555555555555"
+    echt = settings_store.get
+    cfg = {guid: {"primary": "max@firma.at", "sig": True}, weg: {"primary": "frueher@firma.at"}, fremd: {"primary": "nie@firma.at"}}
+    monkeypatch.setattr(settings_store, "get", lambda k, *a: cfg if k == "MAILBOX_CONFIG" else echt(k, *a))
+    for a in ("max@firma.at", "frueher@firma.at", "nie@firma.at"):
+        assert al.gesehen(a, "PC-senden", "1.15.67")
+    del cfg[weg], cfg[fremd]                              # inzwischen nicht mehr aktiviert
+    monkeypatch.setattr(exo_mailboxes, "_cache", [{"guid": weg, "primary": "umbenannt@firma.at", "addresses": []}])
+    assert {z["adresse"] for z in al.uebersicht()["eintraege"]} == {"max@firma.at", "umbenannt@firma.at", fremd}
+
+
+def test_meldung_nennt_uhrzeit_und_ip(stand):
+    wann = T0.replace(hour=3, minute=7)
+    assert al.gesehen(PF, "PC-senden", "1.15.67", jetzt=wann, ip="203.0.113.7")
+    satz = al.uebersicht(jetzt=wann)["eintraege"][0]["clients"][0]["satz"]
+    assert satz.endswith(f"Gemeldet um {settings_store.ortszeit(wann)[11:16]} von der IP-Adresse 203.0.113.7."), satz
+    for bestand in (None, al.bestand_laden(jetzt=wann)):
+        assert al.stand_je_client(PF, jetzt=wann, art="senden", bestand=bestand)[0]["ip"] == "203.0.113.7"
+    # Neue Meldung von anderswo: Es gilt die letzte.
+    assert al.gesehen(PF, "PC-senden", "1.15.68", jetzt=wann, ip="2001:db8::7")
+    assert "2001:db8::7" in al.uebersicht(jetzt=wann)["eintraege"][0]["clients"][0]["satz"]
+
+
+def test_datenbank_ohne_ip_spalte_wird_ergaenzt(stand):
+    import sqlite3
+    con = sqlite3.connect(al._DB)
+    con.execute("CREATE TABLE laufzeit (postfach TEXT NOT NULL, client TEXT NOT NULL, js TEXT NOT NULL, gateway TEXT NOT NULL, "
+                "zuletzt TEXT NOT NULL, gen INTEGER NOT NULL DEFAULT 1, start_ms INTEGER, PRIMARY KEY (postfach, client)) WITHOUT ROWID")
+    con.execute("INSERT INTO laufzeit (postfach, client, js, gateway, zuletzt) VALUES (?,?,?,?,?)", (PF, "PC", "1.15.67", "1.15.84", al._jetzt().isoformat()))
+    con.commit()
+    con.close()
+    al._zuruecksetzen()
+    satz = al.uebersicht()["eintraege"][0]["clients"][0]["satz"]
+    assert "Gemeldet" not in satz and "1.15.67" in satz
+
+
+@pytest.mark.parametrize("datei, stelle", [("addin_verfassen.py", 'q.get("js")'), ("addin_senden.py", 'request.query_params.get("js")')])
+def test_beide_add_ins_melden_die_ip(datei, stelle):
+    q = (WURZEL / "app/webui/routen" / datei).read_text(encoding="utf-8")
+    i = q.index("addin_laufzeit.gesehen")
+    assert stelle in q[i:i + 300] and 'ip=client_ip(request, "")' in q[i:i + 300]
+
+
+def test_das_senden_add_in_heisst_nicht_wie_sein_speicherplatz():
+    assert al.client_name("PC-senden") == "PC, Add-in „Senden & S/MIME“"
+    assert al.client_name("OfficeOnline-test-senden") == "Web oder neues Outlook, Testkopie, Add-in „Senden & S/MIME“"
+    assert al.abhilfe("OfficeOnline-senden") == al.abhilfe("OfficeOnline") and al.client_name("PC") == "PC"

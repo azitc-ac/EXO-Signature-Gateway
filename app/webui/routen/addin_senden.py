@@ -523,7 +523,7 @@ async def senden_laufzeit_melden(request: Request):
     if not claims or "@" not in email:
         return JSONResponse({"detail": "Nicht angemeldet"}, status_code=401, headers=_CORS_ANMELDUNG)
     gemerkt = await asyncio.to_thread(addin_laufzeit.gesehen, email, _plattform(request) + addin_laufzeit.SENDEN,
-                                      request.query_params.get("js"))
+                                      request.query_params.get("js"), ip=client_ip(request, ""))
     return JSONResponse({"gemerkt": bool(gemerkt)}, headers={**_CORS_ANMELDUNG, "Cache-Control": _NO_STORE})
 
 

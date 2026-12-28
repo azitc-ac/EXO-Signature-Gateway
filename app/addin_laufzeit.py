@@ -14,6 +14,7 @@ und Client fest, was zuletzt gesehen wurde:
 * `js`       — Fassung des Codes im Client
 * `gateway`  — Fassung des Gateways ZUM ZEITPUNKT des Abrufs
 * `zuletzt`  — Zeitpunkt des Abrufs
+* `ip`       — Adresse, von der er kam (hinter NAT die gemeinsame Adresse des Netzes)
 
 Die Gegenüberstellung `js` gegen `gateway` (nicht gegen die heutige Fassung) ist
 der Beleg: Ein Client, der beim Abruf eine ältere Fassung als das Gateway lief,
@@ -85,9 +86,10 @@ TESTKOPIE = "-test"                # Testkopie des Senden-Add-ins (addin_senden.
 
 
 def _client(client: str) -> tuple[str, str, str]:
-    kern = client.removesuffix(TESTKOPIE)
+    ohne = client.removesuffix(SENDEN)
+    kern = ohne.removesuffix(TESTKOPIE)
     name, abhilfe, kurz_ = CLIENTS.get(kern) or (kern, *_NEUSTART)
-    return (name + ", Testkopie" if kern != client else name), abhilfe, kurz_
+    return name + (", Testkopie" if kern != ohne else "") + (", Add-in „Senden & S/MIME“" if ohne != client else ""), abhilfe, kurz_
 
 
 def client_name(client: str) -> str:
@@ -116,8 +118,10 @@ def abhilfe_kurz(client: str) -> str:
 def satz_veraltet(z: dict) -> str:
     """Der Befund zu EINEM Outlook mit altem Code. Beide Zahlen gelten für den Tag der Meldung: `gateway` ist die
     Fassung, die das Gateway DAMALS hatte, nicht die heutige — deshalb steht das Datum im selben Satz."""
+    # Outlook nennt Add-ins den Rechnernamen nicht: Uhrzeit und IP-Adresse sind alles, woran sich das Gerät finden lässt.
+    woher = f" Gemeldet um {settings_store.ortszeit(z['zuletzt'])[11:16]} von der IP-Adresse {z['ip']}." if z.get("ip") else ""
     return (f"Outlook ({client_name(z['client'])}) führte am {settings_store.ortsdatum(z['zuletzt'])[:6]} noch Code "
-            f"der Fassung {z['js']} aus, das Gateway hatte da schon {z['gateway']}.")
+            f"der Fassung {z['js']} aus, das Gateway hatte da schon {z['gateway']}.{woher}")
 
 
 def _jetzt() -> datetime:
@@ -154,6 +158,18 @@ def _schluessel(adresse: str) -> str:
     return mailbox_match.match_sender_key(settings_store.get("MAILBOX_CONFIG") or {}, a) or ""
 
 
+def anzeige(postfach: str) -> str:
+    """Adresse zum Eintrag, unter dem gemessen wurde (meist die ExchangeGuid, nach der niemand sucht). Ein nicht mehr
+    aktiviertes Postfach kennt noch die Postfachliste aus Exchange (nur der Zwischenspeicher); sonst bleibt die Kennung."""
+    if "@" in postfach:
+        return postfach
+    e = (settings_store.get("MAILBOX_CONFIG") or {}).get(postfach)
+    if isinstance(e, dict) and e.get("primary"):
+        return str(e["primary"])
+    import exo_mailboxes
+    return str((exo_mailboxes.eintrag_per_guid(postfach) or {}).get("primary") or postfach)
+
+
 def betreut(adresse: str) -> bool:
     """Wird für dieses Postfach überhaupt gemessen?"""
     return bool(_schluessel(adresse))
@@ -178,8 +194,8 @@ _SCHEMA = (
            PRIMARY KEY (postfach, art)) WITHOUT ROWID""",
 )
 # Später dazugekommen. gen: Generation des Manifests im Postfach (ohne Angabe 1 — nur ältere Skripte melden
-# keine); start_ms: letzte gemessene Startzeit oder NULL.
-_SPALTEN = {"gen": "INTEGER NOT NULL DEFAULT 1", "start_ms": "INTEGER"}
+# keine); start_ms: letzte gemessene Startzeit oder NULL; ip: Adresse, von der die Meldung kam (leer = nicht bekannt).
+_SPALTEN = {"gen": "INTEGER NOT NULL DEFAULT 1", "start_ms": "INTEGER", "ip": "TEXT NOT NULL DEFAULT ''"}
 _sperre = threading.Lock()
 _bereit: set[str] = set()
 _init_sperre = threading.Lock()
@@ -296,7 +312,7 @@ def _zahl(roh, hoechstens: int) -> int | None:
 
 
 def gesehen(adresse: str, client: str, js, jetzt: datetime | None = None,
-            gateway: str | None = None, gen=None, start_ms=None) -> bool:
+            gateway: str | None = None, gen=None, start_ms=None, ip: str = "") -> bool:
     """Ein Abruf eines Add-ins: `js` ist die Fassung der Laufzeit im Client.
     True = gespeichert. Ohne `js` (Laufzeit vor v1.15.x) wird nichts festgehalten —
     „unbekannt“ ist ehrlicher als ein erfundener Wert."""
@@ -334,16 +350,16 @@ def gesehen(adresse: str, client: str, js, jetzt: datetime | None = None,
                         con.execute("COMMIT")
                         if not schon and _zuerst_gemeldet(pf):
                             log.warning("Add-in-Laufzeit: Grenze von %d Postfächern erreicht — %s wird nicht "
-                                        "gemessen (Zähler im Postfach-Status)", MAX_POSTFAECHER, pf)
+                                        "gemessen (Zähler im Postfach-Status)", MAX_POSTFAECHER, anzeige(pf))
                         return False
                 elif bekannt >= MAX_CLIENTS:
                     con.execute("ROLLBACK")
                     return False
             con.execute(
-                "INSERT INTO laufzeit (postfach, client, js, gateway, zuletzt, gen, start_ms) VALUES (?,?,?,?,?,?,?) "
+                "INSERT INTO laufzeit (postfach, client, js, gateway, zuletzt, gen, start_ms, ip) VALUES (?,?,?,?,?,?,?,?) "
                 "ON CONFLICT (postfach, client) DO UPDATE SET js=excluded.js, gateway=excluded.gateway, "
-                "zuletzt=excluded.zuletzt, gen=excluded.gen, start_ms=COALESCE(excluded.start_ms, start_ms)",
-                (pf, client, js, gw, jetzt.isoformat(), gen, start_ms))
+                "zuletzt=excluded.zuletzt, gen=excluded.gen, start_ms=COALESCE(excluded.start_ms, start_ms), ip=excluded.ip",
+                (pf, client, js, gw, jetzt.isoformat(), gen, start_ms, str(ip or "")[:45]))
             if gen > 1 and not client.endswith(SENDEN):
                 con.execute("INSERT OR IGNORE INTO generation_erste (gen, erste) VALUES (?,?)", (gen, jetzt.isoformat()))
             con.execute("DELETE FROM nicht_gemessen WHERE postfach=?", (pf,))
@@ -421,14 +437,14 @@ def lage(js: str, gateway_damals: str, gateway_jetzt: str) -> str:
 
 def bestand_laden(jetzt: datetime | None = None) -> dict:
     """Gesamte Messung in EINEM Abruf, für Läufe über viele Postfächer (Gesundheitsprüfung):
-    {"zeilen": {Postfach: [(client, js, gateway, zuletzt, start_ms)]}, "schluessel": {Adresse: Konfigurationsschlüssel}}.
+    {"zeilen": {Postfach: [(client, js, gateway, zuletzt, start_ms, ip)]}, "schluessel": {Adresse: Konfigurationsschlüssel}}.
     Je Postfach einzeln abzurufen baute den Schlüsselindex der Konfiguration und eine
     Datenbankverbindung jedes Mal neu — Aufwand quadratisch in der Zahl der Postfächer.
     Wird an `stand_je_client(..., bestand=)` gegeben."""
     import mailbox_match
     jetzt = jetzt or _jetzt()
     with _verbinden() as con:
-        rows = con.execute("SELECT postfach, client, js, gateway, zuletzt, start_ms FROM laufzeit WHERE zuletzt >= ?",
+        rows = con.execute("SELECT postfach, client, js, gateway, zuletzt, start_ms, ip FROM laufzeit WHERE zuletzt >= ?",
                            (_grenze(jetzt),)).fetchall()
     zeilen: dict[str, list] = {}
     for pf, *rest in rows:
@@ -453,16 +469,16 @@ def stand_je_client(adresse: str, jetzt: datetime | None = None, art: str = "ver
         if not pf:
             return []
         with _verbinden() as con:
-            rows = con.execute("SELECT client, js, gateway, zuletzt, start_ms FROM laufzeit WHERE postfach=? AND zuletzt >= ?",
+            rows = con.execute("SELECT client, js, gateway, zuletzt, start_ms, ip FROM laufzeit WHERE postfach=? AND zuletzt >= ?",
                                (pf, _grenze(jetzt))).fetchall()
     zeilen = []
-    for client, js, gw, zuletzt, start_ms in rows:
+    for client, js, gw, zuletzt, start_ms, ip in rows:
         if client.endswith(SENDEN) != (art == "senden"):
             continue
         if art == "senden":
             client = client[:-len(SENDEN)]
         zeilen.append({"client": client, "js": js, "gateway": gw, "zuletzt": zuletzt,
-                       "start_ms": start_ms, "lage": lage(js, gw, heute)})
+                       "start_ms": start_ms, "ip": ip, "lage": lage(js, gw, heute)})
     zeilen.sort(key=lambda z: z["zuletzt"], reverse=True)
     return zeilen
 
@@ -507,19 +523,19 @@ def uebersicht(jetzt: datetime | None = None) -> dict:
     jetzt = jetzt or _jetzt()
     heute = _gateway()
     with _verbinden() as con:
-        rows = con.execute("SELECT postfach, client, js, gateway, zuletzt FROM laufzeit WHERE zuletzt >= ?",
+        rows = con.execute("SELECT postfach, client, js, gateway, zuletzt, ip FROM laufzeit WHERE zuletzt >= ?",
                            (_grenze(jetzt),)).fetchall()
         n_nicht = con.execute("SELECT COUNT(*) FROM nicht_gemessen WHERE zuletzt >= ?",
                               (_grenze(jetzt),)).fetchone()[0]
     je_pf: dict[str, list[dict]] = {}
-    for pf, c, js, gw, zuletzt in rows:
+    for pf, c, js, gw, zuletzt, ip in rows:
         if lage(js, gw, heute) == VERALTET:
-            je_pf.setdefault(pf, []).append({"client": c, "js": js, "gateway": gw, "zuletzt": zuletzt})
+            je_pf.setdefault(pf, []).append({"client": c, "js": js, "gateway": gw, "zuletzt": zuletzt, "ip": ip})
             je_pf[pf][-1]["satz"] = satz_veraltet(je_pf[pf][-1])
     zeilen = []
     for pf, alt in je_pf.items():
         alt.sort(key=lambda z: z["zuletzt"], reverse=True)
         zeilen.append({"adresse": pf, "clients": alt, "zuletzt": alt[0]["zuletzt"]})
     zeilen.sort(key=lambda z: z["zuletzt"], reverse=True)
-    return {"postfaecher": len(zeilen), "eintraege": zeilen[:20], "gateway": heute,
+    return {"postfaecher": len(zeilen), "eintraege": [{**z, "adresse": anzeige(z["adresse"])} for z in zeilen[:20]], "gateway": heute,
             "tage": AUFBEWAHRUNG_TAGE, "nicht_gemessen": n_nicht, "grenze": MAX_POSTFAECHER}

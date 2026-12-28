@@ -79,7 +79,7 @@ import smime_optionen
 import signature_engine
 import sso as sso_mod
 
-from webui.deps import log
+from webui.deps import client_ip, log
 from webui.hilfen import _addin_base_url
 from webui.routen.addin import (
     _NO_STORE, KNOPF_FORM_PFAD, OUTLOOK_SIGNATUR_MAX, _addin_cfg, _lokal_gesehen,
@@ -817,7 +817,7 @@ async def verfassen_signatur(request: Request):
     try:
         q = request.query_params
         await asyncio.to_thread(addin_laufzeit.gesehen, email, _plattform(request), q.get("js"),
-                                gen=q.get("gen"), start_ms=q.get("ms"))
+                                gen=q.get("gen"), start_ms=q.get("ms"), ip=client_ip(request, ""))
     except Exception as exc:                                 # noqa: BLE001 — nie die Signatur aufhalten
         log.warning("Add-in-Laufzeit von %s nicht gemerkt: %s", email, exc)
     # Das Add-in ist bis zum Gateway gekommen: ein gemerkter Abbruch ist erledigt.

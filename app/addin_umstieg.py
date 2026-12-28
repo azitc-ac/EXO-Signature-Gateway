@@ -65,14 +65,6 @@ def _katalog_stand() -> bool | None:
     return av.ist_aktuell(ist, soll) if soll and ist else None
 
 
-def _mit_adresse(ohne: list[dict]) -> list[dict]:
-    """Die Messung kennt den Schlüssel des Postfachs (oft die ExchangeGuid), die Anzeige braucht seine Adresse."""
-    import settings_store
-    cfg = settings_store.get("MAILBOX_CONFIG") or {}
-    return [{**o, "adresse": o["adresse"] if "@" in o["adresse"]
-             else str((cfg.get(o["adresse"]) or {}).get("primary") or o["adresse"])} for o in ohne]
-
-
 def lage(jetzt: datetime | None = None) -> dict:
     """{zustand, aktiv, umgestellt, gemeldet, ohne, frist, seit, grund, wer}. Setzt die Freigabe, sobald ihr erstes
     Ereignis eingetreten ist."""
@@ -85,7 +77,8 @@ def lage(jetzt: datetime | None = None) -> dict:
         return {**leer, **fest, "zustand": FREI}
     jetzt = jetzt or addin_laufzeit._jetzt()
     z = addin_laufzeit.generationen(gen, jetzt)
-    aus = {**leer, **{k: z[k] for k in ("aktiv", "umgestellt", "gemeldet")}, "ohne": _mit_adresse(z["ohne"])}
+    aus = {**leer, **{k: z[k] for k in ("aktiv", "umgestellt", "gemeldet")},
+           "ohne": [{**o, "adresse": addin_laufzeit.anzeige(o["adresse"])} for o in z["ohne"]]}
     katalog = _katalog_stand()
     if not z["ohne"] and not z["gemeldet"] and katalog is not False:
         # Kein Postfach und kein Katalogstand mit älterem Verfassen-Add-in: kein Nebeneinander, nichts zu ordnen.

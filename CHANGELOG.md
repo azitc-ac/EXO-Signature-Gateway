@@ -5,6 +5,13 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.242 — 2026-12-28 — Veralteter Add-in-Code: welches Postfach, welches Gerät
+
+- **Einstellungen → Signatur:** Der Hinweis „Postfach mit veraltetem Add-in-Code“ nennt jetzt die E-Mail-Adresse. Bisher stand dort bei den meisten Postfächern nur die Kennung aus Exchange.
+- **Gerät finden:** Dazu stehen Uhrzeit und IP-Adresse der Meldung, auch im Postfach-Status. Den Rechnernamen gibt Outlook nicht an Add-ins weiter. Sitzt das Gateway außerhalb des Büros, ist es die gemeinsame Adresse des Büros. Meldungen von vor dem Update haben keine IP-Adresse. Gespeichert wird sie 14 Tage.
+
+**Zu tun:** Nichts.
+
 ## v1.17.241 — 2026-12-28 — Konfiguration aus älteren Fassungen richtig importieren
 
 - **Konfiguration importieren (XML):** Eine Datei aus einer älteren Fassung wird jetzt so umgestellt wie bei einem Update. Bisher konnten dabei einzelne Einstellungen verloren gehen, zum Beispiel, dass die interne Signatur vom Gateway kommt.

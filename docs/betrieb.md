@@ -602,6 +602,7 @@ Alle Daten bleiben im eigenen Tenant bzw. auf dem eigenen Host — nichts läuft
 | **Änderungsprotokoll** | wer wann was geändert hat: Konto, IP-Adresse, alter und neuer Wert, Anmeldungen | `AENDERUNGEN_RETENTION_DAYS` (Vorgabe **365 Tage**) |
 | **Wartende Mails** *(bei Störung oder Wartung)* | vollständige Mail mit Inhalt in `data/held_mails/` | bis sie zugestellt oder gelöscht ist |
 | **Sicheres E-Mail-Portal** *(nur wenn genutzt)* | Nachrichteninhalte und Antworten **AES-256-GCM-verschlüsselt**; der Schlüssel liegt im Link-Fragment, nicht in der Datenbank | `SECURE_PORTAL_RETENTION_DAYS` (Vorgabe **30 Tage**), täglicher Cleanup |
+| **Stand des Add-in-Codes** *(nur wenn genutzt)* | je Postfach und Outlook-Art: Fassung, Zeitpunkt und IP-Adresse der letzten Meldung | 14 Tage |
 | **SMTP-Relay** *(nur wenn genutzt)* | IP-Adressen der Geräteliste und abgewiesener Quellen samt Absender/Ziel — für die Betriebsübersicht | bis zur manuellen Entfernung |
 | **Notbetrieb-Kopie** *(nur wenn genutzt)* | Mails, Kontakte, Termine der gespiegelten Postfächer in `data/notbetrieb/`, nur verschlüsselt (SQLCipher, AES-256-GCM je Mail); der Schlüssel liegt nie auf der Platte und ist nicht im Backup | Fenster in Tagen (Seite *Notbetrieb*) |
 
