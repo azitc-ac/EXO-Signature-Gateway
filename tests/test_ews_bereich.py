@@ -739,6 +739,10 @@ def test_nicht_aufloesbarer_dc_name_meldet_dns(monkeypatch):
     import settings_store
     monkeypatch.setattr(eb, "_verbinden", lambda b, kw: eb.Verzeichnis(b, kw))
     settings_store.update({"EWS_LDAP_SERVER": "dc.gibt-es-nicht.invalid"})
+
+    def unbekannt(*_a, **_k):
+        raise socket.gaierror(socket.EAI_NONAME, "unbekannt")
+    monkeypatch.setattr(socket, "getaddrinfo", unbekannt)
     with pytest.raises(eb.BereichFehler) as fehler:
         eb._verbinden("a@firma.at", "x-kennwort")
     assert fehler.value.code == "dns"

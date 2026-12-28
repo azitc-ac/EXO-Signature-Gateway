@@ -26,6 +26,7 @@ def _erster_durchlauf(monkeypatch) -> list[str]:
     for name in set(re.findall(r"\b(_[a-z][a-z_]+)\(\)", quelle)):
         if name not in ("_ketten_nachtragen", "_loop") and callable(getattr(scheduler, name, None)):
             monkeypatch.setattr(scheduler, name, lambda: None)
+    monkeypatch.setattr(scheduler, "_refresh_smtp_acl", lambda: None)
     monkeypatch.setattr(scheduler, "_should_run_daily", lambda _letzter: False)
     monkeypatch.setattr(scheduler, "_regelzustand_faellig", lambda _dauer: False)
     monkeypatch.setattr(smime_store, "ketten_nachtragen", lambda: aufrufe.append("ketten") or 0)

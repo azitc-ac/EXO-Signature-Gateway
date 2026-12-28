@@ -33,6 +33,10 @@ def anlage(monkeypatch):
     monkeypatch.setattr(abwesenheit, "_state_speichern", lambda s: None)
     monkeypatch.setattr(abwesenheit, "_persist_last", lambda e, *a: None)
 
+    async def ohne_buendel(*_a, **_k):
+        return {}                                        # nichts vorab gelesen, wie bei einem gescheiterten Bündel
+    monkeypatch.setattr(abwesenheit, "_batch_lesen", ohne_buendel)
+
     async def token():
         return "tok"
     monkeypatch.setattr(abwesenheit.graph_client, "_acquire_token_async", token)

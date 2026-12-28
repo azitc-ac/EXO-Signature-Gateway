@@ -108,6 +108,8 @@ def test_tageslauf_ruehrt_den_tenant_nicht_an(nur, monkeypatch):
         monkeypatch.setattr(scheduler, n, lambda n=n: ok.append(n))
     import azure_dns_app
     monkeypatch.setattr(azure_dns_app, "taeglich", lambda: None)
+    import trust_store
+    monkeypatch.setattr(trust_store, "aktualisieren", lambda: {})
     import notification
     monkeypatch.setattr(notification, "send_daily_report", lambda *a, **k: aufrufe.append("bericht"))
     nur["DAILY_REPORT_ENABLED"] = True

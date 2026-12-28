@@ -144,6 +144,7 @@ def test_abruf_uebersteht_kurze_ueberlastung(monkeypatch, codes, geht):
         assert not offen, "ein 404 wird nicht wiederholt, 503 höchstens dreimal"
 
 
+@pytest.mark.netz_lesend("raw.githubusercontent.com")
 def test_relay_hat_denselben_stand():
     fassung, summen = _manifest_parsen(_abrufen(RELAY_MANIFEST_URL).decode("utf-8"))
     assert (fassung, summen) == RELAY_STAND, (

@@ -61,6 +61,9 @@ def _poll(monkeypatch, status):
     monkeypatch.setattr(abwesenheit, "_state_speichern", lambda st: None)
     monkeypatch.setattr(abwesenheit, "_persist_last", lambda s, *a: letzte.update(s))
     monkeypatch.setattr(abwesenheit, "_ueber_ews", lambda u: False)
+    async def ohne_buendel(*_a, **_k):
+        return {}                                        # nichts vorab gelesen, wie bei einem gescheiterten Bündel
+    monkeypatch.setattr(abwesenheit, "_batch_lesen", ohne_buendel)
     monkeypatch.setattr(settings_store, "get", lambda k, d=None: {
         "OOO_ENABLED": True, "ABWESENHEIT_AKTIV": True, "MAILBOX_CONFIG": {"x": 1}, "OOO_CALENDAR_AUTO": False}.get(k, d))
     return letzte

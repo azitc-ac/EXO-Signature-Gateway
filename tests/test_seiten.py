@@ -266,7 +266,7 @@ def _parameterlose_get_routen() -> list[str]:
             and not r["pfad"].startswith("/static")]
 
 
-def test_keine_route_antwortet_mit_serverfehler(client):
+def test_keine_route_antwortet_mit_serverfehler(client, monkeypatch):
     """500 heisst: der Code ist beim Aufruf gescheitert.
 
     Andere Statuscodes sind hier ausdrücklich in Ordnung — 422 (Pflichtparameter
@@ -274,6 +274,11 @@ def test_keine_route_antwortet_mit_serverfehler(client):
     legitime Antworten und hängen von der Testumgebung ab. Nur der Serverfehler
     ist immer ein Fehler.
     """
+    import dns.resolver
+
+    def ohne_dns(*_a, **_k):
+        raise dns.resolver.NoNameservers()
+    monkeypatch.setattr(dns.resolver, "resolve", ohne_dns)          # manche Seite schlägt beim Aufruf im DNS nach
     fehler = []
     for pfad in _parameterlose_get_routen():
         if pfad in UMGEBUNGSGEBUNDEN:

@@ -49,6 +49,8 @@ def netz(monkeypatch):
         raus.append((url, json if json is not None else _felder(base64.b64decode(content))))
         return Antwort()
 
+    import oof_ablage
+    monkeypatch.setattr(oof_ablage, "nach_ablage", lambda *a, **k: None)       # Abwesenheitsantwort in eigenem Faden, hier nicht Thema
     monkeypatch.setattr(graph_client, "_acquire_token", lambda: "t")
     monkeypatch.setattr(graph_reinject, "_post_with_429_retry", post)
     monkeypatch.setattr(graph_reinject.httpx.Client, "post", lambda self, url, **k: post(self, url, **k))

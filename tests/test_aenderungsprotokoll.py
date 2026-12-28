@@ -310,10 +310,15 @@ def test_folgen_der_zustimmung_tragen_denselben_namen(web, monkeypatch, tmp_path
     """Die Bestellung startet in einer eigenen Aufgabe und ergänzt den Bezugsweg: auch das hat der Inhaber ausgelöst."""
     import time
 
+    import acme_state
     import einwilligung
     import mailbox_match
     monkeypatch.setattr(einwilligung, "_pfad", lambda: tmp_path / "einwilligung.json")
     monkeypatch.setattr(mailbox_match, "match_sender", lambda *a: {"smime": True})
+
+    async def keine_bestellung(*_a, **_k):
+        return None
+    monkeypatch.setattr(acme_state, "initiate_acme_order", keine_bestellung)       # der echte Weg fragt bei CASTLE an
     c, zeilen = web
     c.cookies.clear()
     c.post("/einwilligung/" + einwilligung.anfrage_erstellen("eva@firma.at", "castle_acme"), data={"antwort": "ja"})
