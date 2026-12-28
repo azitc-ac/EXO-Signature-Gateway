@@ -490,16 +490,32 @@ async def api_ca_config_get(user: str = Depends(_require_admin)):
 async def api_ca_config_save(email: str, request: Request, user: str = Depends(_require_admin)):
     data = await request.json()
     schluessel = email.lower().strip()
-    war_an = False
+    war_an, vorher = False, ""
 
     def _setzen(cfg):
-        nonlocal war_an
+        nonlocal war_an, vorher
+        import ca_backends as _ca
         bisher = cfg.get(schluessel) or {}
         war_an = bisher.get("auto_renew") is True
+        vorher = _ca.bezugsweg(bisher)
         cfg[schluessel] = _neuer_eintrag(data, bisher)
     settings_store.aendern("CA_USER_CONFIG", _setzen, nur_bei_aenderung=False)
+    # Alles andere aus diesem Aufruf (Automatisch erneuern …) meldet der Einstellungsspeicher je Feld.
+    if vorher != (neu := data.get("backend", "assisted_manual")):
+        await asyncio.to_thread(aenderungsprotokoll.merke, "Zertifikate", "Bezugsweg geändert", schluessel,
+                                alt=_weg_name(vorher), neu=_weg_name(neu))
     folge = await _gleich_erneuern(schluessel) if data.get("auto_renew") and not war_an else ""
     return JSONResponse({"ok": True, "folge": folge})
+
+
+def _weg_name(weg: str) -> str:
+    """Bezugsweg fürs Änderungsprotokoll: Name ohne Preis, dazu „über den Hub“, wenn derselbe Anbieter auch direkt ginge."""
+    import ca_backends as _ca
+    if not weg:
+        return "keiner"
+    b = _ca.get_backend(weg)
+    name = b.get_kurzname() if b.get_name() == weg else ""          # unbekannter Weg fiele still auf „selbst besorgen“
+    return (name or weg) + (" über den Hub" if name and weg.startswith("hub:") else "")
 
 
 async def _gleich_erneuern(email: str) -> str:
@@ -736,11 +752,17 @@ async def api_einwilligung(request: Request, email: str, user: str = Depends(_re
     email = email.lower().strip()
     data = await request.json()
     aktion = (data.get("aktion") or "").strip()
+    vorher = einwilligung.zustand_text(email)
+
+    async def _festhalten(was: str = "Einwilligung bearbeitet") -> None:
+        await asyncio.to_thread(aenderungsprotokoll.merke, "Zertifikate", was, email, alt=vorher, neu=einwilligung.zustand_text(email))
     if aktion == "admin":
         einwilligung.erteilen(email, f"admin:{user}")
+        await _festhalten()
         return JSONResponse({"ok": True, "folge": await _gleich_erneuern(email), **einwilligung.zustand(email)})
     if aktion == "widerrufen":
         einwilligung.widerrufen(email, von=user)
+        await _festhalten()
         return JSONResponse({"ok": True, **einwilligung.zustand(email)})
     if aktion == "anfragen":
         weg = _ca.bezugsweg((settings_store.get("CA_USER_CONFIG") or {}).get(email))
@@ -750,6 +772,7 @@ async def api_einwilligung(request: Request, email: str, user: str = Depends(_re
         ok = await asyncio.to_thread(lambda: einwilligung.anfrage_senden(
             email, weg, (data.get("ca_terms_accepted_at") or "").strip(),
             von=f"admin:{user}", erneut=True))
+        await _festhalten("Einwilligung bearbeitet" if ok else "Einwilligung angefragt – Mail nicht versendet")
         if not ok:
             return JSONResponse({"ok": False, "error": "Die Mail an den Postfachinhaber ging nicht hinaus — "
                                                        "siehe Protokoll (Absender für Benachrichtigungen?)."})
@@ -805,6 +828,8 @@ async def einwilligung_antwort(request: Request, token: str):
     a = einwilligung.anfrage_beantworten(token, zustimmung=(antwort == "ja"))
     if not a:
         return _einwilligung_seite(request, "ungueltig")
+    # Kein angemeldetes Konto, aber der Link ging nur an dieses Postfach. Gilt auch für die Bestellung, die daraus folgt.
+    aenderungsprotokoll.wer(f"{a['email']} (über den Einwilligungslink)", "link")
     await asyncio.to_thread(aenderungsprotokoll.merke, "Zertifikate", "Einwilligung über den Link: "
                             + ("zugestimmt" if antwort == "ja" else "abgelehnt"), a["email"])
     if antwort != "ja":

@@ -5,6 +5,15 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.232 — 2026-12-28 — Änderungsprotokoll: wer zugestimmt hat und was vorher galt
+
+- **Zustimmung über den Link in der Mail:** Unter „Wer“ steht jetzt das Postfach mit dem Zusatz „über den Einwilligungslink“, auch bei der Bestellung, die daraus folgt. Bisher stand dort „ohne Anmeldung“.
+- **Bezugsweg geändert** nennt den bisherigen und den neuen Bezugsweg. Die Zeile erscheint nur noch, wenn er sich wirklich geändert hat, nicht schon beim Umschalten von „Automatisch erneuern“.
+- **Einwilligung bearbeitet** nennt den Stand vorher und nachher, zum Beispiel „keine“ und „erteilt durch …“.
+- Die Felder „Automatisch erneuern“, „Postfachinhaber benachrichtigen“, „Testumgebung“ und „Bezugsweg“ stehen mit ihrem Namen da.
+
+**Zu tun:** Nichts.
+
 ## v1.17.231 — 2026-12-28 — Änderungsprotokoll nennt, woher ein Zertifikat kommt
 
 - **Protokolle → Änderungen:** Bei einer Erneuerung stand dort nur „Zertifikat gespeichert“. Jetzt gibt es drei Zeilen: Erneuerung gestartet (mit Anbieter und Ablauf des bisherigen Zertifikats), altes Zertifikat widerrufen (nur bei CASTLE) und Zertifikat gespeichert (mit Aussteller und Ablauf).

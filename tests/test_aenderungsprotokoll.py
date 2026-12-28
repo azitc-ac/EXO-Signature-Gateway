@@ -6,6 +6,7 @@ import json
 import re
 import sqlite3
 import threading
+from pathlib import Path
 
 import pytest
 
@@ -301,7 +302,103 @@ def test_antwort_ueber_den_link_nennt_postfach_und_ausgang(web, monkeypatch, tmp
         assert c.post(link, data={"antwort": antwort}).status_code == 200
     (e,) = zeilen()
     assert (e["was"], e["ziel"]) == (f"Einwilligung über den Link: {erwartet}", "eva@firma.at")
+    assert e["wer"] == "eva@firma.at (über den Einwilligungslink)"
     assert e["ip"] and PROBE not in str(e)
+
+
+def test_folgen_der_zustimmung_tragen_denselben_namen(web, monkeypatch, tmp_path):
+    """Die Bestellung startet in einer eigenen Aufgabe und ergänzt den Bezugsweg: auch das hat der Inhaber ausgelöst."""
+    import time
+
+    import einwilligung
+    import mailbox_match
+    monkeypatch.setattr(einwilligung, "_pfad", lambda: tmp_path / "einwilligung.json")
+    monkeypatch.setattr(mailbox_match, "match_sender", lambda *a: {"smime": True})
+    c, zeilen = web
+    c.cookies.clear()
+    c.post("/einwilligung/" + einwilligung.anfrage_erstellen("eva@firma.at", "castle_acme"), data={"antwort": "ja"})
+    for _ in range(50):
+        if any(z["was"] == "CA_USER_CONFIG" for z in zeilen()):
+            break
+        time.sleep(0.05)
+    (e,) = [z for z in zeilen() if z["was"] == "CA_USER_CONFIG"]
+    assert (e["wer"], e["ziel"]) == ("eva@firma.at (über den Einwilligungslink)", "eva@firma.at")
+    assert {z["wer"] for z in zeilen()} == {"eva@firma.at (über den Einwilligungslink)"}
+
+
+def test_jedes_feld_des_bezugswegs_hat_einen_namen():
+    from webui.routen import smime
+    felder = set(smime._neuer_eintrag({}, {}))
+    assert {"auto_renew", "notify_user", "staging"} <= felder
+    ohne = {f for f in felder if not ar.FELDER.get(f) or ar.FELDER[f] == f}
+    assert not ohne, f"in aenderungen_routen.FELDER benennen: {ohne}"
+    # Wer an anderer Stelle ein Feld in den Eintrag schreibt, braucht es auch dort.
+    quellen = "".join((p.read_text(encoding="utf-8") for p in (Path(smime.__file__).parents[2]).rglob("*.py")))
+    geschrieben = set(re.findall(r'eintrag(?:_cfg)?(?:\[|\.setdefault\()"(\w+)"', quellen)) & {"backend", "auto_renew", "notify_user", "staging", "portal_url"}
+    assert geschrieben <= set(ar.FELDER)
+
+
+@pytest.fixture
+def bezugswege(web, monkeypatch, tmp_path):
+    import einwilligung
+    from webui.routen import smime
+    monkeypatch.setattr(einwilligung, "_pfad", lambda: tmp_path / "einwilligung.json")
+
+    async def nichts(email):
+        return ""
+    monkeypatch.setattr(smime, "_gleich_erneuern", nichts)
+    settings_store.aendern("CA_USER_CONFIG", lambda _: {"eva@firma.at": {"backend": "castle_acme_staging", "auto_renew": False}})
+    c, zeilen = web
+    vorher = len(zeilen())
+    return c, lambda: zeilen()[:len(zeilen()) - vorher]
+
+
+def test_bezugsweg_mit_altem_und_neuem_namen(bezugswege):
+    c, zeilen = bezugswege
+    assert c.post("/api/smime/ca-config/eva@firma.at", json={"backend": "castle_acme", "auto_renew": False}).status_code == 200
+    (e,) = [z for z in zeilen() if z["bereich"] == "Zertifikate"]
+    assert (e["was"], e["ziel"], e["alt"], e["neu"], e["wer"]) == ("Bezugsweg geändert", "eva@firma.at", "CASTLE (Test)", "CASTLE", ADMIN)
+    # Nur der Haken geändert: Das ist kein neuer Bezugsweg, der Einstellungsspeicher meldet das Feld.
+    n = len(zeilen())
+    c.post("/api/smime/ca-config/eva@firma.at", json={"backend": "castle_acme", "auto_renew": True})
+    (e,) = zeilen()[:len(zeilen()) - n]
+    assert (e["was"], e["feld"], e["alt"], e["neu"]) == ("CA_USER_CONFIG", "auto_renew", "aus", "an")
+
+
+def test_name_eines_bezugswegs(monkeypatch):
+    import ca_backends
+    from webui.routen import smime
+
+    class Hub:
+        def get_name(self): return "hub:certum_test"
+        def get_kurzname(self): return "Certum Test"
+    monkeypatch.setattr(ca_backends, "get_backend", lambda n, _echt=ca_backends.get_backend: Hub() if n == "hub:certum_test" else _echt(n))
+    assert smime._weg_name("hub:certum_test") == "Certum Test über den Hub"
+    assert smime._weg_name("gibt_es_nicht") == "gibt_es_nicht", "nie einen anderen Weg nennen"
+    assert smime._weg_name("assisted_manual") == "Selbst besorgen und hochladen" and smime._weg_name("") == "keiner"
+
+
+def test_einwilligung_mit_stand_vorher_und_nachher(bezugswege, monkeypatch):
+    import einwilligung
+    from webui.routen import smime
+    heute = settings_store.ortsdatum(einwilligung._jetzt().isoformat())
+    monkeypatch.setattr(smime, "_anfrage_hindernis", lambda *a: "")
+    c, zeilen = bezugswege
+
+    def anfragen(email, *a, **k):
+        einwilligung.anfrage_erstellen(email, "castle_acme")
+        return anfragen.ok
+    monkeypatch.setattr(einwilligung, "anfrage_senden", anfragen)
+    durch, gefragt = f"erteilt durch {ADMIN} am {heute}", f"beim Inhaber angefragt am {heute}"
+    for aktion, ok, was, alt, neu in (("admin", True, "bearbeitet", "keine", durch), ("widerrufen", True, "bearbeitet", durch, "keine"),
+                                      ("anfragen", True, "bearbeitet", "keine", gefragt),
+                                      ("anfragen", False, "angefragt – Mail nicht versendet", gefragt, gefragt)):
+        anfragen.ok = ok
+        c.post("/api/smime/einwilligung/eva@firma.at", json={"aktion": aktion})
+        e = zeilen()[0]
+        assert (e["was"], e["ziel"], e["alt"], e["neu"], e["wer"]) == (f"Einwilligung {was}", "eva@firma.at", alt, neu, ADMIN), aktion
+    n = len(zeilen())
+    assert c.post("/api/smime/einwilligung/eva@firma.at", json={"aktion": "quatsch"}).status_code == 400 and len(zeilen()) == n
 
 
 def test_abwahl_ueber_den_link_nennt_das_postfach(web, monkeypatch):

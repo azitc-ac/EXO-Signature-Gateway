@@ -274,6 +274,21 @@ def zustand(email: str) -> dict:
     return {"zustand": "fehlt", **nein}
 
 
+def zustand_text(email: str) -> str:
+    """Derselbe Stand in Worten, fürs Änderungsprotokoll („erteilt vom Inhaber am 26.12.2026“)."""
+    import settings_store
+    z = zustand(email)
+    if z["zustand"] == "erteilt":
+        von = z["von"]
+        wer = "vom Inhaber" if von == "nutzer" else "automatisch" if von == "automatik" else f"durch {von.removeprefix('admin:')}"
+        return f"erteilt {wer} am {settings_store.ortsdatum(z['am'])}"
+    if z["zustand"] == "angefragt":
+        return f"beim Inhaber angefragt am {settings_store.ortsdatum(z['erstellt'])}"
+    if z.get("nein_am"):
+        return f"vom Inhaber {z['nein_art']} am {settings_store.ortsdatum(z['nein_am'])}"
+    return "keine"
+
+
 def verlangen(email: str) -> None:
     """Sperre VOR jeder Bestellung, für alle Bezugswege (CASTLE und Hub).
 

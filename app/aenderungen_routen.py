@@ -18,6 +18,7 @@ EINSTELLUNGEN = "Einstellungen"
 _VORSCHAU = "Vorschau oder Prüfung, ändert nichts"
 _MESSUNG = "Zähler oder Meldung eines Programms, keine Änderung durch einen Menschen"
 _SELBST = "schreibt ihre Zeile selbst: Das Ziel steht in einem Formular, nicht im JSON-Rumpf"
+_MIT_WERTEN = "schreibt ihre Zeile selbst: mit dem Stand vorher und nachher, den nur sie kennt"
 _OHNE_KONTO = "schreibt ihre Zeile selbst: ohne Anmeldung erreichbar, also nur bei gültigem Link oder bestehender Sitzung"
 _POST = "persönliche Post im Notfall-Postfach, keine Verwaltung"
 _FREMD = "Empfänger im E-Mail-Portal; der Verlauf steht an der Nachricht"
@@ -133,8 +134,8 @@ ROUTEN: dict[str, R | str] = {
     "DELETE /api/smime/wartend/{fingerabdruck}": R(ZERT, "Wartendes Zertifikat verworfen", ("fingerabdruck",)),
     "POST /api/smime/wartend/{fingerabdruck}/freigeben": R(ZERT, "Wartendes Zertifikat übernommen", ("fingerabdruck",)),
     "POST /api/smime/durchsicht": R(ZERT, "Zertifikate ohne bekannten Aussteller durchgesehen"),
-    "POST /api/smime/ca-config/{email}": R(ZERT, "Bezugsweg geändert", ("email",)),
-    "POST /api/smime/einwilligung/{email}": R(ZERT, "Einwilligung bearbeitet", ("email", "aktion")),
+    "POST /api/smime/ca-config/{email}": _MIT_WERTEN,
+    "POST /api/smime/einwilligung/{email}": _MIT_WERTEN,
     "POST /api/smime/hub-order/{email}/abbrechen": R(ZERT, "Bestellung abgebrochen", ("email",)),
     "POST /api/smime/hub-order/{email}/abholen": R(ZERT, "Bestelltes Zertifikat abgeholt", ("email",)),
     "POST /api/smime/renewal/initiate/{email}": R(ZERT, "Zertifikat bestellt", ("email",)),
@@ -387,6 +388,9 @@ NAMEN = {
     "TRUST_UNKNOWN_MODE": "Umgang mit unbekannten Ausstellern", "WEBSITE_URL": "Webseite der Firma", "KV_KEY_MODE": "Key Vault: Betriebsart",
 }
 FELDER = {
+    # Einträge von CA_USER_CONFIG (tests/test_aenderungsprotokoll.py verlangt jeden)
+    "backend": "Bezugsweg", "portal_url": "Adresse für den Inhaber", "notify_user": "Postfachinhaber benachrichtigen",
+    "auto_renew": "Automatisch erneuern", "staging": "Testumgebung",
     "addin": "Auswahl im Add-in", "sig": "Signatur", "smime": "S/MIME", "template": "Vorlage", "min_template": "Antwort-Signatur", "intern": "Interne Signatur",
     "min": "Antwort-Signatur", "banner": "Banner", "disclaimer": "Disclaimer", "oof": "Abwesenheit", "role": "Rolle",
     "addin_templates": "Vorlagen im Add-in", "announce": "Ankündigung", "dns": "Name", "kommentar": "Kommentar",
