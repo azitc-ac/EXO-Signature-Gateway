@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.249 — 2026-12-28 — Drehender Pfeil hört nach dem Ergebnis auf
+
+- **Einstellungen → Betrieb, Neustart des Hosts:** Neben „Der Host ist neu gestartet, das Gateway läuft wieder“ dreht sich kein Pfeil mehr. Dasselbe gilt für andere Stellen, an denen ein Ergebnis auf eine Fortschrittsanzeige folgt, etwa wenn sich die Postfächer nicht laden lassen.
+
+**Zu tun:** Nichts.
+
 ## v1.17.248 — 2026-12-28 — Update: auf Wunsch immer auf dem eigenen Rechner bauen
 
 - **Einstellungen → Betrieb → Gateway aktualisieren** (erweiterte Einstellungen): Mit „Immer auf diesem Rechner bauen“ lädt das Update nie ein fertiges Abbild, sondern baut jede Version aus dem Quelltext. Vorgabe ist aus. Gibt es kein fertiges Abbild, baut das Gateway wie bisher von selbst.

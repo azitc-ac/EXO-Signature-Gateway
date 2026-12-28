@@ -191,6 +191,7 @@ def test_knopf_startet_neu_und_sagt_wann_es_fertig_ist(seite, host):  # noqa: F8
     pg.locator("#host-neustart-status", has_text="Der Host läuft wieder").wait_for()
     inventar(False)
     pg.locator("#host-neustart-status", has_text="ist neu gestartet, das Gateway läuft wieder").wait_for()
+    assert pg.locator("#host-neustart-status").get_attribute("data-laeuft") is None, "fertig, der Pfeil dreht nicht weiter"
     pg.wait_for_function("!document.getElementById('host-neustart-btn')")
     assert "Neustart des Hosts nötig" not in pg.locator("#upd-os").inner_text()
 
