@@ -450,7 +450,9 @@ durch, sie gehen vor. Die Schritte gelten für Debian 12, nicht für Raspberry P
 **Umstieg** (das Gateway ist dabei nicht erreichbar, Exchange Online stellt Mails verzögert zu; Geräte am SMTP-Relay können nichts senden)
 
 1. In `tmux` oder `screen` arbeiten, damit eine abgerissene Verbindung den Lauf nicht beendet: `sudo apt install tmux && tmux`
-2. Update-Dienst und Gateway anhalten: `sudo systemctl stop exo-gateway-updater`, dann im Ordner des Gateways `docker compose stop`
+2. Update-Dienst und Gateway anhalten: `sudo systemctl stop exo-gateway-updater`, dann im Ordner des Gateways `docker compose stop`.
+   Kennt der Host den Befehl nicht, läuft dort noch Compose 1: `docker-compose stop` mit Bindestrich. Debian 13 bringt Compose 2 mit,
+   danach gilt die Schreibweise mit Leerzeichen. Container und Daten bleiben beim Wechsel erhalten.
 3. Paketquellen umstellen. Einträge mit `bookworm-backports` und `bookworm-proposed-updates` vorher entfernen, fremde Quellen außer
    der von Docker abschalten. Docker bietet seine Pakete auch für Debian 13 an:
 
@@ -469,12 +471,18 @@ durch, sie gehen vor. Die Schritte gelten für Debian 12, nicht für Raspberry P
 
    Fragt ein Paket nach einer geänderten Konfigurationsdatei, behalte im Zweifel deine. Sieh dir vor der Bestätigung an, was
    `full-upgrade` entfernen will: Docker (`docker-ce`, `containerd.io`) und `openssh-server` dürfen nicht darunter sein.
-5. ⚠️ **Nur bei arm64-VMs in der Cloud, vor dem Neustart:** Ohne diesen Schritt startet die VM womöglich nicht mehr.
+5. ⚠️ **Nur bei arm64-VMs in der Cloud, vor dem Neustart:** Ohne diesen Schritt startet die VM womöglich nicht mehr. Bekannt ist das von
+   Azure ([Fehlerbericht 1132330](https://bugs.debian.org/1132330)).
 
    ```bash
    sudo touch /etc/grub.d/enable_cloud
    sudo apt install grub-cloud-arm64
+   sudo md5sum /boot/efi/EFI/debian/grubaa64.efi /boot/efi/EFI/BOOT/grubaa64.efi
+   sudo md5sum /boot/efi/EFI/debian/shimaa64.efi /boot/efi/EFI/BOOT/BOOTAA64.EFI
    ```
+
+   Beide Paare müssen gleiche Prüfsummen haben. Wenn nicht:
+   `sudo grub-install --target=arm64-efi --efi-directory=/boot/efi --no-nvram --force-extra-removable`, und erst danach neu starten.
 6. `sudo reboot`
 
 **Danach**
@@ -482,7 +490,9 @@ durch, sie gehen vor. Die Schritte gelten für Debian 12, nicht für Raspberry P
 1. Im Ordner des Gateways `docker compose start`. Von selbst startet es nicht, weil du es angehalten hast.
 2. Prüfen: `cat /etc/os-release` nennt Debian 13, `systemctl status exo-gateway-updater` ist aktiv. Unter *Einstellungen → Betrieb*
    verschwindet der Hinweis zu Debian 12, sobald der Update-Dienst den Host neu gemeldet hat. Schick dir eine Testmail nach außen.
-3. Aufräumen: `sudo apt autoremove`, danach `sudo apt modernize-sources`. Die Momentaufnahme erst löschen, wenn alles einige Tage läuft.
+3. Bei einer VM in der Cloud einmal ganz beenden und wieder starten, solange die Momentaufnahme da ist: Ein Fehler am Bootloader zeigt sich
+   erst beim Kaltstart. Die öffentliche IP-Adresse muss dafür statisch sein.
+4. Aufräumen: `sudo apt autoremove`, danach `sudo apt modernize-sources`. Die Momentaufnahme erst löschen, wenn alles einige Tage läuft.
 
 **Zurück auf Debian 12:** Aus der Momentaufnahme einen Datenträger gleicher Größe anlegen und als OS-Datenträger einsetzen,
 [Anleitung von Microsoft](https://learn.microsoft.com/azure/virtual-machines/linux/os-disk-swap). Was das Gateway seither gespeichert
