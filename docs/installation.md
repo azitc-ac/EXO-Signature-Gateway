@@ -354,10 +354,13 @@ sudo usermod -aG docker "$USER"     # danach einmal ab- und wieder anmelden
 Mit diesen Paketen heißt der Befehl **`docker-compose`** (mit Bindestrich): auf
 Debian 13 ist das Compose v2, auf Debian 12 Compose v1 (1.29). Beide
 funktionieren mit der mitgelieferten `docker-compose.yml`. Die Befehle in diesem
-Abschnitt verwenden deshalb `docker-compose`. Das plugin-basierte
-**`docker compose`** (ohne Bindestrich) gibt es nur über das offizielle
-Docker-CE-Repo; wo die übrige Doku `docker compose` schreibt, nimmst du mit den
-Debian-Paketen `docker-compose`. Der Update-Dienst erkennt beide selbst.
+Abschnitt verwenden deshalb `docker-compose`. **`docker compose`** (ohne
+Bindestrich) kennt auch Debian 13, Debian 12 nur mit dem offiziellen
+Docker-CE-Repo; wo die übrige Doku `docker compose` schreibt, nimmst du dort
+`docker-compose`. Der Update-Dienst erkennt beide selbst.
+
+Der Host läuft schon mit Debian 12? So stellst du um:
+[Host von Debian 12 auf Debian 13 umstellen](debian-13-umstieg.md).
 
 ### Verzeichnis-Rechte setzen (sonst Crash beim Start)
 
