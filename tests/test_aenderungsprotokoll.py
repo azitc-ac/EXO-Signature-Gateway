@@ -401,15 +401,46 @@ def test_einwilligung_mit_stand_vorher_und_nachher(bezugswege, monkeypatch):
     assert c.post("/api/smime/einwilligung/eva@firma.at", json={"aktion": "quatsch"}).status_code == 400 and len(zeilen()) == n
 
 
-def test_abwahl_ueber_den_link_nennt_das_postfach(web, monkeypatch):
+def test_abwahl_ueber_den_link_nennt_das_postfach(web, monkeypatch, tmp_path):
     import erneuerung_vorankuendigung as ev
-    monkeypatch.setattr(ev, "abwahl_ausfuehren", lambda t: {"email": "eva@firma.at"} if t == "echt" else None)
+    settings_store.aendern("CA_USER_CONFIG", lambda _: {"eva@firma.at": {"backend": "castle_acme", "auto_renew": True}})
+    stand = {"echt": ("eva@firma.at", {"ablauf": "01.02.2027"})}
+    monkeypatch.setattr(ev, "_zum_token", stand.get)
+    monkeypatch.setattr(ev, "erledigt", lambda e: stand.clear())
+    c, zeilen = web
+    n = len(zeilen())
+    c.cookies.clear()
+    c.post("/erneuerung/abwahl/falsch")
+    assert len(zeilen()) == n
+    for _ in range(2):                                        # der Link gilt einmal
+        c.post("/erneuerung/abwahl/echt")
+    neu = zeilen()[:len(zeilen()) - n]
+    assert [(e["was"], e["ziel"], e["feld"], e["alt"], e["neu"]) for e in neu] == [
+        ("Automatische Verlängerung über den Link abgewählt", "eva@firma.at", "", None, None),
+        ("CA_USER_CONFIG", "eva@firma.at", "auto_renew", "an", "aus")]
+    assert {e["wer"] for e in neu} == {"eva@firma.at (über den Abwahl-Link)"}
+
+
+def test_hochladen_ueber_den_link_nennt_das_postfach(web, monkeypatch):
+    import selfservice
+
+    import smime_store
+    from test_zertifikat_herkunft import _zert
+    monkeypatch.setattr(selfservice, "validate_token", lambda t: "eva@firma.at" if t == "echt" else None)
+
+    def ablegen(email, p12, kennwort):
+        c, _k = _zert(90)
+        smime_store._protokoll("Zertifikat gespeichert", email, "a" * 16, smime_store._cert_info(c, email))
+        return {}
+    monkeypatch.setattr(smime_store, "store_p12_slot", ablegen)
+    monkeypatch.setattr("notification.send_cert_renewal_success", lambda *a: True)
     c, zeilen = web
     c.cookies.clear()
-    c.post("/erneuerung/abwahl/echt")
-    c.post("/erneuerung/abwahl/falsch")
-    (e,) = zeilen()
-    assert e["was"] == "Automatische Verlängerung über den Link abgewählt" and e["ziel"] == "eva@firma.at"
+    datei = {"p12_file": ("a.p12", b"x")}
+    assert c.post("/api/smime/renew/falsch", files=datei).status_code == 403 and zeilen() == []
+    assert c.post("/api/smime/renew/echt", files=datei).status_code == 200
+    assert "Vom Inhaber über den Link hochgeladen: Zertifikat gespeichert" in {e["was"] for e in zeilen()}
+    assert {e["wer"] for e in zeilen()} == {"eva@firma.at (über den Link zum Hochladen)"}
 
 
 @pytest.mark.parametrize("weg", ["keks", "outlook"])

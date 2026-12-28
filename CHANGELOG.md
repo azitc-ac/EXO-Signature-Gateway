@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.233 — 2026-12-28 — Änderungsprotokoll: auch Abwahl und Hochladen über einen Link nennen das Postfach
+
+- Schaltet der Postfachinhaber die automatische Verlängerung über den Link in der Ankündigung ab oder lädt er sein Zertifikat über einen Link hoch, steht jetzt das Postfach unter „Wer“, mit dem Weg dahinter. Bisher stand dort „ohne Anmeldung“.
+
+**Zu tun:** Nichts.
+
 ## v1.17.232 — 2026-12-28 — Änderungsprotokoll: wer zugestimmt hat und was vorher galt
 
 - **Zustimmung über den Link in der Mail:** Unter „Wer“ steht jetzt das Postfach mit dem Zusatz „über den Einwilligungslink“, auch bei der Bestellung, die daraus folgt. Bisher stand dort „ohne Anmeldung“.

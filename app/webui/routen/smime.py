@@ -614,6 +614,7 @@ async def api_smime_selfservice_upload(
     email = selfservice.validate_token(token)
     if not email:
         raise HTTPException(403, "Link abgelaufen oder ungültig")
+    _ueber_link(email, "Link zum Hochladen")
     try:
         p12_bytes = await p12_file.read()
         with zertifikat_herkunft.als(zertifikat_herkunft.UEBER_LINK):
@@ -780,6 +781,12 @@ async def api_einwilligung(request: Request, email: str, user: str = Depends(_re
     raise HTTPException(400, "aktion: admin, anfragen oder widerrufen")
 
 
+def _ueber_link(email: str, link: str) -> None:
+    """Handelnder im Änderungsprotokoll, wenn niemand angemeldet ist: das Postfach, an das der Link ging. Erst rufen, wenn der Link
+    gilt, und vor der Änderung, damit auch die Zeilen des Einstellungsspeichers den Namen tragen."""
+    aenderungsprotokoll.wer(f"{email} (über den {link})", "link")
+
+
 def _einwilligung_seite(request: Request, zustand: str, **werte) -> HTMLResponse:
     return templates.TemplateResponse(request=request, name="einwilligung.html",
                                       context={"zustand": zustand, "firma": portal_store.firmenname(), **werte})
@@ -829,7 +836,7 @@ async def einwilligung_antwort(request: Request, token: str):
     if not a:
         return _einwilligung_seite(request, "ungueltig")
     # Kein angemeldetes Konto, aber der Link ging nur an dieses Postfach. Gilt auch für die Bestellung, die daraus folgt.
-    aenderungsprotokoll.wer(f"{a['email']} (über den Einwilligungslink)", "link")
+    _ueber_link(a["email"], "Einwilligungslink")
     await asyncio.to_thread(aenderungsprotokoll.merke, "Zertifikate", "Einwilligung über den Link: "
                             + ("zugestimmt" if antwort == "ja" else "abgelehnt"), a["email"])
     if antwort != "ja":
@@ -893,6 +900,8 @@ async def erneuerung_abwahl_seite(request: Request, token: str):
 async def erneuerung_abwahl(request: Request, token: str):
     """Automatische Verlängerung für das Postfach abschalten (einmalig)."""
     import erneuerung_vorankuendigung as ev
+    if vorab := ev.abwahl_lesen(token):
+        _ueber_link(vorab["email"], "Abwahl-Link")
     e = ev.abwahl_ausfuehren(token)
     if e:
         aenderungsprotokoll.merke("Zertifikate", "Automatische Verlängerung über den Link abgewählt", e["email"])
