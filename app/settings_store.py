@@ -1149,14 +1149,16 @@ def _migrate_v13_to_v14(data: dict) -> dict:
     """INTERN_OHNE_ADDIN wird zum Haken „Gateway“ der internen Signatur (BAUSTEIN_INTERN_GATEWAY).
 
     Bisher hing das Gateway die interne Signatur auch an, wenn es wegen SIGN_INTERNAL_ONLY_MAIL jede interne Mail
-    bearbeitet, und das Add-in folgte dem Haken der normalen Signatur. Beides wird übernommen, damit sich keine Mail ändert."""
+    bearbeitet, und das Add-in folgte dem Haken der normalen Signatur. Beides wird übernommen, damit sich keine Mail ändert.
+
+    ⚠️ Zuweisen, nie `setdefault`: init() legt vor den Migrationen die Vorgaben unter die Datei, der Schlüssel ist also immer da."""
     alt = data.pop("INTERN_OHNE_ADDIN", None)
     gateway = alt is True or (data.get("SIGN_INTERNAL_ONLY_MAIL") is True and data.get("BAUSTEIN_SIG_GATEWAY") is not False)
     if gateway:
-        data.setdefault("BAUSTEIN_INTERN_GATEWAY", True)
+        data["BAUSTEIN_INTERN_GATEWAY"] = True
         log.info("settings_store: Interne Signatur kommt weiter auch vom Gateway (Quelle der Bausteine)")
     if data.get("BAUSTEIN_SIG_ADDIN") is False:
-        data.setdefault("BAUSTEIN_INTERN_ADDIN", False)
+        data["BAUSTEIN_INTERN_ADDIN"] = False
     return data
 
 
@@ -1580,8 +1582,21 @@ def _nicht_im_protokoll(schluessel: str) -> bool:
 _KENNUNG_RE = re.compile(r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}", re.IGNORECASE)
 
 
+def _wege_benannt(alt, neu) -> tuple:
+    """CA_USER_CONFIG fürs Protokoll: der Bezugsweg mit seinem Namen statt der Kennung. Nur geänderte Einträge."""
+    import ca_backends
+    if not isinstance(alt, dict) or not isinstance(neu, dict):
+        return alt, neu
+
+    def benannt(e):
+        return {**e, "backend": ca_backends.weg_name(e["backend"])} if isinstance(e, dict) and e.get("backend") else e
+    anders = {k for k in {*alt, *neu} if alt.get(k) != neu.get(k)}
+    return tuple({k: benannt(e) for k, e in d.items() if k in anders} for d in (alt, neu))
+
+
 class _Protokollstand(aenderungsprotokoll.Speicherstand):
-    """Nennt Postfächer mit ihrer Adresse: Gespeichert sind sie unter der Kennung aus Entra, und nach der sucht niemand."""
+    """Nennt Postfächer mit ihrer Adresse (gespeichert sind sie unter der Kennung aus Entra, und nach der sucht niemand) und den
+    Bezugsweg für Zertifikate mit seinem Namen."""
 
     def gespeichert(self, daten: dict) -> None:
         neu, alt = self._abbild(daten), self._stand
@@ -1608,7 +1623,13 @@ class _Protokollstand(aenderungsprotokoll.Speicherstand):
         def lesbar(text: str | None):
             return json.loads(_KENNUNG_RE.sub(lambda m: json.dumps(name(m.group()), ensure_ascii=False)[1:-1], text or "null"))
         for k in geaendert:
-            aenderungsprotokoll.werte("Einstellungen", k, lesbar(alt.get(k)), lesbar(neu.get(k)), geheim=self._geheim(k))
+            a, n = lesbar(alt.get(k)), lesbar(neu.get(k))
+            if k == "CA_USER_CONFIG":
+                try:
+                    a, n = _wege_benannt(a, n)
+                except Exception:                       # noqa: BLE001 — dann steht die Kennung da, gespeichert wird trotzdem
+                    log.debug("Bezugsweg ohne Namen im Änderungsprotokoll", exc_info=True)
+            aenderungsprotokoll.werte("Einstellungen", k, a, n, geheim=self._geheim(k))
 
 
 _protokoll_stand = _Protokollstand(_nicht_im_protokoll, lambda k: k in SECRET_KEYS)

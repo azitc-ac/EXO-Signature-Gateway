@@ -7,6 +7,9 @@ from __future__ import annotations
 
 import contextlib
 import contextvars
+import logging
+
+log = logging.getLogger(__name__)
 
 AUTOMATISCH = "Automatische Erneuerung"
 VON_HAND = "Von Hand bestellt"
@@ -59,7 +62,11 @@ def bestellung_gestartet(email: str, anbieter: str) -> None:
     """Jeder Bezugsweg ruft das, sobald feststeht, dass wirklich bestellt wird: nach Einwilligung und Anbindung, vor dem Widerruf."""
     import aenderungsprotokoll
     import smime_store
-    alt = next((c for c in smime_store.list_user_certs(email) if c.get("is_default")), None)
+    try:
+        alt = next((c for c in smime_store.list_user_certs(email) if c.get("is_default")), None)
+    except Exception as exc:                            # noqa: BLE001 — eine Protokollzeile hält keine Bestellung auf
+        log.warning("Bisheriges Zertifikat von %s nicht lesbar: %s", email, exc)
+        alt = None
     teile = [email, anbieter] + ([f"bisheriges Zertifikat gültig bis {alt['expiry']}"] if alt and alt.get("expiry") else [])
     aenderungsprotokoll.merke("Zertifikate", satz("Erneuerung gestartet" if alt else "Bestellung gestartet"),
                               " · ".join(t for t in teile if t))

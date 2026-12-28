@@ -180,3 +180,12 @@ def test_erfolgsmail_nennt_weg_und_aussteller(ablage, monkeypatch, herkunft, weg
     assert "Self-Service" not in html and "Subject" not in html
     titel = "S/MIME-Zertifikat erneuert" if herkunft == zh.AUTOMATISCH else "Neues S/MIME-Zertifikat"
     assert betreff == f"✓ {titel} – {EMAIL}"
+
+
+def test_nicht_lesbares_bisheriges_zertifikat_haelt_keine_bestellung_auf(ablage, monkeypatch):
+    """Sonst bliebe beim Hub die vorab gesicherte Bestellung liegen und sperrte jede weitere für das Postfach."""
+    def kaputt(_email):
+        raise OSError("Platte voll")
+    monkeypatch.setattr(smime_store, "list_user_certs", kaputt)
+    zh.bestellung_gestartet(EMAIL, "CASTLE")
+    assert ablage() == [("Bestellung gestartet", f"{EMAIL} · CASTLE")]

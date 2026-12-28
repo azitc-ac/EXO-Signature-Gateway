@@ -356,8 +356,8 @@ def bezugswege(web, monkeypatch, tmp_path):
 def test_bezugsweg_mit_altem_und_neuem_namen(bezugswege):
     c, zeilen = bezugswege
     assert c.post("/api/smime/ca-config/eva@firma.at", json={"backend": "castle_acme", "auto_renew": False}).status_code == 200
-    (e,) = [z for z in zeilen() if z["bereich"] == "Zertifikate"]
-    assert (e["was"], e["ziel"], e["alt"], e["neu"], e["wer"]) == ("Bezugsweg geändert", "eva@firma.at", "CASTLE (Test)", "CASTLE", ADMIN)
+    (e,) = [z for z in zeilen() if z["feld"] == "backend" or "Bezugsweg" in z["was"]]       # genau eine, nicht dazu die mit der Kennung
+    assert (e["was"], e["ziel"], e["feld"], e["alt"], e["neu"], e["wer"]) == ("CA_USER_CONFIG", "eva@firma.at", "backend", "CASTLE (Test)", "CASTLE", ADMIN)
     # Nur der Haken geändert: Das ist kein neuer Bezugsweg, der Einstellungsspeicher meldet das Feld.
     n = len(zeilen())
     c.post("/api/smime/ca-config/eva@firma.at", json={"backend": "castle_acme", "auto_renew": True})
@@ -367,15 +367,14 @@ def test_bezugsweg_mit_altem_und_neuem_namen(bezugswege):
 
 def test_name_eines_bezugswegs(monkeypatch):
     import ca_backends
-    from webui.routen import smime
 
     class Hub:
         def get_name(self): return "hub:certum_test"
         def get_kurzname(self): return "Certum Test"
-    monkeypatch.setattr(ca_backends, "get_backend", lambda n, _echt=ca_backends.get_backend: Hub() if n == "hub:certum_test" else _echt(n))
-    assert smime._weg_name("hub:certum_test") == "Certum Test über den Hub"
-    assert smime._weg_name("gibt_es_nicht") == "gibt_es_nicht", "nie einen anderen Weg nennen"
-    assert smime._weg_name("assisted_manual") == "Selbst besorgen und hochladen" and smime._weg_name("") == "keiner"
+    monkeypatch.setattr(ca_backends.registry, "get_backend", lambda n, _echt=ca_backends.get_backend: Hub() if n == "hub:certum_test" else _echt(n))
+    assert ca_backends.weg_name("hub:certum_test") == "Certum Test über den Hub"
+    assert ca_backends.weg_name("gibt_es_nicht") == "gibt_es_nicht", "nie einen anderen Weg nennen"
+    assert ca_backends.weg_name("assisted_manual") == "Selbst besorgen und hochladen" and ca_backends.weg_name("") == "keiner"
 
 
 def test_einwilligung_mit_stand_vorher_und_nachher(bezugswege, monkeypatch):

@@ -5,6 +5,14 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.237 — 2026-12-28 — Interne Signatur bleibt beim Update erhalten, Bezugsweg steht einmal im Protokoll
+
+- **Interne Signatur:** Kam sie bisher vom Gateway, setzt das Update den neuen Haken „Gateway“ dafür. Rein interne Mails behalten damit ihre Signatur. Kam sie wegen des Hakens der normalen Signatur nicht vom Add-in, bleibt auch das so.
+- **Änderungsprotokoll:** Ein geänderter Bezugsweg steht nur noch einmal da, mit altem und neuem Namen. Das gilt auch, wenn ihn eine Sammelbestellung ändert.
+- **Bestellung über den Hub:** Lässt sich das bisherige Zertifikat nicht lesen, bleibt keine angefangene Bestellung mehr liegen, die weitere Bestellungen für das Postfach sperrt.
+
+**Zu tun:** Nichts.
+
 ## v1.17.236 — 2026-12-28 — Postfach ausscheiden
 
 - **Eine Person verlässt die Firma:** Unter „Postfächer“ → „Bearbeiten“ gibt es jetzt „Ausscheiden …“. Du siehst zuerst, was bei diesem Postfach passiert, und bestätigst dann. Das Gateway bearbeitet seine Mails nicht mehr, nimmt es aus Verteilerliste und Gruppen, schaltet die automatische Erneuerung aus, bricht laufende Zertifikatsbestellungen ab, macht offene Links ungültig und löscht seine persönlichen Angaben.

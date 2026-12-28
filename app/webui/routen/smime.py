@@ -495,32 +495,16 @@ async def api_ca_config_get(user: str = Depends(_require_admin)):
 async def api_ca_config_save(email: str, request: Request, user: str = Depends(_require_admin)):
     data = await request.json()
     schluessel = email.lower().strip()
-    war_an, vorher = False, ""
+    war_an = False
 
     def _setzen(cfg):
-        nonlocal war_an, vorher
-        import ca_backends as _ca
+        nonlocal war_an
         bisher = cfg.get(schluessel) or {}
         war_an = bisher.get("auto_renew") is True
-        vorher = _ca.bezugsweg(bisher)
         cfg[schluessel] = _neuer_eintrag(data, bisher)
     settings_store.aendern("CA_USER_CONFIG", _setzen, nur_bei_aenderung=False)
-    # Alles andere aus diesem Aufruf (Automatisch erneuern …) meldet der Einstellungsspeicher je Feld.
-    if vorher != (neu := data.get("backend", "assisted_manual")):
-        await asyncio.to_thread(aenderungsprotokoll.merke, "Zertifikate", "Bezugsweg geändert", schluessel,
-                                alt=_weg_name(vorher), neu=_weg_name(neu))
     folge = await _gleich_erneuern(schluessel) if data.get("auto_renew") and not war_an else ""
     return JSONResponse({"ok": True, "folge": folge})
-
-
-def _weg_name(weg: str) -> str:
-    """Bezugsweg fürs Änderungsprotokoll: Name ohne Preis, dazu „über den Hub“, wenn derselbe Anbieter auch direkt ginge."""
-    import ca_backends as _ca
-    if not weg:
-        return "keiner"
-    b = _ca.get_backend(weg)
-    name = b.get_kurzname() if b.get_name() == weg else ""          # unbekannter Weg fiele still auf „selbst besorgen“
-    return (name or weg) + (" über den Hub" if name and weg.startswith("hub:") else "")
 
 
 async def _gleich_erneuern(email: str) -> str:

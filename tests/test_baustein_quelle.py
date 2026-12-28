@@ -103,8 +103,7 @@ def test_zusatzblock_ist_eine_stelle(anlage):
     # Bisher setzte das Gateway sie auch hier. Ohne Übernahme verlören diese Mails ihre Signatur.
     ({"INTERN_OHNE_ADDIN": False, "SIGN_INTERNAL_ONLY_MAIL": True}, True, True),
     ({"SIGN_INTERNAL_ONLY_MAIL": True, "BAUSTEIN_SIG_GATEWAY": False}, False, True),
-    ({"BAUSTEIN_SIG_ADDIN": False}, False, False),
-    ({"INTERN_OHNE_ADDIN": True, "BAUSTEIN_INTERN_GATEWAY": False}, False, True)])     # eigene Wahl geht vor
+    ({"BAUSTEIN_SIG_ADDIN": False}, False, False)])
 def test_uebernahme_des_alten_schalters(alt, gateway, addin):
     neu, geaendert = settings_store._run_migrations({"_SCHEMA_VERSION": 13, **alt})
     assert geaendert and "INTERN_OHNE_ADDIN" not in neu

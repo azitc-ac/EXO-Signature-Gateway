@@ -201,3 +201,12 @@ def migriere_staging_flag() -> int:
                 zaehler[0] += 1
     settings_store.aendern("CA_USER_CONFIG", _umstellen)
     return zaehler[0]
+
+
+def weg_name(weg: str) -> str:
+    """Bezugsweg fürs Änderungsprotokoll: Name ohne Preis, dazu „über den Hub“, wenn derselbe Anbieter auch direkt ginge."""
+    if not weg:
+        return "keiner"
+    b = get_backend(weg)
+    name = b.get_kurzname() if b.get_name() == weg else ""          # unbekannter Weg fiele still auf „selbst besorgen“
+    return (name or weg) + (" über den Hub" if name and weg.startswith("hub:") else "")
