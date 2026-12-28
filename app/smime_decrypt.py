@@ -6,6 +6,7 @@ import logging
 import re
 import subprocess
 
+import smime_spur
 import smime_store
 
 log = logging.getLogger(__name__)
@@ -94,6 +95,7 @@ def _decrypt_mit(message_bytes: bytes, recipient: str, cert_path, key_path) -> t
         if not ist_nachricht(result.stdout):
             return None, "Ergebnis ist keine lesbare Nachricht (Mail beschädigt oder falscher Schlüssel)"
         log.info("S/MIME decrypted (local key) for recipient=%s", recipient)
+        smime_spur.merken(smime_spur.ENTSCHLUESSELT, recipient, cert_path.read_bytes(), smime_spur.ort(key_path))
         return result.stdout, ""
     except Exception as exc:
         return None, str(exc)
@@ -197,6 +199,7 @@ async def _decrypt_keyvault(message_bytes: bytes, recipient: str) -> bytes | Non
     from cryptography.hazmat.primitives.asymmetric import rsa as _rsa
     from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
     from cryptography.hazmat.primitives.padding import PKCS7 as _PKCS7Padding
+    from cryptography.hazmat.primitives.serialization import Encoding as _Encoding
     import keyvault as _kv
 
     # ── 1. Extract DER payload from MIME message ─────────────────────────────
@@ -341,6 +344,7 @@ async def _decrypt_keyvault(message_bytes: bytes, recipient: str) -> bytes | Non
                       recipient)
             return None
         log.info("S/MIME decrypted (Key Vault) for recipient=%s", recipient)
+        smime_spur.merken(smime_spur.ENTSCHLUESSELT, recipient, our_cert.public_bytes(_Encoding.PEM), smime_spur.VAULT)
         return plaintext
 
     except Exception as exc:

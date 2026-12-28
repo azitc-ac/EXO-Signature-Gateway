@@ -5,6 +5,13 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.247 — 2026-12-28 — Mailprotokoll nennt das benutzte Zertifikat
+
+- **Protokolle → Mails:** Klappst du eine Mail auf, steht dort, mit welchem Zertifikat sie signiert oder entschlüsselt und für welche Empfänger-Zertifikate sie verschlüsselt wurde: gültig bis, Aussteller, Seriennummer. Dazu steht, ob der Schlüssel aus dem Key Vault oder vom Gateway kam.
+- Dieselben Angaben stehen im technischen Protokoll. Mails von vor dem Update haben sie nicht.
+
+**Zu tun:** Nichts.
+
 ## v1.17.246 — 2026-12-28 — Key Vault: gültige Signatur auch nach einer Erneuerung
 
 - **Mit Azure Key Vault waren Signaturen nach einer Erneuerung ungültig**, bis der neue Schlüssel in den Key Vault übertragen war: Das Gateway signierte mit dem dort liegenden Schlüssel des alten Zertifikats und legte schon das neue bei. Empfänger sahen eine Warnung, der Inhalt der Mails war nicht betroffen. Gateways ohne Key Vault waren nicht betroffen.

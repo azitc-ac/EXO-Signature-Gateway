@@ -6,6 +6,7 @@ import subprocess
 import tempfile
 from pathlib import Path
 
+import smime_spur
 import smime_store
 
 log = logging.getLogger(__name__)
@@ -33,12 +34,23 @@ def _pem_to_der(data: bytes) -> bytes:
 
 
 def encrypt(message_bytes: bytes, recipients: list[str]) -> tuple[bytes | None, list[str]]:
+    """Wie _encrypt; bei Erfolg wird das Zertifikat je Empfänger fürs Mailprotokoll gemerkt."""
+    benutzt: list[tuple[str, Path]] = []
+    ergebnis, missing = _encrypt(message_bytes, recipients, benutzt)
+    if ergebnis:
+        for rcpt, pfad in benutzt:
+            smime_spur.merken(smime_spur.VERSCHLUESSELT, rcpt, pfad.read_bytes())
+    return ergebnis, missing
+
+
+def _encrypt(message_bytes: bytes, recipients: list[str], benutzt: list[tuple[str, Path]]) -> tuple[bytes | None, list[str]]:
     """
     Encrypt message_bytes for all recipients (AES-256-CBC).
 
     Returns (encrypted_bytes, missing_emails).
     If any recipient cert is missing → (None, [missing...]).
     If encryption fails → (None, []).
+    `benutzt` bekommt (Empfänger, Zertifikatsdatei).
     """
     cert_paths: list[Path] = []
     missing: list[str] = []
@@ -92,6 +104,7 @@ def encrypt(message_bytes: bytes, recipients: list[str]) -> tuple[bytes | None, 
                 log.info("S/MIME: Zertifikat für %s %s — Widerruf nicht prüfbar", rcpt, vermerk)
 
         cert_paths.append(path)
+        benutzt.append((rcpt, path))
 
     if missing:
         return None, missing

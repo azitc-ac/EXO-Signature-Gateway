@@ -256,3 +256,24 @@ def test_einzelheiten_je_mail_mit_grund_und_sprung_ins_protokoll(seite):  # noqa
     assert pg.input_value("#searchInput") == "<m1+a@firma.example>"
     pg.wait_for_function("() => /Treffer/.test(document.getElementById('searchStats').textContent)")
     pg.context.close()
+
+
+@pytest.mark.parametrize("breite", [1280, 393])
+def test_einzelheiten_nennen_das_zertifikat(seite, breite):  # noqa: F811
+    """Zeilen ohne Angabe (älter als die Funktion) zeigen nichts davon."""
+    z = {"adresse": "max@firma.at", "bis": "2028-12-27", "serie": "1A2B3C4D5E6F", "aussteller": "Muster-CA <b>", "schluessel": "Gateway"}
+    mail_audit.log_event(sender="max@firma.at", recipients=["a@b.example"], subject="Alt", message_id="<0@x>", action="smime_signed")
+    mail_audit.log_event(sender="max@firma.at", recipients=["a@b.example"], subject="Neu", message_id="<1@x>", action="smime_signiert_verschluesselt",
+                         smime=[{**z, "art": "signiert"}, {**z, "art": "verschluesselt", "adresse": "a@b.example", "schluessel": ""},
+                                {"weitere": 3}])
+    pg = seite("/mails", breite=breite)
+    pg.wait_for_function("() => document.querySelectorAll('#mail-zeilen .mail-auf').length === 2")
+    for name, da in (("Neu", True), ("Alt", False)):
+        pg.locator("#mail-zeilen tr", has_text=name).locator(".mail-auf").click()
+        text = pg.locator(".mail-details", has_text=name).inner_text()
+        assert ("Signiert mit" in text) is da
+        if da:
+            assert "Zertifikat von max@firma.at, gültig bis 27.12.2028" in text and "Seriennummer 1A2B3C4D5E6F" in text
+            assert "Schlüssel: Gateway" in text and "Muster-CA <b>" in text
+            assert "a@b.example, Zertifikat gültig bis 27.12.2028" in text and "und 3 weitere" in text
+    assert pg.evaluate("document.documentElement.scrollWidth") <= breite

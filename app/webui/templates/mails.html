@@ -251,6 +251,19 @@ function mailsZeigen(events) {
   }).join(''));
 }
 
+// Benutzte Zertifikate (smime_spur.py). Zeilen aus der Zeit vor dieser Angabe haben keine.
+const ZERT_ZEILE = {signiert: 'Signiert mit', entschluesselt: 'Entschlüsselt mit', verschluesselt: 'Verschlüsselt für'};
+function zertAngaben(e) {
+  const liste = e.smime || [], weitere = (liste.find(z => z.weitere) || {}).weitere;
+  return Object.keys(ZERT_ZEILE).map(art => {
+    const texte = liste.filter(z => z.art === art).map(z => esc((art === 'verschluesselt' ? z.adresse + ', Zertifikat' : 'Zertifikat von ' + z.adresse + ',')
+      + ' gültig bis ' + ortsdatum(z.bis)) + '<div class="muted">' + esc([z.aussteller, 'Seriennummer ' + z.serie,
+        z.schluessel ? 'Schlüssel: ' + z.schluessel : ''].filter(Boolean).join(' · ')) + '</div>');
+    if (art === 'verschluesselt' && weitere) texte.push('und ' + ZAHL.format(weitere) + ' weitere');
+    return texte.length ? '<dt>' + ZERT_ZEILE[art] + '</dt><dd>' + texte.join('') + '</dd>' : '';
+  }).join('');
+}
+
 // Einzelheiten unter der Zeile: was geschah, warum, und der Sprung zu den Protokollzeilen dieser Mail.
 function mailAuf(knopf, nr) {
   const zeile = knopf.closest('tr'), offen = knopf.getAttribute('aria-expanded') === 'true';
@@ -261,6 +274,7 @@ function mailAuf(knopf, nr) {
   tr.className = 'mail-details';
   tr.innerHTML = '<td colspan="6"><dl>'
     + paar('Was geschah', esc(ERKLAERUNG[e.action] || aktionText(e.action)))
+    + zertAngaben(e)
     + paar('Grund', esc(e.error || ''))
     + paar('Betreff', esc(e.subject || ''))
     + paar('Absender', esc(e.sender || ''))

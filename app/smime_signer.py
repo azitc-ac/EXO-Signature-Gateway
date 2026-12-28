@@ -15,6 +15,7 @@ from pathlib import Path
 
 import huelle
 import loop_detector
+import smime_spur
 import smime_store
 
 log = logging.getLogger(__name__)
@@ -116,6 +117,7 @@ def sign(message_bytes: bytes, sender: str, use_backup: bool = False) -> bytes |
         import stats
         stats.increment("smime_signed")
         log.info("S/MIME signed for sender=%s", sender)
+        smime_spur.merken(smime_spur.SIGNIERT, sender, cert_path.read_bytes(), smime_spur.ort(key_path))
         return out
 
     except Exception as exc:
@@ -155,6 +157,7 @@ async def sign_async(message_bytes: bytes, sender: str) -> bytes | None:
                         import stats
                         stats.increment("smime_signed")
                         log.info("S/MIME signed via Key Vault for sender=%s", sender)
+                        smime_spur.merken(smime_spur.SIGNIERT, sender, cert_pem, smime_spur.VAULT)
                         return result
                     # Als Störung behandeln: Im Modus „Strikt“ darf auch eine liegengebliebene Kopie nicht signieren.
                     raise RuntimeError("Signieren im Key Vault fehlgeschlagen")

@@ -980,6 +980,8 @@ class SignatureHandler:
         # ID liefert das komplette Bild der Nachricht
         import mail_trace
         mail_trace.new_trace()
+        import smime_spur
+        smime_spur.beginnen()
         # ── Source-IP allowlist (reject before any processing) ─────────────
         # Only Exchange Online's connector may reach :25; anything else could
         # abuse the gateway to inject/relay mail via the trusted connector.
@@ -1228,6 +1230,7 @@ class SignatureHandler:
                     relay_ip=_relay_quelle,
                     relay_id=_relay_id,
                     tls=_relay_tls if _relay_quelle else None,
+                    smime=smime_spur.eintraege(action),
                 )
             except Exception as exc:
                 log.warning("mail_audit: _audit(%s) failed — dashboard/stats counter "

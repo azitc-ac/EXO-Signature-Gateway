@@ -373,10 +373,11 @@ async def api_audit_suche(q: str = "", von: str = "", bis: str = "", tag: str = 
     except ValueError:
         raise HTTPException(400, "Datum ungültig")
     for e in d["events"]:
-        try:
-            e["recipients"] = _json.loads(e["recipients"] or "[]")
-        except ValueError:
-            e["recipients"] = []
+        for feld in ("recipients", "smime"):
+            try:
+                e[feld] = _json.loads(e[feld] or "[]")
+            except ValueError:
+                e[feld] = []
     return d
 
 

@@ -194,3 +194,15 @@ def test_version_wird_je_zertifikat_nur_einmal_gesucht(umgebung):
     for _ in range(3):
         _lesen(_verschluesselt_an(alt))
     assert len([a for a in vault.aufrufe if "/versions" in a]) == 1
+
+
+def test_das_benutzte_zertifikat_wird_gemerkt(umgebung):
+    """Fürs Mailprotokoll zählt das Zertifikat der Mail, nicht der Standard."""
+    import smime_spur
+    basis, vault = umgebung
+    alt = _slot(basis, vault, standard=False)
+    _slot(basis, vault, standard=True)
+    smime_spur.beginnen()
+    assert _lesen(_verschluesselt_an(alt)) is not None
+    serie = format(x509.load_pem_x509_certificate(alt.read_bytes()).serial_number, "X")
+    assert [(e["art"], e["serie"], e["schluessel"]) for e in smime_spur.eintraege("smime_decrypted")] == [("entschluesselt", serie, "Key Vault")]
