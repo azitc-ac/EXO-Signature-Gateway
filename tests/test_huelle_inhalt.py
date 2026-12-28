@@ -47,7 +47,7 @@ def _tresor(mail, zert, monkeypatch):
     from cryptography.hazmat.primitives.asymmetric import padding, utils
     key = serialization.load_pem_private_key(zert[0].read_bytes(), None)
 
-    async def sign(_e, digest, algorithm="RS256"):
+    async def sign(_e, digest, algorithm="RS256", version=None):
         return key.sign(digest, padding.PKCS1v15(), utils.Prehashed(hashes.SHA256()))
     monkeypatch.setattr(keyvault, "sign", sign)
     return asyncio.run(cms_sign.sign_smime_keyvault(mail, "max@firma.at", zert[1].read_bytes()))

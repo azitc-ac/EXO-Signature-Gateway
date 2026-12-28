@@ -831,6 +831,7 @@ async def _check_kv_sign(email: str) -> dict:
         digest = hashlib.sha256(b"health-check").digest()
         # Determine algorithm from cert key type (EC→ES256, RSA→RS256)
         algo = "RS256"
+        cert_pem = None
         try:
             cert_path = smime_store.get_signing_cert_path(email)
             if cert_path and cert_path.exists():
@@ -839,9 +840,17 @@ async def _check_kv_sign(email: str) -> dict:
                 algo = "ES256" if _get_cert_key_type(cert_der) == "EC" else "RS256"
         except Exception:
             pass
+        version = None
+        if cert_pem:
+            # Ein Schlüssel für die Adresse genügt nicht, er muss zum Standard-Zertifikat gehören.
+            zustand, version = await keyvault.version_zum_zertifikat(email, cert_pem)
+            if zustand == keyvault.KEY_FEHLT:
+                return _make_result("error", "Im Key Vault liegt kein Schlüssel zum aktuellen Zertifikat")
+            if zustand != keyvault.KEY_VORHANDEN:
+                return _make_result("error", f"Schlüssel zum Zertifikat im Key Vault nicht prüfbar ({zustand})")
         # zaehlen=False: die Probe ist keine Nachrichten-Signatur, sondern eine
         # Schlüssel-Prüfung — zählt in kv_key_pruefung, nicht in kv_sign_calls.
-        await keyvault.sign(email, digest, algorithm=algo, zaehlen=False)
+        await keyvault.sign(email, digest, algorithm=algo, zaehlen=False, version=version)
         return _make_result("ok", "Sign API erreichbar")
     except Exception as exc:
         return _make_result("error", f"Sign API Fehler: {exc}")

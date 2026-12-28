@@ -736,9 +736,9 @@ def get_signing_cert_path(email: str, nur_unwiderrufen: bool = False,
                           nur_gueltig: bool = False) -> Path | None:
     """Return cert.pem path for the default slot (for details/export use).
 
-    `nur_unwiderrufen` (Key-Vault-Signatur): Der Vault-Schlüssel gehört zum
-    Standard-Slot. Ist der widerrufen, gibt es KEIN Zertifikat zum Signieren —
-    auch kein anderes, dessen Schlüssel nicht im Vault liegt. `nur_gueltig`:
+    `nur_unwiderrufen` (Key-Vault-Signatur): Ist der Standard-Slot widerrufen,
+    gibt es KEIN Zertifikat zum Signieren, auch kein anderes. Welcher Vault-Schlüssel
+    dazugehört, sagt keyvault.version_zum_zertifikat. `nur_gueltig`:
     ebenso, wenn der Standard abgelaufen oder noch nicht gültig ist."""
     email_low = email.lower().strip()
     user_dir = eigener_ordner(email_low)

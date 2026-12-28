@@ -273,9 +273,72 @@ async def import_rsa_key(email: str, private_key_pem: bytes) -> str:
     return key_id
 
 
-# (Schlüsselname, n, e) → Versions-ID. Ein öffentlicher Schlüssel gehört für immer
+# (Schlüsselname, *öffentlicher Teil) → Versions-ID. Ein öffentlicher Schlüssel gehört für immer
 # zu genau einer Version, der Eintrag veraltet nie; je Zertifikat ein Eintrag.
-_versions_cache: dict[tuple[str, int, int], str] = {}
+_versions_cache: dict[tuple, str] = {}
+# Zu diesem öffentlichen Teil gab es keine Version, als die genannte Version die jüngste war. Erst ein neuer Import
+# kann das ändern; bis dahin wird nicht bei jeder Mail die ganze Liste gelesen.
+_ohne_version: dict[tuple, str] = {}
+
+
+def _teil_aus_jwk(jwk: dict) -> tuple | None:
+    """Öffentlicher Teil eines Vault-Schlüssels, vergleichbar mit _teil_aus_zertifikat."""
+    def zahl(feld):
+        return int.from_bytes(base64.urlsafe_b64decode(jwk[feld] + "=="), "big")
+    try:
+        return (zahl("x"), zahl("y")) if str(jwk.get("kty", "")).startswith("EC") else (zahl("n"), zahl("e"))
+    except (KeyError, TypeError, ValueError):
+        return None
+
+
+def _teil_aus_zertifikat(cert_pem: bytes) -> tuple:
+    from cryptography import x509
+    from cryptography.hazmat.primitives.asymmetric.ec import EllipticCurvePublicKey
+    pub = x509.load_pem_x509_certificate(cert_pem).public_key()
+    z = pub.public_numbers()
+    return (z.x, z.y) if isinstance(pub, EllipticCurvePublicKey) else (z.n, z.e)
+
+
+def _version_aus(kid: str) -> str:
+    return kid.rstrip("/").rsplit("/", 1)[-1]
+
+
+async def _version_suchen(email: str, teil: tuple) -> tuple[str, str | None]:
+    """(KEY_*, Version) — die Liste aller Versionen durchgehen. `fehlt` nur, wenn alle lesbar waren oder gesperrt sind."""
+    key_name = _email_to_key_name(email)
+    ck = (key_name, *teil)
+    if ck in _versions_cache:
+        return KEY_VORHANDEN, _versions_cache[ck]
+    token = await _get_kv_token()
+    if not token:
+        return KEY_FEHLER, None
+    kopf = {"Authorization": f"Bearer {token}"}
+    url = f"{vault_url()}/keys/{key_name}/versions?api-version={_KV_API}&maxresults=25"
+    unklar = False
+    try:
+        async with httpx.AsyncClient(timeout=15) as client:
+            seiten = 0
+            while url and seiten < 20:
+                seiten += 1
+                resp = await client.get(url, headers=kopf)
+                if resp.status_code != 200:
+                    log.warning("keyvault: Versionsliste für %s nicht lesbar (HTTP %s)", email, resp.status_code)
+                    return (KEY_VERWEIGERT if resp.status_code == 403 else KEY_FEHLER), None
+                daten = resp.json()
+                for eintrag in daten.get("value", []):
+                    kid = eintrag.get("kid", "")
+                    r2 = await client.get(f"{kid}?api-version={_KV_API}", headers=kopf)
+                    if r2.status_code != 200:
+                        unklar = unklar or r2.status_code not in (403, 404)      # 403: abgeschaltete Version
+                        continue
+                    if _teil_aus_jwk(r2.json().get("key", {})) == teil:
+                        _versions_cache[ck] = _version_aus(kid)
+                        return KEY_VORHANDEN, _versions_cache[ck]
+                url = daten.get("nextLink") or ""
+    except Exception as exc:
+        log.warning("keyvault: Schlüsselversion für %s nicht ermittelbar: %s", email, exc)
+        return KEY_FEHLER, None
+    return (KEY_FEHLER if unklar or url else KEY_FEHLT), None
 
 
 async def schluesselversion_fuer(email: str, n: int | None, e: int | None) -> str | None:
@@ -287,44 +350,43 @@ async def schluesselversion_fuer(email: str, n: int | None, e: int | None) -> st
     ältere Version (Azure behält sie). None = nicht gefunden oder nicht abfragbar."""
     if n is None or e is None:
         return None
+    return (await _version_suchen(email, (n, e)))[1]
+
+
+async def version_zum_zertifikat(email: str, cert_pem: bytes) -> tuple[str, str | None]:
+    """(KEY_*, Version) des Vault-Schlüssels, der zu DIESEM Zertifikat gehört.
+
+    Ein Schlüssel für die Adresse genügt nicht: Nach einer Erneuerung liegt der neue zunächst nur auf dem Gateway, im
+    Vault liegt der alte. Mit dem alten signiert und dem neuen Zertifikat dabei, ist die Signatur ungültig."""
+    teil = _teil_aus_zertifikat(cert_pem)
     key_name = _email_to_key_name(email)
-    ck = (key_name, n, e)
+    ck = (key_name, *teil)
     if ck in _versions_cache:
-        return _versions_cache[ck]
+        return KEY_VORHANDEN, _versions_cache[ck]
     token = await _get_kv_token()
     if not token:
-        return None
-    kopf = {"Authorization": f"Bearer {token}"}
-    url = f"{vault_url()}/keys/{key_name}/versions?api-version={_KV_API}&maxresults=25"
+        return KEY_FEHLER, None
+    # Zuerst die jüngste Version: Sie passt fast immer, und die Liste bleibt erspart.
     try:
-        async with httpx.AsyncClient(timeout=15) as client:
-            seiten = 0
-            while url and seiten < 20:
-                seiten += 1
-                resp = await client.get(url, headers=kopf)
-                if resp.status_code != 200:
-                    log.warning("keyvault: Versionsliste für %s nicht lesbar (HTTP %s)", email, resp.status_code)
-                    return None
-                daten = resp.json()
-                for eintrag in daten.get("value", []):
-                    kid = eintrag.get("kid", "")
-                    r2 = await client.get(f"{kid}?api-version={_KV_API}", headers=kopf)
-                    if r2.status_code != 200:
-                        continue
-                    jwk = r2.json().get("key", {})
-                    try:
-                        jn = int.from_bytes(base64.urlsafe_b64decode(jwk["n"] + "=="), "big")
-                        je = int.from_bytes(base64.urlsafe_b64decode(jwk["e"] + "=="), "big")
-                    except Exception:
-                        continue
-                    if (jn, je) == (n, e):
-                        version = kid.rstrip("/").rsplit("/", 1)[-1]
-                        _versions_cache[ck] = version
-                        return version
-                url = daten.get("nextLink") or ""
+        async with httpx.AsyncClient(timeout=10) as client:
+            resp = await client.get(f"{vault_url()}/keys/{key_name}?api-version={_KV_API}",
+                                    headers={"Authorization": f"Bearer {token}"})
+        if resp.status_code == 404:
+            return KEY_FEHLT, None
+        jwk = resp.json().get("key", {}) if resp.status_code == 200 else {}
     except Exception as exc:
-        log.warning("keyvault: Schlüsselversion für %s nicht ermittelbar: %s", email, exc)
-    return None
+        log.warning("keyvault: Schlüssel für %s nicht lesbar: %s", email, exc)
+        return KEY_FEHLER, None
+    juengste = _version_aus(jwk.get("kid", ""))
+    if juengste and _teil_aus_jwk(jwk) == teil:
+        _versions_cache[ck] = juengste
+        return KEY_VORHANDEN, juengste
+    if juengste and _ohne_version.get(ck) == juengste:
+        return KEY_FEHLT, None
+    zustand, version = await _version_suchen(email, teil)
+    if zustand == KEY_FEHLT and juengste:
+        _ohne_version[ck] = juengste
+    return zustand, version
 
 
 async def patch_key_ops(email: str) -> bool:
@@ -353,9 +415,10 @@ async def patch_key_ops(email: str) -> bool:
 
 
 async def sign(email: str, digest_bytes: bytes, algorithm: str = "RS256",
-               zaehlen: bool = True) -> bytes:
+               zaehlen: bool = True, version: str | None = None) -> bytes:
     """
     Sign digest_bytes using Key Vault Sign API.
+    `version`: aus version_zum_zertifikat(); ohne sie nimmt Azure die jüngste Version.
     Returns raw signature bytes.
     Raises on failure.
 
@@ -369,7 +432,7 @@ async def sign(email: str, digest_bytes: bytes, algorithm: str = "RS256",
     if not token:
         raise RuntimeError("Key Vault Token konnte nicht abgerufen werden")
 
-    url = f"{vault_url()}/keys/{key_name}/sign?api-version={_KV_API}"
+    url = f"{vault_url()}/keys/{key_name}{f'/{version}' if version else ''}/sign?api-version={_KV_API}"
     payload = {
         "alg": algorithm,
         "value": _b64url_encode(digest_bytes),

@@ -18,7 +18,7 @@ import keyvault
 def test_health_probe_ruft_sign_mit_zaehlen_false(monkeypatch):
     erfasst = {}
 
-    async def fake_sign(email, digest_bytes, algorithm="RS256", zaehlen=True):
+    async def fake_sign(email, digest_bytes, algorithm="RS256", zaehlen=True, version=None):
         erfasst["zaehlen"] = zaehlen
         return b"sig"
 

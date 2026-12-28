@@ -5,6 +5,15 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.246 — 2026-12-28 — Key Vault: gültige Signatur auch nach einer Erneuerung
+
+- **Mit Azure Key Vault waren Signaturen nach einer Erneuerung ungültig**, bis der neue Schlüssel in den Key Vault übertragen war: Das Gateway signierte mit dem dort liegenden Schlüssel des alten Zertifikats und legte schon das neue bei. Empfänger sahen eine Warnung, der Inhalt der Mails war nicht betroffen. Gateways ohne Key Vault waren nicht betroffen.
+- Das Gateway sucht jetzt zu jedem Zertifikat den passenden Schlüssel im Key Vault. Liegt er dort nicht, signiert es mit dem lokalen Schlüssel. Beides darf nebeneinander bestehen, auch dauerhaft.
+- Vor dem Versand prüft das Gateway jede Signatur aus dem Key Vault gegen das Zertifikat. Eine unpassende geht nicht mehr hinaus.
+- **Postfach-Status:** Die Prüfung „Key Vault“ meldet einen Fehler, wenn dort kein Schlüssel zum aktuellen Zertifikat liegt.
+
+**Zu tun:** Nichts.
+
 ## v1.17.245 — 2026-12-28 — Neues Zertifikat erscheint von selbst auf der S/MIME-Seite
 
 - **S/MIME, Zertifikat bestellen:** Spielt das Gateway das Zertifikat im Hintergrund ein, während die Seite offen ist, lädt sie jetzt immer von selbst neu. Bisher konnte der Fortschrittskasten verschwinden, und das alte Zertifikat blieb bis zum Neuladen stehen.

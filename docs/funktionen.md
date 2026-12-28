@@ -143,7 +143,7 @@ Mails können pro Absender digital signiert und/oder verschlüsselt werden.
 3. Betriebsart *SMTP Port 25* oder *Graph++* wählen; *Graph-only* und *Nur Add-in* können kein S/MIME
 
 **Azure Key Vault Integration:**  
-Private Schlüssel können optional in Azure Key Vault gespeichert werden. Das Gateway signiert dann via Key Vault Sign API – auslesen lässt sich der private Schlüssel dort nicht. Im Modus „Mit Sicherung“ (`KV_KEY_MODE=fallback`) bleibt eine Kopie auf dem Gateway für den Ausfall, im Modus „Strikt“ nicht.
+Private Schlüssel können optional in Azure Key Vault gespeichert werden. Das Gateway signiert dann via Key Vault Sign API – auslesen lässt sich der private Schlüssel dort nicht. Zu jedem Zertifikat sucht es den passenden Schlüssel; liegt er nicht im Key Vault, etwa nach einer Erneuerung, signiert es mit dem lokalen. Im Modus „Mit Sicherung“ (`KV_KEY_MODE=fallback`) bleibt eine Kopie auf dem Gateway für den Ausfall, im Modus „Strikt“ nicht.
 
 Für die Verschlüsselung werden Empfänger-Zertifikate separat verwaltet (Bereich "Empfängerzertifikate").
 

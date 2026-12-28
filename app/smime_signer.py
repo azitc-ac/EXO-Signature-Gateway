@@ -145,18 +145,24 @@ async def sign_async(message_bytes: bytes, sender: str) -> bytes | None:
                                                           nur_gueltig=True)
             if cert_path and cert_path.exists():
                 import cms_sign
-                kette = smime_store.kette_pfad(cert_path)
-                result = await cms_sign.sign_smime_keyvault(
-                    message_bytes, sender, cert_path.read_bytes(),
-                    kette.read_bytes() if kette else b"",
-                )
-                if result:
-                    import stats
-                    stats.increment("smime_signed")
-                    log.info("S/MIME signed via Key Vault for sender=%s", sender)
-                    return result
-                # Als Störung behandeln: Im Modus „Strikt“ darf auch eine liegengebliebene Kopie nicht signieren.
-                raise RuntimeError("Signieren im Key Vault fehlgeschlagen")
+                cert_pem = cert_path.read_bytes()
+                zustand, version = await keyvault.version_zum_zertifikat(sender, cert_pem)
+                if zustand == keyvault.KEY_VORHANDEN:
+                    kette = smime_store.kette_pfad(cert_path)
+                    result = await cms_sign.sign_smime_keyvault(
+                        message_bytes, sender, cert_pem, kette.read_bytes() if kette else b"", version=version)
+                    if result:
+                        import stats
+                        stats.increment("smime_signed")
+                        log.info("S/MIME signed via Key Vault for sender=%s", sender)
+                        return result
+                    # Als Störung behandeln: Im Modus „Strikt“ darf auch eine liegengebliebene Kopie nicht signieren.
+                    raise RuntimeError("Signieren im Key Vault fehlgeschlagen")
+                if zustand != keyvault.KEY_FEHLT:
+                    raise RuntimeError(f"Schlüssel zum Zertifikat im Key Vault nicht bestimmbar ({zustand})")
+                # Wie „kein Schlüssel im Vault“: Der Vault kennt nur Schlüssel anderer Zertifikate dieser Adresse.
+                log.info("S/MIME: Schlüssel zum aktuellen Zertifikat von %s liegt nicht im Key Vault, "
+                         "signiert wird mit dem lokalen Schlüssel", sender)
             else:
                 log.warning(
                     "Key Vault key exists for %s but no local cert found — falling back to local openssl",
