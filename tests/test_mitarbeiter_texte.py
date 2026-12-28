@@ -83,11 +83,20 @@ def test_infoseite_nennt_die_echten_betreffzeilen():
         assert any(muster.match(b) for b in echt), (g, echt)
 
 
-def test_infoseite_ohne_anmeldung():
+def hilfe_lesen() -> str:
+    """Die Hilfeseite als angemeldeter Mitarbeiter."""
     from fastapi.testclient import TestClient
+    import sso
     import webui.app as wa
-    r = TestClient(wa.app).get("/self/hilfe")
-    assert r.status_code == 200 and "Der Betreff wird nicht verschlüsselt" in r.text and 'id="erneuern"' in r.text
+    c = TestClient(wa.app, base_url="https://testserver", cookies={sso.SESSION_COOKIE: sso.create_session_cookie("a@firma.at", role=sso.ROLE_SELF)})
+    r = c.get("/self/hilfe", follow_redirects=False)
+    assert r.status_code == 200 and "no-store" in r.headers["cache-control"]
+    return r.text
+
+
+def test_infoseite_mit_sitzung():
+    text = hilfe_lesen()
+    assert "Der Betreff wird nicht verschlüsselt" in text and 'id="erneuern"' in text
 
 
 def test_antwort_aus_dem_portal_sagt_was_geschuetzt_ist(monkeypatch):

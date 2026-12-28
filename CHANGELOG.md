@@ -5,6 +5,13 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.229 — 2026-12-28 — Hilfeseite für Mitarbeiter nur noch mit Microsoft-Anmeldung
+
+- **`/self/hilfe`** war bisher ohne Anmeldung lesbar. Jetzt meldet sich der Mitarbeiter mit seinem Microsoft-Konto an, meist ohne etwas einzugeben, und landet danach auf der Hilfe, auch beim richtigen Abschnitt.
+- Lesen kann sie jeder mit einem Konto deiner Firma, auch wenn die Selbstbedienung aus ist oder sein Postfach nicht im Gateway aktiviert ist. Andere Seiten öffnen sich dadurch nicht.
+
+**Zu tun:** Nur wenn du den Link an Leute ohne Microsoft-Konto deiner Firma gegeben hast: Sie können die Seite nicht mehr öffnen. Schick ihnen die Angaben, die sie brauchen, auf anderem Weg.
+
 ## v1.17.228 — 2026-12-28 — CASTLE: Netz- und Serverfehler beenden eine Bestellung nicht mehr
 
 - **CASTLE:** Ein einzelner Netz- oder Serverfehler, während das Gateway auf die Prüfung wartete oder das Zertifikat abholte, beendete die ganze Bestellung. Bei einer Erneuerung war das alte Zertifikat dann schon widerrufen, und das Postfach signierte nicht mehr. Jetzt wiederholt das Gateway den gescheiterten Schritt bis zu fünfmal mit wachsendem Abstand, auch über einen Neustart hinweg. Lehnt CASTLE die Bestellung ab, endet sie wie bisher sofort.

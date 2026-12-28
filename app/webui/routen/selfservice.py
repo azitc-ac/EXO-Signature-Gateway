@@ -15,12 +15,12 @@ gesetzt hat. Ist es aus, ist die Seite reine Anzeige/Vorschau.
 """
 from __future__ import annotations
 
-from urllib.parse import urlsplit
+from urllib.parse import quote, urlsplit
 
 import asyncio
 
 from fastapi import APIRouter, Depends, HTTPException, Request
-from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 
 import settings_store
 import signature_engine
@@ -30,7 +30,7 @@ import abwesenheit
 import aussenadresse
 import gruppen
 import policies as _policies
-from webui.deps import templates, log, _gateway_name, _require_self
+from webui.deps import templates, log, _gateway_name, _get_session_user, _require_self
 
 router = APIRouter()
 
@@ -216,11 +216,57 @@ async def self_rechtliches(request: Request):
         context={"gateway_name": _gateway_name()})
 
 
+# Nur für die Hilfe: Wer sich mit einem Konto des eigenen Tenants anmeldet, aber keine Rolle hat (Selbstbedienung aus oder
+# Postfach nicht aktiviert), bekommt keine Sitzung des Gateways. Die Hilfe darf er trotzdem lesen.
+HILFE_PFAD = "/self/hilfe"
+HILFE_COOKIE = "gw_hilfe"
+HILFE_ABSCHNITTE = frozenset({"signatur", "abwesenheit", "vertraulich", "unterschrift", "echt", "erneuern"})
+
+
+def _hilfe_signierer():
+    from itsdangerous import URLSafeTimedSerializer
+    import sso
+    return URLSafeTimedSerializer(sso._get_secret(), salt="self-hilfe")
+
+
+def hilfe_bescheinigen(ziel: str, sicher: bool) -> RedirectResponse | None:
+    """Nach geprüfter Anmeldung ohne Rolle: zurück zur Hilfe mit einem Keks, der nur dort gilt. None = anderes Ziel."""
+    import sso
+    if urlsplit(ziel).path != HILFE_PFAD:
+        return None
+    antwort = RedirectResponse(ziel, status_code=302)
+    antwort.set_cookie(HILFE_COOKIE, _hilfe_signierer().dumps("hilfe"), max_age=sso.SESSION_TTL, path=HILFE_PFAD,
+                       httponly=True, secure=sicher, samesite="lax")
+    return antwort
+
+
+def _darf_hilfe_lesen(request: Request) -> bool:
+    import sso
+    from itsdangerous import BadSignature
+    if _get_session_user(request):
+        return True
+    try:
+        return _hilfe_signierer().loads(request.cookies.get(HILFE_COOKIE) or "", max_age=sso.SESSION_TTL) == "hilfe"
+    except BadSignature:                     # auch abgelaufen
+        return False
+
+
 @router.get("/self/hilfe", response_class=HTMLResponse)
-async def self_hilfe(request: Request):
+async def self_hilfe(request: Request, zu: str = ""):
     """Infoseite für Mitarbeiter: was ein Signaturzertifikat ist, wie man vertraulich sendet, was die Mails bedeuten.
-    Ohne Anmeldung lesbar — wer eine Mail nicht einordnen kann, soll sich dafür nirgends anmelden müssen."""
+    Nur mit Microsoft-Anmeldung wie /self, meist ohne Eingabe; gelesen werden darf sie mit jedem Konto des Tenants.
+
+    `zu` nennt den Abschnitt. Ein Anker (#…) erreicht den Server nicht und ginge bei der Anmeldung verloren."""
+    zu = zu if zu in HILFE_ABSCHNITTE else ""
+    if not _darf_hilfe_lesen(request):
+        ziel = quote(HILFE_PFAD + (f"?zu={zu}" if zu else ""), safe="")
+        # Ohne eingerichtete Microsoft-Anmeldung bleibt die Anmeldeseite, sie nennt den Grund.
+        weg = "/auth/login/microsoft" if (settings_store.get("BOOTSTRAP_CLIENT_ID") or "").strip() else "/auth/login"
+        return RedirectResponse(f"{weg}?next={ziel}", status_code=302, headers={"Cache-Control": _NO_STORE})
+    if zu:
+        return RedirectResponse(f"{HILFE_PFAD}#{zu}", status_code=302, headers={"Cache-Control": _NO_STORE})
     return templates.TemplateResponse(
+        headers={"Cache-Control": _NO_STORE},
         request=request, name="self_hilfe.html",
         context={"gateway_name": _gateway_name(), "portal": bool(settings_store.get("SECURE_PORTAL_ENABLED")),
                  "enc": settings_store.get("ENC_TRIGGER") or "#enc",

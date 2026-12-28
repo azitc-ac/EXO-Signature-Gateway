@@ -198,7 +198,7 @@ def test_nach_der_zustimmung_steht_da_was_noch_kommt(client, monkeypatch, tmp_pa
 
 def test_abgelaufener_link_zum_hochladen_fuehrt_zur_anleitung(client):
     r = client.get("/smime/renew/gibtsnicht")
-    assert r.status_code == 403 and "Link abgelaufen" in r.text and "/self/hilfe#erneuern" in r.text
+    assert r.status_code == 403 and "Link abgelaufen" in r.text and "/self/hilfe?zu=erneuern" in r.text
 
 
 def test_abwahl_nennt_den_kurzen_anbieter(client, werte, monkeypatch):
@@ -223,7 +223,7 @@ def test_hochladen_erklaert_wozu_und_woher(client, werte, monkeypatch):
     monkeypatch.setattr(smime_store, "list_user_certs", lambda e: [])
     werte(PORTAL_BRAND_NAME="Muster GmbH")
     html = client.get("/smime/renew/x").text
-    assert "Zertifikatsdatei (.p12 oder .pfx)" in html and "von deiner IT" in html and "/self/hilfe#erneuern" in html
+    assert "Zertifikatsdatei (.p12 oder .pfx)" in html and "von deiner IT" in html and "/self/hilfe?zu=erneuern" in html
     assert "PKCS12" not in html and "Muster GmbH" in html
 
 

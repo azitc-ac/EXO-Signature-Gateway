@@ -487,6 +487,8 @@ async def auth_callback(
         role = (sso_mod.get_role_by_oid(oid) if oid else None) or sso_mod.get_role(upn)
         if not role:
             role = self_service_rolle(upn)   # kein Admin/Editor, aber ggf. Self-Service
+        if not role and (hilfe := _nur_hilfe(request, session_obj)):
+            return hilfe
         if not role:
             log.warning("SSO login denied for UPN: %s (oid: %s)", upn, oid or "n/a")
             aenderungsprotokoll.buendeln("Zugang", "Anmeldung abgewiesen: Konto hat keine Rolle", client_ip(request, ""), upn)
@@ -595,6 +597,8 @@ async def auth_callback_implicit(request: Request):
     role = (sso_mod.get_role_by_oid(oid) if oid else None) or sso_mod.get_role(upn)
     if not role:
         role = self_service_rolle(upn)   # kein Admin/Editor, aber ggf. Self-Service
+    if not role and (hilfe := _nur_hilfe(request, session_obj)):
+        return hilfe
     if not role:
         log.warning("SSO login denied (id_token) for UPN: %s (oid: %s)", upn, oid or "n/a")
         aenderungsprotokoll.buendeln("Zugang", "Anmeldung abgewiesen: Konto hat keine Rolle", client_ip(request, ""), upn)
@@ -627,6 +631,12 @@ async def auth_callback_implicit(request: Request):
         max_age=sso_mod.SESSION_TTL, httponly=True, samesite="lax", secure=_cookie_secure(request),
     )
     return response
+
+
+def _nur_hilfe(request: Request, session_obj: dict):
+    """Angemeldet, aber ohne Rolle: Wollte die Person nur zur Hilfe (/self/hilfe), kommt sie dorthin, sonst None."""
+    from webui.routen import selfservice
+    return selfservice.hilfe_bescheinigen(_sicheres_ziel(session_obj.get("next_url", "/")), _cookie_secure(request))
 
 
 _ZIEL_RE = re.compile(r"^/(?![/\\])[^\s\\\x00-\x1f\x7f]*$")

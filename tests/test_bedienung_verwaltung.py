@@ -237,7 +237,8 @@ def test_regeln_aus_zwei_fenstern_fragen_nach(seite, ja):  # noqa: F811
 def test_hilfe_verspricht_den_link_nur_mit_portal(klient, monkeypatch, portal):
     echt = settings_store.get
     monkeypatch.setattr(settings_store, "get", lambda k, *a: portal if k == "SECURE_PORTAL_ENABLED" else echt(k, *a))
-    text = klient.get("/self/hilfe").text
+    from test_mitarbeiter_texte import hilfe_lesen
+    text = hilfe_lesen()
     assert ("einen Link und einen Code" in text) is portal and ("wird sie nicht zugestellt" in text) is not portal
 
 

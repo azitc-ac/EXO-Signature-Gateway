@@ -412,8 +412,9 @@ def test_jede_erklaerung_zu_verschluesseln_nennt_die_ausnahme(monkeypatch, schal
     client = TestClient(app)
     alt = settings_store.get
     monkeypatch.setattr(settings_store, "get", lambda k, *a: schalter if k == "ENC_INTERN_NORMAL" else alt(k, *a))
+    from test_mitarbeiter_texte import hilfe_lesen
     satz = "Geht die Mail nur an Kollegen, wird sie nicht verschlüsselt."
-    seiten = {"Aufgabenbereich": client.get(asn.OPTIONEN_HTML).text, "Hilfe": client.get("/self/hilfe").text}
+    seiten = {"Aufgabenbereich": client.get(asn.OPTIONEN_HTML).text, "Hilfe": hilfe_lesen()}
     for name, text in seiten.items():
         assert (satz in text) is schalter, name
         assert "{INTERN}" not in text, name
