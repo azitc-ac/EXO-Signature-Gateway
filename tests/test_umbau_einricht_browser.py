@@ -180,3 +180,21 @@ def test_add_in_oder_gateway_waehlen(anlage, seite, breite):  # noqa: F811
     assert settings_store.get("BAUSTEIN_SIG_GATEWAY") is False and settings_store.get("BAUSTEIN_INTERN_GATEWAY") is True
     assert settings_store.get("ADDIN_ENABLED") is True
     assert "Add-in: Signatur" in pg.inner_text("#step-bausteine .step-status")
+
+
+@pytest.mark.parametrize("schema, art", [("999", "warn"), (str(settings_store.SETTINGS_SCHEMA_VERSION), "success")])
+def test_import_warnung_bleibt_stehen(anlage, seite, tmp_path, monkeypatch, schema, art):  # noqa: F811
+    import config
+    monkeypatch.setattr(config, "TEMPLATE_DIR", str(tmp_path / "vorlagen"))
+    datei = tmp_path / "k.xml"
+    datei.write_text(f'<exo-signature-config version="9.9.9" schema="{schema}"><setting key="LOG_LEVEL" value="INFO"/></exo-signature-config>')
+    pg = seite("/settings/betrieb", breite=1280)
+    pg.evaluate("window._geladen = 1")
+    pg.locator('input[type=file][accept*="xml"]').set_input_files(str(datei))
+    kasten = pg.locator(f"#import-result.{art}")
+    kasten.wait_for(state="attached")
+    pg.wait_for_timeout(2200)
+    if art == "warn":
+        assert "neueren Fassung (9.9.9" in kasten.text_content() and pg.evaluate("window._geladen") == 1
+    else:
+        assert pg.evaluate("window._geladen") is None, "ohne Warnung lädt die Seite neu"

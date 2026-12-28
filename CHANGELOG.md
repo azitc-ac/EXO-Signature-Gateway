@@ -5,6 +5,13 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.241 — 2026-12-28 — Konfiguration aus älteren Fassungen richtig importieren
+
+- **Konfiguration importieren (XML):** Eine Datei aus einer älteren Fassung wird jetzt so umgestellt wie bei einem Update. Bisher konnten dabei einzelne Einstellungen verloren gehen, zum Beispiel, dass die interne Signatur vom Gateway kommt.
+- Stammt die Datei aus einer neueren Fassung oder nennt sie keine, sagt die Seite das nach dem Import. Neue Exporte nennen ihren Stand.
+
+**Zu tun:** Nichts.
+
 ## v1.17.240 — 2026-12-28 — Notfall-Webmail immer mit Signatur
 
 - **Notfall-Webmail:** Dort gibt es kein Add-in. Mails von dort bekommen Signatur, Banner und Disclaimer deshalb immer vom Gateway, auch wenn sie sonst nur vom Add-in kommen. Die Vorschau zeigt sie wie bisher. Was du unter „Quelle der Bausteine“ für beide ausgeschaltet hast, bleibt auch im Webmail weg.

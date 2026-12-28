@@ -1192,6 +1192,7 @@ async def api_config_export(user: str = Depends(_require_admin)):
     import smime_store as _ss
     root = _ET.Element("exo-signature-config")
     root.set("version", config.VERSION)
+    root.set("schema", str(settings_store.SETTINGS_SCHEMA_VERSION))
     root.set("exported", datetime.now(timezone.utc).isoformat())
 
     s = settings_store.get_all()
@@ -1295,7 +1296,7 @@ async def api_config_import(
         key = elem.get("key", "")
         value_str = elem.get("value", "")
         type_hint = elem.get("type", "str")
-        if not key or key in _EXPORT_EXCLUDE or key not in settings_store.DEFAULTS:
+        if not key or key in _EXPORT_EXCLUDE:
             continue
         try:
             if type_hint == "json":
@@ -1310,8 +1311,15 @@ async def api_config_import(
         except Exception:
             pass
 
-    # Export einer Fassung mit anderen Vorgaben: Was sie nicht kannte, galt dort nach der alten.
-    patch = {**settings_store.alte_vorgaben(patch), **patch}
+    stand = settings_store.schema_eines_exports(root.get("schema", ""), root.get("version", ""))
+    warnung = ""
+    if stand is None:
+        warnung = ("Die Datei nennt nicht, aus welcher Fassung sie stammt. Die Einstellungen wurden unverändert übernommen. "
+                   "Prüfe sie, bevor du neu startest.")
+    elif stand > settings_store.SETTINGS_SCHEMA_VERSION:
+        warnung = (f"Die Datei stammt aus einer neueren Fassung ({root.get('version') or 'unbekannt'}, hier läuft {config.VERSION}). "
+                   "Neue Einstellungen daraus fehlen. Aktualisiere das Gateway und importiere sie noch einmal.")
+    patch = {k: v for k, v in settings_store.aus_export(patch, stand).items() if k not in _EXPORT_EXCLUDE}
 
     # Zurückgespielter Altstand: `use_policy` gleich ablösen,
     # sonst griffen dessen wirkungslose Banner-/Disclaimer-Felder als Wahl.
@@ -1407,9 +1415,11 @@ async def api_config_import(
         except Exception as exc:
             log.warning("Config import: could not restore ACME file %s: %s", fname, exc)
 
-    log.info("Config imported by %s: %d settings, %d certs, %d templates, %d acme-files from %s",
-             user, len(patch), certs_restored, templates_restored, acme_restored, root.get("exported", "?"))
-    return JSONResponse({"ok": True, "imported": len(patch), "certs_restored": certs_restored,
+    log.info("Config imported by %s: %d settings, %d certs, %d templates, %d acme-files from %s (schema %s)",
+             user, len(patch), certs_restored, templates_restored, acme_restored, root.get("exported", "?"), stand)
+    if warnung:
+        log.warning("Config import: %s", warnung)
+    return JSONResponse({"ok": True, "warnung": warnung, "imported": len(patch), "certs_restored": certs_restored,
                          "templates_restored": templates_restored, "acme_restored": acme_restored})
 
 

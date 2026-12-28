@@ -189,7 +189,10 @@ async function importConfig(input) {
   const d = await sendeFormular('/api/config/import', fd);
   // Die Meldung gehört neben den Knopf, nicht an den Seitenanfang: Dort steht
   // `result` bereits, und dorthin schaut der Anwender.
-  if (d.ok) {
+  if (d.ok && d.warnung) {
+    // Ohne Neuladen: Die Warnung soll stehen bleiben.
+    showAlert(result, 'warn', `Konfiguration importiert (${esc(d.imported)} Einstellungen). ${esc(d.warnung)}`);
+  } else if (d.ok) {
     showAlert(result, 'success', `Konfiguration importiert (${esc(d.imported)} Einstellungen). Bitte speichern und neu starten.`);
     setTimeout(() => location.reload(), 1500);
   } else {

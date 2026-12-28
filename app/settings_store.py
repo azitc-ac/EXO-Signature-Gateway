@@ -1228,6 +1228,40 @@ def _run_migrations(data: dict) -> tuple[dict, bool]:
     return data, changed
 
 
+# Exporte ohne eigenen Schema-Stand (bis 1.17.239) nennen nur die Programmfassung: erste Fassung je Stand. Abgeschlossen, neuere
+# Exporte bringen ihren Stand mit.
+_FASSUNG_JE_SCHEMA = (((1, 4, 355), 1), ((1, 7, 237), 2), ((1, 8, 56), 3), ((1, 9, 113), 4), ((1, 9, 114), 5), ((1, 10, 108), 6),
+                      ((1, 10, 112), 7), ((1, 12, 90), 8), ((1, 12, 99), 9), ((1, 17, 41), 10), ((1, 17, 136), 11),
+                      ((1, 17, 176), 12), ((1, 17, 182), 13))
+
+
+def schema_eines_exports(schema: str, fassung: str) -> int | None:
+    """Schema-Stand einer exportierten Konfiguration; None, wenn er sich nicht feststellen lässt."""
+    if schema:
+        return int(schema) if schema.isascii() and schema.isdigit() else None
+    teile = fassung.split(".")
+    if len(teile) != 3 or not all(t.isascii() and t.isdigit() for t in teile):
+        return None
+    v = tuple(int(t) for t in teile)
+    return max((stand for ab, stand in _FASSUNG_JE_SCHEMA if v >= ab), default=0)
+
+
+def aus_export(datei: dict, stand: int | None) -> dict:
+    """Einstellungen eines Exports auf den eigenen Stand bringen: dieselben Vorgaben und Migrationen wie beim Start.
+
+    `datei` sind ALLE Einträge des Exports, auch Schlüssel, die es nicht mehr gibt: Die Migrationen brauchen sie. Zurück kommt,
+    was in der Datei stand oder daraus entstanden ist. Unbekannter oder neuerer Stand: unverändert, nur ohne fremde Schlüssel."""
+    import copy
+    if stand is None or stand > SETTINGS_SCHEMA_VERSION:
+        # Ohne Stand gilt für Fehlendes die frühere Vorgabe: Ein Export mit der neuen brächte seinen Stand mit.
+        return {k: v for k, v in {**(alte_vorgaben(datei) if stand is None else {}), **datei}.items() if k in DEFAULTS}
+    datei = {**copy.deepcopy(datei), "_SCHEMA_VERSION": stand}
+    dazu = alte_vorgaben(datei)
+    vorher = {**DEFAULTS, **dazu, **datei}
+    nachher, _ = _run_migrations(copy.deepcopy(vorher))
+    return {k: nachher[k] for k in DEFAULTS if k in nachher and (k in datei or k in dazu or nachher[k] != vorher[k])}
+
+
 _lock = RLock()
 _data: dict = {}
 # Zählt jede Änderung (init/update/force_update). Für Leser im heißen Pfad, die
