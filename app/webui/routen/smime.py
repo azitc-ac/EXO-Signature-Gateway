@@ -243,9 +243,7 @@ async def smime_page_v2(request: Request, user: str = Depends(_require_admin)):
     # Key Vault status per email (only if configured) — use cached status, not live queries
     kv_configured = _kv.is_configured()
     kv_status: dict = settings_store.get("KV_KEY_STATUS") or {}
-    kv_keys: dict[str, bool | None] = {
-        em: kv_status.get(em, {}).get("exists", None) for em in all_emails
-    }
+    kv_slots: dict[str, dict[str, str]] = {em: kv_status.get(em, {}).get("slots") or {} for em in all_emails}
     # ⚠️ Wann wurde zuletzt geprüft? `KV_KEY_STATUS` wird ausschliesslich auf
     # Knopfdruck geschrieben — ohne diese Angabe ist der Spalte „im Tresor"
     # nicht anzusehen, ob sie von heute oder von vor drei Wochen stammt.
@@ -305,7 +303,7 @@ async def smime_page_v2(request: Request, user: str = Depends(_require_admin)):
             "cert_expiry": _cert_expiry(),
             "acme_orders": acme_orders,
             "kv_configured": kv_configured,
-            "kv_keys": kv_keys,
+            "kv_slots": kv_slots,
             "kv_url": _kv.vault_url(),
             "kv_mode": kv_mode,
             "kv_zuletzt_geprueft": kv_zuletzt_geprueft,
@@ -318,7 +316,8 @@ async def smime_page_v2(request: Request, user: str = Depends(_require_admin)):
 
 @router.post("/api/smime/kv-status/refresh")
 async def api_smime_kv_status_refresh(_=Depends(_require_admin)):
-    """Refresh Azure Key Vault key-existence status for all S/MIME users (parallel queries)."""
+    """Liegt der Schlüssel zu jedem Signaturzertifikat im Key Vault? Je Zertifikat, nicht je Adresse: Nach einer Erneuerung
+    liegt unter der Adresse noch der Schlüssel des alten. Ein Postfach ohne Zertifikat zählt mit seiner Adresse."""
     import smime_store
     import keyvault as _kv
     if not _kv.is_configured():
@@ -332,14 +331,23 @@ async def api_smime_kv_status_refresh(_=Depends(_require_admin)):
     all_emails = sorted(smime_from_config | smime_from_certs)
     if not all_emails:
         return JSONResponse({"ok": True, "results": {}})
-    results_list = await asyncio.gather(*[_kv.key_zustand(em) for em in all_emails])
+    async def pruefen(em: str) -> tuple[str, dict[str, str]]:
+        slots = {}
+        for c in smime_store.list_user_certs(em):
+            pfad = smime_store.get_signing_cert_path_for_slot(em, c.get("slot_id", ""))
+            if pfad and not c.get("error"):
+                slots[c["slot_id"]] = (await _kv.version_zum_zertifikat(em, pfad.read_bytes(), frisch=True))[0]
+        std = next((c["slot_id"] for c in smime_store.list_user_certs(em) if c.get("is_default")), "")
+        return (slots[std] if std in slots else await _kv.key_zustand(em)), slots
+
+    results_list = await asyncio.gather(*[pruefen(em) for em in all_emails])
     now_iso = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     # 403/Störung heißt „nicht feststellbar“, nicht „nicht im Tresor“ — None
     # zeigt die Übersicht als unbekannt.
     new_status = {em: {"exists": (True if z == _kv.KEY_VORHANDEN else
                                   False if z == _kv.KEY_FEHLT else None),
-                       "zustand": z, "checked": now_iso}
-                  for em, z in zip(all_emails, results_list)}
+                       "zustand": z, "checked": now_iso, "slots": slots}
+                  for em, (z, slots) in zip(all_emails, results_list)}
     settings_store.update({"KV_KEY_STATUS": new_status})
     log.info("KV key status refreshed for %d emails", len(all_emails))
     return JSONResponse({"ok": True, "results": new_status})

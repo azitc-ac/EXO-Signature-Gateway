@@ -45,6 +45,7 @@ class _FakeVault:
     def __init__(self):
         self.versionen: list[tuple[str, rsa.RSAPrivateKey]] = []
         self.aufrufe: list[str] = []
+        self.gesperrt: set[str] = set()          # Versionen ohne das Recht zu entschlüsseln
 
     def importieren(self, key):
         self.versionen.append((f"v{len(self.versionen) + 1:02d}", key))
@@ -67,11 +68,16 @@ class _FakeVault:
                 basis = f"{VAULT}/keys/{vault._name()}"
                 if url.startswith(basis + "/versions"):
                     return _Antwort(200, {"value": [{"kid": f"{basis}/{v}"} for v, _ in vault.versionen]})
-                for v, key in vault.versionen:
-                    if url.startswith(f"{basis}/{v}?"):
+                for v, key in vault.versionen[-1:] + vault.versionen:            # ohne Version: die jüngste
+                    if url.startswith((f"{basis}/{v}?", f"{basis}?") if key is vault.versionen[-1][1] else f"{basis}/{v}?"):
                         n = key.public_key().public_numbers()
-                        return _Antwort(200, {"key": {"n": _b64(n.n), "e": _b64(n.e)}})
+                        return _Antwort(200, {"key": {"kid": f"{basis}/{v}", "n": _b64(n.n), "e": _b64(n.e)}})
                 return _Antwort(404, {})
+
+            async def patch(self, url, headers=None, json=None):
+                vault.aufrufe.append("PATCH " + url)
+                vault.gesperrt.discard(url.split("?")[0].rsplit("/", 1)[-1])
+                return _Antwort(200, {})
 
             async def post(self, url, headers=None, json=None):
                 vault.aufrufe.append("POST " + url)
@@ -80,6 +86,8 @@ class _FakeVault:
                 teile = [t for t in rest.split("/") if t]
                 if teile[-1] != "decrypt":
                     return _Antwort(404, {})
+                if len(teile) == 2 and teile[0] in vault.gesperrt:
+                    return _Antwort(403, {"error": "KeyOperationForbidden"})
                 if len(teile) == 2:
                     key = dict(vault.versionen)[teile[0]]
                 else:
@@ -138,6 +146,7 @@ def umgebung(tmp_path, monkeypatch):
     monkeypatch.setattr(keyvault, "_get_kv_token", _token)
     monkeypatch.setattr(httpx, "AsyncClient", vault.client)
     keyvault._versions_cache.clear()
+    keyvault._ohne_version.clear()
     return tmp_path, vault
 
 
@@ -206,3 +215,29 @@ def test_das_benutzte_zertifikat_wird_gemerkt(umgebung):
     assert _lesen(_verschluesselt_an(alt)) is not None
     serie = format(x509.load_pem_x509_certificate(alt.read_bytes()).serial_number, "X")
     assert [(e["art"], e["serie"], e["schluessel"]) for e in smime_spur.eintraege("smime_decrypted")] == [("entschluesselt", serie, "Key Vault")]
+
+
+def test_recht_zum_entschluesseln_kommt_an_die_gebrauchte_version(umgebung):
+    """Rechte hängen im Vault an der einzelnen Version, nicht am Namen."""
+    basis, vault = umgebung
+    alt = _slot(basis, vault, standard=False)
+    _slot(basis, vault, standard=True)
+    vault.gesperrt = {"v01"}
+    assert b"Geheimer Inhalt" in (_lesen(_verschluesselt_an(alt)) or b"")
+    assert ["/v01?" in a for a in vault.aufrufe if a.startswith("PATCH")] == [True]
+
+
+def test_schluessel_nur_auf_dem_gateway_ist_kein_fehler(umgebung, caplog):
+    """Nach einer Erneuerung liegt der Schlüssel des Standard-Zertifikats noch nicht im Vault: Der lokale liest die Mail."""
+    import logging
+    basis, vault = umgebung
+    _slot(basis, vault, standard=False)
+    neu = _slot(basis, vault, standard=True)
+    key = vault.versionen.pop()[1]                                              # nicht übertragen
+    (neu.parent / "key.pem").write_bytes(key.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8,
+                                                           serialization.NoEncryption()))
+    with caplog.at_level(logging.INFO):
+        klar = asyncio.run(smime_decrypt.decrypt(_verschluesselt_an(neu), EMAIL))
+    assert b"Geheimer Inhalt" in klar
+    assert not [r for r in caplog.records if r.levelno >= logging.WARNING], [r.getMessage() for r in caplog.records]
+    assert "liegt nicht im Key Vault" in caplog.text and not [a for a in vault.aufrufe if a.startswith("POST")]

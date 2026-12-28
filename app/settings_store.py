@@ -492,7 +492,7 @@ DEFAULTS: dict = {
                                          # need a Resource Graph lookup on every role-assignment retry
     "KV_KEY_MODE": "fallback",          # "fallback" = exportable + local backup; "strict" = no export, no backup
     "KV_ZUGRIFF": {},                   # {"zustand": "nutzbar"|"verweigert", "url", "seit"} — letzter Befund über die Datenrechte am Vault (keyvault._zugriff_merken)
-    "KV_KEY_STATUS": {},                # {email: {"exists": bool, "checked": "ISO8601"}} — cached KV key status
+    "KV_KEY_STATUS": {},                # {email: {"exists", "zustand", "checked", "slots": {slot: KEY_*}}} — letzte Prüfung je Zertifikat
     # ── ACME ─────────────────────────────────────────────────────────────────
     "ACME_REPLY_METHOD": "auto",         # "auto" (follow REINJECT_MODE), "graph", or "direct_smtp"
     "ACME_HTTP_PROXY": "",               # e.g. http://user:pass@proxy.example.com:8080 — routes ONLY

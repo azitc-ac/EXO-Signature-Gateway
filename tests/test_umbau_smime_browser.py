@@ -331,3 +331,26 @@ def test_zustimmung_auf_der_eigenen_seite_widerrufen(browser, server, breite, sc
     assert rufe == ["POST"] and not pg.is_visible("#zst-erteilt")
     assert pg.evaluate("document.documentElement.scrollWidth") <= breite
     ctx.close()
+
+
+def test_fehlender_vault_schluessel_steht_am_zertifikat(seite, postfach, monkeypatch):  # noqa: F811
+    """Zwei Zertifikate, der Schlüssel des neuen fehlt im Vault: nach dem Prüfen sofort und nach dem Neuladen in der Zeile."""
+    import keyvault
+    z = {"email": ADRESSE, "subject": "CN=Max", "issuer": "CN=CA", "days_left": 90, "expiry": "01.01.2030", "warning": False,
+         "expired": False, "has_local_key": False}
+    monkeypatch.setattr(smime_store, "list_user_certs", lambda e: [{**z, "slot_id": "neu", "is_default": True, "has_kv_backup": True},
+                                                                   {**z, "slot_id": "alt", "is_default": False}])
+    monkeypatch.setattr(keyvault, "is_configured", lambda: True)
+    monkeypatch.setitem(settings_store._data, "KV_KEY_STATUS", {})
+    slots = {"neu": "fehlt", "alt": "vorhanden"}
+    pg = seite("/smime", breite=1280, vorher=lambda p: p.route("**/api/smime/kv-status/refresh", lambda r: r.fulfill(
+        json={"ok": True, "results": {ADRESSE: {"exists": False, "zustand": "fehlt", "slots": slots}}})))
+    pg.locator("#schluesselverwaltung summary").click()
+    assert pg.locator("[data-kv-slot]", has_text="Fehlt").count() == 0
+    pg.get_by_role("button", name="Key Vault Status prüfen").click()
+    pg.locator("#kv-status-result", has_text="2 geprüft · 1 mit Schlüssel im Tresor · 1 ohne").wait_for()
+    assert "Fehlt im Key Vault" in pg.locator("[data-kv-slot=neu]").text_content()
+    assert "Fehlt" not in pg.locator("[data-kv-slot=alt]").text_content()
+    monkeypatch.setitem(settings_store._data, "KV_KEY_STATUS", {ADRESSE: {"slots": slots}})
+    pg.reload()
+    assert "Fehlt im Key Vault" in pg.locator("[data-kv-slot=neu]").text_content()

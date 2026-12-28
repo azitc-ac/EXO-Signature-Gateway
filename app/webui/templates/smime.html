@@ -284,9 +284,11 @@
               {% else %}<span class="step-status done">Aktiv</span>{% endif %}
             </td>
             {% if kv_configured %}
-            <td style="padding:8px 10px;white-space:nowrap">
+            <td style="padding:8px 10px;white-space:nowrap"{% if not c.get("has_local_key") %} data-kv-postfach="{{ u.email }}" data-kv-slot="{{ c.slot_id }}"{% endif %}>
               {% if c.get("has_local_key") %}
                 <span style="background:#fff7ed;color:#b45309;font-size:11px;font-weight:600;padding:2px 7px;border-radius:8px" title="Privater Schlüssel liegt lokal">Lokal</span>
+              {% elif kv_slots.get(u.email, {}).get(c.slot_id) == 'fehlt' %}
+                <span class="zert-stand" data-art="fehler" title="Bei der letzten Prüfung lag im Key Vault kein Schlüssel zu diesem Zertifikat. {% if c.get('has_kv_backup') %}Signiert wird mit der Kopie auf dem Gateway.{% else %}Es kann weder signieren noch entschlüsseln.{% endif %}">Fehlt im Key Vault</span>
               {% elif c.get("has_kv_backup") %}
                 <span style="background:#fef3c7;color:#92400e;font-size:11px;font-weight:600;padding:2px 7px;border-radius:8px" title="Schlüssel in Azure Key Vault, lokales Backup vorhanden">KV + Backup</span>
               {% else %}
@@ -1964,11 +1966,12 @@ async function refreshKvStatus(btn) {
     if (resultEl) { resultEl.dataset.zustand = 'fehler'; resultEl.textContent = errText(data); }
     return;
   }
-  const werte = Object.values(data.results || {});
-  const mit = werte.filter(v => v && v.exists === true).length;
-  // exists null: Der Tresor verweigerte die Auskunft (403) oder war gestört —
+  // Je Zertifikat; ein Postfach ohne Zertifikat zählt mit seiner Adresse.
+  const werte = Object.values(data.results || {}).flatMap(v => Object.keys(v.slots || {}).length ? Object.values(v.slots) : [v.zustand]);
+  const mit = werte.filter(z => z === 'vorhanden').length;
+  // Weder „vorhanden“ noch „fehlt“: Der Tresor verweigerte die Auskunft (403) oder war gestört —
   // das ist nicht „ohne Schlüssel“.
-  const unklar = werte.filter(v => v && v.exists === null).length;
+  const unklar = werte.filter(z => z !== 'vorhanden' && z !== 'fehlt').length;
   if (resultEl) {
     resultEl.dataset.zustand = unklar ? 'fehler' : 'fertig';
     resultEl.textContent = werte.length === 0
@@ -1977,6 +1980,11 @@ async function refreshKvStatus(btn) {
         + `${werte.length - mit - unklar} ohne`
         + (unklar ? ` · ${unklar} nicht feststellbar (keine Leseberechtigung am Key Vault?)` : '');
   }
+  document.querySelectorAll('[data-kv-slot]').forEach(td => {
+    const z = (((data.results || {})[td.dataset.kvPostfach] || {}).slots || {})[td.dataset.kvSlot];
+    if (z === 'fehlt') td.innerHTML = '<span class="zert-stand" data-art="fehler">Fehlt im Key Vault</span>';
+    else if (z === 'vorhanden' && td.querySelector('[data-art=fehler]')) td.textContent = 'Key Vault';
+  });
   // Kein Neuladen: Ein Neuladen klappte die Schlüsselverwaltung zu und nähme den
   // Befund mit, und die Seite zeigt den Tresor-Stand
   // sonst nirgends — nur „Stand:“ ändert sich, das geht an Ort und Stelle.

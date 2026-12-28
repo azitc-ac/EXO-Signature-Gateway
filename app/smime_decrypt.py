@@ -259,8 +259,12 @@ async def _decrypt_keyvault(message_bytes: bytes, recipient: str) -> bytes | Non
     version = None
     pub = our_cert.public_key()
     if isinstance(pub, _rsa.RSAPublicKey):
-        pn = pub.public_numbers()
-        version = await _kv.schluesselversion_fuer(recipient, pn.n, pn.e)
+        zustand, version = await _kv.version_zum_zertifikat(recipient, our_cert.public_bytes(_Encoding.PEM))
+        if zustand == _kv.KEY_FEHLT:
+            # Kein Fehler: Nach einer Erneuerung liegt der Schlüssel zunächst nur auf dem Gateway, decrypt() nimmt dann den.
+            log.info("KV decrypt: Schlüssel zum Zertifikat (Seriennummer %X) von %s liegt nicht im Key Vault",
+                     our_cert.serial_number, recipient)
+            return None
     if version is None and not ist_standard:
         log.error("KV decrypt: no Key Vault key version matches the older certificate "
                   "(serial=%s) of %s", our_cert.serial_number, recipient)
@@ -285,7 +289,7 @@ async def _decrypt_keyvault(message_bytes: bytes, recipient: str) -> bytes | Non
             )
         if resp.status_code == 403 and "KeyOperationForbidden" in resp.text:
             log.warning("KV decrypt: key missing decrypt op for %s — patching key_ops", recipient)
-            patched = await _kv.patch_key_ops(recipient)
+            patched = await _kv.patch_key_ops(recipient, version)
             if patched:
                 async with httpx.AsyncClient(timeout=15) as client2:
                     resp = await client2.post(
@@ -366,13 +370,11 @@ async def decrypt(message_bytes: bytes, recipient: str) -> bytes | None:
         result = await _decrypt_keyvault(message_bytes, recipient)
         if result is not None:
             return result
-        # KV failed — fall back to local backup if available
-        log.debug("S/MIME decrypt: KV failed, trying local backup key for %s", recipient)
+        # Nicht über den Key Vault lesbar: lokaler Schlüssel oder Kopie. Warum, steht in der Zeile davor.
         local = _decrypt_local(message_bytes, recipient)
         if local is not None:
-            log.warning("S/MIME decrypt: KV failed for %s, used local backup key", recipient)
             return local
-        log.warning("S/MIME decrypt: KV failed and no local key for %s", recipient)
+        log.warning("S/MIME decrypt: weder Key Vault noch ein lokaler Schlüssel entschlüsselt die Mail für %s", recipient)
         return None
 
     # No KV — local only

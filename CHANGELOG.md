@@ -5,6 +5,14 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.251 — 2026-12-28 — Key Vault: Status je Zertifikat, ältere Mails sicher lesbar
+
+- **S/MIME → Schlüsselverwaltung, „Key Vault Status prüfen“:** Geprüft wird jetzt jedes Zertifikat statt nur die Adresse. Fehlt im Key Vault der Schlüssel zu einem Zertifikat, steht das in dessen Zeile.
+- **Mails an ein früheres Zertifikat:** Fehlt dessen Schlüssel im Key Vault das Recht zu entschlüsseln, trägt das Gateway es an genau diesem Schlüssel nach. Im Modus „Strikt“ konnten solche Mails verschlüsselt bleiben.
+- **Technisches Protokoll:** Liegt ein Schlüssel nur auf dem Gateway, etwa nach einer Erneuerung, steht beim Entschlüsseln kein Fehler mehr. Das Gateway nimmt dann den lokalen Schlüssel.
+
+**Zu tun:** Nichts.
+
 ## v1.17.250 — 2026-12-28 — Anleitung zum Umstieg auf Debian 13
 
 - **Einstellungen → Betrieb:** Der Hinweis „Umstieg auf Debian 13 empfohlen“ führt jetzt zu einer Anleitung: vorher sichern, umsteigen, prüfen, zurück. Auf arm64-VMs in der Cloud ist vor dem Neustart ein zusätzlicher Schritt nötig, sonst startet der Rechner womöglich nicht mehr.

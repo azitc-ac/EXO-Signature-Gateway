@@ -249,3 +249,22 @@ def test_postfach_status_prueft_den_schluessel_zum_zertifikat(vault):
     _slot("key.pem.bak")
     r = asyncio.run(health_check._check_kv_sign(EMAIL))
     assert r["status"] == "error" and "kein Schlüssel zum aktuellen Zertifikat" in str(r)
+
+
+def test_status_wird_je_zertifikat_geprueft(vault, monkeypatch):
+    """Unter der Adresse liegt ein Schlüssel, aber nicht der zum Standard-Zertifikat. Gemerkte Antworten zählen dabei nicht."""
+    from webui.routen import smime as route
+    alt, key = _slot("key.pem.bak")
+    vault.importieren(key)
+    neu, _ = _slot("key.pem.bak")
+    monkeypatch.setitem(settings_store._data, "MAILBOX_CONFIG", {})
+    monkeypatch.setattr(settings_store, "update", lambda w: settings_store._data.update(w))
+    monkeypatch.setitem(settings_store._data, "KV_KEY_STATUS", {})
+
+    def pruefen():
+        import json
+        return json.loads(asyncio.run(route.api_smime_kv_status_refresh()).body)["results"][EMAIL]
+    d = pruefen()
+    assert d["slots"] == {alt: "vorhanden", neu: "fehlt"} and d["exists"] is False
+    vault.versionen.clear()
+    assert pruefen()["slots"] == {alt: "fehlt", neu: "fehlt"}

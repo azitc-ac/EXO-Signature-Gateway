@@ -353,14 +353,18 @@ async def schluesselversion_fuer(email: str, n: int | None, e: int | None) -> st
     return (await _version_suchen(email, (n, e)))[1]
 
 
-async def version_zum_zertifikat(email: str, cert_pem: bytes) -> tuple[str, str | None]:
+async def version_zum_zertifikat(email: str, cert_pem: bytes, frisch: bool = False) -> tuple[str, str | None]:
     """(KEY_*, Version) des Vault-Schlüssels, der zu DIESEM Zertifikat gehört.
 
     Ein Schlüssel für die Adresse genügt nicht: Nach einer Erneuerung liegt der neue zunächst nur auf dem Gateway, im
-    Vault liegt der alte. Mit dem alten signiert und dem neuen Zertifikat dabei, ist die Signatur ungültig."""
+    Vault liegt der alte. Mit dem alten signiert und dem neuen Zertifikat dabei, ist die Signatur ungültig.
+    `frisch`: gemerkte Antworten übergehen (Knopf „Key Vault Status prüfen“)."""
     teil = _teil_aus_zertifikat(cert_pem)
     key_name = _email_to_key_name(email)
     ck = (key_name, *teil)
+    if frisch:
+        _versions_cache.pop(ck, None)
+        _ohne_version.pop(ck, None)
     if ck in _versions_cache:
         return KEY_VORHANDEN, _versions_cache[ck]
     token = await _get_kv_token()
@@ -389,13 +393,15 @@ async def version_zum_zertifikat(email: str, cert_pem: bytes) -> tuple[str, str 
     return zustand, version
 
 
-async def patch_key_ops(email: str) -> bool:
-    """Add decrypt + unwrapKey to an existing KV key that was imported without those ops."""
+async def patch_key_ops(email: str, version: str | None = None) -> bool:
+    """Add decrypt + unwrapKey to an existing KV key that was imported without those ops.
+
+    Die Rechte hängen an der einzelnen Version: `version` ist die, die gleich entschlüsseln soll; ohne sie die jüngste."""
     key_name = _email_to_key_name(email)
     token = await _get_kv_token()
     if not token:
         return False
-    url = f"{vault_url()}/keys/{key_name}?api-version={_KV_API}"
+    url = f"{vault_url()}/keys/{key_name}{f'/{version}' if version else ''}?api-version={_KV_API}"
     try:
         async with httpx.AsyncClient(timeout=15) as client:
             resp = await client.patch(
