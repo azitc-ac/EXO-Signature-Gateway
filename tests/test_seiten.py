@@ -495,6 +495,41 @@ def test_berechtigungen_erteilen_verlangt_nur_zwei_scopes(client, monkeypatch):
     assert getauscht["scopes"] == pkce.BERECHTIGUNGEN_SCOPES
 
 
+ABLAEUFE = {"arm": "arm-auth-fail", "berechtigungen": "berechtigungen-fail", "watchdog_grants": "watchdog-grants-fail",
+            "teams_katalog": "teams-katalog-fail", "setup": "setup-auth-fail", "patch_redirect_uri": "setup-auth-fail"}
+
+
+@pytest.mark.parametrize("wie", ["abgelehnt", "tausch", "mfa"])
+@pytest.mark.parametrize("flow", ABLAEUFE)
+def test_gescheiterte_anmeldung_erscheint_im_fenster(client, monkeypatch, flow, wie):
+    """„Cancel“ bei Microsoft endete in „Internal Server Error“: Die Einrichtungsseite wurde ohne ihre Angaben gezeichnet."""
+    import pkce
+    state, _ = pkce.create_session("https://sig.firma.at/auth/callback", flow=flow)
+
+    async def tausch(*a, **k):
+        raise pkce.InteractionRequired("MFA </script>") if wie == "mfa" else RuntimeError("kaputt </script>")
+    monkeypatch.setattr(pkce, "exchange_code", tausch)
+    url = (f"/auth/callback?error=consent_required&error_description=AADSTS65004+declined&state={state}" if wie == "abgelehnt"
+           else f"/auth/callback?code=c&state={state}")
+    r = client.get(url)
+    assert r.status_code == 200 and f'"type": "{ABLAEUFE[flow]}"' in r.text
+    assert ("Es wurde nichts geändert" in r.text) is (wie == "abgelehnt")
+    assert r.text.count("</script>") == 1
+
+
+def test_abbruch_ohne_sitzung_zeigt_keine_verwaltungsseite(client):
+    r = client.get("/auth/callback?error=access_denied&error_description=%3Cb%3Ex&state=unbekannt")
+    assert r.status_code == 200 and "Anmeldung abgelaufen" in r.text and "<b>x" not in r.text
+
+
+def test_jeder_anmeldeablauf_ist_bedacht():
+    import re as _re
+    from pathlib import Path
+    app = Path(__file__).resolve().parents[1] / "app"
+    alle = {m for f in app.rglob("*.py") for m in _re.findall(r'create_session\([^)]*?flow="([a-z_]+)"', f.read_text(encoding="utf-8"), _re.S)}
+    assert alle - {"sso"} <= set(ABLAEUFE) and len(alle) >= 5, alle
+
+
 def _eingefuegt(client, monkeypatch, start_url, gerufen):
     """Anmeldung starten und die localhost-Adresse über /api/setup/auth-paste
     zurückgeben — wie der Betreiber, wenn die HTTPS-Rücksprungadresse fehlt."""

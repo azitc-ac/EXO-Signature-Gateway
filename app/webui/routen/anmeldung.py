@@ -172,6 +172,20 @@ def _watchdog_callback_page(ok: bool, msg: str = "", app_id: str = "") -> str:
                         {"type": "watchdog-grants-fail", "msg": msg}, breite=460)
 
 
+def _fehler_page(flow: str, msg: str) -> str:
+    """Gescheiterte Anmeldung im Fenster des Ablaufs zeigen und dem öffnenden Fenster melden. Nie eine ganze Seite der
+    Verwaltung: Der Rücksprung kommt ohne Anmeldung am Gateway an."""
+    return {"arm": _arm_callback_page, "berechtigungen": _berechtigungen_callback_page, "watchdog_grants": _watchdog_callback_page,
+            "teams_katalog": _teams_katalog_callback_page}.get(flow, _setup_callback_page)(ok=False, msg=msg)
+
+
+def _abbruch_text(fehler: str, beschreibung: str) -> str:
+    if fehler in ("access_denied", "consent_required") or "AADSTS65004" in beschreibung:
+        return ("Die Anmeldung oder Zustimmung bei Microsoft wurde abgelehnt oder abgebrochen. Es wurde nichts geändert. "
+                "Schließe dieses Fenster und starte den Vorgang erneut.")
+    return f"Microsoft meldet: {fehler}: {beschreibung[:300]}"
+
+
 @router.get("/auth/start")
 async def auth_start(request: Request, _: str = Depends(_require_admin)):
     """Return Azure AD auth URL as JSON (for fetch callers in the setup wizard).
@@ -403,15 +417,13 @@ async def auth_callback(
     """Azure AD redirects here with the authorization code — handles both setup and SSO flows."""
     if error:
         session_obj = pkce_mod.pop_session(state) if state else None
-        flow = (session_obj or {}).get("flow", "setup")
+        if not session_obj:
+            return HTMLResponse(_sitzung_abgelaufen_page())
+        flow = session_obj.get("flow", "setup")
         if flow == "sso":
             return RedirectResponse(f"/auth/login?error={urllib.parse.quote(error)}", status_code=302)
-        return templates.TemplateResponse(
-            request=request, name="setup.html",
-            context={"s": settings_store.public_view(), "e": {}, "active": "setup",
-                     "auth_error": f"{error}: {error_description}",
-                     "gateway_name": _gateway_name()},
-        )
+        log.warning("Anmeldung bei Microsoft abgebrochen (%s): %s: %s", flow, error, error_description[:200])
+        return HTMLResponse(_fehler_page(flow, _abbruch_text(error, error_description)))
 
     session_obj = pkce_mod.pop_session(state)
     if not session_obj:
@@ -456,24 +468,12 @@ async def auth_callback(
                   "Versuch): %s", ir)
         if flow == "sso":
             return RedirectResponse(f"/auth/login?error={urllib.parse.quote(str(ir))}", status_code=302)
-        if flow == "arm":
-            return HTMLResponse(_arm_callback_page(ok=False, msg=str(ir)))
-        return templates.TemplateResponse(
-            request=request, name="setup.html",
-            context={"s": settings_store.public_view(), "e": {}, "active": "setup",
-                     "auth_error": str(ir), "gateway_name": _gateway_name()},
-        )
+        return HTMLResponse(_fehler_page(flow, str(ir)))
     except Exception as exc:
         log.error("PKCE token exchange failed: %s", exc)
         if flow == "sso":
             return RedirectResponse(f"/auth/login?error={urllib.parse.quote(str(exc))}", status_code=302)
-        if flow == "arm":
-            return HTMLResponse(_arm_callback_page(ok=False, msg=str(exc)))
-        return templates.TemplateResponse(
-            request=request, name="setup.html",
-            context={"s": settings_store.public_view(), "e": {}, "active": "setup",
-                     "auth_error": str(exc), "gateway_name": _gateway_name()},
-        )
+        return HTMLResponse(_fehler_page(flow, str(exc)))
 
     if flow == "sso":
         # SSO login: check UPN against configured users; also try OID for robustness

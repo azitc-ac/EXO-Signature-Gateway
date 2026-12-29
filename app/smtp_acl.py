@@ -101,6 +101,7 @@ def refresh() -> int:
     """Fetch current Exchange Online IP ranges, update cache. Returns count.
     Keeps the previous list on failure (never empties a good list)."""
     global _networks
+    _load_cache()        # sonst nennt die Meldung bei einem Fehlschlag 0 Bereiche, und der spätere Ladevorgang ersetzt den frischen Stand
     try:
         cid = str(uuid.uuid4())
         r = httpx.get(_ENDPOINT, params={"clientrequestid": cid, "ServiceAreas": "Exchange"},

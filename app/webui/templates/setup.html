@@ -53,12 +53,6 @@
 {% set nav_aktiv = "einrichtung" %}
 {% include "_nav_einstellungen.html" %}
 
-{% if auth_error %}
-<div class="alert error" style="margin-bottom:20px">
-  <strong>Fehler beim Entra-Login:</strong> {{ auth_error }}
-</div>
-{% endif %}
-
 {% if request.query_params.get('entra_done') %}
 <div class="alert success" style="margin-bottom:20px">
   Entra-Login erfolgreich. Entra App-Registrierung wurde automatisch erstellt und konfiguriert.

@@ -5,6 +5,16 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.19.0-beta.14 — 2026-12-29 — Mails warten nicht mehr auf den Abruf der Postfachliste
+
+- **Mailverarbeitung:** Das Gateway holt die Liste der Postfächer etwa alle 45 Minuten neu aus Exchange Online. So lange konnten Mails warten, normalerweise Sekunden, ohne Verbindung zu Microsoft mehrere Minuten. Jetzt gilt bis zum Ende des Abrufs die bisherige Liste.
+- **Übersicht** und andere Seiten warten ebenfalls nicht mehr darauf.
+- Scheitert der Abruf, versuchen es wartende Aufrufe nicht mehr alle nacheinander selbst.
+- **Anmeldung bei Microsoft abgebrochen:** Wer dort „Cancel“ wählte, sah danach nur „Internal Server Error“. Jetzt steht im Fenster, dass nichts geändert wurde und wie es weitergeht. Das gilt für die Einrichtung, die Berechtigungen, Azure, die Wächter und den Teams-Katalog.
+- Protokoll: Lassen sich Microsofts Adressbereiche nach einem Start nicht erneuern, nennt die Meldung die gespeicherte Anzahl statt 0.
+
+**Zu tun:** Nichts.
+
 ## v1.19.0-beta.13 — 2026-12-29 — Update-Dialog zeigt nur noch das Wesentliche
 
 - **Datenschutzerklärung 1.8** als mitgelieferte Fassung. Sie beschreibt, was ein mit dem Hub verbundenes Gateway von selbst abfragt und was dabei gespeichert wird. Du musst nicht zustimmen.

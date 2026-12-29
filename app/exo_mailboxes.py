@@ -42,7 +42,12 @@ log = logging.getLogger("exo_mailboxes")
 
 _AUTH_CERT_PATH = Path(config.DATA_DIR) / "auth.pfx"
 _TTL = 3600                       # cache lifetime (s)
+# Zwei Sperren: `_lock` schützt nur den Zwischenspeicher und ist immer sofort wieder frei. `_abruf_lock` reiht die
+# PowerShell-Abrufe aneinander. Wer nur nachschlägt (Mailverarbeitung, Seitenaufbau), wartet nie auf einen Abruf —
+# ohne Verbindung zu Microsoft dauert der Minuten.
 _lock = threading.RLock()
+_abruf_lock = threading.Lock()
+_ungueltig_nr = 0                 # zählt invalidate(): ein Abruf, der davor begann, gilt danach nicht als frisch
 _cache: list[dict] = []
 _cache_ts: float = 0.0
 _fehl_ts: float = 0.0             # letzter GESCHEITERTER Abruf (monotonic), 0 = keiner
@@ -63,6 +68,7 @@ ZEITLIMIT_HYBRID_S = 600
 # ein (alter) Stand vorliegt, frühestens nach dieser Pause. Ohne sie lief jede
 # Postfachliste erneut bis zur Zeitgrenze — unter der Sperre, alle Aufrufer.
 FEHL_PAUSE_S = 300
+FEHL_PAUSE_LEER_S = 60            # ohne jeden Stand kürzer: Nach der Einrichtung soll die Liste bald erscheinen
 
 HYBRID_TYP = "MailUser"           # RecipientTypeDetails eines Hybrid-Nutzers
 NULL_GUID = "00000000-0000-0000-0000-000000000000"
@@ -264,21 +270,48 @@ def fetch_mailboxes() -> list[dict]:
 def list_mailboxes(force: bool = False) -> list[dict]:
     """Cached authoritative mailbox list (TTL 1h). Falls back to stale cache on
     a failed refresh so a transient EXO hiccup doesn't empty the world."""
+    if not force and (stand := _brauchbarer_stand()) is not None:
+        return _nur_postfaecher(stand)
     global _cache, _cache_ts, _fehl_ts
+    gewartet = not _abruf_lock.acquire(blocking=False)
+    if gewartet:
+        with _lock:
+            if not force and _cache:
+                return _nur_postfaecher(_cache)    # ein anderer ruft gerade ab: so lange den alten Stand zeigen
+            fehl_vorher = _fehl_ts
+        _abruf_lock.acquire()
+    try:
+        if gewartet:
+            with _lock:
+                eben_gescheitert = _fehl_ts != fehl_vorher and _fehl_ts != 0.0
+                if eben_gescheitert:               # nicht gleich noch einmal bis zur Zeitgrenze warten
+                    return _nur_postfaecher(_cache)
+            if not force and (stand := _brauchbarer_stand()) is not None:
+                return _nur_postfaecher(stand)
+        with _lock:
+            nr = _ungueltig_nr
+        mbs = fetch_mailboxes()
+        with _lock:
+            if mbs:
+                _cache = mbs
+                _cache_ts = time.monotonic() if nr == _ungueltig_nr else _ABGELAUFEN
+                _fehl_ts = 0.0
+            else:
+                _fehl_ts = time.monotonic()
+            return _nur_postfaecher(_cache)
+    finally:
+        _abruf_lock.release()
+
+
+def _brauchbarer_stand() -> list[dict] | None:
+    """Der Zwischenspeicher, solange er frisch ist oder der letzte Abruf eben scheiterte; None = jetzt abrufen."""
     with _lock:
         jetzt = time.monotonic()
-        if not force and _cache and (jetzt - _cache_ts) < _TTL:
-            return _nur_postfaecher(_cache)
-        if not force and _cache and _fehl_ts and (jetzt - _fehl_ts) < FEHL_PAUSE_S:
-            return _nur_postfaecher(_cache)        # eben gescheitert: alten Stand zeigen
-        mbs = fetch_mailboxes()
-        if mbs:
-            _cache = mbs
-            _cache_ts = time.monotonic()
-            _fehl_ts = 0.0
-        else:
-            _fehl_ts = time.monotonic()
-        return _nur_postfaecher(mbs or _cache)
+        if _cache and (jetzt - _cache_ts) < _TTL:
+            return _cache
+        if _fehl_ts and (jetzt - _fehl_ts) < (FEHL_PAUSE_S if _cache else FEHL_PAUSE_LEER_S):
+            return _cache
+        return None
 
 
 def _nur_postfaecher(eintraege: list[dict]) -> list[dict]:
@@ -308,10 +341,11 @@ def invalidate_cache() -> None:
     """Cache als abgelaufen markieren — der nächste `list_mailboxes()` fragt EXO
     frisch. Nach dem Anlegen eines Postfachs aufrufen, damit es (sobald EXO es
     propagiert hat) auch ohne erzwungenen Abruf erscheint."""
-    global _cache_ts, _fehl_ts
+    global _cache_ts, _fehl_ts, _ungueltig_nr
     with _lock:
         _cache_ts = _ABGELAUFEN
         _fehl_ts = 0.0
+        _ungueltig_nr += 1
 
 
 def known_addresses() -> set[str]:
@@ -535,7 +569,8 @@ def as_sender_list() -> list[dict]:
 
 def invalidate() -> None:
     """Force the next list_mailboxes() to re-query EXO."""
-    global _cache_ts, _fehl_ts
+    global _cache_ts, _fehl_ts, _ungueltig_nr
     with _lock:
         _cache_ts = _ABGELAUFEN
         _fehl_ts = 0.0
+        _ungueltig_nr += 1
