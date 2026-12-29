@@ -877,6 +877,20 @@ function aktionText(aktion) { return (AKTIONEN[aktion] || [aktion || ''])[0]; }
       // Ankersprung unter der festen Navigation: common.js (mit dem Relay geteilt).
       ankersprungEinrichten('.wizard-step, .settings-card, .card');
 
+      // Erstes Neuladen nach einem Update: oben beginnen. Der Browser stellte sonst die letzte Stelle wieder her
+      // („Gateway aktualisieren“), und ein neues Banner läge über dem Bildrand. Die neue Seite entscheidet es selbst
+      // anhand der Fassung: Den Knopf „Neu laden“ im Update-Fenster führt noch die alte aus.
+      (function () {
+        var jetzt = {{ version|tojson }}, vorher = null;
+        try { vorher = localStorage.getItem('gwFassung'); localStorage.setItem('gwFassung', jetzt); } catch (e) { return; }
+        var nav = (performance.getEntriesByType && performance.getEntriesByType('navigation')[0]) || {};
+        if (vorher === jetzt || nav.type !== 'reload') return;
+        history.scrollRestoration = 'manual';
+        window.addEventListener('load', function () { requestAnimationFrame(function () { window.scrollTo(0, 0); }); });
+        // Erst beim Verlassen zurück auf „auto“: Der Browser stellt die Stelle auch noch nach `load` wieder her.
+        window.addEventListener('pagehide', function () { history.scrollRestoration = 'auto'; });
+      })();
+
       // Neu laden und danach an einer bestimmten Stelle stehen (z. B. beim
       // Ergebnis einer Aktion). location.hash + location.reload() reicht dafür
       // nicht: Beim Neuladen gilt die vom Browser wiederhergestellte Scrollhöhe

@@ -248,46 +248,82 @@ def test_abnahme_meldet_nur_wenn_nichts_ankommt(anlage, monkeypatch):
 
 
 @pytest.fixture
-def hinweise(anlage, monkeypatch):
-    """Banner zum Hochladen, in der Reihenfolge des Kunden: [Kennung der Aufgabe]. Exchange verweigert das Nachlesen."""
-    import abnahme
+def aufgabenliste(anlage, monkeypatch):
+    """Offene Aufgaben zu Add-ins und Teams-App, wie der Kunde sie sieht. Exchange verweigert das Nachlesen des Katalogs."""
     import aufgaben
     import gesundheit_store
     import health_check
-    anlage["_ADDIN_MANIFEST_STAND"] = {"version": "1.17.18"}
-    anlage["_ADDIN_KATALOG"]["knopf"] = {"version": "1.17.18", "gesehen": "2026-01-01T00:00:00Z"}
+    import teams_katalog
+    alt = {"version": "1.17.18", "gesehen": "2026-01-01T00:00:00Z"}
+    anlage.update({"_ADDIN_MANIFEST_STAND": {"version": "1.17.18"}, "_ADDIN_SENDEN_STAND": {"version": "1.19.0"}, "TEAMS_APP_AKTIV": True,
+                   "_TEAMS_APP_STAND": {"version": "1.19.0"}, "ZENTRALE_ABWESENHEITEN": True,
+                   "_ADDIN_KATALOG": {"verfassen": dict(alt), "senden": dict(alt), "knopf": dict(alt)},
+                   teams_katalog.MERK: {"signatur": {"zustand": "ok", "version": "1.17.18"}}})
     monkeypatch.setattr(aufgaben, "_eingerichtet", lambda: True)
-    monkeypatch.setattr(aufgaben, "AUFGABEN", tuple(a for a in aufgaben.AUFGABEN if a.kennung in ("addin-fassung", "addin-knopf-fassung")))
+    monkeypatch.setattr(aufgaben, "AUFGABEN", tuple(a for a in aufgaben.AUFGABEN if a.kennung.startswith(("addin-", "teams-katalog-signatur"))
+                                                    and a.kennung != "addin-umstieg"))
     monkeypatch.setattr(aufgaben, "_update_aufgabe", lambda: None)
     monkeypatch.setattr(gesundheit_store, "alle", lambda: {})
     monkeypatch.setattr(health_check, "_addin_soll", lambda: [
-        {"art": "verfassen", "version": "1.19.0"}, {"art": "knopf", "version": "1.19.0" if um.knopf_generation() == 2 else "1.17.18"}])
-    for art in ("verfassen", "knopf"):
+        {"art": "verfassen", "version": "1.19.0"}, {"art": "senden", "version": "1.19.0"},
+        {"art": "knopf", "version": "1.19.0" if um.knopf_generation() == 2 else "1.17.18"}])
+    for art in ("verfassen", "senden", "knopf"):
         verteilung.katalog_gescheitert(art, "403 Forbidden")
 
     def lesen():
         aufgaben.vergessen()
-        return {a["kennung"]: a["befund"] for a in aufgaben.offene() if a["banner"]}
+        return aufgaben.offene()
     yield lesen
     aufgaben.vergessen()
 
 
-def test_banner_fuehren_von_hand_durch_beide_schritte(anlage, hinweise):
+def _hochgeladen(*arten, wann=T0):
+    for art in arten:
+        verteilung.katalog_gelesen(art, "1.19.0", wann)
+
+
+def test_weg_des_kunden_immer_nur_ein_schritt(anlage, aufgabenliste):
+    """Update → hochladen → Teams-App → zweites Add-in: In jedem Schritt steht genau eine Aufgabe da."""
     _melden(A, 1), _melden(B, 1)
-    h = hinweise()
-    assert list(h) == ["addin-fassung"] and "folgt danach, spätestens 72 Stunden später" in h["addin-fassung"]
-    _melden(A, 2, T0 + timedelta(hours=1))                        # von Hand hochgeladen, das erste Postfach hat sie
-    assert hinweise() == {}, "der Hinweis zum Hochladen blieb stehen"
-    _melden(B, 2, T0 + timedelta(hours=2))
-    assert list(hinweise()) == ["addin-knopf-fassung"], "Schritt 2 kommt von selbst"
+    (a,) = aufgabenliste()
+    assert a["titel"] == "Neue Outlook-Add-ins hochladen" and a["banner"] and a["link"] == "/setup#addin-hochladen"
+    assert "„Signatur einfügen“ und „S/MIME-Optionen“" in a["befund"] and "folgt danach" in a["befund"]
+    assert "Admin Center →" not in a["befund"] + a["zu_tun"], "der Weg von Hand gehört in die Einrichtung"
+    _hochgeladen("verfassen", "senden")
+    (a,) = aufgabenliste()
+    assert a["kennung"] == "teams-katalog-signatur"
+    from teams_katalog import MERK
+    anlage[MERK] = {"signatur": {"zustand": "ok", "version": "1.19.0"}}
+    assert aufgabenliste() == []
+    _melden(A, 2, T0 + timedelta(hours=1)), _melden(B, 2, T0 + timedelta(hours=2))
+    (a,) = aufgabenliste()
+    assert a["titel"] == "Neues Outlook-Add-in hochladen" and a["banner"] and "folgt" not in a["befund"]
+    assert "„Meine Abwesenheit & Signatur“" in a["befund"] or "„Meine Signatur“" in a["befund"]
+    _hochgeladen("knopf")
+    assert aufgabenliste() == []
 
 
-def test_spaetere_neue_fassung_meldet_sich_wieder(anlage, hinweise, monkeypatch):
+def test_von_hand_hochgeladen_endet_der_hinweis_mit_dem_ersten_postfach(anlage, aufgabenliste):
+    _melden(A, 1), _melden(B, 1), _hochgeladen("senden")
+    assert [a["kennung"] for a in aufgabenliste()] == ["addins-hochladen"]
+    _melden(A, 2, T0 + timedelta(hours=1))
+    assert "addins-hochladen" not in [a["kennung"] for a in aufgabenliste()], "der Hinweis zum Hochladen blieb stehen"
+
+
+def test_spaetere_neue_fassung_meldet_sich_wieder(anlage, aufgabenliste, monkeypatch):
     import health_check
-    _melden(A, 2), _melden(B, 2)
-    assert "addin-fassung" not in hinweise()
+    _melden(A, 2), _melden(B, 2), _hochgeladen("senden", "knopf")
+    assert "addins-hochladen" not in [a["kennung"] for a in aufgabenliste()]
     monkeypatch.setattr(health_check, "_addin_soll", lambda: [{"art": "verfassen", "version": "1.20.0"}])
-    assert "addin-fassung" in hinweise()
+    assert "addins-hochladen" in [a["kennung"] for a in aufgabenliste()]
+
+
+def test_nicht_allen_zugewiesen_bleibt_eine_eigene_aufgabe(anlage, aufgabenliste):
+    _melden(A, 1), _hochgeladen("verfassen", "senden")
+    verteilung.katalog_gelesen("senden", "1.19.0", T0, zuweisung={"an": "SpecificUsers", "benutzer": 2})
+    assert "addin-senden-fassung" in [a["kennung"] for a in aufgabenliste()]
+    anlage["_ADDIN_KATALOG"]["verfassen"]["version"] = "1.17.18"
+    assert [a["kennung"] for a in aufgabenliste()] == ["addins-hochladen", "addin-senden-fassung"]
 
 
 def test_bekanntes_hochladen_bleibt_der_beginn(anlage):

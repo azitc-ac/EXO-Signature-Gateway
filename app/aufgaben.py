@@ -151,8 +151,8 @@ AUFGABEN: tuple[Aufgabe, ...] = (
             abnahme._castle_ohne_freigabe, "/settings/smime#aussteller-freigaben"),
     # Manifest des Verfassen-Add-ins geändert (interne Signatur, geteilte
     # Postfächer) — jede Installation muss es im Admin Center neu bestätigen.
-    Aufgabe("addin-fassung", "Neue Fassung des Add-ins „Signatur einfügen“ hochladen",
-            abnahme._addin_fassung, "/setup#addin-hochladen", seit="1.11.56", link_text="Hochladen", banner=True),
+    Aufgabe("addin-fassung", "Add-in „Signatur einfügen“ prüfen",
+            abnahme._addin_fassung, "/setup#addin-hochladen", seit="1.11.56"),
     # Der Modus braucht ein Recht, das der App fehlt (etwa nach dem Wechsel auf Graph++).
     Aufgabe("rechte-fehlen", "Fehlende Berechtigungen der Gateway-App erteilen",
             abnahme._rechte_fehlen, "/setup#step-4", seit="1.17.82"),
@@ -168,12 +168,12 @@ AUFGABEN: tuple[Aufgabe, ...] = (
     Aufgabe("addin-umstieg", "Umstellung der Add-ins prüfen",
             abnahme._addin_umstieg, "/setup#addin-knopf", seit="1.19.0-beta.2"),
     # Gleiches für das Knopf-Add-in — bis v1.12.85 nur als Warnung je Postfach.
-    Aufgabe("addin-knopf-fassung", "Neue Fassung des Add-ins „Meine Abwesenheit & Signatur“ hochladen",
-            abnahme._addin_knopf_fassung, "/setup#addin-hochladen", seit="1.12.85", link_text="Hochladen", banner=True),
+    Aufgabe("addin-knopf-fassung", "Add-in „Meine Abwesenheit & Signatur“ prüfen",
+            abnahme._addin_knopf_fassung, "/setup#addin-hochladen", seit="1.12.85"),
     # Add-in „S/MIME-Optionen“: neue Fassung (Fassung 1.1.0.0: Ereignisse, Symbole, Name) — wie die anderen
     # Event-Add-ins bis zur Zustimmung im Admin Center gesperrt.
-    Aufgabe("addin-senden-fassung", "Add-in „S/MIME-Optionen“ im Admin Center aktualisieren",
-            abnahme._addin_senden_fassung, "/setup#addin-senden", seit="1.15.147"),
+    Aufgabe("addin-senden-fassung", "Add-in „S/MIME-Optionen“ prüfen",
+            abnahme._addin_senden_fassung, "/setup#addin-hochladen", seit="1.15.147"),
     # Prüfung beim Senden eingeschaltet, aber das Add-in fehlt im Admin Center.
     Aufgabe("addin-senden-bereitstellen", "Add-in „S/MIME-Optionen“ im Admin Center bereitstellen",
             abnahme._addin_senden_bereitgestellt, "/setup#addin-senden", seit="1.15.105"),
@@ -288,6 +288,38 @@ def _stempel(punkt: dict) -> str:
     return hashlib.sha256(punkt.get("befund", "").encode()).hexdigest()[:10]
 
 
+# Aufgaben je Outlook-Add-in, in der Reihenfolge des Hochladens
+_JE_ADDIN = {"verfassen": ("addin-fassung", "addin-bereitstellen"), "senden": ("addin-senden-fassung", "addin-senden-bereitstellen"),
+             "knopf": ("addin-knopf-fassung",)}
+
+
+def _addins_buendeln(liste: list[dict]) -> list[dict]:
+    """Outlook-Add-ins hochzuladen ist EIN Vorgang mit einer Anmeldung, also eine Aufgabe, samt Banner. Was sich nicht durch
+    Hochladen löst (etwa: nicht allen zugewiesen), bleibt eine eigene Aufgabe. Die Teams-App hat eine eigene Anmeldung und
+    kommt danach an die Reihe, sonst stünden zwei Apps mit demselben Namen nebeneinander."""
+    arten = [art for art in _JE_ADDIN if any(x.get("hochladen") == art for x in liste)]
+    if not arten:
+        return liste
+    import html
+
+    import addin_umstieg
+    import addin_verteilung
+    from webui.routen.addin import _manifest_texte
+    t = _manifest_texte(gen=addin_umstieg.MANIFEST_GENERATION)
+    namen = {art: f"„{html.unescape(t['name_' + art])}“" for art in _JE_ADDIN}
+    mehrere = len(arten) > 1
+    was = " und ".join(filter(None, [", ".join(namen[a] for a in arten[:-1]), namen[arten[-1]]]))
+    befund = (f"Im Admin Center fehlt die aktuelle Fassung von {was}. Nach dem Hochladen übernimmt Outlook sie innerhalb von "
+              f"bis zu {addin_verteilung.STUNDEN} Stunden; bis dahin arbeiten die bisherigen weiter.")
+    if addin_umstieg.gesperrt():
+        befund += f" {namen['knopf']} folgt danach, das Gateway meldet sich."
+    weg = {k for art in arten for k in _JE_ADDIN[art]} | {"teams-katalog-signatur"}
+    return [{"kennung": "addins-hochladen", "titel": "Neue Outlook-Add-ins hochladen" if mehrere else "Neues Outlook-Add-in hochladen",
+             "laeuft": False, "befund": befund, "zu_tun": "Du meldest dich dabei einmal als globaler Administrator an.",
+             "link": "/setup#addin-hochladen", "link_text": "Hochladen", "banner": True, "dringend": False, "seit": "", "anlass": "",
+             "stempel": _stempel({"befund": befund}), "hochladen": ""}] + [x for x in liste if x["kennung"] not in weg]
+
+
 def offene() -> list[dict]:
     """Alle offenen Aufgaben, dringende zuerst. Eine gescheiterte Prüfung
     erscheint als offene Aufgabe — still verschwinden darf sie nicht."""
@@ -318,10 +350,11 @@ def offene() -> list[dict]:
                           # Wiederkehrende Aufgaben (neue Add-in-Fassung) nennen ihren
                           # tatsächlichen Anlass statt „seit v…“, das wie die Ursache wirkt.
                           "anlass": p.get("anlass", ""),
-                          "stempel": _stempel(p)})
+                          "stempel": _stempel(p), "hochladen": p.get("hochladen", "")})
         update = _update_aufgabe()
         if update:
             liste.append(update)
+    liste = _addins_buendeln(liste)
     liste.sort(key=lambda x: not x["dringend"])
     _zwischen = (jetzt, liste)
     return liste

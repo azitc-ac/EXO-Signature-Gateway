@@ -56,7 +56,7 @@ def test_schluessel_ist_speicherbar():
 
 def test_ohne_schalter_entfaellt_die_pruefung(stand):
     assert abnahme._addin_senden_bereitgestellt()["zustand"] == abnahme.ENTFAELLT
-    assert not _offen("addin-senden-bereitstellen")
+    assert not _offen("addins-hochladen")
 
 
 def test_schalter_an_und_katalog_ohne_add_in_ist_eine_aufgabe(stand, monkeypatch):
@@ -66,7 +66,7 @@ def test_schalter_an_und_katalog_ohne_add_in_ist_eine_aufgabe(stand, monkeypatch
     p = abnahme._addin_senden_bereitgestellt()
     assert p["zustand"] == abnahme.OFFEN, p
     assert "S/MIME-Optionen" in p["zu_tun"]
-    assert _offen("addin-senden-bereitstellen")
+    assert _offen("addins-hochladen")
 
 
 def test_schalter_an_und_add_in_im_katalog_ist_erledigt(stand, monkeypatch):
@@ -74,7 +74,7 @@ def test_schalter_an_und_add_in_im_katalog_ist_erledigt(stand, monkeypatch):
     stand["SENDEN_PRUEFUNG_AKTIV"] = True
     av.katalog_gelesen("senden", stand["_ADDIN_SENDEN_STAND"]["version"])
     assert abnahme._addin_senden_bereitgestellt()["zustand"] == abnahme.OK
-    assert not _offen("addin-senden-bereitstellen")
+    assert not _offen("addins-hochladen")
 
 
 def test_katalog_nie_gelesen_ist_unbekannt_und_keine_behauptung(stand, monkeypatch):

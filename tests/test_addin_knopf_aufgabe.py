@@ -37,14 +37,14 @@ def test_veralteter_knopf_wird_aufgabe(stand, monkeypatch):
     p = abnahme._addin_knopf_fassung()
     assert p["zustand"] == abnahme.OFFEN, p
     assert "Knopf" in p["zu_tun"] and "Aktualisieren" in p["zu_tun"]
-    assert _offen("addin-knopf-fassung")
+    assert _offen("addins-hochladen")
 
 
 def test_aktueller_knopf_keine_aufgabe(stand, monkeypatch):
     _uhr(monkeypatch, T0)
     _knopf_postfaecher(stand, {"a@x.example": KNOPF_SOLL})
     assert abnahme._addin_knopf_fassung()["zustand"] == abnahme.OK
-    assert not _offen("addin-knopf-fassung")
+    assert not _offen("addins-hochladen")
 
 
 @pytest.mark.parametrize("katalog", [KNOPF_SOLL, "1.9.200"], ids=["gleich", "neuer"])
@@ -56,7 +56,7 @@ def test_postfaecher_ohne_meldung_sind_keine_aufgabe(stand, monkeypatch, katalog
     _uhr(monkeypatch, T0 + timedelta(days=30))
     p = abnahme._addin_knopf_fassung()
     assert p["zustand"] == abnahme.OK and "nichts hochzuladen" in p["befund"] and "In 0 von 2" in p["befund"], p
-    assert not _offen("addin-knopf-fassung")
+    assert not _offen("addins-hochladen")
 
 
 def test_alte_fassung_im_admin_center_bleibt_offen(stand, monkeypatch):
@@ -64,7 +64,7 @@ def test_alte_fassung_im_admin_center_bleibt_offen(stand, monkeypatch):
     av.katalog_gelesen("knopf", "1.9.100", zuweisung={"an": "Everyone"})
     _knopf_postfaecher(stand, {"a@x.example": ""})
     p = abnahme._addin_knopf_fassung()
-    assert p["zustand"] == abnahme.OFFEN and "1.9.100" in p["befund"] and _offen("addin-knopf-fassung")
+    assert p["zustand"] == abnahme.OFFEN and "1.9.100" in p["befund"] and _offen("addins-hochladen")
 
 
 def test_nicht_allen_zugewiesen_bleibt_offen(stand, monkeypatch):

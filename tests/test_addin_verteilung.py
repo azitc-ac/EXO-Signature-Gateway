@@ -66,7 +66,7 @@ def _postfaecher(werte, fassungen: dict):
 
 def _aufgabe_da():
     aufgaben.vergessen()
-    return any(a["kennung"] == "addin-fassung" for a in aufgaben.offene())
+    return any(a["kennung"] == "addins-hochladen" for a in aufgaben.offene())
 
 
 # ── a) noch kein Postfach aktuell → Aktualisieren ─────────────────────────────

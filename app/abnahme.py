@@ -1304,9 +1304,9 @@ def _addin_fassung_art(art: str, name: str) -> dict:
                          av.aktualisieren_weg(art, bool(stand.get("rechte_neu")))
                          + (" Schon von Hand aktualisiert? Das Gateway darf den Katalog zurzeit nicht nachlesen und merkt es "
                             "erst, wenn ein Postfach die neue Fassung meldet. Schneller geht es in der Einrichtung: bei den "
-                            "Add-ins „Aktualisieren“ klicken und anmelden."
+                            "Add-ins „Hochladen“ klicken und anmelden."
                             if av.verweigert(av.fehler(art)) else "")),
-                "anlass": _anlass(stand)}
+                "anlass": _anlass(stand), "hochladen": art}
     gesamt = sum(len(v) for v in lagen.values())
     zusatz = (f" {_zahl(len(gemessen), 'Postfach', 'Postfächer')} laut Messung in Outlook mit dem Add-in "
               "(Exchange meldet keine Fassung).") if gemessen else ""
@@ -1332,7 +1332,7 @@ def _addin_fassung_art(art: str, name: str) -> dict:
                          f"{neu_text}{kat_text} Noch in keinem Postfach; {len(alt)} mit älterer "
                          f"(z. B. {alt[0]}).",
                          av.aktualisieren_weg(art, bool(stand.get("rechte_neu")))),
-                "anlass": _anlass(stand)}
+                "anlass": _anlass(stand), "hochladen": art}
     if lagen.get(av.VERTEILUNG):
         erledigt = " Im Admin Center aktualisiert." if av.im_katalog_aktuell(art, soll) else ""
         return _punkt(name, OK,
@@ -1380,13 +1380,7 @@ def _anlass(stand: dict) -> str:
 
 
 def _addin_fassung() -> dict:
-    import addin_umstieg
-    p = _addin_fassung_art("verfassen", "Verfassen-Add-in aktuell")
-    if p["zustand"] == OFFEN and addin_umstieg.gesperrt():
-        import addin_verteilung
-        p["befund"] += (f" „Meine Abwesenheit & Signatur“ folgt danach, spätestens {addin_verteilung.STUNDEN} Stunden später; "
-                        "das Gateway meldet sich.")
-    return p
+    return _addin_fassung_art("verfassen", "Verfassen-Add-in aktuell")
 
 
 def _addin_bereitgestellt() -> dict:
@@ -1413,7 +1407,7 @@ def _addin_bereitgestellt() -> dict:
     if av.bereitstellung_erledigt(z):
         return _punkt(name, OK, av.bereitstellung_text(stand)[1])
     if z == av.BEREIT_HOCHLADEN:
-        return _punkt(name, OFFEN, "Im Admin Center fehlt das Add-in oder es liegt eine alte Fassung.", weg)
+        return {**_punkt(name, OFFEN, "Im Admin Center fehlt das Add-in oder es liegt eine alte Fassung.", weg), "hochladen": "verfassen"}
     # Katalog nie gelesen: In der Betriebsart Add-in ist das die offene Aufgabe, sonst nur unbekannt.
     if nur_addin:
         return _punkt(name, OFFEN, "Der Stand der Bereitstellung ist unbekannt.", weg)
@@ -1439,8 +1433,8 @@ def _addin_senden_bereitgestellt() -> dict:
     if av.bereitstellung_erledigt(z):
         return _punkt(name, OK, av.bereitstellung_text(stand)[1])
     if z == av.BEREIT_HOCHLADEN:
-        return _punkt(name, OFFEN, "Im Admin Center fehlt das Add-in „S/MIME-Optionen“; ohne es läuft die "
-                                   "Prüfung beim Senden nicht.", weg)
+        return {**_punkt(name, OFFEN, "Im Admin Center fehlt das Add-in „S/MIME-Optionen“; ohne es läuft die "
+                                      "Prüfung beim Senden nicht.", weg), "hochladen": "senden"}
     return _punkt(name, UNBEKANNT, "Der Stand der Bereitstellung ist noch nicht abgefragt.", weg)
 
 

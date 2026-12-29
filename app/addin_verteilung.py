@@ -340,7 +340,7 @@ def uebersicht(addins: list[dict], jetzt: datetime | None = None) -> dict:
         zeilen.append(z)
     return {"zeilen": zeilen, "noetig": sum(z["status"] == "noetig" for z in zeilen),
             "unbekannt": sum(z["status"] == "unbekannt" for z in zeilen),
-            "sperre": f"{VERWEIGERT} „Hochladen“ und „Aktualisieren“ lesen den Stand mit deiner Anmeldung neu und laden nur "
+            "sperre": f"{VERWEIGERT} „Hochladen“ liest den Stand mit deiner Anmeldung neu und lädt nur "
                       "hoch, was fehlt." if sperre else "",
             # Der älteste Stand: Der neueste ließe eine Zeile frisch aussehen, die es nicht ist.
             "gelesen": settings_store.ortszeit(min(gelesen)) if gelesen else ""}

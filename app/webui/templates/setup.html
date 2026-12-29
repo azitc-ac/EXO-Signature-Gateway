@@ -1042,7 +1042,7 @@
     {% if addin_neu %}
     <ul style="margin:0 0 8px 18px;padding:0;font-size:13px;color:#374151;line-height:1.7">
       <li><a href="#addin-verfassen"><strong>{{ addin_namen.verfassen }}</strong></a> — setzt die Signatur beim Verfassen selbst und lässt im Menüband eine andere wählen</li>
-      <li><a href="#addin-knopf"><strong>{{ addin_namen.knopf }}</strong></a> — Knopf im Menüband: jeder trägt seine Abwesenheit ein und wählt seine Signatur</li>
+      <li><a href="#addin-knopf"><strong>{{ addin_folgt }}</strong></a> — Knopf im Menüband: jeder trägt seine Abwesenheit ein und wählt seine Signatur</li>
       <li><a href="#addin-senden"><strong>{{ addin_namen.senden }}</strong></a> — Knöpfe zum Verschlüsseln und Signieren je Mail, dazu die persönlichen Optionen</li>
     </ul>
     {% else %}
@@ -1111,6 +1111,10 @@
             <th>Verteilt <button type="button" class="addin-info" aria-expanded="false" aria-controls="addin-verteilt-info" aria-label="Was zählt „Verteilt“?" onclick="addinInfo(this)">ⓘ</button></th><th></th></tr></thead>
           <tbody id="addin-zeilen"></tbody>
         </table></div>
+        {% if addin_umstieg.zustand in ('bereit', 'wartet') %}
+        <p class="hint" id="addin-folgt" style="margin:8px 0 0">„{{ addin_folgt }}“ folgt nach „{{ addin_namen.verfassen }}“: sobald alle Postfächer umgestellt sind, spätestens
+          {% if addin_umstieg.frist %}am {{ addin_umstieg.frist|ortsdatum }}{% else %}{{ verteil_stunden }} Stunden nach dem Hochladen{% endif %}. Das Gateway meldet sich dann.</p>
+        {% endif %}
         <p class="hint" id="addin-verteilt-info" style="margin:6px 0 0" hidden>Postfächer, in denen Outlook das Add-in seit dem Hochladen benutzt hat. 100 % sind selten: Wer Outlook nicht öffnet, fehlt in der Zahl, das ist kein Fehler.</p>
         <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px;font-size:12.5px">
           <span class="muted" id="addin-gelesen"></span>
@@ -1173,7 +1177,7 @@
 
       <div style="border-top:1px solid #f0f0f0;margin:14px 0 14px"></div>
 
-      <h3 id="addin-knopf" style="margin:0 0 6px;font-size:13px;font-weight:600;color:#374151">{% if addin_neu %}{{ addin_namen.knopf }}{% else %}Signatur einfügen &amp; Abwesenheit verwalten{% endif %}</h3>
+      <h3 id="addin-knopf" style="margin:0 0 6px;font-size:13px;font-weight:600;color:#374151">{% if addin_neu %}{{ addin_folgt }}{% else %}Signatur einfügen &amp; Abwesenheit verwalten{% endif %}</h3>
       <p class="hint" style="line-height:1.7;margin:0 0 8px">{% if addin_neu %}Knopf im Menüband: Jeder trägt seine Abwesenheit ein und wählt seine Signatur.{% else %}Knopf im Menüband: fügt die Signatur auf Klick ein und öffnet die Verwaltung von Signatur und Abwesenheit. Von selbst fügt er nichts ein.{% endif %} <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#add-in-signatur-einfügen" target="_blank" rel="noopener">Mehr dazu</a></p>
       {% if addin_umstieg.zustand in ('bereit', 'wartet') %}
       <div id="addin-umstieg" style="margin:0 0 10px;font-size:13px;color:#374151;line-height:1.6">
@@ -3461,7 +3465,7 @@ function _addinZeichnen() {
       + (lauf || z.hinweis ? '<div class="muted addin-grund">' + esc(lauf || z.hinweis) + '</div>' : '') + '</td>'
       + '<td data-kopf="Verteilt">' + (z.admin && z.gesamt ? z.verteilt + ' / ' + z.gesamt : '–') + '</td><td>'
       + (offen.includes(z) ? '<button ' + farbe + ' type="button" data-arten="'
-         + escAttr(z.art) + '" onclick="addinHochladen(this)"' + (aktiv ? ' disabled' : '') + '>' + (z.admin ? 'Aktualisieren' : 'Hochladen') + '</button>' : '')
+         + escAttr(z.art) + '" onclick="addinHochladen(this)"' + (aktiv ? ' disabled' : '') + '>Hochladen</button>' : '')
       + '</td></tr>';
   }).join('');
   const n = _addinStand.noetig || 0, alle = document.getElementById('addin-hoch-alle');
@@ -3475,7 +3479,7 @@ function _addinZeichnen() {
   alle.hidden = offen.length < 2;
   alle.disabled = aktiv;
   alle.dataset.arten = offen.map(function (z) { return z.art; }).join(',');
-  alle.textContent = (offen.some(function (z) { return z.admin; }) ? 'Alle aktualisieren (' : 'Alle hochladen (') + offen.length + ')';
+  alle.textContent = 'Alle hochladen (' + offen.length + ')';
   document.getElementById('addin-gelesen').textContent = [
     _addinStand.gelesen ? 'Stand des Admin Centers: ' + _addinStand.gelesen + (_addinStand.sperre ? '.' : '') : '', _addinStand.sperre || ''].join(' ').trim();
 }

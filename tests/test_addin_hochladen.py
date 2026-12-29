@@ -324,7 +324,7 @@ def _laufstand(zustand, *addins, **k):
 def test_alle_mit_einer_anmeldung(einrichtung, breite):
     pg, lage = einrichtung(_zeile("verfassen", "noetig"), _zeile("knopf", "aktuell", "1.17.5"), _zeile("senden", "noetig"), breite=breite)
     assert "Ja, bei 2 von 3 Add-ins" in pg.inner_text("#addin-noetig")
-    assert pg.inner_text("#addin-hoch-alle") == "Alle aktualisieren (2)"
+    assert pg.inner_text("#addin-hoch-alle") == "Alle hochladen (2)"
     assert pg.locator("#addin-zeilen button").count() == 2, "je veraltetem Add-in bleibt der eigene Knopf"
     assert pg.evaluate("document.documentElement.scrollWidth") <= breite
     pg.click("#addin-hoch-alle")

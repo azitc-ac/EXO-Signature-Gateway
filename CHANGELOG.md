@@ -5,6 +5,15 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.19.0-beta.6 — 2026-12-29 — Neue Outlook-Add-ins: eine Aufgabe statt mehrerer
+
+- **Eine Aufgabe, ein Banner:** Was an Outlook-Add-ins hochzuladen ist, steht jetzt in einer Aufgabe „Neue Outlook-Add-ins hochladen“ mit einem Knopf. Bisher waren es bis zu drei, dazu mit der langen Anleitung für den Weg von Hand.
+- **Schritt für Schritt:** „Meine Abwesenheit & Signatur“ meldet sich von selbst, sobald es an der Reihe ist. Bis dahin steht beim Hochladen, wann es folgt. Die Aufgabe zur Teams-App erscheint erst, wenn die Outlook-Add-ins hochgeladen sind.
+- Der Knopf heißt überall „Hochladen“, auch bei einer neuen Fassung.
+- **Nach einem Update** beginnt die Seite beim Neuladen oben. Bisher stand sie bei „Gateway aktualisieren“, und neue Hinweise lagen über dem Bildrand.
+
+**Zu tun:** Nichts.
+
 ## v1.19.0-beta.5 — 2026-12-29 — Neue Add-ins: Banner, wenn etwas hochzuladen ist
 
 - **Banner statt nur einer Aufgabe:** Ist eine neue Fassung von „Signatur einfügen“ hochzuladen, steht das jetzt oben auf jeder Seite, mit dem Weg zum Hochladen. Sobald „Meine Abwesenheit & Signatur“ an der Reihe ist, kommt dafür ein eigenes Banner.
