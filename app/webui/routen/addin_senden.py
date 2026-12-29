@@ -363,7 +363,13 @@ _OPTIONEN_SEITE = """
 </details>
 </div>
 </div>
-<div id="info"></div>
+{PORTAL_LINK}<div id="info"></div>
+"""
+
+
+# Steht außerhalb von #rahmen: „Verschlüsseln“ und damit das Portal gibt es auch ohne freigeschaltete Optionen.
+_PORTAL_LINK = """<div id="portal-link" class="zeile"><a href="/self?zeige=portal" target="_blank" rel="noopener">Meine verschlüsselten Portal-Nachrichten</a>
+ <div class="erklaerung" style="margin-left:0">Zeigt, ob der Empfänger sie gelesen oder beantwortet hat.</div></div>
 """
 
 
@@ -372,6 +378,7 @@ async def senden_optionen():
     """Aufgabenbereich „S/MIME-Optionen“: persönliche Wahl der Standardwerte."""
     return HTMLResponse(
         content=_seite(_OPTIONEN_SEITE.replace("{INTERN}", (smime_optionen.intern_satz() + " ").lstrip())
+                       .replace("{PORTAL_LINK}", _PORTAL_LINK if smime_optionen.portal_aktiv() else "")
                        .replace("{SIGNIEREN_INTERN}", (smime_optionen.signieren_intern_satz() + " ").lstrip())
                        .replace("{OHNE_ZERTIFIKAT}", smime_optionen.ohne_zertifikat_satz()) + f'<script src="/static/addin_dialog.js?v={config_version()}"></script>'
                        f'<script src="/static/hinweis_schalter.js?v={config_version()}"></script>'

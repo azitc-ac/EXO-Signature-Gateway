@@ -392,9 +392,10 @@
 
     <!-- ── Portal: eigene Nachrichten (nur, wenn es welche gibt) ── -->
     <details class="karte" id="portal-karte" style="margin-top:16px" hidden>
-      <summary><h2 style="display:inline">Meine verschlüsselten Nachrichten</h2> <span class="sub" id="portal-anzahl"></span></summary>
+      <summary><h2 style="display:inline">Meine verschlüsselten Portal-Nachrichten</h2> <span class="sub" id="portal-anzahl"></span></summary>
       <p class="erklaer" style="margin-top:10px">Nachrichten, die der Empfänger über einen Link mit Code gelesen hat oder noch lesen kann.
         Hier siehst du, was aus ihnen geworden ist.</p>
+      <p id="portal-leer" class="sub" hidden></p>
       <div id="portal-liste"></div>
     </details>
   </div>
@@ -459,6 +460,10 @@ function keineSig(text) {
     catch (e) { return false; }
   }
 
+  // Link „Meine verschlüsselten Portal-Nachrichten“ im Add-in „S/MIME-Optionen“: Die Liste steht dann oben und aufgeklappt,
+  // auch wenn sie leer ist.
+  var ZEIGE_PORTAL = /[?&]zeige=portal(&|$)/.test(window.location.search);
+
   // Anmeldung nötig (401): im Add-in über den Office-Dialog (die Taskpane darf
   // nicht selbst zu Azure navigieren — X-Frame-Options), im Browser per Weiterleitung.
   function anmelden() {
@@ -470,7 +475,7 @@ function keineSig(text) {
     }
     if (!imOffice()) {
       if (IM_RAHMEN) { zeigeFehler(ADDIN_OHNE_DIALOG); el('im-browser').hidden = false; return; }
-      window.location = '/auth/login?next=/self'; return;
+      window.location = '/auth/login?next=/self' + (ZEIGE_PORTAL ? '%3Fzeige%3Dportal' : ''); return;
     }
     // Aufgabenbereich: erst still, das Anmeldefenster erst danach.
     if (!stillVersucht) { stillAnmelden(); return; }
@@ -839,13 +844,26 @@ function keineSig(text) {
   // Eigene Portal-Nachrichten. Alle Werte per textContent: Betreff und Adresse stammen aus Mails.
   async function portalLaden() {
     var d;
+    // Ohne den Link aus dem Add-in ist die Karte Beiwerk: Leer oder gestört bleibt sie weg. Mit ihm wird sie gesucht.
+    function ohneListe(text) {
+      if (!ZEIGE_PORTAL) return;
+      el('portal-leer').textContent = text;
+      el('portal-leer').hidden = false;
+      portalOeffnen();
+    }
+    function portalOeffnen() {
+      el('portal-karte').hidden = false;
+      if (!ZEIGE_PORTAL) return;
+      el('portal-karte').open = true;
+      el('reiter-leiste').before(el('portal-karte'));
+    }
     try {
       var r = await api('/api/self/portal');
-      if (!r.ok) return;
+      if (!r.ok) throw new Error('Fehler ' + r.status);
       d = await r.json();
-    } catch (e) { return; }                       // die Karte ist Beiwerk, die Seite bleibt nutzbar
+    } catch (e) { ohneListe('Die Liste konnte gerade nicht geladen werden. Lade die Seite neu.'); return; }
     var liste = d.nachrichten || [];
-    if (!liste.length) return;
+    if (!liste.length) { ohneListe('Du hast noch keine Nachricht über das E-Mail-Portal verschickt.'); return; }
     function knoten(art, text, klasse) {
       var k = document.createElement(art);
       if (text) k.textContent = text;
@@ -874,7 +892,7 @@ function keineSig(text) {
       e.appendChild(mehr);
       return e;
     }));
-    el('portal-karte').hidden = false;
+    portalOeffnen();
   }
 
   var REITER = ['abw', 'sig', 'min', 'smime'];

@@ -5,6 +5,13 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.19.0-beta.1 — 2026-12-29 — S/MIME-Optionen in Outlook: Link zu den eigenen Portal-Nachrichten
+
+- **Add-in „S/MIME-Optionen“:** Bei eingeschaltetem E-Mail-Portal steht unter den Schaltern der Link „Meine verschlüsselten Portal-Nachrichten“. Er öffnet im Browser die Seite des Mitarbeiters mit der Liste seiner Nachrichten: gelesen, beantwortet, abrufbar bis. Bisher stand sie nur ganz unten auf dieser Seite.
+- Die Liste heißt dort jetzt ebenso. Bisher hieß sie „Meine verschlüsselten Nachrichten“, zeigte aber nur die aus dem E-Mail-Portal.
+
+**Zu tun:** Nichts. Das Add-in musst du dafür nicht neu hochladen.
+
 ## v1.18.0 — 2026-12-29 — Stabil-Release: Zusammenfassung seit v1.17.0
 
 v1.18.0 ist das nächste Stabil-Release nach v1.17.0 und entspricht inhaltlich v1.17.228. Schwerpunkte:
