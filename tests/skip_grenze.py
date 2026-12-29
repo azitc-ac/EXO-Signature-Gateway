@@ -64,6 +64,7 @@ ERLAUBT_OHNE_BROWSER = {
     "test_it_kontakt_browser.py": "Browser-Tests laufen im eigenen CI-Job mit BROWSER_PFLICHT=1",
     "test_mail_knopf.py": "Browser-Tests laufen im eigenen CI-Job mit BROWSER_PFLICHT=1",
     "test_portal_handy.py": "Browser-Tests laufen im eigenen CI-Job mit BROWSER_PFLICHT=1",
+    "test_portal_link_browser.py": "Browser-Tests laufen im eigenen CI-Job mit BROWSER_PFLICHT=1",
     "test_reiterleiste_oberkante.py": "Browser-Tests laufen im eigenen CI-Job mit BROWSER_PFLICHT=1",
     "test_vorlage_fremd_und_ersatz.py": "Browser-Tests laufen im eigenen CI-Job mit BROWSER_PFLICHT=1",
 }

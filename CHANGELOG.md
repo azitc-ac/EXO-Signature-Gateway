@@ -5,6 +5,13 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.19.0-beta.1 — 2026-12-29 — S/MIME-Optionen in Outlook: Link zu den eigenen Portal-Nachrichten
+
+- **Add-in „S/MIME-Optionen“:** Bei eingeschaltetem E-Mail-Portal steht unter den Schaltern der Link „Meine verschlüsselten Portal-Nachrichten“. Er öffnet im Browser die Seite des Mitarbeiters mit der Liste seiner Nachrichten: gelesen, beantwortet, abrufbar bis. Bisher stand sie nur ganz unten auf dieser Seite.
+- Die Liste heißt dort jetzt ebenso. Bisher hieß sie „Meine verschlüsselten Nachrichten“, zeigte aber nur die aus dem E-Mail-Portal.
+
+**Zu tun:** Nichts. Das Add-in musst du dafür nicht neu hochladen.
+
 ## v1.18.29 — 2026-12-29 — Mails mit langen Listen ohne Verzögerung
 
 - **Lange Listen mit einem Text aus der Signatur**, etwa dem Firmennamen in jeder Zeile, halten den Versand einer Mail nicht mehr auf. Vor dem Anhängen sieht das Gateway nach, ob die Signatur schon in der Mail steht. Bei 10.000 solcher Zeilen dauerte das mehrere Sekunden, jetzt einen Bruchteil davon. Andere Mails waren nicht betroffen.
