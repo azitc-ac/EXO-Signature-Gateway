@@ -24,7 +24,11 @@ if [ "${ABBILD_LOKAL:-nein}" != ja ]; then
   docker tag "$REGISTRY/exo-signature-gateway@$GW" exo-signature-gateway:latest
   docker tag "$REGISTRY/exo-signature-gateway-mta@$MTA" exo-signature-gateway-mta:latest
 fi
-docker save exo-signature-gateway:latest exo-signature-gateway-mta:latest | gzip -c > "$bau/$name/bilder.tar.gz"
+# Nach Digest geholt trägt der Name die Liste aller Architekturen. Ohne --platform sucht ein Docker mit containerd-Speicher
+# auch die nicht geholten und bricht ab. Docker vor 28 kennt die Angabe nicht und speichert nur, was da ist.
+case "$(docker save --help 2>/dev/null || true)" in *--platform*) nur="--platform linux/$ARCH" ;; *) nur="" ;; esac
+# shellcheck disable=SC2086
+docker save $nur exo-signature-gateway:latest exo-signature-gateway-mta:latest | gzip -c > "$bau/$name/bilder.tar.gz"
 
 case "$VERSION" in
   *-beta.*)

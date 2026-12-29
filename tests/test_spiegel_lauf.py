@@ -29,6 +29,7 @@ esac
 '''
 DOCKER = r'''#!/bin/bash
 echo "$*" >> "$LAGE/docker"
+case "$1 $2" in "save --help") [ -e "$LAGE/altes_docker" ] || echo "      --platform strings   Save only the given platform(s)"; exit 0 ;; esac
 case "$1" in save) echo "abbild $RANDOM $RANDOM" ;; pull|tag) ;; *) exit 1 ;; esac
 '''
 
@@ -143,6 +144,18 @@ def welt(tmp_path):
     w.lauf = lauf
     yield w
     s.shutdown()
+
+
+@pytest.mark.parametrize("alt", [False, True])
+def test_gespeichert_wird_nur_die_geholte_architektur(welt, alt):
+    """Ein Docker mit containerd-Speicher sucht sonst auch die anderen Architekturen und bricht ab; vor 28 fehlt die Angabe."""
+    if alt:
+        (welt.lage / "altes_docker").touch()
+    welt.release("1.19.0-beta.9")
+    assert welt.lauf("beta", **ZUGANG).returncode == 0
+    gespeichert = [z for z in (welt.lage / "docker").read_text().splitlines() if z.startswith("save ") and "--help" not in z]
+    ab = ["", ""] if alt else ["--platform linux/amd64 ", "--platform linux/arm64 "]
+    assert gespeichert == [f"save {a}exo-signature-gateway:latest exo-signature-gateway-mta:latest" for a in ab]
 
 
 def test_dieselbe_fassung_neu_gebaut_ist_kein_fehler(welt, monkeypatch):
