@@ -71,7 +71,7 @@ def welt(tmp_path):
         def do_PUT(self):
             pfad, inhalt = self.path.partition("?")[0], self.rfile.read(int(self.headers["Content-Length"]))
             if pfad in lager:
-                return self._ende(409)
+                return self._ende(403)             # wie Azure
             lager[pfad] = inhalt
             self._ende(201)
 

@@ -171,11 +171,19 @@ def migrieren_falls_noetig() -> bool:
 
     Quelle: WATCHDOG_TOKEN_HASH/WATCHDOG_KIND (settings) + der letzte Zustand aus
     waechter_state. Gibt True zurück, wenn migriert wurde.
+
+    Gibt es die Registerdatei schon, ist die Übernahme erledigt, auch wenn kein Wächter mehr darin steht: Sonst käme nach
+    dem Entfernen des letzten beim nächsten Start ein „Wächter 1“ aus dem alten Token zurück, den es nicht mehr gibt.
     """
     import settings_store
     with _LOCK:
-        if _laden():
+        if PFAD.exists():
+            d = _laden()
+            if _nie_gemeldet(d.get("wd_legacy")):
+                del d["wd_legacy"]                             # so ein Rest, kein Wächter
+                _speichern(d)
             _altfelder_entfernen()
+            _alttoken_entfernen()
             return False                                       # schon Register da
         token_hash = settings_store.get("WATCHDOG_TOKEN_HASH") or ""
         if not token_hash:
@@ -197,7 +205,28 @@ def migrieren_falls_noetig() -> bool:
         }}
         _speichern(d)
         _altfelder_entfernen()
+        _alttoken_entfernen()
         return True
+
+
+def _nie_gemeldet(e: dict | None) -> bool:
+    """Vor über einer halben Stunde übernommen und seither kein Herzschlag? Ein echter Wächter meldet sich alle fünf Minuten;
+    direkt nach der Übernahme (zweiter Start kurz danach) ist die Stille noch kein Zeichen."""
+    from datetime import datetime, timedelta, timezone
+    if not e or e.get("last_seen"):
+        return False
+    try:
+        seit = datetime.strptime(e.get("created_at") or "", "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
+    except ValueError:
+        return False
+    return datetime.now(timezone.utc) - seit > timedelta(minutes=30)
+
+
+def _alttoken_entfernen() -> None:
+    """Das alte Einzel-Token aus den Einstellungen; ein übernommener Wächter hat es im Register."""
+    import settings_store
+    if settings_store.get("WATCHDOG_TOKEN_HASH"):
+        settings_store.update({"WATCHDOG_TOKEN_HASH": ""})
 
 
 def _altfelder_entfernen() -> None:

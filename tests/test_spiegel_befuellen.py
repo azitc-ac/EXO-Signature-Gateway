@@ -33,7 +33,7 @@ def speicher(tmp_path):
             if abfrage != RECHT:
                 return self._ende(403)
             if pfad in lager:
-                return self._ende(409)
+                return self._ende(403)             # wie Azure: „anlegen“ allein darf nicht überschreiben
             assert self.headers["If-None-Match"] == "*" and self.headers["x-ms-blob-type"] == "BlockBlob"
             lager[pfad] = inhalt[:-1] + b"?" if verhalten["verfaelschen"] else inhalt
             self._ende(201)

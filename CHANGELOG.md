@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.19.0-beta.10 — 2026-12-29 — Entfernter Bypass-Wächter kommt nicht zurück
+
+- **Behoben: Nach dem Entfernen des letzten Bypass-Wächters stand beim nächsten Start wieder ein „Wächter 1“ in der Liste,** „eingerichtet, noch kein Heartbeat“ und „vor dem Register angelegt“. In Azure gab es ihn nicht. Das Gateway hatte ihn aus einem alten, liegen gebliebenen Zugangsmerkmal neu angelegt; das wird jetzt gelöscht.
+
+**Zu tun:** Nichts. Ein solcher „Wächter 1“ verschwindet beim Start, sobald er eine halbe Stunde lang da war, ohne sich zu melden.
+
 ## v1.19.0-beta.9 — 2026-12-29 — „Verteilung prüfen“ bei den Outlook-Add-ins
 
 - **Aus „Neu prüfen“ wird „Verteilung prüfen“.** Der Knopf unter der Tabelle der Outlook-Add-ins fragt Exchange, welche Postfächer die neue Fassung schon haben, und aktualisiert danach die Spalte „Verteilt“. Bisher las er nur den Stand des Admin Centers, und den gibt Microsoft dem Gateway zurzeit nicht heraus. Nennt Exchange zu einem Postfach nichts, steht das daneben.

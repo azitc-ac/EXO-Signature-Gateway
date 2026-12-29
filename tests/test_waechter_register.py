@@ -100,12 +100,16 @@ def test_irgendein_bypass_aktiv():
     assert reg.irgendein_bypass_aktiv() is True
 
 
-def test_migration_uebernimmt_legacy_waechter(monkeypatch):
+def _einstellungen(monkeypatch, **werte):
     import settings_store
+    monkeypatch.setattr(settings_store, "get", lambda k, *a: werte.get(k, ""))
+    monkeypatch.setattr(settings_store, "update", werte.update)
+    return werte
+
+
+def test_migration_uebernimmt_legacy_waechter(monkeypatch):
     import waechter_state
-    monkeypatch.setattr(settings_store, "get",
-                        lambda k, *a: {"WATCHDOG_TOKEN_HASH": "H:legacy",
-                                       "WATCHDOG_KIND": "azure"}.get(k, ""))
+    werte = _einstellungen(monkeypatch, WATCHDOG_TOKEN_HASH="H:legacy", WATCHDOG_KIND="azure")
     monkeypatch.setattr(waechter_state, "lesen",
                         lambda: {"last_seen": "2026-09-01T00:00:00Z", "bypass_active": True,
                                  "fails": 1, "oks": 9, "healthy": True, "exo_error": ""})
@@ -117,6 +121,34 @@ def test_migration_uebernimmt_legacy_waechter(monkeypatch):
     assert reg.zuordnen("legacy", None, _verify) == "wd_legacy"
     # Zweiter Lauf: nichts mehr zu tun.
     assert reg.migrieren_falls_noetig() is False
+    assert werte["WATCHDOG_TOKEN_HASH"] == "", "das Token steht jetzt im Register"
+
+
+@pytest.mark.parametrize("alttoken_noch_da", [True, False])
+def test_entfernter_waechter_kommt_beim_start_nicht_zurueck(monkeypatch, alttoken_noch_da):
+    """Letzter Wächter entfernt, danach ein Update: Es darf kein „Wächter 1“ aus dem alten Token entstehen."""
+    werte = _einstellungen(monkeypatch, WATCHDOG_TOKEN_HASH="H:legacy", WATCHDOG_KIND="azure")
+    reg.registrieren(id="wd_neu", name="Neu", kind="azure", token_hash="H:t")
+    if not alttoken_noch_da:
+        assert reg.migrieren_falls_noetig() is False and werte["WATCHDOG_TOKEN_HASH"] == ""
+    reg.entfernen("wd_neu")
+    assert reg.migrieren_falls_noetig() is False and reg.liste() == [] and werte["WATCHDOG_TOKEN_HASH"] == ""
+
+
+@pytest.mark.parametrize("seit, gesehen, bleibt", [("2026-09-01T00:00:00Z", "", False), ("2026-09-01T00:00:00Z", "2026-09-01T00:05:00Z", True), (None, "", True), ("", "", True)])
+def test_schon_zurueckgekehrter_waechter_verschwindet_beim_start(monkeypatch, seit, gesehen, bleibt):
+    """Bis beta.9 entstanden: übernommen, aber nie gemeldet. Ein echter alter Wächter hat sich gemeldet und bleibt."""
+    _einstellungen(monkeypatch)
+    reg.registrieren(id="wd_legacy", name="Wächter 1", kind="azure", token_hash="H:legacy")
+    reg.registrieren(id="wd_neu", name="Neu", kind="azure", token_hash="H:t")
+    if seit is not None:                               # None = gerade erst übernommen
+        d = reg._laden()
+        d["wd_legacy"]["created_at"] = seit
+        reg._speichern(d)
+    if gesehen:
+        reg.heartbeat_aktualisieren("wd_legacy", {"last_seen": gesehen})
+    assert reg.migrieren_falls_noetig() is False
+    assert {e["id"] for e in reg.liste()} == ({"wd_legacy", "wd_neu"} if bleibt else {"wd_neu"})
 
 
 def test_migration_no_op_ohne_legacy_token(monkeypatch):
@@ -127,9 +159,7 @@ def test_migration_no_op_ohne_legacy_token(monkeypatch):
 
 
 def test_migration_uebersprungen_wenn_register_da(monkeypatch):
-    import settings_store
-    monkeypatch.setattr(settings_store, "get",
-                        lambda k, *a: {"WATCHDOG_TOKEN_HASH": "H:legacy"}.get(k, ""))
+    _einstellungen(monkeypatch, WATCHDOG_TOKEN_HASH="H:legacy")
     reg.registrieren(id="wd_neu", name="Neu", kind="azure", token_hash="H:t")
     assert reg.migrieren_falls_noetig() is False       # es gibt schon Wächter
     assert reg.holen("wd_legacy") is None

@@ -24,18 +24,24 @@ while read -r schluesselwort adresse summe bytes; do
   datei="$ordner/$(basename "$adresse")"
   [ -f "$datei" ] && [ "$(sha256sum "$datei" | cut -d' ' -f1)" = "$summe" ] && [ "$(wc -c < "$datei" | tr -d ' ')" = "$bytes" ] \
     || { echo "FEHLER: $(basename "$adresse") fehlt oder passt nicht zur Liste" >&2; exit 1; }
+  # Erst nachsehen: Auf einen vorhandenen Namen antwortet der Speicher mit 403 (das Recht „anlegen“ reicht nicht zum
+  # Überschreiben), das wäre von einem abgelaufenen Schreibrecht nicht zu unterscheiden.
+  dort=$(summe_von_aussen "$adresse")
+  if [ -n "$dort" ]; then
+    [ "$dort" = "$summe" ] || { echo "FEHLER: Unter $(basename "$adresse") liegt schon ein anderes Paket, es passt nicht zur Liste" >&2; exit 1; }
+    echo "$(basename "$adresse"): lag schon dort, von außen geprüft"; anzahl=$((anzahl + 1)); continue
+  fi
   # Die Adresse mit dem Schreibrecht geht über stdin: In der Prozessliste wäre sie für jeden auf dem Rechner lesbar.
   code=$(printf 'url = "%s?%s"\n' "$adresse" "${SPIEGEL_SAS#\?}" | curl -sS --max-time 3600 -K - -o /dev/null -w '%{http_code}' -T "$datei" \
            -H 'x-ms-blob-type: BlockBlob' -H 'x-ms-version: 2022-11-02' -H 'If-None-Match: *' -H 'Content-Type: application/x-tar' 2>/dev/null) || code="${code:-000}"
   case "$code" in
-    201) wie=hochgeladen ;;
-    409|412) wie="lag schon dort" ;;
+    201) ;;
     403) echo "FEHLER: Der Speicher lehnt das Schreiben ab (HTTP 403). Ist das Schreibrecht abgelaufen?" >&2; exit 1 ;;
     *) echo "FEHLER: Hochladen gescheitert (HTTP $code): $(basename "$adresse")" >&2; exit 1 ;;
   esac
   [ "$(summe_von_aussen "$adresse")" = "$summe" ] \
-    || { echo "FEHLER: Von außen geladen passt $(basename "$adresse") nicht zur Liste ($wie)" >&2; exit 1; }
-  echo "$(basename "$adresse"): $wie, von außen geprüft"
+    || { echo "FEHLER: Von außen geladen passt $(basename "$adresse") nicht zur Liste" >&2; exit 1; }
+  echo "$(basename "$adresse"): hochgeladen, von außen geprüft"
   anzahl=$((anzahl + 1))
 done < "$ordner/SPIEGEL"
 [ "$anzahl" -gt 0 ] || { echo "FEHLER: Die Liste nennt kein Paket" >&2; exit 1; }
