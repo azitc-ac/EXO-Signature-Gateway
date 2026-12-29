@@ -252,10 +252,14 @@
     if (name === 'neueMail') {
       // Das Vorschalten bei Antworten gehört zum Verschlüsseln selbst und läuft auch ohne die S/MIME-Optionen.
       arbeit = function () {
+        // Fassung schon beim Beginn einer Mail melden: Sonst zeigte „Info“ nach einem Neustart von Outlook bis zum
+        // nächsten Senden den alten Stand. Läuft nebenher und hält das Ereignis höchstens 2 s auf.
+        var meldung = meldenBegrenzt();
+        function danach() { return meldung; }
         return vorschalten().then(function (v) { return betreffBereinigen().then(function () { return v; }); }).then(function (v) {
           if (EXO_SENDEN.smimeOpt === true) return WIRKUNG.neueMail();
           return v ? leisteAktualisieren() : null;
-        });
+        }).then(danach, danach);
       };
     }
     if (!arbeit) { sofortFertig(event); return; }

@@ -5,6 +5,14 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.19.0-beta.8 — 2026-12-29 — Add-in zeigt, ob es schon das neue ist
+
+- **„Info“ im Outlook-Add-in für Signaturen:** Unter *Angaben für die IT* steht jetzt je Outlook „neues Add-in“ oder „noch das alte Add-in“. Bisher ließ sich das nicht erkennen, denn nach einem Neustart von Outlook lädt auch das alte Add-in den neuen Programmcode.
+- Die Zeile „Manifest“ heißt jetzt „Add-in-Fassung im Gateway“. Sie nennt die Fassung, die das Gateway bereithält, nicht die in deinem Outlook.
+- **„S/MIME-Optionen“ meldet seine Fassung schon, wenn du eine Mail beginnst.** Bisher geschah das erst beim Senden oder beim Klick auf *Verschlüsseln* oder *Signieren*; nach einem Neustart von Outlook stand unter „Info“ so lange der alte Stand.
+
+**Zu tun:** Nichts.
+
 ## v1.19.0-beta.7 — 2026-12-29 — Updates auch ohne GitHub, E-Mail zu neuen Add-ins
 
 - **Neu: Webseite als zweite Quelle.** Antwortet GitHub nicht, holt das Gateway Updates von unserer Webseite exogateway.zarenko.net. Unter *Einstellungen → Betrieb → Gateway aktualisieren* (erweiterte Einstellungen) wählst du „Automatisch“, „GitHub“ oder „Webseite“. Vorgabe ist „Automatisch“: zuerst GitHub, die Webseite nur als Ersatz.

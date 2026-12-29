@@ -52,7 +52,7 @@ globalThis.fetch = function (url, o) {
 // Das ausgelieferte Skript setzt EXO_SENDEN und bringt MSAL mit — beides lebt im Gültigkeitsbereich des
 // Skripts. Die Werte der Probe müssen deshalb IM Skript nachgesetzt werden (nicht von außen).
 var nachsatz = ";Object.assign(EXO_SENDEN, " + JSON.stringify({ einstellung: 'https://x/e', clientId: 'c', scope: 's',
-  optionen: 'https://x/o', zertifikate: 'https://x/z', smimeOpt: f.smimeOpt, laufzeit: '' }) + ");"
+  optionen: 'https://x/o', zertifikate: 'https://x/z', smimeOpt: f.smimeOpt, laufzeit: f.laufzeit || '' }) + ");"
   + "var msal = " + (f.angemeldet ? "{ createNestablePublicClientApplication: function () { return Promise.resolve({ acquireTokenSilent: "
       + "function () { return Promise.resolve({ accessToken: 'tok' }); } }); } }"
       : "{ createNestablePublicClientApplication: function () { return Promise.reject(new Error('keine Anmeldung')); } }") + ";";
@@ -110,6 +110,15 @@ def test_neue_mail_nennt_die_signatur_nur_eingeschaltet():
     assert ohne_art["hinweise"] == {"exo-smime": "Wird ohne S/MIME gesendet \u00b7 Zertifikat: 1 von 2 Empf\u00e4ngern ohne"}
     admin_aus = _lauf("smimeNeueMail", optionen={**AN, "aktiv": False})
     assert admin_aus["hinweise"] == {}
+
+
+@pytest.mark.parametrize("smime_opt", [True, False])
+def test_neue_mail_meldet_die_fassung(smime_opt):
+    """Ohne das zeigte „Info“ nach einem Neustart von Outlook bis zum nächsten Senden den alten Stand."""
+    p = _lauf("smimeNeueMail", laufzeit="https://x/l", smimeOpt=smime_opt)
+    assert p["abrufe"].count("https://x/l") == 1 and p["fertig"] == [None]
+    p = _lauf("smimeNeueMail", laufzeit="https://x/l", smimeOpt=smime_opt, haengt=True)
+    assert p["fertig"] == [None] and p["ms"] < 5000
 
 
 def test_empfaenger_zeile_zaehlt_externe_ohne_zertifikat():

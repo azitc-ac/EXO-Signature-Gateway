@@ -68,10 +68,11 @@ var ExoInfo = (function () {
       var it = knoten('details', 'exo-info-it');
       it.appendChild(knoten('summary', '', 'Angaben für die IT'));
       d.outlooks.slice().sort(function (a, b) { return (b === hier.zeile) - (a === hier.zeile); }).forEach(function (o) {
-        it.appendChild(knoten('div', '', 'Outlook (' + o.name + '): ' + o.fassung + ', gemeldet am ' + o.zuletzt));
+        it.appendChild(knoten('div', '', 'Outlook (' + o.name + '): ' + (o.addin ? o.addin + ', ' : '') + 'Code ' + o.fassung +
+          ', gemeldet am ' + o.zuletzt));
       });
       it.appendChild(knoten('div', '', 'Gateway: ' + d.gateway));
-      it.appendChild(knoten('div', '', 'Manifest: ' + (d.manifest || 'unbekannt') + ' (darf älter sein als das Gateway)'));
+      it.appendChild(knoten('div', '', 'Add-in-Fassung im Gateway: ' + (d.manifest || 'unbekannt')));
       teile.push(it);
       zeigen(massgeblich ? massgeblich.kopf : d.ohne_kopf, massgeblich ? massgeblich.lage : 'ohne', teile);
     }

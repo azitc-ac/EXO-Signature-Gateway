@@ -63,6 +63,15 @@ def test_satz_oben_nennt_keine_fassung(stand):
     assert not any(c.isdigit() for c in z["kopf"] + z["satz"]) and z["fassung"] == "1.17.44"
 
 
+@pytest.mark.parametrize("gen, text", [(None, "noch das alte Add-in"), (1, "noch das alte Add-in"), (2, "neues Add-in")])
+def test_altes_oder_neues_add_in_steht_je_outlook_dabei(stand, gen, text):
+    """Der neue Code allein ist kein Zeichen: Nach einem Neustart lädt ihn auch das alte Add-in."""
+    al.gesehen(ERIKA, "PC", HEUTE, gateway=HEUTE, gen=gen)
+    al.gesehen(ERIKA, "PC-senden", HEUTE, gateway=HEUTE)
+    assert [z["addin"] for z in info.info_antwort(ERIKA, "verfassen")["outlooks"]] == [text]
+    assert [z["addin"] for z in info.info_antwort(ERIKA, "senden")["outlooks"]] == [""], "meldet es nicht, also keine Aussage"
+
+
 def test_verfassen_und_senden_getrennt_mit_eigenem_manifest(stand):
     al.gesehen(ERIKA, "PC", "1.17.44", gateway="1.17.60")
     al.gesehen(ERIKA, "PC" + al.SENDEN, HEUTE, gateway=HEUTE)

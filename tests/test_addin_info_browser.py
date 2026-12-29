@@ -117,8 +117,9 @@ def test_aktuell(werte, art):
         t = _auf(seite)
         assert "Das Add-in ist auf dem neuesten Stand." in t and HEUTE not in t, "Fassungen erst nach dem Aufklappen"
         t = _it(seite)
-        assert f"Outlook (PC): {HEUTE}, gemeldet am " in t and f"Gateway: {HEUTE}" in t
-        assert "Manifest: " + {"verfassen": "1.17.40", "senden": "1.17.41"}[art] + " (darf älter sein als das Gateway)" in t
+        assert f"Code {HEUTE}, gemeldet am " in t and f"Gateway: {HEUTE}" in t
+        assert "Add-in-Fassung im Gateway: " + {"verfassen": "1.17.40", "senden": "1.17.41"}[art] in t
+        assert ("noch das alte Add-in, Code " in t) == (art == "verfassen")
     _oeffnen(art, pruefen)
 
 
@@ -130,7 +131,7 @@ def test_veraltet_schon_zugeklappt_erkennbar(werte, art):
         assert _kopf(seite) == "Info: Outlook neu starten"
         t = _auf(seite)
         assert "Das Add-in ist nicht aktuell. Beende Outlook ganz und starte es neu." in t
-        assert "Outlook (PC): 1.17.44" in _it(seite) and f"Gateway: {HEUTE}" in _it(seite)
+        assert "Code 1.17.44, gemeldet am " in _it(seite) and f"Gateway: {HEUTE}" in _it(seite)
     _oeffnen(art, pruefen)
 
 

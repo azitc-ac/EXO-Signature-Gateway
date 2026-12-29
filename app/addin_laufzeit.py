@@ -442,14 +442,14 @@ def lage(js: str, gateway_damals: str, gateway_jetzt: str) -> str:
 
 def bestand_laden(jetzt: datetime | None = None) -> dict:
     """Gesamte Messung in EINEM Abruf, für Läufe über viele Postfächer (Gesundheitsprüfung):
-    {"zeilen": {Postfach: [(client, js, gateway, zuletzt, start_ms, ip)]}, "schluessel": {Adresse: Konfigurationsschlüssel}}.
+    {"zeilen": {Postfach: [(client, js, gateway, zuletzt, start_ms, ip, gen)]}, "schluessel": {Adresse: Konfigurationsschlüssel}}.
     Je Postfach einzeln abzurufen baute den Schlüsselindex der Konfiguration und eine
     Datenbankverbindung jedes Mal neu — Aufwand quadratisch in der Zahl der Postfächer.
     Wird an `stand_je_client(..., bestand=)` gegeben."""
     import mailbox_match
     jetzt = jetzt or _jetzt()
     with _verbinden() as con:
-        rows = con.execute("SELECT postfach, client, js, gateway, zuletzt, start_ms, ip FROM laufzeit WHERE zuletzt >= ?",
+        rows = con.execute("SELECT postfach, client, js, gateway, zuletzt, start_ms, ip, gen FROM laufzeit WHERE zuletzt >= ?",
                            (_grenze(jetzt),)).fetchall()
     zeilen: dict[str, list] = {}
     for pf, *rest in rows:
@@ -474,16 +474,16 @@ def stand_je_client(adresse: str, jetzt: datetime | None = None, art: str = "ver
         if not pf:
             return []
         with _verbinden() as con:
-            rows = con.execute("SELECT client, js, gateway, zuletzt, start_ms, ip FROM laufzeit WHERE postfach=? AND zuletzt >= ?",
+            rows = con.execute("SELECT client, js, gateway, zuletzt, start_ms, ip, gen FROM laufzeit WHERE postfach=? AND zuletzt >= ?",
                                (pf, _grenze(jetzt))).fetchall()
     zeilen = []
-    for client, js, gw, zuletzt, start_ms, ip in rows:
+    for client, js, gw, zuletzt, start_ms, ip, gen in rows:
         if client.endswith(SENDEN) != (art == "senden"):
             continue
         if art == "senden":
             client = client[:-len(SENDEN)]
         zeilen.append({"client": client, "js": js, "gateway": gw, "zuletzt": zuletzt,
-                       "start_ms": start_ms, "ip": ip, "lage": lage(js, gw, heute)})
+                       "start_ms": start_ms, "ip": ip, "gen": gen, "lage": lage(js, gw, heute)})
     zeilen.sort(key=lambda z: z["zuletzt"], reverse=True)
     return zeilen
 

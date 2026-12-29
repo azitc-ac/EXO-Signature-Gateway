@@ -330,7 +330,7 @@ async def setup_wizard(
             "addin_lokal": _addin_lokal(addin_base_url),
             # Befehle zum Aktualisieren der zentral bereitgestellten Add-ins (nur zum Kopieren).
             "addin_zentral": _addin_zentral(addin_base_url),
-            "addin_tabelle": _addin_tabelle(addin_base_url),
+            "addin_tabelle": await asyncio.to_thread(_addin_tabelle, addin_base_url),
             "addin_zentral_anmeldung": __import__("webui.routen.addin", fromlist=["x"]).ZENTRAL_ANMELDUNG,
             "webui_port": config.WEBUI_PORT,
             "auto_ausnahme": regel_auto_ausnahme.gemerkt(),
