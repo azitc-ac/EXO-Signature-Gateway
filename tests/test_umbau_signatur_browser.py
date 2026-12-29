@@ -14,7 +14,10 @@ PFAD = "/settings/signature"
 def eigene_datei(tmp_path, monkeypatch):
     monkeypatch.setattr(settings_store, "SETTINGS_FILE", tmp_path / "settings.json")
     vorher = settings_store.get_all()
+    # Ein früherer Test kann die Betriebsart „Add-in“ stehen lassen; darin baut das Gateway keinen Baustein.
+    settings_store.update({"REINJECT_MODE": "graph_plus"})
     yield
+    settings_store.update({"REINJECT_MODE": vorher.get("REINJECT_MODE")})
     settings_store.update({k: vorher.get(k) for k in (
         "WEBSITE_URL", "LOOP_HEADER", "SKIP_DUPLICATE_SIG", "SKIP_SIG_IN_THREAD",
         "SIGN_INTERNAL_ONLY_MAIL", "BAUSTEIN_INTERN_GATEWAY", "CUSTOM_TEMPLATE_VARS")})

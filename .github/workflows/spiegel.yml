@@ -1,0 +1,121 @@
+# Zweite Quelle für Updates: Pakete in den Speicher der Webseite laden und ihr die signierte Liste übergeben.
+#
+# Eigener Ablauf NACH „Abbild“: Scheitert hier etwas, bleiben Abbild und Beta-Liste auf GitHub davon unberührt.
+# Reihenfolge: Pakete bauen → hochladen und ohne Anmeldung wieder laden → erst dann die Liste an die Webseite.
+# Ohne SPIEGEL_SAS (Azure, nur „anlegen“) oder WEBSITE_DISPATCH_TOKEN endet der Lauf grün mit einem Hinweis.
+# Welche Fassung dran ist, sagt die signierte IMAGE-DIGESTS des Releases, nicht der auslösende Lauf.
+name: Webseite befüllen
+
+on:
+  workflow_run:
+    workflows: [Abbild]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      kanal:
+        description: "Kanal, dessen aktueller Stand noch einmal übergeben wird"
+        required: true
+        type: choice
+        options: [beta, stable]
+
+permissions:
+  contents: read
+
+env:
+  # „Abbild“ läuft für eine Beta nach der CI (workflow_run), sonst für ein Release.
+  KANAL: ${{ inputs.kanal || (github.event.workflow_run.event == 'workflow_run' && 'beta' || 'stable') }}
+  SPIEGEL_SPEICHER: ${{ vars.SPIEGEL_SPEICHER || 'https://exogatewayupdates.blob.core.windows.net/gateway' }}
+
+# Nacheinander und nie abgebrochen, damit eine ältere Liste keine neuere ersetzt.
+concurrency:
+  group: spiegel-${{ inputs.kanal || (github.event.workflow_run.event == 'workflow_run' && 'beta' || 'stable') }}
+  cancel-in-progress: false
+
+jobs:
+  lage:
+    name: Fassung und Zugang
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.head_repository.full_name == github.repository)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      weiter: ${{ steps.l.outputs.weiter }}
+      version: ${{ steps.l.outputs.version }}
+      commit: ${{ steps.l.outputs.commit }}
+      gateway: ${{ steps.l.outputs.gateway }}
+      mta: ${{ steps.l.outputs.mta }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0          # für den Commit hinter dem Tag
+      - id: l
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SPIEGEL_SAS: ${{ secrets.SPIEGEL_SAS }}
+          WEBSITE_DISPATCH_TOKEN: ${{ secrets.WEBSITE_DISPATCH_TOKEN }}
+        run: bash tools/spiegel_lauf.sh lage "$KANAL" digests >> "$GITHUB_OUTPUT"
+
+  paket:
+    name: Paket ${{ matrix.arch }}
+    needs: lage
+    if: needs.lage.outputs.weiter == 'ja'
+    # Je Architektur ein eigener Rechner: Beide Abbilder zusammen brauchen entpackt mehrere GB.
+    strategy:
+      matrix:
+        arch: [amd64, arm64]
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0          # das git-Bündel braucht die ganze Historie
+      - name: Paket holen oder bauen, dann prüfen
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_SIGNING_KEY: ${{ secrets.RELEASE_SIGNING_KEY }}
+          VERSION: ${{ needs.lage.outputs.version }}
+          COMMIT: ${{ needs.lage.outputs.commit }}
+          GATEWAY: ${{ needs.lage.outputs.gateway }}
+          MTA: ${{ needs.lage.outputs.mta }}
+        run: |
+          df -h /
+          bash tools/spiegel_lauf.sh paket "${{ matrix.arch }}" paket
+          df -h /
+      - uses: actions/upload-artifact@v4
+        with:
+          name: spiegel-${{ matrix.arch }}
+          path: paket/*.tar
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+
+  webseite:
+    name: Hochladen, prüfen, Liste übergeben
+    needs: [lage, paket]
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: spiegel-*
+          path: spiegel
+          merge-multiple: true
+      - name: Liste schreiben und signieren
+        env:
+          RELEASE_SIGNING_KEY: ${{ secrets.RELEASE_SIGNING_KEY }}
+          VERSION: ${{ needs.lage.outputs.version }}
+          COMMIT: ${{ needs.lage.outputs.commit }}
+        run: |
+          bash tools/spiegel_liste.sh schreiben spiegel "$VERSION" "$COMMIT" "$SPIEGEL_SPEICHER" spiegel/*-amd64.tar spiegel/*-arm64.tar
+          bash tools/spiegel_liste.sh signieren spiegel
+      - name: In den Speicher laden und von außen prüfen
+        env:
+          SPIEGEL_SAS: ${{ secrets.SPIEGEL_SAS }}
+        run: bash tools/spiegel_befuellen.sh spiegel tools/release-schluessel.pem
+      - name: Liste an die Webseite übergeben
+        env:
+          WEBSITE_DISPATCH_TOKEN: ${{ secrets.WEBSITE_DISPATCH_TOKEN }}
+        run: bash tools/spiegel_lauf.sh senden spiegel
