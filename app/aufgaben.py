@@ -80,7 +80,7 @@ AUFGABEN: tuple[Aufgabe, ...] = (
             abnahme._smime_schluessel,
             "/settings/smime#schluesselablage", dringend=True, seit="1.10.82"),
     # Öffnet den Zustimmungsdialog aus base.html — auf jeder Seite.
-    Aufgabe("addin-bereitstellen", "Add-in „Signatur automatisch einfügen“ im Admin Center bereitstellen",
+    Aufgabe("addin-bereitstellen", "Add-in „Signatur einfügen“ im Admin Center bereitstellen",
             abnahme._addin_bereitgestellt, "/setup#step-addin", seit="1.15.57"),
     Aufgabe("gruppen-bezuege", "Regel oder Kampagne einer vorhandenen Gruppe zuordnen",
             abnahme._gruppen_bezuege, "/mailboxes#gruppen-karte", seit="1.17.163"),
@@ -166,7 +166,7 @@ AUFGABEN: tuple[Aufgabe, ...] = (
             abnahme._absender_unbestaetigt, "/log/warteschlange", seit="1.17.77", link_text="Zur Warteschlange"),
     # Das neue Verfassen-Add-in kommt nirgends an: Solange bleibt das neue Knopf-Add-in zurückgehalten.
     Aufgabe("addin-umstieg", "Umstellung der Add-ins prüfen",
-            abnahme._addin_umstieg, "/setup#addin-knopf"),
+            abnahme._addin_umstieg, "/setup#addin-knopf", seit="1.19.0-beta.2"),
     # Gleiches für das Knopf-Add-in — bis v1.12.85 nur als Warnung je Postfach.
     Aufgabe("addin-knopf-fassung", "Knopf-Add-in im Admin Center aktualisieren",
             abnahme._addin_knopf_fassung, "/setup#addin-knopf", seit="1.12.85"),
@@ -224,7 +224,7 @@ AUFGABEN: tuple[Aufgabe, ...] = (
             abnahme._notbetrieb_kopie_verschluesselt, "/notbetrieb#nb-verschl-karte", dringend=True, seit="1.17.20"),
     # Teams-Apps: neue Paketfassung, im Katalog noch die alte. Aus dem
     # Zustand, ohne `seit`.
-    Aufgabe("teams-katalog-signatur", "Teams-App „Signatur & Abwesenheit“ im Katalog aktualisieren",
+    Aufgabe("teams-katalog-signatur", "Teams-App „Meine Abwesenheit & Signatur“ im Katalog aktualisieren",
             abnahme._teams_katalog_signatur, "/setup#teams-app-schalter"),
     Aufgabe("teams-katalog-notfall", "Teams-App „Notfall-Mail“ im Katalog aktualisieren",
             abnahme._teams_katalog_notfall, "/notbetrieb#nb-teams-app"),

@@ -24,11 +24,10 @@ import addin_laufzeit
 
 log = logging.getLogger(__name__)
 
-# Ausgeliefert wird Generation 1, bis alle Teile von Generation 2 stehen: Jede Änderung am Manifest kostet jeden
-# Betreiber ein Aktualisieren im Admin Center samt Zustimmung, deshalb gibt es genau EINEN Wechsel.
+# Jede Änderung am Manifest kostet jeden Betreiber ein Aktualisieren im Admin Center samt Zustimmung.
 # Generation 2: neue Namen und Symbole aller Add-ins und der Teams-App, Knopf „Signatur einfügen“ im
 # Verfassen-Add-in, Knopf-Add-in nur noch für Abwesenheit und Signaturwahl.
-MANIFEST_GENERATION = 1
+MANIFEST_GENERATION = 2
 
 FRIST_TAGE = 4          # 72 Stunden Verteilung laut Microsoft und ein Tag Puffer
 

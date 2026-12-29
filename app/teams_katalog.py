@@ -25,7 +25,7 @@ import settings_store
 log = logging.getLogger(__name__)
 
 MERK = "_TEAMS_KATALOG"          # {app: {"zustand", "version", "ts"}}
-NAME = {"signatur": "Teams-App „Signatur & Abwesenheit“", "notfall": "Teams-App „Notfall-Mail“"}
+NAME = {"signatur": "Teams-App „Meine Abwesenheit & Signatur“", "notfall": "Teams-App „Notfall-Mail“"}
 STAND = {"signatur": "_TEAMS_APP_STAND", "notfall": "_TEAMS_NOTFALL_STAND"}   # Paketfassung (addin._manifest_version)
 LINK = {"signatur": "/setup#teams-app-schalter", "notfall": "/notbetrieb#nb-teams-app"}
 # Seitenaufbau wartet nicht auf Graph: Eine Katalog-Abfrage dauert rund 1 s

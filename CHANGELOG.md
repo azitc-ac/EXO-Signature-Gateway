@@ -5,6 +5,17 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.19.0-beta.2 — 2026-12-29 — Outlook-Add-ins neu aufgeteilt, mit neuen Namen und Symbolen
+
+- Das Add-in, das die Signatur beim Schreiben einfügt, heißt jetzt „Signatur einfügen“. Es hat einen eigenen Knopf, mit dem man eine andere Signatur wählt oder sie erneut einfügt.
+- Das Knopf-Add-in heißt „Meine Abwesenheit & Signatur“ und öffnet die eigene Abwesenheit und die Signaturwahl. Ist die zentrale Abwesenheit ausgeschaltet, heißt es „Meine Signatur“. Die Teams-App trägt denselben Namen.
+- Das S/MIME-Add-in heißt „S/MIME-Optionen“, ohne den Namen des Gateways davor.
+- Bis ein Postfach die neuen Fassungen übernommen hat, arbeitet es mit den bisherigen Add-ins weiter. Outlook braucht dafür nach dem Aktualisieren bis zu 3 Tage.
+
+**Zu tun:** Aktualisiere die Add-ins im Microsoft 365 Admin Center unter Einstellungen → Integrierte Apps, in zwei Schritten. Die Dateien und Adressen stehen im Gateway unter Einrichtung → Outlook-Add-ins.
+1. Jetzt: „Signatur einfügen“, „S/MIME-Optionen“ und die Teams-App, soweit du sie nutzt. Stimme den Änderungen zu.
+2. Danach das Knopf-Add-in. Das Gateway gibt es frei, sobald alle aktiven Postfächer umgestellt sind, spätestens 4 Tage nach der ersten Meldung. Die Einrichtung zeigt den Stand, und eine Aufgabe erinnert dich.
+
 ## v1.19.0-beta.1 — 2026-12-29 — S/MIME-Optionen in Outlook: Link zu den eigenen Portal-Nachrichten
 
 - **Add-in „S/MIME-Optionen“:** Bei eingeschaltetem E-Mail-Portal steht unter den Schaltern der Link „Meine verschlüsselten Portal-Nachrichten“. Er öffnet im Browser die Seite des Mitarbeiters mit der Liste seiner Nachrichten: gelesen, beantwortet, abrufbar bis. Bisher stand sie nur ganz unten auf dieser Seite.

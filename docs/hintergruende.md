@@ -283,7 +283,7 @@ Mails, bei denen **alle** Empfänger intern sind (Postfach dieses Tenants oder A
 
 ## Antwort-Signatur: Add-in und Gateway
 
-Das Add-in „Signatur automatisch einfügen“ wählt bei Antworten schon beim Schreiben zwischen voller und Antwort-Signatur. Auf iPhone und Android nennt Outlook dem Add-in die beantwortete Mail nicht; das Gateway sucht sie dort über die Unterhaltung, den Betreff und die Empfänger heraus. Das Gateway kennt sie beim Versand genau. Entscheiden beide verschieden, gilt hier die Wahl. Über den Knopf eingefügte Signaturen bleiben immer unberührt.
+Das Add-in „Signatur einfügen“ wählt bei Antworten schon beim Schreiben zwischen voller und Antwort-Signatur. Auf iPhone und Android nennt Outlook dem Add-in die beantwortete Mail nicht; das Gateway sucht sie dort über die Unterhaltung, den Betreff und die Empfänger heraus. Das Gateway kennt sie beim Versand genau. Entscheiden beide verschieden, gilt hier die Wahl. Über den Knopf eingefügte Signaturen bleiben immer unberührt.
 
 ## Richtlinien: Standard und Gruppen
 
@@ -347,7 +347,7 @@ Weiter: unten **„Erneut anmelden“** — die Anmeldung legt die App-Registrie
 
 Fix: unten „Erneut anmelden" ausführen — die App-Registrierung wird dabei wiederverwendet (nicht neu angelegt), nur das Zertifikat wird neu generiert und hochgeladen.
 
-## Add-in „Signatur automatisch einfügen“
+## Add-in „Signatur einfügen“
 
 Ein eigenes Add-in neben dem Knopf: Es fügt beim Verfassen die Gateway-Signatur selbst ein (Outlook für Windows klassisch und neu, Outlook im Web, iOS/Android) — bei Antworten nach derselben Regel wie beim Versand, und es wechselt die Signatur, wenn sich Empfänger (interne Signatur) oder Absender (geteiltes Postfach) ändern. **Ohne dieses Add-in fügt beim Verfassen nichts automatisch ein.**
 
@@ -365,7 +365,7 @@ Im Admin Center heißt es *S/MIME-Optionen*. Es bringt die Outlook-Knöpfe *Vers
 
 **Verschlüsseln und Betreff:** Trägt der Betreff einer Antwort oder Weiterleitung den Vermerk einer entschlüsselten Mail (Vorgabe „[verschlüsselt]“), schaltet das Add-in „Verschlüsseln“ sichtbar vor, entfernt den Vermerk aus dem Betreff, und der Nutzer kann es mit dem Knopf abwählen. Das Gateway entfernt die Vermerke auch selbst bei jeder ausgehenden Mail. Es verschlüsselt nur bei `#enc`, Knopf, Regel oder der Vorgabe „standardmäßig verschlüsseln“; ohne Add-in (Handy, andere Clients) schreibt der Nutzer `#enc`.
 
-**Signatur beim Senden noch einmal prüfen** (Einstellung *Signatur beim Senden noch einmal prüfen* unter Einstellungen → Signatur → Erweiterte Einstellungen, Vorgabe aus): Das Add-in „Signatur automatisch einfügen“ merkt sich im Entwurf eine Kurzkennung der eingefügten Vorlage. Beim Senden fragt dieses Add-in das Gateway, welche Vorlage für die tatsächlichen Empfänger gilt, und tauscht die Signatur nur bei Abweichung — etwa wenn nach dem Einfügen ein externer Empfänger dazukam. Die Mail wird in jedem Fall gesendet; bei Zeitüberschreitung oder Fehler bleibt der Entwurf unverändert. Antworten, Weiterleitungen, Nur-Text und Outlook mobil bleiben unberührt, eine von Hand getauschte Signatur bemerkt die Prüfung nicht.
+**Signatur beim Senden noch einmal prüfen** (Einstellung *Signatur beim Senden noch einmal prüfen* unter Einstellungen → Signatur → Erweiterte Einstellungen, Vorgabe aus): Das Add-in „Signatur einfügen“ merkt sich im Entwurf eine Kurzkennung der eingefügten Vorlage. Beim Senden fragt dieses Add-in das Gateway, welche Vorlage für die tatsächlichen Empfänger gilt, und tauscht die Signatur nur bei Abweichung — etwa wenn nach dem Einfügen ein externer Empfänger dazukam. Die Mail wird in jedem Fall gesendet; bei Zeitüberschreitung oder Fehler bleibt der Entwurf unverändert. Antworten, Weiterleitungen, Nur-Text und Outlook mobil bleiben unberührt, eine von Hand getauschte Signatur bemerkt die Prüfung nicht.
 
 Das Add-in meldet einmal je Tag seine Fassung; der Postfach-Status zeigt sie als *Add-in Senden*.
 

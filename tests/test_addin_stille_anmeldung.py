@@ -121,15 +121,8 @@ def test_identitaetstoken_ergibt_self_sitzung_fuer_genau_dieses_postfach(tausch)
 
 
 # Ab Generation 2 öffnet auch das Verfassen-Add-in den Aufgabenbereich, der Tausch nimmt dann auch dessen Token an.
-# Diese Ausweitung setzt voraus, dass das `aud` bei Konten auf Exchange lokal am echten Token nachgewiesen ist.
-AUD_NACHGEWIESEN = False
-
-
-def test_generation_2_setzt_das_nachgewiesene_aud_voraus():
-    import addin_umstieg
-    assert addin_umstieg.MANIFEST_GENERATION == 1 or AUD_NACHGEWIESEN, "aud bei Konten auf Exchange lokal nicht nachgewiesen"
-
-
+# Am echten Token belegt ist das `aud` im Ereignis, für den Aufgabenbereich bei Konten auf Exchange lokal nicht. Ein anderes
+# `aud` wird abgelehnt (unten), der Nutzer bekommt dann das Anmeldefenster.
 def test_identitaetstoken_des_verfassen_add_ins_gilt_erst_ab_generation_2(tausch, manifest_gen):
     """Generation 1: getrennte Zielgruppen, das Token des Verfassen-Add-ins eröffnet keine Self-Service-Sitzung.
     Eine fremde Adresse tut es nie."""

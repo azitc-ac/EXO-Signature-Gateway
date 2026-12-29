@@ -1145,7 +1145,7 @@
           <li>Bei den Benutzern <strong>Alle Benutzer</strong> wählen (Empfehlung) und bestätigen.</li>
           <li>Warten (24 bis 72 Stunden, nichts entfernen oder neu hochladen). Die Tabelle oben zeigt, wie weit es ist.</li>
           <li>Neue Fassung: Add-in in <strong>Integrierte Apps</strong> wählen → <strong>Aktualisieren</strong>.
-            <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#add-in-signatur-automatisch-einfügen" target="_blank" rel="noopener">Mehr dazu</a></li>
+            <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#add-in-signatur-einfügen" target="_blank" rel="noopener">Mehr dazu</a></li>
         </ol>
         {% if addin_zentral %}
         <details class="feld-gruppe" id="addin-powershell" style="margin:0 0 8px">
@@ -1174,7 +1174,7 @@
       <div style="border-top:1px solid #f0f0f0;margin:14px 0 14px"></div>
 
       <h3 id="addin-knopf" style="margin:0 0 6px;font-size:13px;font-weight:600;color:#374151">{% if addin_neu %}{{ addin_namen.knopf }}{% else %}Signatur einfügen &amp; Abwesenheit verwalten{% endif %}</h3>
-      <p class="hint" style="line-height:1.7;margin:0 0 8px">{% if addin_neu %}Knopf im Menüband: Jeder trägt seine Abwesenheit ein und wählt seine Signatur.{% else %}Knopf im Menüband: fügt die Signatur auf Klick ein und öffnet die Verwaltung von Signatur und Abwesenheit. Von selbst fügt er nichts ein.{% endif %} <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#add-in-signatur-automatisch-einfügen" target="_blank" rel="noopener">Mehr dazu</a></p>
+      <p class="hint" style="line-height:1.7;margin:0 0 8px">{% if addin_neu %}Knopf im Menüband: Jeder trägt seine Abwesenheit ein und wählt seine Signatur.{% else %}Knopf im Menüband: fügt die Signatur auf Klick ein und öffnet die Verwaltung von Signatur und Abwesenheit. Von selbst fügt er nichts ein.{% endif %} <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#add-in-signatur-einfügen" target="_blank" rel="noopener">Mehr dazu</a></p>
       {% if addin_umstieg.zustand in ('bereit', 'wartet') %}
       <div id="addin-umstieg" style="margin:0 0 10px;font-size:13px;color:#374151;line-height:1.6">
         {% call statuszeile('addin-umstieg-stand', 'warnung' if addin_umstieg.zustand == 'wartet' and not addin_umstieg.gemeldet else 'aus') %}
@@ -1208,7 +1208,7 @@
       <div style="border-top:1px solid #f0f0f0;margin:14px 0 12px"></div>
       <h3 id="addin-verfassen" style="margin:0 0 6px;font-size:13px;font-weight:600;color:#374151">{% if addin_neu %}{{ addin_namen.verfassen }}{% else %}Signatur automatisch einfügen{% endif %}</h3>
       <p class="hint" style="line-height:1.7;margin:0 0 8px">
-      Fügt beim Verfassen die Signatur selbst ein und wechselt sie bei neuen Empfängern oder Absendern.{% if addin_neu %} Der Knopf im Menüband lässt eine andere wählen.{% endif %} Ohne dieses Add-in fügt beim Verfassen nichts ein. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#add-in-signatur-automatisch-einfügen" target="_blank" rel="noopener">Mehr dazu</a>
+      Fügt beim Verfassen die Signatur selbst ein und wechselt sie bei neuen Empfängern oder Absendern.{% if addin_neu %} Der Knopf im Menüband lässt eine andere wählen.{% endif %} Ohne dieses Add-in fügt beim Verfassen nichts ein. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#add-in-signatur-einfügen" target="_blank" rel="noopener">Mehr dazu</a>
     </p>
       {% call manifest_zeile(addin_verfassen.url, 'exo-signatur-verfassen.xml', 'addin-handweg-kopiert', 'addin-verfassen-validate-result') %}<span id="addin-verfassen-fassung">{% if av.version %}Fassung {{ av.version }}{% if av.seit %} · seit {{ av.seit|ortsdatum }}{% endif %}{% if av.grund %} · Grund: {{ av.grund|join('; ') }}{% endif %}{% else %}Noch nie abgerufen
         — die Fassung erscheint hier, sobald das Manifest einmal geladen wurde (etwa über <em>Erreichbarkeit prüfen</em>).{% endif %}</span>{% endcall %}
@@ -1235,7 +1235,7 @@
         </label>
       </div>
       <p class="hint" style="margin:0 0 8px">Auf dem Handy erscheint die Zeile immer; am PC nennt sie zusätzlich den Anlass.
-        Meldet sich das Add-in nicht an oder fügt nicht ein: <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#add-in-signatur-automatisch-einfügen" target="_blank" rel="noopener">Fehlersuche</a>.
+        Meldet sich das Add-in nicht an oder fügt nicht ein: <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#add-in-signatur-einfügen" target="_blank" rel="noopener">Fehlersuche</a>.
         Die Anmeldung ohne Fenster braucht eine Adresse und einen Bereich in der Anmelde-App (<a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#add-in-anmeldung-ohne-fenster-naa" target="_blank" rel="noopener">Mehr dazu</a>).</p>
         </div>
       </details>
