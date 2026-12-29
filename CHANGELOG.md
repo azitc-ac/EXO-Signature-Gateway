@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.19.0-beta.3 — 2026-12-29 — Eigene Seite für Portal-Nachrichten
+
+- **„Meine verschlüsselten Portal-Nachrichten“** ist jetzt eine eigene Seite und zeigt nur diese Nachrichten. Bisher stand die Liste bei Abwesenheit und Signatur. Dorthin führt der Link im Add-in „S/MIME-Optionen“; unter „Meine Abwesenheit & Signatur“ steht er in der Fußzeile, sobald es Nachrichten gibt.
+
+**Zu tun:** Nichts.
+
 ## v1.19.0-beta.2 — 2026-12-29 — Outlook-Add-ins neu aufgeteilt, mit neuen Namen und Symbolen
 
 - Das Add-in, das die Signatur beim Schreiben einfügt, heißt jetzt „Signatur einfügen“. Es hat einen eigenen Knopf, mit dem man eine andere Signatur wählt oder sie erneut einfügt.

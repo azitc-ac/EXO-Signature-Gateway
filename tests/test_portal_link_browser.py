@@ -1,4 +1,4 @@
-"""Vom Add-in „S/MIME-Optionen“ zu den eigenen Portal-Nachrichten: Der Link öffnet die Liste oben und aufgeklappt, auch wenn sie leer ist."""
+"""Vom Add-in „S/MIME-Optionen“ zu den eigenen Portal-Nachrichten: Der Link öffnet eine Seite nur mit der Liste, auch wenn sie leer ist."""
 import re
 
 import pytest
@@ -37,18 +37,18 @@ def self_seite(seite):  # noqa: F811
             pg.context.route("**/api/self/portal", lambda r: r.fulfill(status=500, json={}) if nachrichten is None
                              else r.fulfill(json={"ok": True, "nachrichten": nachrichten}))
         pg = seite("/self" + anhang, breite=breite, thema=thema, vorher=vorher)
-        pg.wait_for_selector("#abw-stand b")
+        pg.wait_for_selector("#portal-karte" if anhang else "#abw-stand b")
         pg.wait_for_timeout(300)
         return pg
     return oeffnen
 
 
-def test_link_zeigt_die_liste_oben_und_aufgeklappt(self_seite):
+def test_link_zeigt_nur_die_liste(self_seite):
     pg = self_seite("?zeige=portal", [NACHRICHT])
-    assert pg.is_visible("#portal-liste") and "Angebot" in pg.inner_text("#portal-liste") and not pg.is_visible("#portal-leer")
-    assert "Meine verschlüsselten Portal-Nachrichten" in pg.inner_text("#portal-karte summary")
-    oben = pg.evaluate("() => ['portal-karte', 'reiter-leiste'].map(i => document.getElementById(i).getBoundingClientRect().top)")
-    assert 0 <= oben[0] < oben[1] and oben[0] < 400, oben
+    assert "Angebot" in pg.inner_text("#portal-liste") and not pg.is_visible("#portal-leer")
+    assert pg.inner_text("h1") == pg.title() == "Meine verschlüsselten Portal-Nachrichten"
+    text = pg.inner_text("body")
+    assert "Abwesenheit" not in text and "Vorschau" not in text and not pg.is_visible("#reiter-leiste"), text
     assert pg.evaluate("document.documentElement.scrollWidth") <= 393
 
 
@@ -58,13 +58,12 @@ def test_link_ohne_liste_sagt_warum(self_seite, nachrichten, satz):
     assert pg.is_visible("#portal-leer") and satz in pg.inner_text("#portal-leer")
 
 
-def test_ohne_link_bleibt_die_karte_unten_zu_und_leer_verborgen(self_seite):
+def test_neben_der_abwesenheit_steht_nur_der_weg_zur_liste(self_seite):
     pg = self_seite("", [NACHRICHT])
-    assert pg.is_visible("#portal-karte") and not pg.is_visible("#portal-liste")
-    assert pg.evaluate("() => document.getElementById('portal-karte').getBoundingClientRect().top "
-                       "> document.getElementById('reiter-leiste').getBoundingClientRect().top")
+    assert pg.is_visible("#portal-weg a") and "Angebot" not in pg.inner_text("body") and pg.query_selector("#portal-karte") is None
+    assert pg.get_attribute("#portal-weg a", "href") == "/self?zeige=portal"
     for nachrichten in ([], None):
-        assert not self_seite("", nachrichten).is_visible("#portal-karte")
+        assert not self_seite("", nachrichten).is_visible("#portal-weg")
 
 
 def test_anmeldung_fuehrt_zur_liste_zurueck(browser, server):  # noqa: F811

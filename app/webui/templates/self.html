@@ -5,7 +5,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{% if abwesenheit_aktiv() %}Meine Abwesenheit &amp; Signatur{% else %}Meine Signatur{% endif %}</title>
+{% set nur_portal = request.query_params.get("zeige") == "portal" %}
+<title>{% if nur_portal %}Meine verschlüsselten Portal-Nachrichten{% else %}{% if abwesenheit_aktiv() %}Meine Abwesenheit &amp; Signatur{% else %}Meine Signatur{% endif %}{% endif %}</title>
 {% include "_favicon.html" %}
 {% if not im_teams %}
 <!-- office.js lädt auch im Browser (dann ohne Host) — die Office-Pfade greifen nur
@@ -118,6 +119,7 @@
   details.mehr { margin: 10px 0 0; }
   details.mehr summary { cursor: pointer; font-size: 13px; color: var(--gedaempft); }
   #portal-karte summary { cursor: pointer; }
+  #inhalt.nur-portal > :not(#portal-karte) { display: none; }
   .portal-eintrag { border-top: 1px solid var(--rand); padding: 10px 0 4px; font-size: 13px; }
   .portal-eintrag summary { overflow-wrap: anywhere; }
   .portal-eintrag ol { margin: 8px 0 4px; padding-left: 20px; color: var(--text-2); line-height: 1.6; }
@@ -156,7 +158,7 @@
 <body>
 <div class="wrap">
   <div class="kopf">
-    <h1>{% if abwesenheit_aktiv() %}Meine Abwesenheit &amp; Signatur{% else %}Meine Signatur{% endif %}</h1>
+    <h1>{% if nur_portal %}Meine verschlüsselten Portal-Nachrichten{% else %}{% if abwesenheit_aktiv() %}Meine Abwesenheit &amp; Signatur{% else %}Meine Signatur{% endif %}{% endif %}</h1>
     <a href="/self/hilfe" target="_blank" rel="noopener" class="link" id="hilfe-oben">Hilfe</a>
     <button type="button" class="thema-knopf" id="thema-knopf" aria-label="Hell/Dunkel umschalten"
             title="Hell/Dunkel umschalten">☾</button>
@@ -181,7 +183,7 @@
     Du kannst alles ausprobieren, gespeichert wird nichts.
   </div>
 
-  <div id="inhalt" hidden>
+  <div id="inhalt"{% if nur_portal %} class="nur-portal"{% endif %} hidden>
     {# Notfall-Zugang (Notbetrieb): Einrichten geht nur im Browser — die
        Microsoft-Anmeldung lässt sich in Teams/Outlook nicht einbetten. #}
     <div id="notfall-karte" class="hinweis" hidden>
@@ -390,17 +392,18 @@
       </div>
     </section>
 
-    <!-- ── Portal: eigene Nachrichten (nur, wenn es welche gibt) ── -->
-    <details class="karte" id="portal-karte" style="margin-top:16px" hidden>
-      <summary><h2 style="display:inline">Meine verschlüsselten Portal-Nachrichten</h2> <span class="sub" id="portal-anzahl"></span></summary>
-      <p class="erklaer" style="margin-top:10px">Nachrichten, die der Empfänger über einen Link mit Code gelesen hat oder noch lesen kann.
+    <!-- ── Portal-Nachrichten: eigene Seite (?zeige=portal), nie neben Abwesenheit und Signatur ── -->
+    {% if nur_portal %}
+    <section class="karte" id="portal-karte" hidden>
+      <p class="erklaer">Nachrichten, die der Empfänger über einen Link mit Code gelesen hat oder noch lesen kann.
         Hier siehst du, was aus ihnen geworden ist.</p>
       <p id="portal-leer" class="sub" hidden></p>
       <div id="portal-liste"></div>
-    </details>
+    </section>
+    {% endif %}
   </div>
 
-  <p class="fuss"><a href="/self/hilfe" target="_blank" rel="noopener">Hilfe: Was bedeutet das alles?</a> · <a href="#" id="abmelden">Abmelden</a></p>
+  <p class="fuss">{% if not nur_portal %}<span id="portal-weg" hidden><a href="/self?zeige=portal" target="_blank" rel="noopener">Meine verschlüsselten Portal-Nachrichten</a> · </span>{% endif %}<a href="/self/hilfe" target="_blank" rel="noopener">Hilfe: Was bedeutet das alles?</a> · <a href="#" id="abmelden">Abmelden</a></p>
 </div>
 
 {% if im_teams %}
@@ -460,8 +463,8 @@ function keineSig(text) {
     catch (e) { return false; }
   }
 
-  // Link „Meine verschlüsselten Portal-Nachrichten“ im Add-in „S/MIME-Optionen“: Die Liste steht dann oben und aufgeklappt,
-  // auch wenn sie leer ist.
+  // Link „Meine verschlüsselten Portal-Nachrichten“ im Add-in „S/MIME-Optionen“: Die Seite zeigt dann nur die
+  // Liste, auch wenn sie leer ist.
   var ZEIGE_PORTAL = /[?&]zeige=portal(&|$)/.test(window.location.search);
 
   // Anmeldung nötig (401): im Add-in über den Office-Dialog (die Taskpane darf
@@ -844,18 +847,11 @@ function keineSig(text) {
   // Eigene Portal-Nachrichten. Alle Werte per textContent: Betreff und Adresse stammen aus Mails.
   async function portalLaden() {
     var d;
-    // Ohne den Link aus dem Add-in ist die Karte Beiwerk: Leer oder gestört bleibt sie weg. Mit ihm wird sie gesucht.
     function ohneListe(text) {
       if (!ZEIGE_PORTAL) return;
       el('portal-leer').textContent = text;
       el('portal-leer').hidden = false;
-      portalOeffnen();
-    }
-    function portalOeffnen() {
       el('portal-karte').hidden = false;
-      if (!ZEIGE_PORTAL) return;
-      el('portal-karte').open = true;
-      el('reiter-leiste').before(el('portal-karte'));
     }
     try {
       var r = await api('/api/self/portal');
@@ -864,13 +860,14 @@ function keineSig(text) {
     } catch (e) { ohneListe('Die Liste konnte gerade nicht geladen werden. Lade die Seite neu.'); return; }
     var liste = d.nachrichten || [];
     if (!liste.length) { ohneListe('Du hast noch keine Nachricht über das E-Mail-Portal verschickt.'); return; }
+    // Neben Abwesenheit und Signatur steht nur der Weg zur Liste, und nur, wenn es Nachrichten gibt.
+    if (!ZEIGE_PORTAL) { el('portal-weg').hidden = false; return; }
     function knoten(art, text, klasse) {
       var k = document.createElement(art);
       if (text) k.textContent = text;
       if (klasse) k.className = klasse;
       return k;
     }
-    el('portal-anzahl').textContent = '(' + liste.length + ')';
     el('portal-liste').replaceChildren.apply(el('portal-liste'), liste.map(function (n) {
       var e = knoten('details', '', 'portal-eintrag'), kopf = knoten('summary');
       kopf.appendChild(knoten('strong', n.betreff || '(ohne Betreff)'));
@@ -892,7 +889,7 @@ function keineSig(text) {
       e.appendChild(mehr);
       return e;
     }));
-    portalOeffnen();
+    el('portal-karte').hidden = false;
   }
 
   var REITER = ['abw', 'sig', 'min', 'smime'];
