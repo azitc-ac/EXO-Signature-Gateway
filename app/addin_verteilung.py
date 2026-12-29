@@ -138,6 +138,22 @@ def katalog_gelesen(art: str, version: str, jetzt: datetime | None = None,
         settings_store.force_update({KATALOG_KEY: stand})
 
 
+def durch_postfach_belegt(art: str, jetzt: datetime | None = None) -> None:
+    """Ein Postfach benutzt erstmals die neue Generation des Manifests: Dann liegt sie im Admin Center, auch wenn sie von
+    Hand hochgeladen wurde und Exchange das Nachlesen verweigert. Sonst bliebe die Aufgabe zum Hochladen für immer offen.
+    Ein gelesener Katalogstand mit der Soll-Fassung bleibt, wie er ist (samt Zeitpunkt des Hochladens)."""
+    import abnahme
+    soll = str(abnahme._addin_stand(art).get("version") or "").strip()
+    if not soll or ist_aktuell(str(katalog(art).get("version") or ""), soll):
+        return
+    katalog_gelesen(art, soll, jetzt)
+    stand = dict(settings_store.get(KATALOG_KEY) or {})
+    stand[art] = {**stand[art], "belegt": True}
+    settings_store.force_update({KATALOG_KEY: stand})
+    import aufgaben
+    aufgaben.vergessen()
+
+
 def katalog_gescheitert(art: str, grund: str) -> None:
     """Die Abfrage für dieses Add-in scheiterte. Der letzte Stand bleibt für Prüfungen stehen (eine Drosselung ist kein
     Befund), die Einrichtung zeigt ihn aber nicht mehr als heutigen. Die nächste gelungene Abfrage löscht den Vermerk."""

@@ -1292,7 +1292,7 @@ def _addin_fassung_art(art: str, name: str) -> dict:
             return _punkt(name, OFFEN, f"Im Admin Center ist das Add-in nicht allen zugewiesen, sondern: {an}.",
                           "Admin Center → Einstellungen → Integrierte Apps → Add-in → Benutzer: an alle (Jeder) zuweisen.")
         da, alle = len(lagen.get(av.AKTUELL, [])) + len(gemessen), sum(len(v) for v in lagen.values()) + len(gemessen)
-        return _punkt(name, OK, f"Im Admin Center liegt Fassung {im_katalog} (gelesen {_datum(kat.get('gelesen'))}). "
+        return _punkt(name, OK, f"Im Admin Center liegt Fassung {im_katalog} ({'ein Postfach benutzt sie seit' if kat.get('belegt') else 'gelesen'} {_datum(kat.get('gelesen'))}). "
                                 "Es ist nichts hochzuladen." + (f" In {da} von {alle} Postfächern hat sich das Add-in gemeldet; "
                                 f"Exchange braucht bis zu {av.STUNDEN} Stunden." if alle else ""))
     # Ein Postfach mit der neuen Fassung ist jünger als der gelesene Katalog: Dann ist schon aktualisiert.
@@ -1380,7 +1380,13 @@ def _anlass(stand: dict) -> str:
 
 
 def _addin_fassung() -> dict:
-    return _addin_fassung_art("verfassen", "Verfassen-Add-in aktuell")
+    import addin_umstieg
+    p = _addin_fassung_art("verfassen", "Verfassen-Add-in aktuell")
+    if p["zustand"] == OFFEN and addin_umstieg.gesperrt():
+        import addin_verteilung
+        p["befund"] += (f" „Meine Abwesenheit & Signatur“ folgt danach, spätestens {addin_verteilung.STUNDEN} Stunden später; "
+                        "das Gateway meldet sich.")
+    return p
 
 
 def _addin_bereitgestellt() -> dict:

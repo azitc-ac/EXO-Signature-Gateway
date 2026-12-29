@@ -5,6 +5,13 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.19.0-beta.5 — 2026-12-29 — Neue Add-ins: Banner, wenn etwas hochzuladen ist
+
+- **Banner statt nur einer Aufgabe:** Ist eine neue Fassung von „Signatur einfügen“ hochzuladen, steht das jetzt oben auf jeder Seite, mit dem Weg zum Hochladen. Sobald „Meine Abwesenheit & Signatur“ an der Reihe ist, kommt dafür ein eigenes Banner.
+- **Von Hand hochgeladen:** Der Hinweis zu „Signatur einfügen“ verschwindet, sobald das erste Postfach die neue Fassung benutzt. Bisher blieb er stehen, wenn Microsoft dem Gateway das Nachlesen verweigert.
+
+**Zu tun:** Nichts.
+
 ## v1.19.0-beta.4 — 2026-12-29 — Neue Add-ins: das zweite folgt spätestens 72 Stunden nach dem ersten
 
 - **„Meine Abwesenheit & Signatur“** gibt das Gateway spätestens 72 Stunden nach dem Hochladen von „Signatur einfügen“ frei, früher, wenn alle aktiven Postfächer umgestellt sind. Bisher zählten 4 Tage, und erst ab dem ersten Postfach mit der neuen Fassung.

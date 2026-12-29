@@ -25,6 +25,7 @@ import logging
 from datetime import datetime, timedelta
 
 import addin_laufzeit
+import addin_verteilung
 
 log = logging.getLogger(__name__)
 
@@ -33,7 +34,7 @@ log = logging.getLogger(__name__)
 # Verfassen-Add-in, Knopf-Add-in nur noch für Abwesenheit und Signaturwahl.
 MANIFEST_GENERATION = 2
 
-FRIST = timedelta(hours=72)          # Verteilung laut Microsoft, ab dem Hochladen
+FRIST = addin_verteilung.FENSTER      # Verteilung laut Microsoft, ab dem Hochladen
 
 AUS, BEREIT, WARTET, FREI = "aus", "bereit", "wartet", "frei"
 
@@ -99,7 +100,7 @@ def lage(jetzt: datetime | None = None) -> dict:
     if z["gemeldet"] and not z["ohne"]:
         grund = f"alle {z['aktiv']} aktiven Postfächer nutzen das neue Verfassen-Add-in"
     elif erste and jetzt - ab >= FRIST:
-        grund = "72 Stunden seit dem Hochladen des neuen Verfassen-Add-ins"
+        grund = f"{addin_verteilung.STUNDEN} Stunden seit dem Hochladen des neuen Verfassen-Add-ins"
     if grund:
         if _festhalten(gen, grund, jetzt):
             log.info("Umstieg der Add-ins: Knopf-Add-in freigegeben — %s", grund)

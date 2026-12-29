@@ -245,3 +245,52 @@ def test_abnahme_meldet_nur_wenn_nichts_ankommt(anlage, monkeypatch):
     _melden(B, 2)
     p = abnahme._addin_umstieg()
     assert p["zustand"] == abnahme.OK and "1 von 2" in p["befund"]
+
+
+@pytest.fixture
+def hinweise(anlage, monkeypatch):
+    """Banner zum Hochladen, in der Reihenfolge des Kunden: [Kennung der Aufgabe]. Exchange verweigert das Nachlesen."""
+    import abnahme
+    import aufgaben
+    import gesundheit_store
+    import health_check
+    anlage["_ADDIN_MANIFEST_STAND"] = {"version": "1.17.18"}
+    anlage["_ADDIN_KATALOG"]["knopf"] = {"version": "1.17.18", "gesehen": "2026-01-01T00:00:00Z"}
+    monkeypatch.setattr(aufgaben, "_eingerichtet", lambda: True)
+    monkeypatch.setattr(aufgaben, "AUFGABEN", tuple(a for a in aufgaben.AUFGABEN if a.kennung in ("addin-fassung", "addin-knopf-fassung")))
+    monkeypatch.setattr(aufgaben, "_update_aufgabe", lambda: None)
+    monkeypatch.setattr(gesundheit_store, "alle", lambda: {})
+    monkeypatch.setattr(health_check, "_addin_soll", lambda: [
+        {"art": "verfassen", "version": "1.19.0"}, {"art": "knopf", "version": "1.19.0" if um.knopf_generation() == 2 else "1.17.18"}])
+    for art in ("verfassen", "knopf"):
+        verteilung.katalog_gescheitert(art, "403 Forbidden")
+
+    def lesen():
+        aufgaben.vergessen()
+        return {a["kennung"]: a["befund"] for a in aufgaben.offene() if a["banner"]}
+    yield lesen
+    aufgaben.vergessen()
+
+
+def test_banner_fuehren_von_hand_durch_beide_schritte(anlage, hinweise):
+    _melden(A, 1), _melden(B, 1)
+    h = hinweise()
+    assert list(h) == ["addin-fassung"] and "folgt danach, spätestens 72 Stunden später" in h["addin-fassung"]
+    _melden(A, 2, T0 + timedelta(hours=1))                        # von Hand hochgeladen, das erste Postfach hat sie
+    assert hinweise() == {}, "der Hinweis zum Hochladen blieb stehen"
+    _melden(B, 2, T0 + timedelta(hours=2))
+    assert list(hinweise()) == ["addin-knopf-fassung"], "Schritt 2 kommt von selbst"
+
+
+def test_spaetere_neue_fassung_meldet_sich_wieder(anlage, hinweise, monkeypatch):
+    import health_check
+    _melden(A, 2), _melden(B, 2)
+    assert "addin-fassung" not in hinweise()
+    monkeypatch.setattr(health_check, "_addin_soll", lambda: [{"art": "verfassen", "version": "1.20.0"}])
+    assert "addin-fassung" in hinweise()
+
+
+def test_bekanntes_hochladen_bleibt_der_beginn(anlage):
+    _katalog_neu(anlage)
+    _melden(A, 2, T0 + timedelta(hours=30))
+    assert verteilung.katalog("verfassen")["gesehen"] == verteilung._iso(T0)

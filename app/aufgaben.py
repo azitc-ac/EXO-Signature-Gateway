@@ -151,8 +151,8 @@ AUFGABEN: tuple[Aufgabe, ...] = (
             abnahme._castle_ohne_freigabe, "/settings/smime#aussteller-freigaben"),
     # Manifest des Verfassen-Add-ins geändert (interne Signatur, geteilte
     # Postfächer) — jede Installation muss es im Admin Center neu bestätigen.
-    Aufgabe("addin-fassung", "Verfassen-Add-in im Admin Center aktualisieren",
-            abnahme._addin_fassung, "/setup#addin-verfassen", seit="1.11.56"),
+    Aufgabe("addin-fassung", "Neue Fassung des Add-ins „Signatur einfügen“ hochladen",
+            abnahme._addin_fassung, "/setup#addin-hochladen", seit="1.11.56", link_text="Hochladen", banner=True),
     # Der Modus braucht ein Recht, das der App fehlt (etwa nach dem Wechsel auf Graph++).
     Aufgabe("rechte-fehlen", "Fehlende Berechtigungen der Gateway-App erteilen",
             abnahme._rechte_fehlen, "/setup#step-4", seit="1.17.82"),
@@ -168,8 +168,8 @@ AUFGABEN: tuple[Aufgabe, ...] = (
     Aufgabe("addin-umstieg", "Umstellung der Add-ins prüfen",
             abnahme._addin_umstieg, "/setup#addin-knopf", seit="1.19.0-beta.2"),
     # Gleiches für das Knopf-Add-in — bis v1.12.85 nur als Warnung je Postfach.
-    Aufgabe("addin-knopf-fassung", "Knopf-Add-in im Admin Center aktualisieren",
-            abnahme._addin_knopf_fassung, "/setup#addin-knopf", seit="1.12.85"),
+    Aufgabe("addin-knopf-fassung", "Neue Fassung des Add-ins „Meine Abwesenheit & Signatur“ hochladen",
+            abnahme._addin_knopf_fassung, "/setup#addin-hochladen", seit="1.12.85", link_text="Hochladen", banner=True),
     # Add-in „S/MIME-Optionen“: neue Fassung (Fassung 1.1.0.0: Ereignisse, Symbole, Name) — wie die anderen
     # Event-Add-ins bis zur Zustimmung im Admin Center gesperrt.
     Aufgabe("addin-senden-fassung", "Add-in „S/MIME-Optionen“ im Admin Center aktualisieren",
@@ -312,7 +312,9 @@ def offene() -> list[dict]:
                 laeuft = False
             liste.append({"kennung": a.kennung, "titel": a.titel, "laeuft": laeuft,
                           "befund": p.get("befund", ""), "zu_tun": p.get("zu_tun", ""),
-                          "link": a.link, "link_text": a.link_text, "banner": a.banner, "dringend": a.dringend, "seit": a.seit,
+                          "link": a.link, "link_text": a.link_text, 
+                          # „Unbekannt“ (noch nicht geprüft) ist kein Anlass für ein Banner ohne Dringlichkeit.
+                          "banner": a.banner and p["zustand"] == abnahme.OFFEN, "dringend": a.dringend, "seit": a.seit,
                           # Wiederkehrende Aufgaben (neue Add-in-Fassung) nennen ihren
                           # tatsächlichen Anlass statt „seit v…“, das wie die Ursache wirkt.
                           "anlass": p.get("anlass", ""),

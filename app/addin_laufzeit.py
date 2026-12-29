@@ -330,6 +330,7 @@ def gesehen(adresse: str, client: str, js, jetzt: datetime | None = None,
     heute = jetzt.date().isoformat()
     gen = _zahl(gen, 99) or 1
     start_ms = _zahl(start_ms, 600_000)
+    erste_meldung = False
     with _verbinden() as con:
         alt = con.execute("SELECT js, gateway, zuletzt, gen, start_ms FROM laufzeit WHERE postfach=? AND client=?",
                           (pf, client)).fetchone()
@@ -361,7 +362,8 @@ def gesehen(adresse: str, client: str, js, jetzt: datetime | None = None,
                 "zuletzt=excluded.zuletzt, gen=excluded.gen, start_ms=COALESCE(excluded.start_ms, start_ms), ip=excluded.ip",
                 (pf, client, js, gw, jetzt.isoformat(), gen, start_ms, str(ip or "")[:45]))
             if gen > 1 and not client.endswith(SENDEN):
-                con.execute("INSERT OR IGNORE INTO generation_erste (gen, erste) VALUES (?,?)", (gen, jetzt.isoformat()))
+                erste_meldung = con.execute("INSERT OR IGNORE INTO generation_erste (gen, erste) VALUES (?,?)",
+                                            (gen, jetzt.isoformat())).rowcount > 0
             con.execute("DELETE FROM nicht_gemessen WHERE postfach=?", (pf,))
             _pflegen(con, jetzt)
             con.execute("COMMIT")
@@ -371,6 +373,9 @@ def gesehen(adresse: str, client: str, js, jetzt: datetime | None = None,
             except sqlite3.Error:
                 pass
             raise
+    if erste_meldung:
+        import addin_verteilung
+        addin_verteilung.durch_postfach_belegt("verfassen", jetzt)
     return True
 
 
