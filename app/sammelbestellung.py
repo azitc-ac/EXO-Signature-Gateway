@@ -17,6 +17,7 @@ würde passieren?" — und zwar bevor Geld fliesst. Das ist kein Beiwerk:
   Bezug gesperrt, scheitern alle Bestellungen gleichermassen — das einmal zu
   sagen ist brauchbarer als hundertmal.
 """
+import asyncio
 import logging
 import threading
 
@@ -669,8 +670,8 @@ async def _eine_bestellung(adresse: str, provider_id: str,
                 return {"email": adresse, "ok": False,
                         "grund": f"Der Postfachinhaber hat am {settings_store.ortsdatum(n['am'])} {n.get('art', 'abgelehnt')}. Neu fragen "
                                  "kannst du ihn auf der S/MIME-Seite beim Postfach."}
-            einwilligung.anfrage_senden(adresse, provider_id, ca_terms_accepted_at,
-                                        von=(_lauf or {}).get("gestartet_von", ""))
+            await asyncio.to_thread(einwilligung.anfrage_senden, adresse, provider_id, ca_terms_accepted_at,
+                                    von=(_lauf or {}).get("gestartet_von", ""))
             return {"email": adresse, "ok": False, "angefragt": True,
                     "grund": "Zustimmung beim Postfachinhaber angefragt — bestellt wird nach seiner Zustimmung."}
         text = str(exc)

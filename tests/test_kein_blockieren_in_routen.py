@@ -22,6 +22,9 @@ from pathlib import Path
 
 APP = Path(__file__).parent.parent / "app"
 ROUTEN = sorted((APP / "webui/routen").glob("*.py")) + [APP / "webui/app.py"]
+# Ein `await` auf eine async-Funktion aus app/ läuft in derselben Loop weiter: Netzaufrufe sind deshalb in allen Modulen
+# verboten. Nicht der SMTP-Listener: Seine Arbeiter haben eigene Loops und nehmen je Verbindung eine Mail an.
+OHNE_NETZPRUEFUNG = {"handler.py"}
 
 VERBOTEN = {
     "subprocess": {"run", "check_output", "check_call", "call", "Popen"},
@@ -30,6 +33,12 @@ VERBOTEN = {
     "httpx": {"Client", "get", "post", "put", "delete", "patch", "request", "stream"},
     "requests": {"get", "post", "put", "delete", "patch", "request", "Session"},
     "urllib.request": {"urlopen"},
+    # Fragt schon beim Anlegen im Netz nach der Anmeldeadresse; ohne Microsoft dauert das viele Sekunden.
+    "msal": {"ConfidentialClientApplication", "PublicClientApplication"},
+    "socket": {"create_connection", "getaddrinfo", "gethostbyname"},
+    "dns.resolver": {"resolve"},
+    # Methoden, unter einem Modulnamen weitergereicht: Die Auflösung sieht nicht hinein, sie fragen GitHub.
+    "updater": {"check_update", "list_release_tags", "ziele", "request_update"},
 }
 
 # Begründete Ausnahmen, genau je Funktion (nie je Modul, nie pauschal). Eine Ausnahme gilt nur,
@@ -119,10 +128,10 @@ def _blockierende_funktionen(ausnahmen: dict | None = None) -> set[str]:
         blockiert |= neu
 
 
-def treffer() -> list[str]:
+def treffer(dateien=None) -> list[str]:
     blockiert = _blockierende_funktionen()
     aus = []
-    for pfad in ROUTEN:
+    for pfad in dateien or ROUTEN:
         baum = ast.parse(pfad.read_text(encoding="utf-8"))
         modul = _modulname(pfad)
         mod_importe = _importe(baum)
@@ -141,6 +150,14 @@ def test_kein_blockierender_aufruf_in_async_handlern():
     gefunden = treffer()
     assert not gefunden, ("Blockiert die Event-Loop der Oberfläche — über "
                           "asyncio.to_thread aufrufen:\n  " + "\n  ".join(gefunden))
+
+
+def test_kein_netzaufruf_in_async_funktionen_aller_module(monkeypatch):
+    """Etwa das Token für Key Vault: async-Funktion, darin ein synchroner Abruf. Ohne Microsoft stand die Oberfläche."""
+    import sys
+    monkeypatch.setattr(sys.modules[__name__], "VERBOTEN", {k: v for k, v in VERBOTEN.items() if k not in ("time", "subprocess")})
+    gefunden = treffer([p for p in sorted(APP.rglob("*.py")) if p.relative_to(APP).as_posix() not in OHNE_NETZPRUEFUNG])
+    assert not gefunden, "Netzaufruf in der Loop — über asyncio.to_thread aufrufen:\n  " + "\n  ".join(gefunden)
 
 
 def test_netz_faengt_direkt_und_ueber_hilfsfunktion(tmp_path, monkeypatch):

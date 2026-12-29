@@ -10,6 +10,8 @@ sichtbar an einen Ort und nicht verstreut zwischen Fachlogik.
 """
 from __future__ import annotations
 
+import asyncio
+
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import (HTMLResponse, JSONResponse, PlainTextResponse,
                                RedirectResponse, StreamingResponse)
@@ -165,7 +167,7 @@ async def api_update_check(channel: str = "", user: str = Depends(_require_admin
     Ohne Angabe gilt der eingestellte Kanal (UPDATE_CHANNEL)."""
     import update_stand
     import updater
-    ergebnis = updater.check_update(channel or _kanal(), config.VERSION)
+    ergebnis = await asyncio.to_thread(updater.check_update, channel or _kanal(), config.VERSION)
     update_stand.merken(ergebnis)      # für die Aufgabe „Update auf v… verfügbar“
     return JSONResponse(ergebnis)
 
@@ -173,7 +175,7 @@ async def api_update_check(channel: str = "", user: str = Depends(_require_admin
 async def api_update_releases(user: str = Depends(_require_admin)):
     """Wählbare Zielversionen im Kanal Stabil: neuere, und von einer Beta zurück auf die letzte stabile."""
     import updater
-    return JSONResponse({"releases": updater.ziele(config.VERSION)})
+    return JSONResponse({"releases": await asyncio.to_thread(updater.ziele, config.VERSION)})
 
 @router.post("/api/system/update")
 async def api_system_update(request: Request, user: str = Depends(_require_admin)):
@@ -186,7 +188,7 @@ async def api_system_update(request: Request, user: str = Depends(_require_admin
         pass
     channel = body.get("channel") or _kanal()
     target_version = (body.get("target_version") or "").strip() or None
-    result = updater.request_update(user, config.VERSION, channel=channel, target_version=target_version)
+    result = await asyncio.to_thread(updater.request_update, user, config.VERSION, channel=channel, target_version=target_version)
     if not result["ok"]:
         return JSONResponse(result, status_code=409)
     log.info("Update requested by %s (channel: %s, current version: %s, target: %s)",

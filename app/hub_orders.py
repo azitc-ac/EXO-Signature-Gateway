@@ -334,7 +334,7 @@ async def _abholen(meta: dict) -> int:
             log.info("hub_orders: Zertifikat für %s importiert (Order %s, Slot %s)",
                      email, order_id, info.get("slot_id"))
             _remove(order_id)
-            _notify_issued(email, meta.get("provider", ""), info, order_id)
+            await asyncio.to_thread(_notify_issued, email, meta.get("provider", ""), info, order_id)
             return 1
         except Exception as exc:
             log.error("hub_orders: Import für %s fehlgeschlagen: %s", email, exc)
@@ -343,7 +343,7 @@ async def _abholen(meta: dict) -> int:
                     order_id, email, res.get("note", ""))
         _remove(order_id)
         _ende_merken(email, "abgelehnt", res.get("note", "") or "von der Zertifizierungsstelle abgelehnt")
-        _notify_rejected(email, meta.get("provider", ""), res.get("note", ""))
+        await asyncio.to_thread(_notify_rejected, email, meta.get("provider", ""), res.get("note", ""))
         return 1
     elif status == "storniert":
         # Am Hub storniert (anderes Gateway derselben Anbindung, Betreiber):

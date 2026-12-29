@@ -8,6 +8,7 @@ Key naming: smime-{email with @→-at-, .→-, _→-}[:127]
 Required role: "Key Vault Crypto Officer" on the vault (superset of Crypto User; needed for key import).
 """
 
+import asyncio
 import base64
 import logging
 import re
@@ -65,7 +66,7 @@ async def _get_kv_token(kv_url: str | None = None) -> str | None:
     """Acquire an access token for Key Vault using the MSAL app."""
     try:
         import graph_client
-        result = graph_client.app_token_ergebnis(["https://vault.azure.net/.default"])
+        result = await asyncio.to_thread(graph_client.app_token_ergebnis, ["https://vault.azure.net/.default"])
         if not result:
             log.warning("keyvault: MSAL app not configured — cannot acquire KV token")
             return None
@@ -467,7 +468,7 @@ async def _get_arm_token() -> str | None:
     """Acquire an ARM management token."""
     try:
         import graph_client
-        result = graph_client.app_token_ergebnis(["https://management.azure.com/.default"])
+        result = await asyncio.to_thread(graph_client.app_token_ergebnis, ["https://management.azure.com/.default"])
         if not result:
             return None
         if "access_token" in result:

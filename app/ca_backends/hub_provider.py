@@ -6,6 +6,7 @@ holt das fertige Zertifikat per Polling ab (hub_orders). Anbieter, Label,
 Beschreibung und Preis kommen dynamisch aus hub_catalog — neue Anbieter
 oder Preisänderungen brauchen kein Gateway-Release.
 """
+import asyncio
 import re
 import logging
 from html import escape as _esc
@@ -218,7 +219,8 @@ class HubProviderBackend(CABackend):
             import notification
             if self.pruefweg():
                 import ca_mails
-                notification.send_user_cert_verification_pending(email, self.get_ca_name(), ca_mails.fasst_zusammen(self))
+                await asyncio.to_thread(notification.send_user_cert_verification_pending, email, self.get_ca_name(),
+                                        ca_mails.fasst_zusammen(self))
         except Exception as exc:
             log.warning("Hub-Backend: Vorab-Hinweis an %s fehlgeschlagen: %s", email, exc)
         log.info("Hub-Backend %s: Order %s für %s eingereicht — Zertifikat wird "

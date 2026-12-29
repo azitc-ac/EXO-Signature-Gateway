@@ -658,7 +658,7 @@ async def _zertifikat_uebernehmen(order: dict, cert_pem, email: str, fid: str) -
     # Success notification to admin
     if settings_store.get("NOTIFY_CERT_RENEWAL") is not False:
         import notification
-        notification.send_cert_renewal_success(email, info)
+        await asyncio.to_thread(notification.send_cert_renewal_success, email, info)
 
     if order.get("token_part1"):
         import ca_mails

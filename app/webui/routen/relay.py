@@ -15,6 +15,8 @@ mit dem Betrieb, führt Zähler und gehört nicht in eine Datei, die bei jeder
 """
 from __future__ import annotations
 
+import asyncio
+
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -89,7 +91,7 @@ async def api_relay_liste(namen: int = 0, user: str = Depends(_require_admin)):
         "tenant_routen": domain_routing.tenant_routen(),
         "extern_route": domain_routing.extern_ziel(),
         "direkt": direktversand.einstellungen(),
-        "direkt_status": direktversand.status(),
+        "direkt_status": await asyncio.to_thread(direktversand.status),
         "dkim": dkim_signatur.liste(),
         "per_recipient": settings_store.get("PER_RECIPIENT_ROUTING") is True,
         "mailuser": exo_mailusers.stand(),

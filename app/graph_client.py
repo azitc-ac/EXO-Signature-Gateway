@@ -248,6 +248,20 @@ def _msal_app(cid: str, tenant: str, nachweis, cache=None):
         client_credential=nachweis, **kw)
 
 
+def _msal_von(entry: dict):
+    """Die MSAL-Anmeldung eines Pool-Eintrags, beim ersten Token angelegt.
+
+    ⚠️ MSAL fragt schon beim Anlegen im Netz nach der Anmeldeadresse. Deshalb nie im Aufbau des Pools und nie unter
+    `_pool_lock`: Ist Microsoft nicht erreichbar, scheitert das erst nach vielen Sekunden, der Pool bliebe leer, und jede
+    Abfrage finge von vorn an. `/health` liest den Pool in der Ereignisschleife der Oberfläche und hielt sie so ganz an."""
+    if entry.get("msal") is None:
+        app = _msal_app(entry["client_id"], entry["tenant"], entry["beleg"])
+        with _pool_lock:
+            if entry.get("msal") is None:              # ein anderer Thread kann schneller gewesen sein; EIN Token-Cache
+                entry["msal"] = app
+    return entry["msal"]
+
+
 def _roher_pool() -> list[dict]:
     """APP_POOL oder, ohne Pool, die Haupt-App. Einträge {client_id, label,
     client_secret?} — das Secret fehlt bei allem, was seit v1.10.80 angelegt wurde."""
@@ -281,7 +295,8 @@ def _rebuild_pool_if_needed() -> None:
         new_entries.append({
             "client_id": cid,
             "label": entry.get("label", f"App {len(new_entries) + 1}"),
-            "msal": _msal_app(cid, tenant, zert or csec),
+            "msal": None,                              # _msal_von
+            "beleg": zert or csec,
             "nachweis": "zertifikat" if zert else "secret",
             "secret": csec,
             "tenant": tenant,
@@ -389,9 +404,9 @@ def _acquire_token() -> str | None:
         _last_used_client_id = entry["client_id"]
         _record_call(entry["client_id"])
     # acquire_token_for_client sucht seit MSAL 1.23 selbst im Cache (cache_token).
-    result = token_holen(entry["msal"], _SCOPES)
+    result = token_holen(_msal_von(entry), _SCOPES)
     if "access_token" not in result and _auf_secret_zurueckfallen(entry, result):
-        result = token_holen(entry["msal"], _SCOPES)
+        result = token_holen(_msal_von(entry), _SCOPES)
     if "access_token" in result:
         log.debug("Graph token acquired from pool entry '%s'", entry["label"])
         _app_fehlt.discard(entry["client_id"])
@@ -463,9 +478,9 @@ def _auf_secret_zurueckfallen(entry: dict, result: dict) -> bool:
         log.warning("Graph: Zertifikat an '%s' nicht hinterlegt — Secret genutzt. "
                     "Einrichtung → Entra App-Registrierung → Erneut anmelden hinterlegt es.",
                     entry["label"])
+    app = _msal_app(entry["client_id"], entry["tenant"], entry["secret"])      # Netz, deshalb vor der Sperre
     with _pool_lock:
-        entry["msal"] = _msal_app(entry["client_id"], entry["tenant"], entry["secret"])
-        entry["nachweis"] = "secret"
+        entry.update(msal=app, nachweis="secret", beleg=entry["secret"])
     return True
 
 
@@ -505,6 +520,8 @@ def cache_token(scopes: list[str] | None = None) -> str | None:
     with _pool_lock:
         eintraege = list(_pool_entries)
     for e in eintraege:
+        if e.get("msal") is None:
+            continue                                        # noch nie ein Token geholt
         try:
             cache = e["msal"].token_cache
             for at in cache.search(msal.TokenCache.CredentialType.ACCESS_TOKEN, target=ziel):
@@ -538,9 +555,9 @@ def app_token_ergebnis(scopes: list[str]) -> dict | None:
         free = [e for e in _pool_entries if now >= _throttled_until.get(e["client_id"], 0)]
         entry = free[0] if free else _pool_entries[0]
     # acquire_token_for_client sucht seit MSAL 1.23 selbst im Cache (cache_token).
-    result = token_holen(entry["msal"], scopes)
+    result = token_holen(_msal_von(entry), scopes)
     if "access_token" not in result and _auf_secret_zurueckfallen(entry, result):
-        result = token_holen(entry["msal"], scopes)
+        result = token_holen(_msal_von(entry), scopes)
     return result
 
 

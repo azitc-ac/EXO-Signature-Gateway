@@ -5,6 +5,13 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.19.0-beta.12 — 2026-12-29 — Oberfläche bleibt bedienbar, wenn Microsoft nicht erreichbar ist
+
+- **Behoben: War Microsoft nicht erreichbar, blieb die Weboberfläche minutenlang stehen.** Das betraf Gateways, die seit dem letzten Start noch keine Verbindung zu Microsoft hatten, etwa nach einem Neustart während einer Störung. Schon die Zustandsabfrage `/health` versuchte dann jedes Mal, die Anmeldung bei Microsoft aufzubauen, und hielt dabei alle anderen Seiten an. Jetzt geschieht das nur noch dort, wo wirklich ein Token gebraucht wird, und blockiert keine andere Abfrage.
+- Dasselbe gilt jetzt für die Suche nach Updates, wenn GitHub nicht antwortet, und für die Verbindung zu Key Vault.
+
+**Zu tun:** Nichts.
+
 ## v1.19.0-beta.11 — 2026-12-29 — Firmenlogo in Mails in der richtigen Größe
 
 - **Behoben: Das Firmenlogo erschien im klassischen Outlook in voller Pixelgröße** und füllte bei großen Bildern das ganze Fenster. Betroffen waren die Mails an die Administration und die Mails des E-Mail-Portals an Empfänger. Jetzt steht es dort höchstens 48 beziehungsweise 52 Pixel hoch, der Firmenname daneben oder darunter. Ein kleineres Bild musst du dafür nicht hochladen.
