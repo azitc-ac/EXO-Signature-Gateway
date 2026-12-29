@@ -7,8 +7,12 @@ Knopf-Manifest erst heraus, wenn das Verfassen-Add-in angekommen ist:
 
   bereit   Das neue Verfassen-Manifest liegt bereit, im Admin Center steht noch das alte.
   wartet   Es ist dort eingespielt, aber nicht jedes aktive Postfach meldet sich mit der neuen Generation.
-  frei     Alle aktiven Postfächer sind umgestellt, oder die erste Meldung liegt FRIST_TAGE zurück, oder ein
-           Administrator hat freigegeben. Wird festgehalten: einmal frei, bleibt frei.
+  frei     Alle aktiven Postfächer sind umgestellt, oder das Hochladen liegt 72 Stunden zurück (so lange verteilt
+           Exchange höchstens), oder ein Administrator hat freigegeben. Wird festgehalten: einmal frei, bleibt frei.
+
+Den Zeitpunkt des Hochladens kennt das Gateway, wenn es selbst hochgeladen oder die Fassung im Admin Center gelesen hat.
+Wurde von Hand hochgeladen und verweigert Exchange das Nachlesen, zählt die erste Meldung eines Postfachs mit der neuen
+Fassung. Meldet sich keins, bleibt es bei „wartet“: Dann ist das Verfassen-Add-in vermutlich nirgends angekommen.
 
 „Aktiv“ heißt: in den letzten 14 Tagen gemeldet (addin_laufzeit). Der Zustand liegt neben dieser Messung in derselben
 Datenbank, nicht in settings.json: Er ist abgeleitet, kein Einstellwert.
@@ -29,7 +33,7 @@ log = logging.getLogger(__name__)
 # Verfassen-Add-in, Knopf-Add-in nur noch für Abwesenheit und Signaturwahl.
 MANIFEST_GENERATION = 2
 
-FRIST_TAGE = 4          # 72 Stunden Verteilung laut Microsoft und ein Tag Puffer
+FRIST = timedelta(hours=72)          # Verteilung laut Microsoft, ab dem Hochladen
 
 AUS, BEREIT, WARTET, FREI = "aus", "bereit", "wartet", "frei"
 
@@ -64,6 +68,12 @@ def _katalog_stand() -> bool | None:
     return av.ist_aktuell(ist, soll) if soll and ist else None
 
 
+def _hochgeladen() -> datetime | None:
+    """Seit wann steht die neue Fassung des Verfassen-Add-ins im Admin Center? None = unbekannt."""
+    import addin_verteilung as av
+    return av._zeit(av.katalog("verfassen").get("gesehen") or "") if _katalog_stand() else None
+
+
 def lage(jetzt: datetime | None = None) -> dict:
     """{zustand, aktiv, umgestellt, gemeldet, ohne, frist, seit, grund, wer}. Setzt die Freigabe, sobald ihr erstes
     Ereignis eingetreten ist."""
@@ -84,17 +94,18 @@ def lage(jetzt: datetime | None = None) -> dict:
         # Nicht festgehalten: Taucht doch noch ein älteres auf, gilt die Reihenfolge.
         return {**aus, "zustand": FREI, "grund": "kein älteres Verfassen-Add-in im Einsatz"}
     erste = datetime.fromisoformat(z["erste"]) if z["erste"] else None
+    ab = min((t for t in (erste, _hochgeladen()) if t), default=None)
     grund = ""
     if z["gemeldet"] and not z["ohne"]:
         grund = f"alle {z['aktiv']} aktiven Postfächer nutzen das neue Verfassen-Add-in"
-    elif erste and jetzt - erste >= timedelta(days=FRIST_TAGE):
-        grund = f"{FRIST_TAGE} Tage seit der ersten Meldung des neuen Verfassen-Add-ins"
+    elif erste and jetzt - ab >= FRIST:
+        grund = "72 Stunden seit dem Hochladen des neuen Verfassen-Add-ins"
     if grund:
         if _festhalten(gen, grund, jetzt):
             log.info("Umstieg der Add-ins: Knopf-Add-in freigegeben — %s", grund)
         return {**aus, "zustand": FREI, "seit": jetzt.isoformat(), "grund": grund}
     if erste:
-        aus["frist"] = (erste + timedelta(days=FRIST_TAGE)).isoformat()
+        aus["frist"] = (ab + FRIST).isoformat()
     return {**aus, "zustand": WARTET if z["gemeldet"] or katalog else BEREIT}
 
 

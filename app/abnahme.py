@@ -1521,7 +1521,7 @@ def _addin_umstieg() -> dict:
     if st["zustand"] == um.BEREIT:
         return _punkt(name, OK, "Zuerst das Verfassen-Add-in aktualisieren (eigene Aufgabe), das Knopf-Add-in folgt danach.")
     seit = av._zeit(av.katalog("verfassen").get("gesehen") or "")
-    if seit and av._jetzt() - seit < um.timedelta(days=um.FRIST_TAGE):
+    if seit and av._jetzt() - seit < um.FRIST:
         return _punkt(name, OK, "Das neue Verfassen-Add-in wird verteilt; das dauert bis zu 3 Tage.")
     return _punkt(name, OFFEN, "Das neue Verfassen-Add-in ist bei keinem Postfach angekommen.",
                   "Admin Center → Integrierte Apps: Ist das Verfassen-Add-in bereitgestellt und bestätigt?")

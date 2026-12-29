@@ -54,7 +54,7 @@ def test_ablauf_bis_alle_umgestellt_sind(anlage):
     st = um.lage(T0 + timedelta(hours=6))
     assert (st["zustand"], st["umgestellt"], st["aktiv"]) == (um.WARTET, 1, 2)
     assert [o["adresse"] for o in st["ohne"]] == [B]
-    assert st["frist"] == (T0 + timedelta(hours=5, days=4)).isoformat()
+    assert st["frist"] == (T0 + timedelta(hours=72)).isoformat()
     _melden(B, 2, T0 + timedelta(hours=7))
     assert um.lage(T0 + timedelta(hours=8))["zustand"] == um.FREI and um.knopf_generation() == 2
 
@@ -65,14 +65,30 @@ def test_liste_nennt_adressen_statt_schluessel(anlage):
     assert [o["adresse"] for o in um.lage(T0)["ohne"]] == [A]
 
 
-def test_frist_zaehlt_ab_der_ersten_meldung(anlage):
+def test_frist_endet_72_stunden_nach_dem_hochladen(anlage):
     _melden(A, 1), _melden(B, 1)
+    _katalog_neu(anlage)                                          # hochgeladen um T0
+    _melden(A, 2, T0 + timedelta(hours=30))                       # die spätere erste Meldung verlängert nichts
+    ende = T0 + timedelta(hours=72)
+    assert um.lage(ende - timedelta(seconds=1))["zustand"] == um.WARTET
+    assert um.lage(ende - timedelta(seconds=1))["frist"] == ende.isoformat()
+    assert um.lage(ende)["zustand"] == um.FREI
+
+
+def test_frist_ab_der_ersten_meldung_wenn_das_hochladen_unbekannt_ist(anlage):
+    """Von Hand hochgeladen, Exchange verweigert das Nachlesen: Im gemerkten Katalog steht noch die alte Fassung."""
+    _melden(A, 1), _melden(B, 1)
+    _melden(A, 2, T0 + timedelta(hours=30))
+    _melden(A, 2, T0 + timedelta(hours=60))                       # spätere Meldung verschiebt die Frist nicht
+    ende = T0 + timedelta(hours=102)
+    assert um.lage(ende - timedelta(seconds=1))["zustand"] == um.WARTET
+    assert um.lage(ende)["zustand"] == um.FREI
+
+
+def test_ohne_eine_einzige_meldung_bleibt_es_zurueckgehalten(anlage):
+    _melden(A, 1, T0 + timedelta(hours=100))
     _katalog_neu(anlage)
-    _melden(A, 2, T0 + timedelta(days=1))
-    _melden(A, 2, T0 + timedelta(days=4))                         # spätere Meldung verschiebt die Frist nicht
-    knapp = T0 + timedelta(days=5)
-    assert um.lage(knapp - timedelta(seconds=1))["zustand"] == um.WARTET
-    assert um.lage(knapp)["zustand"] == um.FREI
+    assert um.lage(T0 + timedelta(hours=100))["zustand"] == um.WARTET
 
 
 def test_einmal_frei_bleibt_frei(anlage):
@@ -222,9 +238,9 @@ def test_abnahme_meldet_nur_wenn_nichts_ankommt(anlage, monkeypatch):
     _melden(A, 1)
     assert abnahme._addin_umstieg()["zustand"] == abnahme.OK                      # Schritt 1 hat seine eigene Aufgabe
     _katalog_neu(anlage)
-    monkeypatch.setattr(verteilung, "_jetzt", lambda: T0 + timedelta(days=3))
+    monkeypatch.setattr(verteilung, "_jetzt", lambda: T0 + timedelta(hours=71))
     assert abnahme._addin_umstieg()["zustand"] == abnahme.OK
-    monkeypatch.setattr(verteilung, "_jetzt", lambda: T0 + timedelta(days=4))
+    monkeypatch.setattr(verteilung, "_jetzt", lambda: T0 + timedelta(hours=72))
     assert abnahme._addin_umstieg()["zustand"] == abnahme.OFFEN
     _melden(B, 2)
     p = abnahme._addin_umstieg()

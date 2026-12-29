@@ -5,6 +5,13 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.19.0-beta.4 — 2026-12-29 — Neue Add-ins: das zweite folgt spätestens 72 Stunden nach dem ersten
+
+- **„Meine Abwesenheit & Signatur“** gibt das Gateway spätestens 72 Stunden nach dem Hochladen von „Signatur einfügen“ frei, früher, wenn alle aktiven Postfächer umgestellt sind. Bisher zählten 4 Tage, und erst ab dem ersten Postfach mit der neuen Fassung.
+- Hast du „Signatur einfügen“ von Hand hochgeladen und Microsoft verweigert dem Gateway das Nachlesen, zählen die 72 Stunden ab dem ersten Postfach, das die neue Fassung benutzt.
+
+**Zu tun:** Nichts.
+
 ## v1.19.0-beta.3 — 2026-12-29 — Eigene Seite für Portal-Nachrichten
 
 - **„Meine verschlüsselten Portal-Nachrichten“** ist jetzt eine eigene Seite und zeigt nur diese Nachrichten. Bisher stand die Liste bei Abwesenheit und Signatur. Dorthin führt der Link im Add-in „S/MIME-Optionen“; unter „Meine Abwesenheit & Signatur“ steht er in der Fußzeile, sobald es Nachrichten gibt.
