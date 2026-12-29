@@ -141,6 +141,10 @@ def _mime_bauen(to: str, subject: str, html: str, reply_to: str, sender: str,
     m.add_alternative(html, subtype="html", charset="utf-8")
     for a in attachments or []:
         haupt, _, unter = (a.get("type") or "application/octet-stream").partition("/")
+        if a.get("cid"):
+            m.get_body(("html",)).add_related(base64.b64decode(a["data"]), maintype=haupt, subtype=unter, cid=f"<{a['cid']}>",
+                                              filename=a["name"], disposition="inline")
+            continue
         m.add_attachment(base64.b64decode(a["data"]), maintype=haupt,
                          subtype=unter or "octet-stream", filename=a["name"])
     return m.as_bytes()
@@ -210,6 +214,7 @@ def _graph_send(to: str, subject: str, html: str, reply_to: str = "",
     übernommen) oder „graph“ (nur angenommen). Mit ihr landet nichts in der Warteschlange: Der Aufrufer wiederholt selbst.
     """
     sender = sender or _get_sender() or to
+    attachments = [*(attachments or []), *_logo_anhang(html)] or None
     if weg is not None:
         if (_extern_umgeleitet(to) or _absender_hybrid(sender) or settings_store.reinject_mode() == "smtp"):
             fehler = _zustellweg_versuch(to, subject, html, reply_to, sender, attachments, True, sender_name, koepfe)
@@ -268,7 +273,8 @@ def _per_graph(to: str, subject: str, html: str, reply_to: str, sender: str, att
             {"@odata.type": "#microsoft.graph.fileAttachment",
              "name": a["name"],
              "contentType": a.get("type") or "application/octet-stream",
-             "contentBytes": a["data"]}
+             "contentBytes": a["data"],
+             **({"isInline": True, "contentId": a["cid"]} if a.get("cid") else {})}
             for a in attachments
         ]
     headers = {"Authorization": f"Bearer {token}", "Content-Type": "application/json"}
@@ -313,14 +319,54 @@ def _row(label: str, value, color: str = "") -> str:
 
 def _html_wrap(title: str, color: str, body: str, footer: str | None = None) -> str:
     gw_name = settings_store.get("GATEWAY_NAME") or "EXO Signature Gateway"
-    if footer is None:
-        footer = f"{gw_name} – automatischer Bericht"
+    kopf = ""
+    if footer is None:                       # Mail an die Administration; an Mitarbeiter und Externe geht immer eine eigene Fußzeile
+        import aussenadresse
+        adresse = (aussenadresse.konfiguriert() or "").split("://", 1)[-1]
+        footer = (f"Automatisch gesendet von {_esc(gw_name)}{', ' + _esc(adresse) if adresse else ''}.<br>"
+                  "Welche Meldungen kommen, stellst du unter Einstellungen → Allgemein → Benachrichtigungen ein.")
+        kopf = _admin_kopf()
     return f"""<html><body style="font-family:Arial,sans-serif;color:#333;max-width:620px;margin:0 auto">
+{kopf}
 {f'<h2 style="color:{color};margin-bottom:4px">{title}</h2>' if title else ''}
 {body}
 <hr style="border:none;border-top:1px solid #eee;margin:28px 0 12px">
 <p style="color:#4b5563;font-size:14px;line-height:1.5">{footer}</p>
 </body></html>"""
+
+
+LOGO_CID = "firmenlogo"
+
+
+def _admin_kopf() -> str:
+    """Logo und Firmenname über den Mails an die Administration (MAIL_LOGO_ADMIN), aus den Angaben beim E-Mail-Portal.
+
+    Das Logo steckt in der Mail (`_logo_anhang`): Von einer Adresse nachgeladene Bilder zeigt Outlook oft erst nach einem
+    Klick. Es weist die Mail nicht aus, kopieren kann es jeder; deshalb nennt eine Mail mit Knopf auch den Weg ohne ihn."""
+    import portal_store
+    if settings_store.get("MAIL_LOGO_ADMIN") is False:
+        return ""
+    name = (settings_store.get("PORTAL_BRAND_NAME") or "").strip()
+    logo = portal_store.has_logo()
+    if not (name or logo):
+        return ""
+    bild = f'<img src="cid:{LOGO_CID}" alt="{_esc(name or "Logo")}" style="max-height:48px;max-width:220px;vertical-align:middle">' if logo else ""
+    text = f'<span style="font-size:15px;font-weight:700;color:#1e293b;vertical-align:middle{";margin-left:10px" if logo else ""}">{_esc(name)}</span>' if name else ""
+    return f'<div style="padding:0 0 14px;border-bottom:1px solid #e5e7eb;margin-bottom:18px">{bild}{text}</div>'
+
+
+def _logo_anhang(html: str) -> list[dict]:
+    """Das Logo als eingebettetes Bild, wenn der Text darauf verweist."""
+    if f"cid:{LOGO_CID}" not in html:
+        return []
+    import base64
+
+    import portal_store
+    logo = portal_store.get_logo()
+    if not logo:
+        return []
+    daten, art = logo
+    return [{"name": "logo." + art.rpartition("/")[2], "type": art, "data": base64.b64encode(daten).decode(), "cid": LOGO_CID}]
 
 
 def _portal_footer() -> str:
@@ -918,6 +964,31 @@ def _prognose_zeile(pr: dict | None) -> str:
     reicht = "reicht noch etwa %.0f Tage" % pr["tage"]
     zuwachs = "%s je Tag (Mittel der letzten Tage)" % _groesse(pr["zuwachs_mb_tag"])
     return _row("Prognose", reicht, "#dc2626") + _row("Zuwachs", zuwachs)
+
+
+def send_addins_hochladen(arten: list[str], erinnerung: bool) -> bool:
+    """Ein Outlook-Add-in ist hochzuladen (addin_hinweis.py)."""
+    to = _get_notify_to()
+    if not to or not _should_notify("NOTIFY_ADDINS"):
+        return False
+    import addin_umstieg
+    import aufgaben
+    import aussenadresse
+    namen = _esc(aufgaben.addin_namen(arten))
+    mehrere = len(arten) > 1
+    titel = ("Neue Outlook-Add-ins zum Hochladen bereit" if mehrere else "Neues Outlook-Add-in zum Hochladen bereit")
+    if erinnerung:
+        titel = "Erinnerung: " + titel
+    erster = (f"Seit einer Woche {'warten' if mehrere else 'wartet'} <strong>{namen}</strong> auf das Hochladen." if erinnerung else
+              f"{_esc(aufgaben.addin_namen(['verfassen']))} ist verteilt. Jetzt ist <strong>{namen}</strong> an der Reihe."
+              if arten == ["knopf"] and addin_umstieg.eben_freigegeben() else f"Im Microsoft 365 Admin Center fehlt die aktuelle Fassung von <strong>{namen}</strong>.")
+    basis = aussenadresse.konfiguriert()
+    body = (f"<p>{erster}</p><p>Das Hochladen dauert etwa eine Minute. Du meldest dich dabei einmal als globaler Administrator an. "
+            "Bis dahin arbeiten die bisherigen Add-ins weiter.</p>"
+            + (_knopf(f"{basis}/setup#addin-hochladen", "Zum Hochladen") if basis else "")
+            + '<p style="font-size:13.5px;color:#4b5563">Du kommst auch ohne diesen Link hin: Öffne dein Gateway wie gewohnt, '
+              "dort steht oben ein Banner.</p>")
+    return _graph_send(to, titel, _html_wrap(titel, "#1e40af", body))
 
 
 def send_plattenplatz_prognose(m: dict, pr: dict, posten: list | None = None) -> bool:

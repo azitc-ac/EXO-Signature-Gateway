@@ -4,6 +4,8 @@ HIER="$(cd "$(dirname "$0")" && pwd)"
 REPO="${UPDATE_REPO:-$HIER}"              # offline-einspielen.sh: Dienst aus dem Paket, Installation anderswo
 OFFLINE_PAKET="${OFFLINE_PAKET:-}"        # Ordner eines geprüften Offline-Pakets; dann ohne Netz und ohne Auftragsdatei
 OFFLINE_VERSION="${OFFLINE_VERSION:-}"
+SPIEGEL_COMMIT=""                         # gesetzt: Das Paket kam von der Webseite, dieser Stand muss darin sein
+VORSPANN=""
 TRIGGER=$REPO/data/.update-trigger
 RESTART_TRIGGER=$REPO/data/.restart-trigger
 HOST_TRIGGER=$REPO/data/.host-neustart-trigger
@@ -12,11 +14,13 @@ NEUSTART_DATEI="${NEUSTART_DATEI:-/run/reboot-required}"   # legt Debian an, wen
 STATUS=$REPO/data/.update-status
 HEARTBEAT=$REPO/data/.update-heartbeat
 HELFER_MARKE=$REPO/data/.update-helfer   # Stufe dieses Dienstes; die Oberfläche erkennt daran einen veralteten Dienst
-HELFER_STUFE=5                            # 2 = Betriebssystem-Inventar (app/os_inventar_host.py), 3 = Gesund-Prüfung mit Rücknahme, 4 = Neustart des Hosts, 5 = Selbstbau auf Wunsch
+HELFER_STUFE=6                            # 2 = Betriebssystem-Inventar (app/os_inventar_host.py), 3 = Gesund-Prüfung mit Rücknahme, 4 = Neustart des Hosts, 5 = Selbstbau auf Wunsch, 6 = Webseite als zweite Quelle
 DIENST=signature-gateway                  # Name in docker-compose.yml
 ABBILD=exo-signature-gateway:latest
 HEALTH_FRIST_S="${HEALTH_FRIST_S:-180}"
 HEALTH_TAKT_S="${HEALTH_TAKT_S:-5}"
+QUELLE=auto                               # auto: GitHub, sonst die Webseite; github oder spiegel: nur diese
+GITHUB_FRIST_S="${GITHUB_FRIST_S:-30}"
 SELBST_BAUEN=nein                         # ja: nie ein fertiges Abbild (Einstellung „Immer auf diesem Rechner bauen“)
 EINMAL="${EINMAL:-}"                      # Tests: einen Auftrag bearbeiten, dann enden
 INVENTAR_TAKT=4320                        # Durchläufe à 5 s = 6 Stunden
@@ -45,19 +49,21 @@ except BaseException:
 ' "$1" 2>/dev/null || echo "WARNUNG: $1 nicht geschrieben" >&2
 }
 
-# Auftrag der Oberfläche → „kanal selbst_bauen zielversion“. Unlesbar oder unbekannter Kanal: Fehler, nie ein Ersatzkanal.
+# Auftrag der Oberfläche → „kanal selbst_bauen quelle zielversion“. Unlesbar oder unbekannter Kanal: Fehler, nie ein Ersatzkanal.
 auftrag_lesen() {   # $1 = Auftragsdatei
   python3 -I -c '
 import json, re, sys
 try:
     d = json.load(open(sys.argv[1], encoding="utf-8"))
     kanal, ziel = d["channel"], d.get("target_version") or ""
-    ok = kanal in ("release", "nightly", "main") and re.fullmatch(r"[0-9A-Za-z.\-]{0,40}", ziel)
+    quelle = d.get("quelle", "auto")
+    ok = (kanal in ("release", "nightly", "main") and quelle in ("auto", "github", "spiegel")
+          and re.fullmatch(r"[0-9A-Za-z.\-]{0,40}", ziel))
 except (OSError, ValueError, KeyError, TypeError, AttributeError):
     ok = False
 if not ok:
     sys.exit(1)
-print(kanal, "ja" if d.get("selbst_bauen") is True else "nein", ziel)
+print(kanal, "ja" if d.get("selbst_bauen") is True else "nein", quelle, ziel)
 ' "$1" 2>/dev/null
 }
 
@@ -117,7 +123,7 @@ do_git_update() {
   # Die Regel je Kanal steht in stand-auschecken.sh — dieselbe, mit der die
   # Erstinstallation (cloud-init) ihren ersten Stand wählt.
   if [ -n "$OFFLINE_PAKET" ]; then
-    STAND_REPO="$REPO" bash "$HIER/stand-auschecken.sh" offline "$TARGET_VERSION" "$OFFLINE_PAKET/stand.bundle"
+    STAND_REPO="$REPO" bash "$HIER/stand-auschecken.sh" offline "$TARGET_VERSION" "$OFFLINE_PAKET/stand.bundle" "${SPIEGEL_COMMIT:-}"
     return
   fi
   SELBST_BAUEN="${SELBST_BAUEN:-nein}" bash "$REPO/stand-auschecken.sh" "$CHANNEL" "${TARGET_VERSION:-}"
@@ -131,7 +137,8 @@ container_aktualisieren() {
   ver=$(tr -d "[:space:]" < "$REPO/VERSION" 2>/dev/null || echo "")
   if [ -n "$OFFLINE_PAKET" ]; then
     docker load -i "$OFFLINE_PAKET/bilder.tar.gz"
-    echo "Fertiges Abbild v$ver aus dem Offline-Paket verwendet"
+    if [ -n "${SPIEGEL_COMMIT:-}" ]; then echo "Fertiges Abbild v$ver von der Webseite verwendet"
+    else echo "Fertiges Abbild v$ver aus dem Offline-Paket verwendet"; fi
     cd "$REPO" && "${DC[@]}" up -d --no-build --remove-orphans
     return
   fi
@@ -192,6 +199,35 @@ gescheitert() {   # $1 = Satz, $2 = rolled_back, $3 = laufende Fassung
     channel "$CHANNEL" rolled_back "$2"
 }
 
+# Antwortet GitHub? Nur das entscheidet bei „auto“ über den Wechsel zur Webseite. Was GitHub liefert und die Prüfung
+# nicht besteht, bleibt ein Fehler: Sonst wäre die zweite Quelle ein Weg um die Prüfung herum.
+github_erreichbar() { timeout "$GITHUB_FRIST_S" git -C "$REPO" ls-remote --exit-code origin HEAD >/dev/null 2>&1; }
+
+update_aus_quelle() {   # CHANNEL, QUELLE und TARGET_VERSION sind gesetzt
+  local rc=0 aus kanal=stable vorspann=""
+  if [ "$QUELLE" = github ] || { [ "$QUELLE" = auto ] && github_erreichbar; }; then
+    update_ausfuehren
+    return
+  fi
+  [ "$QUELLE" = spiegel ] || vorspann="GitHub ist nicht erreichbar, das Update kommt von der Webseite."
+  [ "$CHANNEL" = release ] || kanal=beta
+  VER_BEFORE=$(laufende_version); [ -n "$VER_BEFORE" ] || VER_BEFORE=$(baum_version); VER_NEU=""
+  LOG="${vorspann:-Quelle: Webseite.} Das Paket wird geladen …"
+  write_status running version_before "$VER_BEFORE"
+  OFFLINE_PAKET=$(mktemp -d "$REPO/.git/spiegel-XXXXXX")
+  if aus=$(bash "$REPO/tools/spiegel_holen.sh" "$kanal" "$OFFLINE_PAKET" "$VER_BEFORE" 2>&1); then
+    read -r TARGET_VERSION SPIEGEL_COMMIT <<< "${aus##*$'\n'}"
+    VORSPANN="${vorspann:+$vorspann$'\n'}${aus%$'\n'*}"
+    update_ausfuehren || rc=1
+  else
+    LOG="${vorspann:+$vorspann$'\n'}$aus"
+    gescheitert "${aus##*$'\n'} Es wurde nichts geändert." false "$VER_BEFORE"
+    rc=1
+  fi
+  rm -rf "$OFFLINE_PAKET"; OFFLINE_PAKET=""; SPIEGEL_COMMIT=""; VORSPANN=""
+  return "$rc"
+}
+
 update_ausfuehren() {   # CHANNEL und TARGET_VERSION sind gesetzt
   local aus grund VORHER_GESUND=nein
   VER_BEFORE=$(laufende_version); [ -n "$VER_BEFORE" ] || VER_BEFORE=$(baum_version)
@@ -205,7 +241,7 @@ update_ausfuehren() {   # CHANNEL und TARGET_VERSION sind gesetzt
   write_status running version_before "$VER_BEFORE"
   LOG=""
   if aus=$(do_git_update 2>&1); then
-    LOG="$aus"; VER_NEU=$(baum_version)
+    LOG="${VORSPANN:+$VORSPANN$'\n'}$aus"; VER_NEU=$(baum_version)
     if aus=$(container_aktualisieren 2>&1); then
       LOG+=$'\n'"$aus"
       if gesund_und_version "$VER_NEU"; then
@@ -295,9 +331,9 @@ while true; do
       LOG="Der Update-Auftrag war nicht lesbar. Es wurde nichts geändert. Bitte das Update erneut starten."
       write_status error finished "$(jetzt)"
     else
-      read -r CHANNEL SELBST_BAUEN TARGET_VERSION <<< "$AUFTRAG" || true
+      read -r CHANNEL SELBST_BAUEN QUELLE TARGET_VERSION <<< "$AUFTRAG" || true
       rm -f "$TRIGGER"
-      if update_ausfuehren; then
+      if update_aus_quelle; then
         write_heartbeat
         [ -n "$EINMAL" ] || exec "$0"          # mit der neuen Fassung dieses Skripts weiter
       fi

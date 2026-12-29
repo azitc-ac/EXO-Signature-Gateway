@@ -1113,9 +1113,9 @@
         </table></div>
         {% if addin_umstieg.zustand in ('bereit', 'wartet') %}
         <p class="hint" id="addin-folgt" style="margin:8px 0 0">„{{ addin_folgt }}“ folgt nach „{{ addin_namen.verfassen }}“: sobald alle Postfächer umgestellt sind, spätestens
-          {% if addin_umstieg.frist %}am {{ addin_umstieg.frist|ortsdatum }}{% else %}{{ verteil_stunden }} Stunden nach dem Hochladen{% endif %}. Das Gateway meldet sich dann.</p>
+          {% if addin_umstieg.frist %}am {{ addin_umstieg.frist|ortsdatum }}{% else %}{{ verteil_stunden }} Stunden nach dem Hochladen{% endif %}. Das Gateway meldet sich dann {% if addin_mail %}per E-Mail und {% endif %}mit einem Banner.</p>
         {% endif %}
-        <p class="hint" id="addin-verteilt-info" style="margin:6px 0 0" hidden>Postfächer, in denen Outlook das Add-in seit dem Hochladen benutzt hat. 100 % sind selten: Wer Outlook nicht öffnet, fehlt in der Zahl, das ist kein Fehler.</p>
+        <p class="hint" id="addin-verteilt-info" style="margin:6px 0 0" hidden>Postfächer, bei denen die neue Fassung angekommen ist, soweit Exchange oder Outlook es melden. 100 % sind selten: Wer Outlook nicht öffnet, fehlt in der Zahl, das ist kein Fehler.</p>
         <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px;font-size:12.5px">
           <span class="muted" id="addin-gelesen"></span>
           <button class="btn secondary btn-sm" type="button" id="addin-stand-btn" onclick="addinStandPruefen(this)">Neu prüfen</button>
@@ -1131,7 +1131,7 @@
               Code einfügen und als globaler Administrator anmelden.
               <span id="addin-hoch-fenster" class="field-msg"></span></li>
           </ol>
-          <p class="hint" style="margin:0 0 8px">Microsoft zeigt dabei nicht das Gateway an, sondern sein eigenes Werkzeug für Add-ins. Danach geht es hier von selbst weiter. Gespeichert wird die Anmeldung nicht.
+          <p class="hint" style="margin:0 0 8px">Microsoft nennt dabei sein Werkzeug „Centralized Deployment PowerShell Tools“ und als Ort den Standort deines Gateways, bei Azure zum Beispiel Irland. Danach geht es hier von selbst weiter. Gespeichert wird die Anmeldung nicht.
             <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#add-ins-hochladen" target="_blank" rel="noopener">Mehr dazu</a></p>
           <button class="btn secondary btn-sm" type="button" onclick="addinHochladenAbbrechen(this)">Abbrechen</button>
         </div>

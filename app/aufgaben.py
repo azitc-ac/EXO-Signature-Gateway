@@ -293,6 +293,26 @@ _JE_ADDIN = {"verfassen": ("addin-fassung", "addin-bereitstellen"), "senden": ("
              "knopf": ("addin-knopf-fassung",)}
 
 
+def addins_offen() -> dict[str, str]:
+    """{Art: Fassung im Gateway} der Add-ins, die hochzuladen sind; dieselben Prüfungen wie die Aufgabe."""
+    if not _eingerichtet():
+        return {}
+    arten = {p.get("hochladen") for a in AUFGABEN if a.kennung in {k for v in _JE_ADDIN.values() for k in v}
+             and (p := a.pruefung())["zustand"] == abnahme.OFFEN}
+    return {art: str(abnahme._addin_stand(art).get("version") or "") for art in _JE_ADDIN if art in arten}
+
+
+def addin_namen(arten: list[str]) -> str:
+    """„Signatur einfügen“ und „S/MIME-Optionen“, wie sie nach dem Hochladen heißen."""
+    import html
+
+    import addin_umstieg
+    from webui.routen.addin import _manifest_texte
+    t = _manifest_texte(gen=addin_umstieg.MANIFEST_GENERATION)
+    namen = [f"„{html.unescape(t['name_' + art])}“" for art in arten]
+    return " und ".join(filter(None, [", ".join(namen[:-1]), namen[-1]]))
+
+
 def _addins_buendeln(liste: list[dict]) -> list[dict]:
     """Outlook-Add-ins hochzuladen ist EIN Vorgang mit einer Anmeldung, also eine Aufgabe, samt Banner. Was sich nicht durch
     Hochladen löst (etwa: nicht allen zugewiesen), bleibt eine eigene Aufgabe. Die Teams-App hat eine eigene Anmeldung und
@@ -300,24 +320,20 @@ def _addins_buendeln(liste: list[dict]) -> list[dict]:
     arten = [art for art in _JE_ADDIN if any(x.get("hochladen") == art for x in liste)]
     if not arten:
         return liste
-    import html
-
+    import addin_hinweis
     import addin_umstieg
     import addin_verteilung
-    from webui.routen.addin import _manifest_texte
-    t = _manifest_texte(gen=addin_umstieg.MANIFEST_GENERATION)
-    namen = {art: f"„{html.unescape(t['name_' + art])}“" for art in _JE_ADDIN}
     mehrere = len(arten) > 1
-    was = " und ".join(filter(None, [", ".join(namen[a] for a in arten[:-1]), namen[arten[-1]]]))
-    befund = (f"Im Admin Center fehlt die aktuelle Fassung von {was}. Nach dem Hochladen übernimmt Outlook sie innerhalb von "
+    spaet = addin_hinweis.ueberfaellig()
+    befund = (f"Im Admin Center fehlt die aktuelle Fassung von {addin_namen(arten)}. Nach dem Hochladen übernimmt Outlook sie innerhalb von "
               f"bis zu {addin_verteilung.STUNDEN} Stunden; bis dahin arbeiten die bisherigen weiter.")
     if addin_umstieg.gesperrt():
-        befund += f" {namen['knopf']} folgt danach, das Gateway meldet sich."
+        befund += f" {addin_namen(['knopf'])} folgt danach, das Gateway meldet sich."
     weg = {k for art in arten for k in _JE_ADDIN[art]} | {"teams-katalog-signatur"}
     return [{"kennung": "addins-hochladen", "titel": "Neue Outlook-Add-ins hochladen" if mehrere else "Neues Outlook-Add-in hochladen",
              "laeuft": False, "befund": befund, "zu_tun": "Du meldest dich dabei einmal als globaler Administrator an.",
-             "link": "/setup#addin-hochladen", "link_text": "Hochladen", "banner": True, "dringend": False, "seit": "", "anlass": "",
-             "stempel": _stempel({"befund": befund}), "hochladen": ""}] + [x for x in liste if x["kennung"] not in weg]
+             "link": "/setup#addin-hochladen", "link_text": "Hochladen", "banner": True, "dringend": spaet, "seit": "", "anlass": "",
+             "stempel": _stempel({"befund": befund + ("!" if spaet else "")}), "hochladen": ""}] + [x for x in liste if x["kennung"] not in weg]
 
 
 def offene() -> list[dict]:

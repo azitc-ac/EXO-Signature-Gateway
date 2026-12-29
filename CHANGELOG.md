@@ -5,6 +5,18 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.19.0-beta.7 — 2026-12-29 — Updates auch ohne GitHub, E-Mail zu neuen Add-ins
+
+- **Neu: Webseite als zweite Quelle.** Antwortet GitHub nicht, holt das Gateway Updates von unserer Webseite exogateway.zarenko.net. Unter *Einstellungen → Betrieb → Gateway aktualisieren* (erweiterte Einstellungen) wählst du „Automatisch“, „GitHub“ oder „Webseite“. Vorgabe ist „Automatisch“: zuerst GitHub, die Webseite nur als Ersatz.
+- **Geprüft vor dem Einspielen:** Das Gateway nimmt von dort nur Pakete mit gültiger Signatur, nie eine ältere Version als die laufende. Passt etwas nicht, bleibt alles, wie es ist, und das Update-Protokoll nennt den Grund.
+- Von der Webseite kommt immer das fertige Abbild der neuesten Version. Eine bestimmte Version wählst du weiter nur bei GitHub.
+- **Add-ins hochladen:** Neben dem Anmeldecode steht jetzt, was Microsoft dabei anzeigt: das Werkzeug „Centralized Deployment PowerShell Tools“ und als Ort den Standort des Gateways, bei Azure zum Beispiel Irland.
+- **Neu: E-Mail, wenn ein Outlook-Add-in hochzuladen ist.** Sie kommt einmal je neuer Fassung und nach sieben Tagen noch einmal als Erinnerung. Dann wird auch das Banner gelb und erscheint wieder, falls du es ausgeblendet hast. Abschalten kannst du sie unter *Einstellungen → Allgemein → Benachrichtigungen*.
+- **Neu: Logo und Firmenname in den Mails an die Administration.** Beides trägst du unter *Einstellungen → S/MIME → Firmenname und Logo* ein; die Angaben gelten auch für das E-Mail-Portal und sind jetzt auch ohne Portal erreichbar. Die Fußzeile nennt die Adresse des Gateways.
+- **Spalte „Verteilt“ bei den Outlook-Add-ins** zählt nur noch Postfächer mit der neuen Fassung. Bisher zählte auch das alte Add-in, wenn Outlook es nach dem Hochladen noch benutzte.
+
+**Zu tun:** Nichts. Beschränkt deine Firewall den ausgehenden Verkehr des Hosts, gib für die zweite Quelle exogateway.zarenko.net und den Speicher der Pakete auf Port 443 frei.
+
 ## v1.19.0-beta.6 — 2026-12-29 — Neue Outlook-Add-ins: eine Aufgabe statt mehrerer
 
 - **Eine Aufgabe, ein Banner:** Was an Outlook-Add-ins hochzuladen ist, steht jetzt in einer Aufgabe „Neue Outlook-Add-ins hochladen“ mit einem Knopf. Bisher waren es bis zu drei, dazu mit der langen Anleitung für den Weg von Hand.

@@ -78,9 +78,17 @@ elif [ "$KANAL" = "release" ]; then
     echo "→ Release $LATEST ausgecheckt"
   fi
 elif [ "$KANAL" = "offline" ]; then
-  # Stand aus einem Offline-Paket (git-Bündel), ohne Netz. $3 = Datei
-  git fetch --force "$3" "refs/tags/v$ZIEL:refs/tags/v$ZIEL" 2>&1 || { echo "FEHLER: v$ZIEL ist nicht im Paket"; exit 1; }
-  git reset --hard "v$ZIEL" 2>&1
+  # Stand aus einem Offline-Paket (git-Bündel), ohne Netz. $3 = Datei, $4 = erwarteter Commit (Paket der Webseite)
+  if [[ "$ZIEL" == *-beta.* ]]; then
+    git fetch --force "$3" refs/heads/stand 2>&1 || { echo "FEHLER: v$ZIEL ist nicht im Paket"; exit 1; }
+    neu=$(git rev-parse FETCH_HEAD)
+  else
+    git fetch --force "$3" "refs/tags/v$ZIEL:refs/tags/v$ZIEL" 2>&1 || { echo "FEHLER: v$ZIEL ist nicht im Paket"; exit 1; }
+    neu=$(git rev-parse "refs/tags/v$ZIEL^{commit}")
+  fi
+  if [ -n "${4:-}" ] && [ "$neu" != "$4" ]; then echo "FEHLER: Das Paket enthält einen anderen Stand als die Liste nennt"; exit 1; fi
+  if [ "$(git show "$neu:VERSION" | tr -d '[:space:]')" != "$ZIEL" ]; then echo "FEHLER: Der Stand im Paket ist nicht v$ZIEL"; exit 1; fi
+  git reset --hard "$neu" 2>&1
   echo "→ Release v$ZIEL aus dem Offline-Paket ausgecheckt"
 elif [ "$KANAL" = "main" ]; then
   # Beta ist der jüngste Stand, dessen Prüfungen bestanden sind: Zu ihm gehört das signierte Abbild. Nur wenn sich

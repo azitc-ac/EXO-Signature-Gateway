@@ -330,3 +330,30 @@ def test_bekanntes_hochladen_bleibt_der_beginn(anlage):
     _katalog_neu(anlage)
     _melden(A, 2, T0 + timedelta(hours=30))
     assert verteilung.katalog("verfassen")["gesehen"] == verteilung._iso(T0)
+
+
+def test_verteilt_zaehlt_nur_die_neue_fassung(anlage, monkeypatch):
+    """Das alte Add-in arbeitet nach dem Hochladen weiter; seine Benutzung ist kein Zeichen der neuen Fassung."""
+    import gesundheit_store
+    gesund = {}
+    monkeypatch.setattr(gesundheit_store, "alle", lambda: gesund)
+    verteilung.katalog_gelesen("verfassen", "1.19.0", T0), verteilung.katalog_gelesen("senden", "1.19.0", T0)
+    addins = [{"art": "verfassen", "name": "V", "fassung": "1.19.0"}, {"art": "senden", "name": "S", "fassung": "1.19.0"}]
+
+    def zahl():
+        return [z["verteilt"] for z in verteilung.uebersicht(addins, T0 + timedelta(hours=9))["zeilen"]]
+    _melden(A, 1, T0 + timedelta(hours=1))
+    assert zahl() == [0, 0]
+    _melden(A, 2, T0 + timedelta(hours=2))
+    assert zahl() == [1, 0]
+    al.benutzt(A, "senden", T0 + timedelta(hours=3)), al.benutzt(B, "senden", T0 + timedelta(hours=3))
+    assert zahl() == [1, 2], "ohne Angabe von Exchange gilt die Benutzung"
+    gesund.update({A: {"checks": {"addin_senden": {"ist": "1.17.14"}}}, B: {"checks": {"addin_senden": {"ist": "1.19.0"}}}})
+    assert zahl() == [1, 1], "Exchange meldet für A noch die alte Fassung"
+
+
+@pytest.mark.parametrize("fassung, satz", [("1.19.0", "Du musst nichts tun"), ("1.17.18", "„Hochladen“ liest den Stand")])
+def test_verweigerte_abfrage_nennt_nur_einen_vorhandenen_knopf(anlage, fassung, satz):
+    verteilung.katalog_gelesen("verfassen", fassung, T0)
+    verteilung.katalog_gescheitert("verfassen", "403 Forbidden")
+    assert satz in verteilung.uebersicht([{"art": "verfassen", "name": "V", "fassung": "1.19.0"}], T0)["sperre"]

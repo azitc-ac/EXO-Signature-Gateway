@@ -1,6 +1,6 @@
 """Ergebnis der letzten Update-Prüfung — für die Aufgabe „Update auf v… verfügbar“ (aufgaben.py).
 
-Gemerkt wird, was die Prüfung bei GitHub ergeben hat: Kanal, Fassung, Zeitpunkt. So zeigt der Sammelpunkt ein
+Gemerkt wird, was die Prüfung ergeben hat: Kanal, Fassung, Zeitpunkt. So zeigt der Sammelpunkt ein
 Update auf jeder Seite, ohne selbst nach außen zu gehen.
 
 `taeglich_pruefen()` ist der Einstieg für den Scheduler. Sie fragt GitHub höchstens einmal in 24 Stunden und nur,

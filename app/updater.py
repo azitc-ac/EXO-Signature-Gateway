@@ -21,6 +21,7 @@ from update_core import (              # noqa: F401  (Teil der Modul-API)
     HEARTBEAT_MAX_AGE_S,
     WATCHER_TIMEOUT_S,
     Updater,
+    _version_tuple,
 )
 
 GITHUB_REPO = "azitc-ac/EXO-Signature-Gateway"
@@ -32,16 +33,58 @@ def selbst_bauen() -> bool:
     return settings_store.get("UPDATE_SELBST_BAUEN") is True
 
 
+# Woher Updates kommen. Dieselben Werte prüft update-watcher.sh; die Adresse steht dort fest (tools/spiegel_holen.sh).
+QUELLEN = ("auto", "github", "spiegel")
+DOWNLOAD_SEITE = "https://exogateway.zarenko.net/download"
+
+
+def quelle() -> str:
+    """„auto“: GitHub, und die Webseite nur, wenn GitHub nicht antwortet."""
+    import settings_store
+    wert = settings_store.get("UPDATE_QUELLE")
+    return wert if wert in QUELLEN else "auto"
+
+
 class _GatewayUpdater(Updater):
     """Kanal Beta: Neu ist erst, was die Prüfungen bestanden hat. Das steht in der Liste am Vorab-Release `beta-abbild`;
     dieselbe nimmt der Update-Dienst (stand-auschecken.sh). Hier dient sie nur der Anzeige, geprüft wird sie dort."""
 
     def _write_trigger(self, path, payload: dict) -> dict:
-        if path == self.trigger and selbst_bauen():
-            payload = {**payload, "selbst_bauen": True}
+        if path == self.trigger:
+            payload = {**payload, "quelle": quelle(), **({"selbst_bauen": True} if selbst_bauen() else {})}
         return super()._write_trigger(path, payload)
 
+    def list_release_tags(self, limit: int = 30) -> list:
+        """Eine bestimmte Version gibt es nur bei GitHub; die Webseite bietet je Kanal die neueste."""
+        return [] if quelle() == "spiegel" else super().list_release_tags(limit)
+
+    def _download_seite(self, channel: str, current_version: str) -> dict:
+        """Was die Webseite anbietet, nur zur Anzeige: Die Signatur prüft der Update-Dienst vor dem Einspielen."""
+        ordner, kanal = ("stabil", "stable") if channel == "release" else ("beta", "beta")
+        try:
+            liste = self._get(f"{DOWNLOAD_SEITE}/{ordner}/SPIEGEL")
+            werte = dict(z.split(" ", 1) for z in liste.splitlines() if " " in z)
+            version = werte.get("version", "")
+            if werte.get("kanal") != kanal or not re.fullmatch(r"\d+(\.\d+)+(-beta\.\d+)?", version):
+                raise ValueError("Liste unvollständig")
+        except Exception as exc:                            # noqa: BLE001
+            logging.getLogger(__name__).info("Webseite nicht lesbar: %s", exc)
+            return {"ok": False, "error": "Die Webseite ist nicht erreichbar oder bietet in diesem Kanal nichts an.", "channel": channel}
+        neuer = _version_tuple(version) > _version_tuple(current_version)
+        # Ohne Neuerungen: Der Changelog liegt bei GitHub. `available` erst danach, sonst fragte _result dort nach.
+        return {**self._result(channel, current_version, version, available=False), "available": neuer, "herkunft": "spiegel"}
+
     def check_update(self, channel: str, current_version: str) -> dict:
+        if quelle() == "spiegel":
+            return self._download_seite(channel, current_version)
+        ergebnis = self._github(channel, current_version)
+        if not ergebnis.get("ok") and quelle() == "auto":
+            ersatz = self._download_seite(channel, current_version)
+            if ersatz.get("ok"):
+                return ersatz
+        return ergebnis
+
+    def _github(self, channel: str, current_version: str) -> dict:
         if channel == "main" and not selbst_bauen():
             try:
                 liste = self._get(f"https://github.com/{self.repo}/releases/download/beta-abbild/IMAGE-DIGESTS")
@@ -67,8 +110,8 @@ TRIGGER = _updater.trigger
 STATUS = _updater.status_file
 HEARTBEAT = _updater.heartbeat
 # Wie in update-watcher.sh: ab 3 prüft der Dienst den Start und nimmt sonst zurück, ab 4 startet er den Host neu,
-# ab 5 baut er auf Wunsch immer selbst.
-HELFER_STUFE = 5
+# ab 5 baut er auf Wunsch immer selbst, ab 6 holt er Updates auch von der Webseite.
+HELFER_STUFE = 6
 
 
 def stufe() -> int:
@@ -93,7 +136,8 @@ def dienst_veraltet() -> bool:
 def dienst_fehlt() -> str:
     """Was der ältere Update-Dienst nicht kann, in einem Satz."""
     return ("Startet eine neue Fassung nicht, nimmt er sie nicht zurück." if stufe() < 3
-            else "Er kann den Host noch nicht neu starten.")
+            else "Er kann den Host noch nicht neu starten." if stufe() < 4
+            else "Er holt Updates nur von GitHub, nicht von der Webseite.")
 
 
 RESTART_TRIGGER = _updater.restart_trigger
@@ -117,6 +161,8 @@ def weg(log: str) -> str:
         return "Fertiges Abbild geladen."
     if re.search(r"^Fertiges Abbild v\S+ aus dem Offline-Paket verwendet", log or "", re.M):
         return "Aus dem Offline-Paket eingespielt."
+    if re.search(r"^Fertiges Abbild v\S+ von der Webseite verwendet", log or "", re.M):
+        return "Von der Webseite geladen."
     if m := re.search(r"^Fertiges Abbild nicht verwendet: (.*?) — Selbstbau$", log or "", re.M | re.S):
         if m.group(1) == "so eingestellt":
             return "Auf dem Host selbst gebaut, wie eingestellt."

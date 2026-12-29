@@ -5,6 +5,8 @@
 #
 # Ergebnis: <zielordner>/exo-gateway-offline-<version>-<arch>.tar mit beiden Abbildern, dem Stand als git-Bündel und
 # offline-einspielen.sh. SHA256SUMS darin ist mit RELEASE_SIGNING_KEY signiert (tools/release_archiv.sh signieren).
+# Eine Beta hat kein Tag: Dann gilt der Commit in STAND, im Bündel liegt er als Zweig „stand“. ABBILD_LOKAL=ja nimmt die
+# Abbilder, die schon als :latest auf diesem Rechner liegen, statt sie nach Digest zu holen.
 # `docker save` verliert den Digest der Registry, deshalb wird nach Digest geholt und danach die Datei signiert.
 set -euo pipefail
 
@@ -16,15 +18,25 @@ name="exo-gateway-offline-$VERSION-$ARCH"
 bau=$(mktemp -d); trap 'rm -rf "$bau"' EXIT
 mkdir -p "$bau/$name" "$AUS"
 
-docker pull --platform "linux/$ARCH" "$REGISTRY/exo-signature-gateway@$GW"
-docker pull --platform "linux/$ARCH" "$REGISTRY/exo-signature-gateway-mta@$MTA"
-docker tag "$REGISTRY/exo-signature-gateway@$GW" exo-signature-gateway:latest
-docker tag "$REGISTRY/exo-signature-gateway-mta@$MTA" exo-signature-gateway-mta:latest
+if [ "${ABBILD_LOKAL:-nein}" != ja ]; then
+  docker pull --platform "linux/$ARCH" "$REGISTRY/exo-signature-gateway@$GW"
+  docker pull --platform "linux/$ARCH" "$REGISTRY/exo-signature-gateway-mta@$MTA"
+  docker tag "$REGISTRY/exo-signature-gateway@$GW" exo-signature-gateway:latest
+  docker tag "$REGISTRY/exo-signature-gateway-mta@$MTA" exo-signature-gateway-mta:latest
+fi
 docker save exo-signature-gateway:latest exo-signature-gateway-mta:latest | gzip -c > "$bau/$name/bilder.tar.gz"
 
-git -C "$REPO" bundle create -q "$bau/$name/stand.bundle" "v$VERSION"
-git -C "$REPO" show "v$VERSION:offline-einspielen.sh" > "$bau/$name/offline-einspielen.sh"
-git -C "$REPO" show "v$VERSION:tools/release-schluessel.pem" > "$bau/$name/release-schluessel.pem"
+case "$VERSION" in
+  *-beta.*)
+    stand=$(git -C "$REPO" rev-parse "${STAND:?Eine Beta braucht den Commit in STAND}^{commit}")
+    [ "$(git -C "$REPO" show "$stand:VERSION" | tr -d '[:space:]')" = "$VERSION" ] || { echo "$stand ist nicht v$VERSION" >&2; exit 1; }
+    git clone -q --bare "$REPO" "$bau/g"; git -C "$bau/g" update-ref refs/heads/stand "$stand"
+    git -C "$bau/g" bundle create -q "$bau/$name/stand.bundle" refs/heads/stand ;;
+  *)
+    stand="v$VERSION"; git -C "$REPO" bundle create -q "$bau/$name/stand.bundle" "$stand" ;;
+esac
+git -C "$REPO" show "$stand:offline-einspielen.sh" > "$bau/$name/offline-einspielen.sh"
+git -C "$REPO" show "$stand:tools/release-schluessel.pem" > "$bau/$name/release-schluessel.pem"
 printf 'version %s\narch %s\ngateway %s\nmta %s\n' "$VERSION" "$ARCH" "$GW" "$MTA" > "$bau/$name/paket.txt"
 
 (cd "$bau/$name" && sha256sum bilder.tar.gz stand.bundle paket.txt offline-einspielen.sh release-schluessel.pem > SHA256SUMS)

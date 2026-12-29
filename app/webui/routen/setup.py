@@ -313,6 +313,7 @@ async def setup_wizard(
             "app_bereich": __import__("app_bereich").karte(),
             "addin_namen": __import__("webui.routen.addin", fromlist=["x"]).addin_namen(),
             "teams_name": _teams_name(),
+            "addin_mail": __import__("notification").versand_moeglich() and __import__("notification")._should_notify("NOTIFY_ADDINS"),
             "addin_folgt": __import__("html").unescape(__import__("webui.routen.addin", fromlist=["x"])._manifest_texte(gen=2)["name_knopf"]),
             "addin_knopf": {k: (settings_store.get("_ADDIN_MANIFEST_STAND") or {}).get(k, "")
                             for k in ("version", "seit", "grund")},

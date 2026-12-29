@@ -110,6 +110,14 @@ def lage(jetzt: datetime | None = None) -> dict:
     return {**aus, "zustand": WARTET if z["gemeldet"] or katalog else BEREIT}
 
 
+def eben_freigegeben(jetzt: datetime | None = None) -> bool:
+    """Ist das Knopf-Add-in in den letzten zwei Tagen an die Reihe gekommen? Später ist eine neue Fassung ein eigener Anlass."""
+    st = lage(jetzt)
+    if st["zustand"] != FREI or not st["seit"]:
+        return False
+    return (jetzt or addin_laufzeit._jetzt()) - datetime.fromisoformat(st["seit"]) < timedelta(days=2)
+
+
 def knopf_generation() -> int:
     """Welche Generation des Knopf-Manifests gilt gerade als Soll?"""
     return MANIFEST_GENERATION if lage()["zustand"] in (AUS, FREI) else MANIFEST_GENERATION - 1

@@ -440,6 +440,7 @@ DEFAULTS: dict = {
     # ── Update ───────────────────────────────────────────────────────────────
     # Kanal des Selbst-Updates: release = Stabil, main = Beta (update_core.KANAELE). Neue Installationen: release.
     "UPDATE_CHANNEL": "release",
+    "UPDATE_QUELLE": "auto",            # auto: GitHub, sonst die Webseite | github | spiegel (updater.QUELLEN)
     "UPDATE_SELBST_BAUEN": False,       # True: nie ein fertiges Abbild laden, der Host baut; Beta = neuester Stand von main
     # Täglich bei GitHub nach der neuesten Fassung sehen (update_stand.taeglich_pruefen); aus = keine Verbindung.
     "UPDATE_PRUEFUNG": True,
@@ -485,6 +486,8 @@ DEFAULTS: dict = {
     "NOTIFY_SMIME_EXPIRY": None,     # None/True = send; False = suppress S/MIME expiry admin alert
     "NOTIFY_CERT_RENEWAL": None,     # None/True = send; False = suppress renewal success/failure
     "NOTIFY_RENEWAL_NOTICE": None,   # None/True = send; False = keine Ankündigung der automatischen Verlängerung an die Verwaltung
+    "NOTIFY_ADDINS": None,           # None/True = Mail, wenn ein Outlook-Add-in hochzuladen ist (addin_hinweis.py)
+    "MAIL_LOGO_ADMIN": True,         # Logo und Firmenname in den Mails an die Administration (notification._admin_kopf)
     "NOTIFY_LE_EVENTS": None,        # None/True = send; False = suppress LE cert events
     # ── Azure Key Vault (S/MIME private key storage) ──────────────────────────
     "KEYVAULT_URL": "",                 # e.g. https://myvault.vault.azure.net — empty = local key files
@@ -674,6 +677,7 @@ INTERNAL_KEYS = frozenset({
     "_ADRESS_KENNUNGEN",          # adress_abgleich.py — feste Kennungen zu Adressen in den Einstellungen
     "_APP_BEREICH_STAND",         # app_bereich.py — Zustand der Zugriffsbeschränkung im Tenant beim letzten Lauf
     "_RECHTE_STAND",              # berechtigungen.py — zuletzt im Token gesehene Anwendungsberechtigungen
+    "_ADDIN_HINWEIS",             # addin_hinweis.py — was per Mail gemeldet ist und seit wann es wartet
     "_ADDIN_KATALOG",             # addin_verteilung.py — Fassung der Add-ins im Admin-Katalog
     "_TEAMS_KATALOG",             # teams_katalog.py — Fassung der Teams-Apps im Katalog
     "_SCHEMA_VERSION",            # Migrationsstand, s.u.

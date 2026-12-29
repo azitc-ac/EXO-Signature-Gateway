@@ -65,9 +65,9 @@ def _auftrag(tmp_path, inhalt):
 
 
 def test_gueltiger_auftrag(tmp_path):
-    assert _auftrag(tmp_path, '{"channel": "release", "target_version": "1.17.0"}').stdout == "release nein 1.17.0\n"
-    assert _auftrag(tmp_path, '{"channel": "main"}').stdout.strip() == "main nein"
-    assert _auftrag(tmp_path, '{"channel": "nightly", "target_version": null}').stdout.strip() == "nightly nein"
+    assert _auftrag(tmp_path, '{"channel": "release", "target_version": "1.17.0"}').stdout == "release nein auto 1.17.0\n"
+    assert _auftrag(tmp_path, '{"channel": "main"}').stdout.strip() == "main nein auto"
+    assert _auftrag(tmp_path, '{"channel": "nightly", "target_version": null}').stdout.strip() == "nightly nein auto"
 
 
 def test_unlesbarer_auftrag_waehlt_keinen_kanal(tmp_path):
@@ -79,8 +79,8 @@ def test_unlesbarer_auftrag_waehlt_keinen_kanal(tmp_path):
     text = SKRIPT_PFAD.read_text(encoding="utf-8")
     i = text.index('if ! AUFTRAG=$(auftrag_lesen "$TRIGGER")')
     abgelehnt, _, rest = text[i:].partition("    else\n")
-    assert 'rm -f "$TRIGGER"' in abgelehnt and "error" in abgelehnt and "update_ausfuehren" not in abgelehnt
-    assert "update_ausfuehren" in rest
+    assert 'rm -f "$TRIGGER"' in abgelehnt and "error" in abgelehnt and "update_aus_quelle" not in abgelehnt
+    assert "update_aus_quelle" in rest
 
 
 def test_auftrag_wird_in_einem_schritt_geschrieben(tmp_path, monkeypatch):

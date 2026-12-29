@@ -60,6 +60,8 @@ _RECHTE_INTERVAL = 6 * 60 * 60
 _GRUPPEN_INTERVAL = 45 * 60
 _APP_BEREICH_INTERVAL = 10 * 60      # nachsehen; ein Lauf nur, wenn app_bereich.faellig
 _last_addin_katalog_run: float = _NIE   # monotonic; _NIE = nie gelaufen (läuft beim ersten Takt)
+_last_addin_hinweis_run: float = _NIE
+_ADDIN_HINWEIS_INTERVAL = 60 * 60       # ist ein Outlook-Add-in hochzuladen? (addin_hinweis.py)
 _ADDIN_KATALOG_INTERVAL = 24 * 60 * 60  # Fassung der Outlook-Add-ins im Katalog (Aufgabe „veraltet“), auch ohne Postfachlauf
 _last_probe_run: float = _NIE           # monotonic; _NIE = nie gelaufen (triggers run on first tick)
 _last_dkim_run: float = _NIE           # monotonic; DKIM-Wechsel abschließen, sobald im DNS
@@ -1065,6 +1067,16 @@ def _addin_katalog() -> None:
         _last_addin_katalog_run = time.monotonic()
 
 
+def _addin_hinweis() -> None:
+    """Hochzuladende Outlook-Add-ins einmal per Mail melden, nach sieben Tagen erinnern (addin_hinweis.py)."""
+    global _last_addin_hinweis_run
+    try:
+        import addin_hinweis
+        addin_hinweis.pruefen()
+    finally:
+        _last_addin_hinweis_run = time.monotonic()
+
+
 def _refresh_onprem_mailusers() -> None:
     """Onprem-MailUser-Liste periodisch abgleichen — NUR bei aktivem
     Per-Empfänger-Routing. Läuft im Hauptprozess (settings_store.update ok).
@@ -1343,6 +1355,7 @@ ABGEBROCHEN_ANZEIGE_H = 24
 # Anzeigenamen der Läufe (Band): ein Lauf ohne Eintrag erscheint unter seinem Namen — der Test
 # `test_jeder_lauf_hat_einen_anzeigenamen` verlangt für jeden Lauf der Schleife einen Eintrag.
 LAUF_NAMEN = {
+    "addin_hinweis": "Outlook-Add-ins zum Hochladen melden",
     "run_daily": "Tagesbericht und Tagesprüfungen",
     "update_pruefung": "nach Updates sehen",
     "refresh_mailbox_cache": "Postfachliste aktualisieren",
@@ -1391,7 +1404,7 @@ NUR_NOTBETRIEB_ERLAUBT = frozenset({
 })
 NUR_NOTBETRIEB_RUHT = frozenset({
     "_refresh_mailbox_cache", "_refresh_mailbox_health", "_vorbereitung_pruefen", "_regelzustand_pruefen",
-    "_refresh_onprem_mailusers", "_refresh_domaenen", "_teams_katalog", "_addin_katalog", "_app_bereich", "_benachrichtigungsgruppe", "_rechte", "_gruppen", "_sync_ooo", "_owa_signatur", "_ews_bereich",
+    "_refresh_onprem_mailusers", "_refresh_domaenen", "_teams_katalog", "_addin_katalog", "_addin_hinweis", "_app_bereich", "_benachrichtigungsgruppe", "_rechte", "_gruppen", "_sync_ooo", "_owa_signatur", "_ews_bereich",
     "_dynamische_gruppen", "_dmarc_berichte", "_ketten_nachtragen", "_ca_mails_nachholen",
 })
 
@@ -1475,6 +1488,8 @@ def _loop() -> None:
                 _job('_benachrichtigungsgruppe', _benachrichtigungsgruppe)
             if time.monotonic() - _last_rechte_run > _RECHTE_INTERVAL:
                 _job('_rechte', _rechte)
+            if time.monotonic() - _last_addin_hinweis_run > _ADDIN_HINWEIS_INTERVAL:
+                _job('_addin_hinweis', _addin_hinweis)
             if time.monotonic() - _last_addin_katalog_run > _ADDIN_KATALOG_INTERVAL:
                 _job('_addin_katalog', _addin_katalog)
             if time.monotonic() - _last_ooo_run > _OOO_INTERVAL:

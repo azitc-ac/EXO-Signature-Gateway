@@ -194,7 +194,7 @@
       <span id="notif-test-result" style="font-size:12px"></span>
     </div>
 
-    {% set ereignisse = ['NOTIFY_STARTUP', 'NOTIFY_SMIME_EXPIRY', 'NOTIFY_CERT_RENEWAL', 'NOTIFY_RENEWAL_NOTICE', 'NOTIFY_LE_EVENTS',
+    {% set ereignisse = ['NOTIFY_STARTUP', 'NOTIFY_SMIME_EXPIRY', 'NOTIFY_CERT_RENEWAL', 'NOTIFY_RENEWAL_NOTICE', 'NOTIFY_LE_EVENTS', 'NOTIFY_ADDINS',
                          'NOTIFY_CERT_WAITING', 'NOTIFY_DMARC', 'NOTIFY_LOCAL_ADMIN_LOGIN', 'NOTIFY_USER_CERT'] %}
     {% set aus = namespace(zahl=0) %}{% for e in ereignisse if s[e] is false %}{% set aus.zahl = aus.zahl + 1 %}{% endfor %}
     <p id="notif-ereignisse-satz" style="font-size:13px;margin:16px 0 8px" data-aus="{{ aus.zahl }}">{% if aus.zahl %}Einige Ereignisse sind abgeschaltet. Welche, zeigen die „Erweiterten Einstellungen“.{% else %}Bei allen wichtigen Ereignissen geht sofort eine Mail an die Empfänger oben.{% endif %}</p>
@@ -228,6 +228,15 @@
     </div>
     <div class="settings-row">
       <label class="checkbox-label">
+        <input type="checkbox" id="notify-addins" {% if s.NOTIFY_ADDINS is not false %}checked{% endif %}
+               onchange="saveEreignis(this, {NOTIFY_ADDINS: this.checked})">
+        Outlook-Add-in ist hochzuladen
+        <span id="notify-addins-result" style="font-weight:400;font-size:12px;margin-left:8px"></span>
+      </label>
+      <p class="hint" style="margin:2px 0 0">Einmal je neuer Fassung, nach sieben Tagen eine Erinnerung.</p>
+    </div>
+    <div class="settings-row">
+      <label class="checkbox-label">
         <input type="checkbox" id="notify-dmarc" {% if s.NOTIFY_DMARC is not false %}checked{% endif %}
                onchange="saveEreignis(this, {NOTIFY_DMARC: this.checked})">
         Neue DMARC-Befunde (hoch/mittel)
@@ -251,6 +260,16 @@
         Neustart des Gateways
         <span id="notify-startup-result" style="font-weight:400;font-size:12px;margin-left:8px"></span>
       </label>
+    </div>
+    <h3 style="margin:14px 0 8px">Aussehen</h3>
+    <div class="settings-row">
+      <label class="checkbox-label">
+        <input type="checkbox" id="mail-logo-admin" {% if s.MAIL_LOGO_ADMIN is not false %}checked{% endif %}
+               onchange="saveEreignis(this, {MAIL_LOGO_ADMIN: this.checked})">
+        Logo und Firmenname in den Mails an die Administration
+        <span id="mail-logo-admin-result" style="font-weight:400;font-size:12px;margin-left:8px"></span>
+      </label>
+      <p class="hint" style="margin:2px 0 0">Beides trägst du unter <a href="/settings/smime#portal-brand">S/MIME → Firmenname und Logo</a> ein. Ohne Eintrag bleiben die Mails, wie sie sind.</p>
     </div>
     <h3 style="margin:14px 0 8px">Nachrichten an Postfachinhaber</h3>
     <div class="settings-row">

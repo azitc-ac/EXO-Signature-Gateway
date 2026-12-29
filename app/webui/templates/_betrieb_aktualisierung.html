@@ -23,7 +23,7 @@
       Täglich nach Updates sehen
       <span id="upd-pruefung-result" style="font-weight:400;font-size:12px;margin-left:8px"></span>
     </label>
-    <p class="hint" style="margin:2px 0 0">Fragt nur die neueste Fassung bei GitHub ab; es gehen keine Angaben über dieses Gateway hinaus.</p>
+    <p class="hint" style="margin:2px 0 0">Fragt nur die neueste Fassung ab, bei GitHub oder auf der Webseite; es gehen keine Angaben über dieses Gateway hinaus.</p>
   </div>
 
 <div data-adv="einstellungen" style="display:none">
@@ -41,6 +41,18 @@
     </select>
     <span id="upd-channel-result" style="white-space:normal;min-width:0"></span>
   </div>
+
+  <!-- Quelle -->
+  <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:4px">
+    <label for="upd-quelle" style="font-size:13px;color:#374151;font-weight:500">Updates holen von:</label>
+    <select id="upd-quelle" onchange="_updQuelleSpeichern(this)" data-vorher="{{ s.UPDATE_QUELLE or 'auto' }}" style="font-size:13px;padding:4px 8px;border:1px solid #d1d5db;border-radius:6px;background:#fff">
+      <option value="auto"{% if s.UPDATE_QUELLE not in ('github', 'spiegel') %} selected{% endif %}>Automatisch</option>
+      <option value="github"{% if s.UPDATE_QUELLE == 'github' %} selected{% endif %}>GitHub</option>
+      <option value="spiegel"{% if s.UPDATE_QUELLE == 'spiegel' %} selected{% endif %}>Webseite</option>
+    </select>
+    <span id="upd-quelle-result" style="font-size:12px;white-space:normal;min-width:0"></span>
+  </div>
+  <p class="hint" style="margin:0 0 10px">„Automatisch“ nimmt GitHub und nur dann unsere Webseite exogateway.zarenko.net, wenn GitHub nicht antwortet. Jedes Paket von dort prüft das Gateway vor dem Einspielen anhand seiner Signatur.</p>
 
   <!-- Ziel-Version (nur Release-Kanal) — neuere Fassungen, von einer Beta auch zurück auf die letzte stabile -->
   <div id="upd-version-picker" style="display:none;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px">
@@ -160,6 +172,12 @@ async function _updSelbstSpeichern(haken) {
   if (!await savePartial({UPDATE_SELBST_BAUEN: haken.checked}, 'upd-selbst-result', 'betrieb:selbstbauen')) { haken.checked = !haken.checked; return; }
   checkUpdate();      // im Kanal Beta gibt es jetzt einen anderen Stand
 }
+async function _updQuelleSpeichern(feld) {
+  if (!await savePartial({UPDATE_QUELLE: feld.value}, 'upd-quelle-result', 'betrieb:updatequelle')) { feld.value = feld.dataset.vorher; return; }
+  feld.dataset.vorher = feld.value;
+  _updRefreshVersionPicker();      // eine bestimmte Version gibt es nur bei GitHub
+  checkUpdate();
+}
 let _updReleaseList = [];
 function _updRefreshVersionPicker() {
   const picker = document.getElementById('upd-version-picker');
@@ -238,7 +256,7 @@ function _updBtnReset() {
 async function checkUpdate() {
   const checkBtn = document.getElementById('upd-check-btn');
   const result = document.getElementById('upd-check-result');
-  result.innerHTML = '<span style="color:#64748b">Verbinde mit GitHub…</span>';
+  result.innerHTML = '<span style="color:#64748b">Suche nach Updates…</span>';
   document.getElementById('upd-btn').disabled = true;
   await knopfAktion(checkBtn, 'Prüfe…', async () => {
     try {
@@ -251,14 +269,14 @@ async function checkUpdate() {
         const wn = _whatsNewEntries
           ? ` <a href="#" onclick="showWhatsNew('Neuerungen in ' + _whatsNewLatest, _whatsNewEntries);return false" style="font-size:12px;color:#0369a1;margin-left:6px">Was ist neu? (${_whatsNewEntries.length} Änderung${_whatsNewEntries.length !== 1 ? 'en' : ''})</a>`
           : '';
-        result.innerHTML = `<span style="color:#16a34a;font-weight:600">▲ Update verfügbar: ${esc(d.latest)}</span>${wn}`;
+        result.innerHTML = `<span style="color:#16a34a;font-weight:600">▲ Update verfügbar: ${esc(d.latest)}</span>${d.herkunft === 'spiegel' ? ' <span style="color:#64748b">von der Webseite</span>' : ''}${wn}`;
         if (_watcherOk) document.getElementById('upd-btn').disabled = false;
       } else if (d.note) {
         result.innerHTML = `<span style="color:#64748b">${esc(d.note)}</span>`;
       } else if (_updGetChannel() === 'release' && _updReleaseList.some(z => z.zurueck)) {
         result.innerHTML = `<span style="color:#64748b">Du hast eine Beta, die neuer ist als die letzte stabile Version (${esc(d.latest || '?')}). Zurück geht es über „Ziel-Version“.</span>`;
       } else {
-        result.innerHTML = `<span style="color:#64748b">✓ Bereits aktuell (${esc(d.latest || '?')})</span>`;
+        result.innerHTML = `<span style="color:#64748b">✓ Bereits aktuell (${esc(d.latest || '?')}${d.herkunft === 'spiegel' ? ' laut Webseite' : ''})</span>`;
       }
     } catch(e) {
       result.innerHTML = `<span style="color:#dc2626">Fehler: ${esc(e.message)}</span>`;

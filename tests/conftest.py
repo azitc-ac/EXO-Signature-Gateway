@@ -39,6 +39,7 @@ sys.path.append(str(APP.parent / "tools"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import netz_sperre  # noqa: E402
 
+netz_sperre.NEBENABRUFE.add("exogateway.zarenko.net")      # gibt es eine neue Fassung? Zweite Quelle, wenn GitHub nicht antwortet (updater)
 netz_sperre.einrichten()          # vor jedem Anwendungsmodul: wer sich socket-Funktionen beim Import merkt, bekommt die gesperrten
 
 

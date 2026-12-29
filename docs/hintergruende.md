@@ -81,6 +81,8 @@ Microsoft zeigt nach der Anmeldung eine Zustimmungsseite mit diesen **delegierte
 
 Lädt das fertige, signierte Abbild der neuen Version und startet den Container damit neu; nur wenn es keines gibt, baut der Update-Dienst es aus dem Quelltext. Voraussetzung: der Update-Dienst (`exo-gateway-updater.service`) muss auf dem Host laufen (Einrichtung → Update-Dienst). Im Kanal „Stabil“ lässt sich gezielt eine neuere Version wählen. Läuft eine Beta, die neuer ist als die letzte stabile Version, geht es damit auch auf diese zurück. Die Einstellungen bleiben dabei unverändert.
 
+**Updates holen von** (erweiterte Einstellungen): „Automatisch“ nimmt GitHub und nur dann unsere Webseite exogateway.zarenko.net, wenn GitHub nicht antwortet. Liefert GitHub etwas, das die Prüfung nicht besteht, wechselt das Gateway nicht, sondern meldet es. „GitHub“ und „Webseite“ nehmen nur diese eine Quelle. Auf der Webseite liegt je Kanal eine signierte Liste mit der neuesten Version; sie nennt Adresse, Größe und Prüfsumme des Pakets mit dem fertigen Abbild. Das Gateway prüft die Signatur mit dem Schlüssel, den es schon hat, und nimmt nie eine ältere Version als die laufende. Der Host braucht dafür kurz rund das Siebenfache der Paketgröße an freiem Speicherplatz (bei 280 MB etwa 2 GB) und ausgehend Port 443.
+
 **Immer auf diesem Rechner bauen** (erweiterte Einstellungen): Der Update-Dienst lädt dann nie ein fertiges Abbild, sondern baut jede Version aus dem Quelltext. Das dauert länger und braucht mehr Speicher auf dem Host. Im Kanal „Stabil“ ändert sich sonst nichts. Im Kanal „Beta“ kommt damit der neueste Stand, auch wenn seine automatischen Prüfungen noch laufen oder gar nicht laufen; ohne den Haken wartet Beta auf den nächsten geprüften Stand.
 
 Startet die neue Version nicht gesund, holt der Update-Dienst die vorige von selbst zurück und nennt den Grund. Einstellungen und Daten fasst er dabei nicht an. War das Gateway schon vorher nicht gesund, bleibt die neue Version stehen, damit ein Update auch reparieren kann.
@@ -392,13 +394,13 @@ Ein eigenes App-Paket legt den Self-Service als App links unter **Apps** ab — 
 
 ## Add-ins hochladen
 
-Die Tabelle unter *Einstellungen → Einrichtung → Outlook Add-in* zeigt je Add-in die Fassung im Gateway und im Admin Center und ob du etwas hochladen musst. Der Knopf in der Zeile oder „Alle aktualisieren“ stellt die Add-ins bereit, ohne dass du das Admin Center öffnest; du meldest dich dafür nur einmal an. Fehlt ein Add-in, lädt das Gateway es hoch und weist es allen Benutzern zu; wer eine Signatur bekommt, entscheidest du weiter unter Postfächer. Ist es schon da, bringt das Gateway es auf die neue Fassung, die Zuweisung bleibt. Das gilt auch für Add-ins, die du früher von Hand hochgeladen hast.
+Die Tabelle unter *Einstellungen → Einrichtung → Outlook Add-in* zeigt je Add-in die Fassung im Gateway und im Admin Center und ob du etwas hochladen musst. Der Knopf in der Zeile oder „Alle hochladen“ stellt die Add-ins bereit, ohne dass du das Admin Center öffnest; du meldest dich dafür nur einmal an. Fehlt ein Add-in, lädt das Gateway es hoch und weist es allen Benutzern zu; wer eine Signatur bekommt, entscheidest du weiter unter Postfächer. Ist es schon da, bringt das Gateway es auf die neue Fassung, die Zuweisung bleibt. Das gilt auch für Add-ins, die du früher von Hand hochgeladen hast.
 
 Du meldest dich jedes Mal mit einem Code als globaler Administrator an. Das Gateway behält diese Anmeldung nur für die Dauer des Hochladens im Arbeitsspeicher und speichert sie nicht, denn mit ihr ließen sich beliebige Add-ins an alle verteilen.
 
 Zwei Dinge dazu:
 
-- Das Gateway benutzt dieselben Aufrufe wie Microsofts PowerShell-Modul `O365CentralizedAddInDeployment`. Bei der Anmeldung und im Anmeldeprotokoll von Entra steht deshalb dieses Modul und nicht das Gateway. Microsoft hat die Aufrufe nicht dokumentiert und kann sie ändern.
+- Das Gateway benutzt dieselben Aufrufe wie Microsofts PowerShell-Modul `O365CentralizedAddInDeployment`. Bei der Anmeldung („Centralized Deployment PowerShell Tools“) und im Anmeldeprotokoll von Entra steht deshalb dieses Modul und nicht das Gateway. Als Ort nennt Microsoft den Standort des Gateways, denn von dort kommt die Anfrage; bei einem Gateway in Azure ist das oft ein anderes Land. Melde dich nur an, wenn du das Hochladen gerade selbst gestartet hast. Microsoft hat die Aufrufe nicht dokumentiert und kann sie ändern.
 - Sperrt eine Richtlinie für bedingten Zugriff die Anmeldung mit Gerätecode, geht dieser Weg nicht. Dann lädst du die Add-ins im Admin Center von Hand hoch, die Adressen stehen darunter.
 
 Die Teams-App gehört nicht dazu, sie lädst du als Paket hoch.

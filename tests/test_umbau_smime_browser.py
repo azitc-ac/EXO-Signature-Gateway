@@ -217,9 +217,10 @@ def test_add_in_schalter_erst_nach_dem_einschalten(seite, postfach):  # noqa: F8
 def test_portal_zeigt_firmenname_und_logo_ohne_erweitert(seite, postfach, monkeypatch):  # noqa: F811
     monkeypatch.setitem(settings_store._data, "SECURE_PORTAL_ENABLED", False)
     pg = seite("/settings/smime", breite=1280)
-    assert not pg.locator("#portal-brand-name").is_visible()
-    pg.check("#portal-enabled")
+    # Auch ohne Portal: Die Mails an die Administration tragen beides.
     assert pg.locator("#portal-brand-name").is_visible() and pg.get_by_text("Logo hochladen…").is_visible()
+    pg.check("#portal-enabled")
+    assert pg.locator("#portal-brand-name").is_visible()
     assert not pg.locator("#portal-base-url").is_visible()
 
 

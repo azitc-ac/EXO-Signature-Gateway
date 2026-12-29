@@ -497,6 +497,12 @@ def kurz(zeilen: list[dict]) -> str:
     return ", ".join(f"{z['client']} {z['js']}" for z in zeilen)
 
 
+def umgestellt(ziel: int) -> set[str]:
+    """Postfächer (Schlüssel der Konfiguration), die das Verfassen-Add-in in der Generation `ziel` gemeldet haben."""
+    with _verbinden() as con:
+        return {z[0] for z in con.execute("SELECT DISTINCT postfach FROM laufzeit WHERE gen >= ? AND client NOT LIKE ?", (ziel, "%" + SENDEN))}
+
+
 def generationen(ziel: int, jetzt: datetime | None = None) -> dict:
     """{aktiv, umgestellt, gemeldet, erste, ohne: [{adresse, clients}]}: Welche aktiven Postfächer (in den letzten
     AUFBEWAHRUNG_TAGE Tagen gemeldet) nutzen das Verfassen-Manifest der Generation `ziel`? Ein Postfach zählt erst

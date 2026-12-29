@@ -295,13 +295,32 @@ def bereitstellung_erledigt(zustand: str) -> bool:
     return zustand in (BEREIT_VERTEILUNG, BEREIT_FERTIG)
 
 
+def _angekommen(art: str, soll: str, seit: str, aktive: set[str]) -> set[str]:
+    """Aktive Postfächer mit der neuen Fassung. Zuerst zählt, welche Fassung Exchange dem Postfach meldet, dann beim
+    Verfassen-Add-in die Generation, die Outlook meldet. Nur wo beides schweigt, gilt die Benutzung seit dem Hochladen:
+    Sie zählte sonst auch das alte Add-in, das bis zum Austausch weiterarbeitet."""
+    import addin_laufzeit
+    import addin_umstieg
+    import gesundheit_store
+    import mailbox_match
+    schluessel = mailbox_match.build_key_index(settings_store.get("MAILBOX_CONFIG") or {})
+    gemeldet: dict[str, str] = {}
+    for adresse, h in gesundheit_store.alle().items():
+        c = ((h or {}).get("checks") or {}).get("addin_" + art) if isinstance(h, dict) else None
+        if isinstance(c, dict) and (c.get("ist") or "").strip():
+            gemeldet[schluessel.get(adresse.lower(), adresse)] = c["ist"].strip()
+    neu = {pf for pf, ist in gemeldet.items() if ist_aktuell(ist, soll)}
+    if art == "verfassen" and addin_umstieg.MANIFEST_GENERATION > 1:
+        return aktive & (neu | addin_laufzeit.umgestellt(addin_umstieg.MANIFEST_GENERATION))
+    return aktive & (neu | (addin_laufzeit.benutzt_seit(art, seit) - set(gemeldet)))
+
+
 def uebersicht(addins: list[dict], jetzt: datetime | None = None) -> dict:
     """Je Add-in eine Zeile für die Einrichtung: Fassung im Gateway und im Admin Center, ob Hochladen nötig ist, und in
     wie vielen Postfächern Outlook es seit dem Hochladen benutzt hat. `addins`: [{art, name, fassung, grund}].
 
     status: aktuell | noetig | zuweisung (nicht allen zugewiesen) | unbekannt (Katalog nie gelesen oder die Abfrage
     scheiterte). Verweigert Exchange die Abfrage (`verweigert`), gilt der letzte Stand, und `sperre` sagt es."""
-    import addin_laufzeit
     import verarbeitung
     jetzt = jetzt or _jetzt()
     aktive = {k for k, v in (settings_store.get("MAILBOX_CONFIG") or {}).items() if verarbeitung.aktiv(v)}
@@ -336,12 +355,13 @@ def uebersicht(addins: list[dict], jetzt: datetime | None = None) -> dict:
             elif ohne_angabe:
                 z["hinweis"] = "Wem es zugewiesen ist, gibt Exchange nicht an. Sieh im Admin Center unter „Integrierte Apps“ nach."
         if z["status"] in ("aktuell", "zuweisung") and k.get("gesehen"):
-            z["verteilt"] = len(aktive & addin_laufzeit.benutzt_seit(art, k["gesehen"]))
+            z["verteilt"] = len(_angekommen(art, soll, k["gesehen"], aktive))
         zeilen.append(z)
     return {"zeilen": zeilen, "noetig": sum(z["status"] == "noetig" for z in zeilen),
             "unbekannt": sum(z["status"] == "unbekannt" for z in zeilen),
-            "sperre": f"{VERWEIGERT} „Hochladen“ liest den Stand mit deiner Anmeldung neu und lädt nur "
-                      "hoch, was fehlt." if sperre else "",
+            "sperre": "" if not sperre else f"{VERWEIGERT} " + (
+                "„Hochladen“ liest den Stand mit deiner Anmeldung neu und lädt nur hoch, was fehlt."
+                if any(z["status"] in ("noetig", "unbekannt") for z in zeilen) else "Du musst nichts tun: Nach dem letzten bekannten Stand ist alles aktuell."),
             # Der älteste Stand: Der neueste ließe eine Zeile frisch aussehen, die es nicht ist.
             "gelesen": settings_store.ortszeit(min(gelesen)) if gelesen else ""}
 
