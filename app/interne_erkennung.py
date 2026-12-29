@@ -109,12 +109,18 @@ def _fenster(texte: list[str], vorlage: str, andere: str) -> tuple[int, int] | N
     extern = {_zeichen(z) for z in mp.text_zeilen(andere)} - {""}
     norm = [_zeichen(t) for t in texte]
     treffer = [{g for g in gesucht if g in n} for n in norm]
+    # Länger kann die Signatur nicht sein. Ohne Grenze liefe die Suche von jeder passenden Zeile bis zum Ende: Bei einer
+    # Liste mit dem Firmennamen in 10.000 Zeilen dauert das Sekunden.
+    laenge = 2 * len(gesucht) + MAX_FREMDE
     beste, bestes = None, (0, 0)
     for i, t in enumerate(treffer):
         if not t:
             continue
-        da, fremd = set(), 0
+        da, fremd, zeilen = set(), 0, 0
         for j in range(i, len(norm)):
+            zeilen += bool(norm[j])
+            if zeilen > laenge:
+                break
             if treffer[j]:
                 if treffer[j] - da:
                     da |= treffer[j]

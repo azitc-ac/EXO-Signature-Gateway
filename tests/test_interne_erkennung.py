@@ -78,6 +78,20 @@ def test_nur_text_mail(firma):  # noqa: F811
     assert "Grüß dich" in text and "Bin <bald> da" in text and "StdSig" in text and not [g for g in GEHEIM if g in text], text
 
 
+def test_lange_liste_mit_signaturzeilen_bleibt_schnell():
+    """Jede Zeile enthält eine Signaturzeile: Der Aufwand wächst mit der Länge, nicht mit ihrem Quadrat."""
+    import time
+    t = time.monotonic()
+    assert ie.spanne("<p>Raum 3.14</p>" * 60000, INTERN) is None
+    assert time.monotonic() - t < 15
+
+
+def test_signatur_nach_langer_liste_wird_gefunden():
+    html = "<p>Raum 3.14</p>" * 200 + "<p>eigener Text</p>" * 5 + INTERN
+    s = ie.spanne(html, INTERN)
+    assert s and html[s[0]:s[1]] == INTERN
+
+
 def test_kaputtes_und_grosses_html_haengt_nicht():
     import time
     t = time.monotonic()

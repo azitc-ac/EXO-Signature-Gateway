@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.18.29 — 2026-12-29 — Mails mit langen Listen ohne Verzögerung
+
+- **Lange Listen mit einem Text aus der Signatur**, etwa dem Firmennamen in jeder Zeile, halten den Versand einer Mail nicht mehr auf. Vor dem Anhängen sieht das Gateway nach, ob die Signatur schon in der Mail steht. Bei 10.000 solcher Zeilen dauerte das mehrere Sekunden, jetzt einen Bruchteil davon. Andere Mails waren nicht betroffen.
+
+**Zu tun:** Nichts.
+
 ## v1.18.28 — 2026-12-28 — Zertifikat eingerichtet: eine Mail statt zwei
 
 - **Postfachinhaber bekommen nach der Ausstellung nur noch eine Mail:** „Dein Signaturzertifikat ist eingerichtet“. Ersetzt das Gateway die Mails der Zertifizierungsstelle, hängen die Originale dort an. „Deine Adresse ist bestätigt“ gibt es nicht mehr.
