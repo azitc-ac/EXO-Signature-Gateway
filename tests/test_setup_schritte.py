@@ -191,7 +191,7 @@ def test_stand_wird_beim_oeffnen_einmal_abgefragt(client, monkeypatch, katalog):
     settings_store.update({"ADDIN_ENABLED": True})
     katalog.update({"CLIENT_ID": "x", "TENANT_DOMAIN": "contoso.example"})     # Anmeldung erledigt
     html = _seite(client, monkeypatch, "smtp")
-    assert "addinStandPruefen(k)" in html and "DOMContentLoaded" in html
+    assert "if (k && !k.closest('[hidden]')) addinKatalogLesen()" in html and "DOMContentLoaded" in html
     # Schon gelesen → keine Abfrage beim Öffnen
     from webui.routen import setup as route
     monkeypatch.setattr(route, "_addin_tabelle", lambda base: {"zeilen": [], "noetig": 0, "unbekannt": 0, "gelesen": "heute"})
@@ -199,7 +199,7 @@ def test_stand_wird_beim_oeffnen_einmal_abgefragt(client, monkeypatch, katalog):
                         lambda: {"zustand": av.BEREIT_HOCHLADEN, "seit": "", "farbe": "warnung", "text": "T", "erledigt": False,
                                  "dran": True})
     html = _seite(client, monkeypatch, "smtp")
-    assert "addinStandPruefen(k)" not in html
+    assert "if (k && !k.closest('[hidden]')) addinKatalogLesen()" not in html
 
 
 def test_modus_karte_addin_ist_da(client, monkeypatch):

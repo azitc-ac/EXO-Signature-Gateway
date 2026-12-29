@@ -186,6 +186,9 @@
   <strong>Bypass-Wächter ohne Exchange-Zugriff</strong>
   <span>Bei einem Ausfall gäbe es keinen Bypass: Prüfe die Exchange-Rolle „Transport Rules“
     (Fehler: {{ _waechter.fehler }}; zuletzt gesehen: {{ _waechter.zuletzt }}).</span>
+  {% elif _waechter.art == 'keiner' %}
+  <strong>Kein Bypass-Wächter eingerichtet</strong>
+  <span>Ein Ausfall des Gateways bliebe unbemerkt. Leg einen neuen Wächter an oder nimm den Haken „Bypass-Wächter aktiv“ heraus.</span>
   {% else %}
   <strong>Bypass-Wächter meldet sich nicht</strong>
   <span>Ein Ausfall des Gateways bliebe unbemerkt (zuletzt gesehen: {{ _waechter.zuletzt }}).</span>

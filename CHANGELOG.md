@@ -5,6 +5,16 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.19.0-beta.9 — 2026-12-29 — „Verteilung prüfen“ bei den Outlook-Add-ins
+
+- **Aus „Neu prüfen“ wird „Verteilung prüfen“.** Der Knopf unter der Tabelle der Outlook-Add-ins fragt Exchange, welche Postfächer die neue Fassung schon haben, und aktualisiert danach die Spalte „Verteilt“. Bisher las er nur den Stand des Admin Centers, und den gibt Microsoft dem Gateway zurzeit nicht heraus. Nennt Exchange zu einem Postfach nichts, steht das daneben.
+- Der Hinweis auf die verweigerte Abfrage (403) entfällt. Den Stand des Admin Centers liest das Gateway bei jedem Hochladen mit.
+- **Geteilte Postfächer** zählen bei „Verteilt“ nicht mehr mit. Sie bekommen selbst kein Add-in, dort arbeitet das der Person, die sie öffnet.
+- **Bypass-Wächter in Azure entfernen:** Das Gateway sieht nach dem Löschen in Azure nach. Ist noch etwas da, bleibt der Wächter in der Liste, dort steht, was übrig ist, und du drückst noch einmal *Entfernen*. Bei „zu viele Anfragen“ (429) wartet es und versucht es erneut. Bisher konnte ein Speicherkonto stehen bleiben, ohne dass es gemeldet wurde.
+- Ohne Wächter steht neben „Bypass-Wächter aktiv“ nicht mehr grün „Aktiv“, sondern dass keiner eingerichtet ist.
+
+**Zu tun:** Nichts.
+
 ## v1.19.0-beta.8 — 2026-12-29 — Add-in zeigt, ob es schon das neue ist
 
 - **„Info“ im Outlook-Add-in für Signaturen:** Unter *Angaben für die IT* steht jetzt je Outlook „neues Add-in“ oder „noch das alte Add-in“. Bisher ließ sich das nicht erkennen, denn nach einem Neustart von Outlook lädt auch das alte Add-in den neuen Programmcode.

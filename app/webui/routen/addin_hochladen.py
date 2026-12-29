@@ -8,6 +8,7 @@ from fastapi import APIRouter, Depends, Request
 from fastapi.responses import JSONResponse
 
 import addin_hochladen
+import addin_postfaecher
 import aussenadresse
 from webui.deps import _require_admin, log
 from webui.hilfen import _addin_base_url
@@ -60,6 +61,17 @@ async def api_uebersicht(request: Request, _: str = Depends(_require_admin)):
 @router.get("/api/setup/addin/hochladen")
 async def api_hochladen_stand(_: str = Depends(_require_admin)):
     return JSONResponse({"ok": True, "lauf": addin_hochladen.stand()})
+
+
+@router.post("/api/setup/addin/postfaecher")
+async def api_postfaecher_pruefen(_: str = Depends(_require_admin)):
+    """„Verteilung prüfen“: welche Postfächer das neue Add-in schon haben (addin_postfaecher)."""
+    return JSONResponse({"ok": True, "lauf": await asyncio.to_thread(addin_postfaecher.starten)})
+
+
+@router.get("/api/setup/addin/postfaecher")
+async def api_postfaecher_stand(_: str = Depends(_require_admin)):
+    return JSONResponse({"ok": True, "lauf": addin_postfaecher.stand()})
 
 
 @router.post("/api/setup/addin/hochladen/abbrechen")

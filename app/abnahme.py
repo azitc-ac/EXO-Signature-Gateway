@@ -1397,7 +1397,7 @@ def _addin_bereitgestellt() -> dict:
     an = bool(settings_store.get("ADDIN_ENABLED"))
     if not (nur_addin or an):
         return _punkt(name, ENTFAELLT, "Das Add-in ist nicht eingeschaltet.")
-    weg = "Einrichtung → Outlook Add-in: im Admin Center bereitstellen, dann „Neu prüfen“."
+    weg = "Einrichtung → Outlook Add-in: dort hochladen."
     if not an:
         return _punkt(name, OFFEN, "In der Betriebsart Add-in ist das Add-in nicht eingeschaltet.",
                       "Einrichtung → Outlook Add-in: „Outlook-Add-ins bereitstellen“ einschalten.")
@@ -1429,7 +1429,7 @@ def _addin_senden_bereitgestellt() -> dict:
     soll = next((a["version"] for a in health_check._addin_soll() if a["art"] == "senden"), "")
     stand = av.bereitstellung("senden", soll) if soll else {"zustand": av.BEREIT_UNBEKANNT, "seit": ""}
     z = stand["zustand"]
-    weg = "Einrichtung → S/MIME-Optionen: im Admin Center bereitstellen, dann „Neu prüfen“."
+    weg = "Einrichtung → S/MIME-Optionen: dort hochladen."
     if av.bereitstellung_erledigt(z):
         return _punkt(name, OK, av.bereitstellung_text(stand)[1])
     if z == av.BEREIT_HOCHLADEN:

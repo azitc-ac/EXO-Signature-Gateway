@@ -35,6 +35,7 @@ IMMER = [
     "tests/test_einstellungen_register.py",
     "tests/test_routes.py",
     "tests/test_auslieferung.py",
+    "tests/test_skip_grenze.py",                 # jede Browser-Testdatei steht im Browser-Job
     "tests/test_kein_blockieren_in_routen.py",   # folgt Aufrufen durch alle Module
 ]
 

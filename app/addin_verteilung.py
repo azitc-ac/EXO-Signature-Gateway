@@ -165,7 +165,6 @@ def katalog_gescheitert(art: str, grund: str) -> None:
 
 
 _VERWEIGERT = re.compile(r"\b403\b|\bForbidden\b|ErrorAccessDenied", re.I)
-VERWEIGERT = "Microsoft verweigert dem Gateway diese Abfrage zurzeit (403)."
 
 
 def verweigert(fehler: str) -> bool:
@@ -295,7 +294,7 @@ def bereitstellung_erledigt(zustand: str) -> bool:
     return zustand in (BEREIT_VERTEILUNG, BEREIT_FERTIG)
 
 
-def _angekommen(art: str, soll: str, seit: str, aktive: set[str]) -> set[str]:
+def angekommen(art: str, soll: str, aktive: set[str]) -> set[str]:
     """Aktive Postfächer mit der neuen Fassung. Zuerst zählt, welche Fassung Exchange dem Postfach meldet, dann beim
     Verfassen-Add-in die Generation, die Outlook meldet. Nur wo beides schweigt, gilt die Benutzung seit dem Hochladen:
     Sie zählte sonst auch das alte Add-in, das bis zum Austausch weiterarbeitet."""
@@ -312,7 +311,7 @@ def _angekommen(art: str, soll: str, seit: str, aktive: set[str]) -> set[str]:
     neu = {pf for pf, ist in gemeldet.items() if ist_aktuell(ist, soll)}
     if art == "verfassen" and addin_umstieg.MANIFEST_GENERATION > 1:
         return aktive & (neu | addin_laufzeit.umgestellt(addin_umstieg.MANIFEST_GENERATION))
-    return aktive & (neu | (addin_laufzeit.benutzt_seit(art, seit) - set(gemeldet)))
+    return aktive & (neu | (addin_laufzeit.benutzt_seit(art, katalog(art).get("gesehen") or "") - set(gemeldet)))
 
 
 def uebersicht(addins: list[dict], jetzt: datetime | None = None) -> dict:
@@ -320,21 +319,24 @@ def uebersicht(addins: list[dict], jetzt: datetime | None = None) -> dict:
     wie vielen Postfächern Outlook es seit dem Hochladen benutzt hat. `addins`: [{art, name, fassung, grund}].
 
     status: aktuell | noetig | zuweisung (nicht allen zugewiesen) | unbekannt (Katalog nie gelesen oder die Abfrage
-    scheiterte). Verweigert Exchange die Abfrage (`verweigert`), gilt der letzte Stand, und `sperre` sagt es."""
+    scheiterte). Verweigert Exchange die Abfrage (`verweigert`), gilt der letzte Stand mit seinem Datum."""
     import verarbeitung
     jetzt = jetzt or _jetzt()
-    aktive = {k for k, v in (settings_store.get("MAILBOX_CONFIG") or {}).items() if verarbeitung.aktiv(v)}
-    zeilen, gelesen, sperre = [], [], False
+    import exo_mailboxes
+    # Geteilte Postfächer bekommen keine Add-ins; dort läuft das der Person, die sie öffnet (health_check._addins_geteilt).
+    aktive = {k for k, v in (settings_store.get("MAILBOX_CONFIG") or {}).items()
+              if verarbeitung.aktiv(v) and not exo_mailboxes.ist_geteilt(k)}
+    zeilen, gelesen = [], []
     for a in addins:
         art, soll, k = a["art"], a["fassung"], katalog(a["art"])
         dort = (k.get("version") or "").strip()
         gelesen += [k["gelesen"]] if k.get("gelesen") else []
         grund = fehler(art)
-        sperre = sperre or verweigert(grund)
         z = {"art": art, "name": a["name"], "gateway": soll, "admin": dort, "hinweis": "", "verteilt": 0, "gesamt": len(aktive)}
         an, ohne_angabe = zuweisung_text(art), k.get("zuweisung") is not None and not zuweisung_text(art)
         if grund and not (verweigert(grund) and dort):
-            z.update(status="unbekannt", hinweis=VERWEIGERT if verweigert(grund) else f"Abfrage gescheitert: {grund}")
+            z.update(status="unbekannt", hinweis="„Hochladen“ liest den Stand mit deiner Anmeldung und lädt nur hoch, was fehlt."
+                     if verweigert(grund) else f"Abfrage gescheitert: {grund}")
         elif not k or not soll:
             z["status"] = "unbekannt"
         elif not dort:
@@ -351,17 +353,14 @@ def uebersicht(addins: list[dict], jetzt: datetime | None = None) -> dict:
             elif seit and jetzt - seit < FENSTER:
                 z["hinweis"] = f"wird verteilt seit {settings_store.ortszeit(k['gesehen'])}"
             if (k.get("zuweisung") or {}).get("gesendet"):
-                z["hinweis"] = "Zuweisung an alle gesendet, noch nicht bestätigt. „Neu prüfen“ liest sie nach."
+                z["hinweis"] = "Zuweisung an alle gesendet, noch nicht bestätigt."
             elif ohne_angabe:
                 z["hinweis"] = "Wem es zugewiesen ist, gibt Exchange nicht an. Sieh im Admin Center unter „Integrierte Apps“ nach."
         if z["status"] in ("aktuell", "zuweisung") and k.get("gesehen"):
-            z["verteilt"] = len(_angekommen(art, soll, k["gesehen"], aktive))
+            z["verteilt"] = len(angekommen(art, soll, aktive))
         zeilen.append(z)
     return {"zeilen": zeilen, "noetig": sum(z["status"] == "noetig" for z in zeilen),
             "unbekannt": sum(z["status"] == "unbekannt" for z in zeilen),
-            "sperre": "" if not sperre else f"{VERWEIGERT} " + (
-                "„Hochladen“ liest den Stand mit deiner Anmeldung neu und lädt nur hoch, was fehlt."
-                if any(z["status"] in ("noetig", "unbekannt") for z in zeilen) else "Du musst nichts tun: Nach dem letzten bekannten Stand ist alles aktuell."),
             # Der älteste Stand: Der neueste ließe eine Zeile frisch aussehen, die es nicht ist.
             "gelesen": settings_store.ortszeit(min(gelesen)) if gelesen else ""}
 

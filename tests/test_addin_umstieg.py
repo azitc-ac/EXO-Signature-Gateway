@@ -350,10 +350,3 @@ def test_verteilt_zaehlt_nur_die_neue_fassung(anlage, monkeypatch):
     assert zahl() == [1, 2], "ohne Angabe von Exchange gilt die Benutzung"
     gesund.update({A: {"checks": {"addin_senden": {"ist": "1.17.14"}}}, B: {"checks": {"addin_senden": {"ist": "1.19.0"}}}})
     assert zahl() == [1, 1], "Exchange meldet für A noch die alte Fassung"
-
-
-@pytest.mark.parametrize("fassung, satz", [("1.19.0", "Du musst nichts tun"), ("1.17.18", "„Hochladen“ liest den Stand")])
-def test_verweigerte_abfrage_nennt_nur_einen_vorhandenen_knopf(anlage, fassung, satz):
-    verteilung.katalog_gelesen("verfassen", fassung, T0)
-    verteilung.katalog_gescheitert("verfassen", "403 Forbidden")
-    assert satz in verteilung.uebersicht([{"art": "verfassen", "name": "V", "fassung": "1.19.0"}], T0)["sperre"]

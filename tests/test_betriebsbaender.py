@@ -179,7 +179,13 @@ def test_waechter_verstummt(waechter):
     assert deps._waechter_gemeldet()["art"] == "still"
 
 
+def test_ohne_waechter_heisst_es_auch_so(waechter):
+    waechter["liste"] = []
+    assert deps._waechter_gemeldet()["art"] == "keiner"
+
+
 def test_waechter_nie_gesehen(waechter):
+    waechter["liste"] = [{"last_seen": ""}]
     assert deps._waechter_gemeldet() == {"art": "still", "zuletzt": "noch nie", "fehler": ""}
 
 

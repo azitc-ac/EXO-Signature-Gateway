@@ -189,6 +189,7 @@ ROUTEN: dict[str, R | str] = {
     "POST /api/setup/addin/hochladen/abbrechen": R(ADDIN, "Hochladen der Add-ins abgebrochen"),
     "POST /api/setup/addin/knopf-freigeben": R(ADDIN, "Zurückgehaltenes Add-in freigegeben"),
     "POST /api/setup/addin/stand": _VORSCHAU,
+    "POST /api/setup/addin/postfaecher": _VORSCHAU,
     "POST /api/addin/senden/optionen": R(ADDIN, "Persönliche S/MIME-Optionen geändert"),
     "POST /api/addin/probe-senden/ergebnis": _MESSUNG,
     "POST /api/addin/senden/zaehler": _MESSUNG,

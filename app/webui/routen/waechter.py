@@ -478,6 +478,9 @@ async def watchdog_deploy_status(user: str = Depends(_require_admin)):
 
 # ── Rückbau: Wächter entfernen ────────────────────────────────────────────────
 
+_rueckbau_laeuft: set[str] = set()          # Wächter, deren Rückbau gerade läuft (ein Durchgang zur Zeit)
+
+
 @router.post("/api/watchdog/remove")
 async def watchdog_remove(request: Request, user: str = Depends(_require_admin)):
     """Wächter entfernen. Azure: das Gateway löscht per ARM GENAU das, was es
@@ -520,17 +523,30 @@ async def watchdog_remove(request: Request, user: str = Depends(_require_admin))
                                        "waren nicht hinterlegt — dort ggf. manuell entfernen."})
     import keyvault
     import watchdog_deploy as wd
-    tok = keyvault.get_user_arm_token(upn)
-    ok, msg = await wd.delete_resources(
-        az["subscription"], az["resource_group"], az["app_name"],
-        az.get("storage", ""), az.get("plan", ""), bool(az.get("created_rg")), tok)
+    if wid in _rueckbau_laeuft:
+        return JSONResponse({"ok": False, "detail": "Dieser Wächter wird gerade entfernt. Warte, bis das fertig ist."},
+                            status_code=409)
+    _rueckbau_laeuft.add(wid)
+    try:
+        tok = keyvault.get_user_arm_token(upn)
+        ok, msg = await wd.delete_resources(
+            az["subscription"], az["resource_group"], az["app_name"],
+            az.get("storage", ""), az.get("plan", ""), bool(az.get("created_rg")), tok)
+    except Exception as exc:                                   # noqa: BLE001
+        ok, msg = False, f"Azure nicht erreicht ({type(exc).__name__})"
+    finally:
+        _rueckbau_laeuft.discard(wid)
     if not ok:
-        return JSONResponse({"ok": False, "detail": f"Azure-Löschen fehlgeschlagen: {msg}"},
+        # Der Eintrag bleibt: Nur er weiß, wie die Reste heißen.
+        waechter_register.merke_azure(wid, rest=msg)
+        log.warning("Watchdog (azure) nicht vollständig entfernt (%s, %s): %s", user, wid, msg)
+        return JSONResponse({"ok": False, "detail": f"Noch nicht alles entfernt. Übrig in Azure: {msg}. "
+                                                    "Der Wächter bleibt in der Liste, drück dort noch einmal „Entfernen“."},
                             status_code=502)
     waechter_register.entfernen(wid)
     log.info("Watchdog (azure) entfernt von %s: %s (%s)", user, wid, az.get("app_name"))
     return JSONResponse({"ok": True, "kind": "azure",
-                         "detail": "Function und angelegte Ressourcen entfernt. Verwaiste "
+                         "detail": (f"Entfernt. {msg}. " if msg != "ok" else "Alles entfernt, in Azure nachgesehen. ") + "Verwaiste "
                                    "Rollen-Zuweisungen der gelöschten Identität sind harmlos."})
 
 

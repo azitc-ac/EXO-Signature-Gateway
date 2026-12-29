@@ -178,11 +178,15 @@ az rest --method POST --url "https://graph.microsoft.com/v1.0/roleManagement/dir
     if (inst) inst.style.display = (kind === 'azure') ? 'block' : 'none';
     if (cron) cron.style.display = (kind === 'cron') ? 'block' : 'none';
   }
-  function _applyEnabledUI(on){
+  // Ein halb entfernter Wächter überwacht nichts mehr.
+  function _wdNutzbar(){ return _wdWatchers.filter(function(w){ return !(w.azure || {}).rest; }).length; }
+  function _applyEnabledUI(on, anzahl){
     var cb = document.getElementById('watchdog-enabled');
     var t = document.getElementById('watchdog-enabled-text');
     if (cb) cb.checked = !!on;
-    if (t){ t.textContent = on ? 'Aktiv' : 'Deaktiviert'; t.dataset.zustand = on ? 'ok' : ''; }
+    var keiner = on && anzahl === 0;               // der Haken gilt weiter für den nächsten Wächter
+    if (t){ t.textContent = keiner ? 'Kein Wächter eingerichtet, ein Ausfall bliebe unbemerkt' : on ? 'Aktiv' : 'Deaktiviert';
+            t.dataset.zustand = keiner ? 'warnung' : on ? 'ok' : ''; }
   }
 
   window.watchdogKindGewaehlt = function(){ _applyKindUI(_selectedKind()); };
@@ -216,7 +220,7 @@ az rest --method POST --url "https://graph.microsoft.com/v1.0/roleManagement/dir
       var cb = document.getElementById('watchdog-enabled'); if (cb) cb.checked = !on;   // zurücksetzen
       return;
     }
-    _applyEnabledUI(d.enabled);
+    _applyEnabledUI(d.enabled, _wdNutzbar());
     betriebsbaenderAuffrischen();                 // Wächter-Band oben
   };
 
@@ -506,8 +510,10 @@ az rest --method POST --url "https://graph.microsoft.com/v1.0/roleManagement/dir
         if (d.kind === 'cron' && d.befehle){ alert((d.hinweis || '') + '\n\n' + d.befehle); }
         else if (d.detail){ alert(d.detail); }
         loadWatchdogStatus();
+        betriebsbaenderAuffrischen();
       } else if (!_azureZugriffFehlt(d, 'den Rückbau eines Azure-Wächters', function(){ wdRemove(id, kind, true); })){
-        alert('Fehler: ' + errText(d));
+        alert(errText(d));
+        loadWatchdogStatus();
       }
     });
   };
@@ -538,6 +544,7 @@ az rest --method POST --url "https://graph.microsoft.com/v1.0/roleManagement/dir
               ? '<span style="color:#166534">✓ berechtigt</span>'
               : '<span style="color:#b45309">Berechtigung offen</span>');
             else if (w.kind === 'azure') fakten.push('<span style="color:#94a3b8">vor dem Register angelegt — Herkunft unbekannt</span>');
+            if (az.rest) fakten.push('<span style="color:#b45309;font-weight:600">Nicht vollständig entfernt. Übrig in Azure: ' + esc(az.rest) + '</span>');
             if (w.bypass_active) fakten.push('<span style="color:#b45309;font-weight:600">Bypass AKTIV</span>');
             if (w.exo_error) fakten.push('<span style="color:#dc2626">EXO: ' + esc(w.exo_error) + '</span>');
             var codeAlt = w.kind === 'azure' && az.app_name && d.code_stand && az.code_stand !== d.code_stand;
@@ -572,7 +579,7 @@ az rest --method POST --url "https://graph.microsoft.com/v1.0/roleManagement/dir
             + '× abgewiesen, zuletzt ' + esc(_relativ(a.zuletzt))
             + '. Ein entfernter oder alter Wächter läuft vermutlich weiter und kann die Regel im Ausfall schalten: in Azure stoppen oder löschen.</div>';
         });
-        _applyEnabledUI(d.enabled);
+        _applyEnabledUI(d.enabled, _wdNutzbar());
         var s = document.getElementById('watchdog-status');
         if (s){
           s.textContent = watchers.length

@@ -231,7 +231,7 @@ async def _abschliessen(neu: list[tuple[str, dict]], alle_gut: bool) -> None:
     else:
         text = "Outlook übernimmt die Add-ins innerhalb von bis zu 3 Tagen."
         if offen:
-            text += " Ob sie allen Benutzern zugewiesen sind, ist noch nicht bestätigt. „Neu prüfen“ liest es nach."
+            text += " Ob sie allen Benutzern zugewiesen sind, ist noch nicht bestätigt. Im Admin Center steht es unter „Integrierte Apps“."
     _lauf.update(zustand=FERTIG if alle_gut and not falsch else FEHLER, text=text)
     log.info("Add-ins hochladen beendet durch %s: %s", _lauf["konto"] or "?",
              ", ".join(f"{z['art']}={z['zustand']}" for z in _lauf["addins"])

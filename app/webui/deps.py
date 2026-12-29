@@ -388,8 +388,8 @@ WAECHTER_STILL_MIN = 15
 def _waechter_gemeldet() -> dict | None:
     """Ist der eingerichtete Bypass-Wächter funktionsunfähig?
 
-    Zwei Fälle: Er meldet sich nicht mehr (`still`), oder er lebt, kann die
-    Transportregel aber nicht schalten (`exo`). In beiden Fällen gäbe es im
+    Drei Fälle: Es gibt keinen mehr (`keiner`), er meldet sich nicht mehr (`still`),
+    oder er lebt, kann die Transportregel aber nicht schalten (`exo`). In allen Fällen gäbe es im
     Ausfall keinen Bypass. Ein AKTIVER Bypass ist nicht dieser Fall — den meldet
     `bypass_gemeldet` mit eigenem Band; hier entfiele er sonst doppelt.
     Rückgabe {art, zuletzt, fehler} oder None."""
@@ -399,6 +399,8 @@ def _waechter_gemeldet() -> dict | None:
         import waechter_register
         from datetime import datetime, timezone
         waechter = waechter_register.liste()
+        if not waechter:
+            return {"art": "keiner", "zuletzt": "", "fehler": ""}
         # Nur das Register: Die Herzschlag-Altfelder in watchdog_state.json
         # schreibt niemand mehr (waechter_state.HERZSCHLAG_ALT).
         zuletzt = max((w.get("last_seen") or "" for w in waechter), default="")

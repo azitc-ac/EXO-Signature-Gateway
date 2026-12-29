@@ -1785,6 +1785,20 @@
     "name": "api_addin_knopf_freigeben"
   },
   {
+    "pfad": "/api/setup/addin/postfaecher",
+    "methoden": [
+      "GET"
+    ],
+    "name": "api_postfaecher_stand"
+  },
+  {
+    "pfad": "/api/setup/addin/postfaecher",
+    "methoden": [
+      "POST"
+    ],
+    "name": "api_postfaecher_pruefen"
+  },
+  {
     "pfad": "/api/setup/addin/stand",
     "methoden": [
       "POST"

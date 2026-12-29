@@ -234,7 +234,7 @@ def test_nur_ein_lauf_zur_zeit_und_abbrechen_beim_warten(ms):
 def test_routen_nur_fuer_die_verwaltung():
     from webui.deps import _require_admin
     from webui.routen import addin_hochladen as r
-    assert len(r.router.routes) == 4
+    assert len(r.router.routes) == 6
     for weg in r.router.routes:
         assert _require_admin in [d.call for d in weg.dependant.dependencies], weg.path
 
@@ -446,13 +446,13 @@ def test_verweigerte_abfrage_zeigt_den_letzten_stand_und_den_weg(messung, monkey
             health_check._katalog_merken({"v": f, "s": f, "k": f})
     assert len([r for r in caplog.records if "nicht lesbar" in r.getMessage()]) == 3, "je Add-in einmal, nicht bei jedem Lauf"
     u = av.uebersicht(addins)
-    assert [z["status"] for z in u["zeilen"]] == ["aktuell", "noetig", "unbekannt"] and "Anmeldung" in u["sperre"]
-    assert "RestClient" not in str(u)
+    assert [z["status"] for z in u["zeilen"]] == ["aktuell", "noetig", "unbekannt"]
+    assert "RestClient" not in str(u) and "403" not in str(u) and "Anmeldung" in u["zeilen"][2]["hinweis"]
     av.katalog_gelesen("senden", "1.17.5")                       # „ist schon aktuell“ nach der Anmeldung
     health_check._katalog_merken({"s": f})
     assert av.uebersicht(addins)["zeilen"][1]["status"] == "aktuell"
     health_check._katalog_merken({"v": "1.17.5", "s": "1.17.5", "k": "1.17.5"})
-    assert av.uebersicht(addins)["sperre"] == ""
+    assert [z["status"] for z in av.uebersicht(addins)["zeilen"]] == ["aktuell"] * 3
 
 
 def test_fehlende_angabe_zur_zuweisung_ist_nicht_alle(messung):

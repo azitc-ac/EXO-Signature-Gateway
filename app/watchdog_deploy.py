@@ -300,25 +300,66 @@ async def delete_resources(sub: str, rg: str, app: str, storage: str, plan: str,
     BESTEHENDE RG vor, werden NUR die drei erzeugten Ressourcen einzeln entfernt —
     niemals die fremde RG. Reihenfolge: Site vor Plan (der Plan lässt sich nicht
     löschen, solange die Site ihn nutzt), dann Storage. 404 gilt als Erfolg
-    (schon weg). Löschungen laufen teils asynchron (202) — das genügt uns."""
+    (schon weg). Nach jeder Löschung wird nachgesehen (`_noch_da`): Azure hat
+    schon einen Erfolg gemeldet, und das Speicherkonto stand noch da.
+    Rückgabe (alles weg, "ok" oder was noch da ist)."""
     base = f"{_ARM}/subscriptions/{sub}/resourceGroups/{rg}"
-    ok_codes = (200, 202, 204, 404)
     if created_rg:
-        resp = await _arm("delete", f"{base}?api-version=2022-12-01", token, timeout=60)
-        if resp.status_code not in ok_codes:
-            return False, f"RG löschen (HTTP {resp.status_code}): {_err(resp)}"
-        return True, "ok"
-    fehler = []
-    ziele = [
-        ("Function", f"{base}/providers/Microsoft.Web/sites/{app}?api-version=2023-12-01"),
-        ("Plan", f"{base}/providers/Microsoft.Web/serverfarms/{plan}?api-version=2023-12-01"),
-        ("Storage", f"{base}/providers/Microsoft.Storage/storageAccounts/{storage}?api-version=2023-01-01"),
-    ]
-    for label, url in ziele:
-        resp = await _arm("delete", url, token, timeout=60)
-        if resp.status_code not in ok_codes:
-            fehler.append(f"{label} HTTP {resp.status_code}")
-    return (not fehler), ("ok" if not fehler else "; ".join(fehler))
+        ziele = [("Ressourcengruppe", rg, f"{base}?api-version=2022-12-01")]
+    else:
+        ziele = [
+            ("Function", app, f"{base}/providers/Microsoft.Web/sites/{app}?api-version=2023-12-01"),
+            ("App Service-Plan", plan, f"{base}/providers/Microsoft.Web/serverfarms/{plan}?api-version=2023-12-01"),
+            ("Speicherkonto", storage, f"{base}/providers/Microsoft.Storage/storageAccounts/{storage}?api-version=2023-01-01"),
+        ]
+    # Ohne Namen träfe die Adresse die ganze Liste, und deren 404 sähe wie „schon weg“ aus. Kein Rest: Ein zweiter
+    # Versuch wüsste den Namen auch nicht, der Eintrag ließe sich dann nie entfernen.
+    unbekannt = [art for art, name, _ in ziele if not name]
+    rest = []
+    for art, name, url in ziele:
+        if not name:
+            continue
+        resp = await _arm_geduldig("delete", url, token)
+        if resp.status_code not in (200, 202, 204, 404):
+            grund = f"HTTP {resp.status_code}: {_err(resp)}"[:200]
+        else:
+            grund = await _noch_da(url, token)
+        if grund:
+            rest.append(f"{art} {name} ({grund})")
+    if rest:
+        return False, "; ".join(rest)
+    return True, ("ok" if not unbekannt else "Name nicht hinterlegt, sieh in Azure selbst nach: " + ", ".join(unbekannt))
+
+
+_WARTEN_429 = (5, 15, 30)          # Sekunden, wenn Azure keine Wartezeit nennt
+
+
+async def _arm_geduldig(method: str, url: str, token: str) -> httpx.Response:
+    """Wie `_arm`; bei „zu viele Anfragen“ (429) nach der genannten Wartezeit noch einmal, höchstens dreimal."""
+    import asyncio
+    for warten in (*_WARTEN_429, None):
+        resp = await _arm(method, url, token, timeout=60)
+        if resp.status_code != 429 or warten is None:
+            return resp
+        genannt = str((getattr(resp, "headers", None) or {}).get("Retry-After") or "")
+        await asyncio.sleep(min(int(genannt), 60) if genannt.isdigit() else warten)
+    return resp
+
+
+async def _noch_da(url: str, token: str, versuche: int = 6, abstand: float = 5) -> str:
+    """Nachsehen statt annehmen: "" = weg oder in Azure schon als „wird gelöscht“ geführt, sonst der Grund."""
+    import asyncio
+    for n in range(versuche):
+        resp = await _arm_geduldig("get", url, token)
+        if resp.status_code == 404:
+            return ""
+        if resp.status_code == 200:
+            zustand = str(((resp.json() or {}).get("properties") or {}).get("provisioningState") or "")
+            if zustand.lower() == "deleting":
+                return ""
+        if n < versuche - 1:
+            await asyncio.sleep(abstand)
+    return "noch vorhanden" if resp.status_code == 200 else f"nicht prüfbar, HTTP {resp.status_code}"
 
 
 async def set_app_settings(sub: str, rg: str, app: str, settings: dict, token: str) -> tuple[bool, str]:

@@ -75,7 +75,7 @@ def test_addin_schritt_vor_der_anmeldung_neutral(client, monkeypatch):  # noqa: 
     assert f"Kommt nach {setup_schritte.verweis('step-3', 'smtp')}" in html
     assert re.search(r'id="addin-bereit-stand"[^>]*data-zustand="aus"', html)
     assert "SSO-Login wird fehlschlagen" not in html
-    assert "if (k && !k.closest('[hidden]')) addinStandPruefen(k)" not in seite
+    assert "if (k && !k.closest('[hidden]')) addinKatalogLesen()" not in seite
     d = client.post("/api/setup/addin/stand").json()
     assert d["ok"] and d["farbe"] == "aus" and "CLIENT_ID" not in d["text"]
 
@@ -84,7 +84,7 @@ def test_addin_schritt_nach_der_anmeldung_fragt_exchange(client, monkeypatch):  
     import health_check
     monkeypatch.setattr(health_check, "katalog_lesen_sync", lambda: {"ok": False, "fehler": "Zugriff verweigert"})
     seite = _setup(client, CLIENT_ID="x", TENANT_DOMAIN="contoso.example", AZURE_APP_CREATED=True)
-    assert "if (k && !k.closest('[hidden]')) addinStandPruefen(k)" in seite
+    assert "if (k && !k.closest('[hidden]')) addinKatalogLesen()" in seite
     assert "SSO Redirect URI" in _schritt(seite, "step-addin")[1]
     d = client.post("/api/setup/addin/stand").json()
     assert d["farbe"] == "fehler" and "Zugriff verweigert" in d["text"]

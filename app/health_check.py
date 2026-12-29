@@ -141,7 +141,7 @@ def katalog_lesen_sync() -> dict:
     return {"ok": not f, "fehler": f or ""}
 
 
-def _check_exo_batch_sync(emails: list[str], ohne_app: set[str] | None = None) -> dict:
+def _check_exo_batch_sync(emails: list[str], ohne_app: set[str] | None = None, nur_addins: bool = False) -> dict:
     """
     Run a single PowerShell session for all emails at once.
     Returns dict: {email: {"dg_member": bool, "dg_fixed": bool,
@@ -152,6 +152,8 @@ def _check_exo_batch_sync(emails: list[str], ohne_app: set[str] | None = None) -
     `_checks_hybrid` wertet die Add-ins ohnehin nicht aus. Je Hybrid-Nutzer und
     Add-in ein Aufruf (0,8–1,3 s) ergäbe bei 500 Hybrid-Nutzern und zwei Add-ins
     rund eine Viertelstunde je Prüflauf.
+
+    `nur_addins`: nur die Fassungen der Add-ins lesen; Verteilerliste und Postfachrechte bleiben unberührt.
     """
     if ohne_app is None:
         import exo_mailboxes
@@ -172,7 +174,7 @@ def _check_exo_batch_sync(emails: list[str], ohne_app: set[str] | None = None) -
                         "error": "Auth-Zertifikat nicht gefunden"}
         return _fehler_je_postfach(emails, error_result)
 
-    check_imap = (reinject_mode == "graph_plus")
+    check_imap = (reinject_mode == "graph_plus") and not nur_addins
     gw = settings_store.get("GATEWAY_NAME") or "EXO Signature Gateway"
     dg_name = f"{gw} - Enabled Mailboxes"
 
@@ -183,7 +185,7 @@ def _check_exo_batch_sync(emails: list[str], ohne_app: set[str] | None = None) -
     ps_check_imap = "1" if check_imap else "0"
     import verarbeitung
     # Modus „Add-in“: keine Verteilerliste prüfen und nichts hinzufügen.
-    ps_dg_pruefen = "1" if verarbeitung.braucht_gateway() else "0"
+    ps_dg_pruefen = "1" if verarbeitung.braucht_gateway() and not nur_addins else "0"
     addin_ids_json = json.dumps([a["id"] for a in _addin_soll()])
     ohne_app_json = json.dumps(sorted(ohne_app))
 
@@ -1335,6 +1337,39 @@ def _ergebnisse_schreiben(ergebnisse: dict) -> None:
         return neu
 
     gesundheit_store.aendern(list(ergebnisse), _uebernehmen)
+
+
+def addins_uebernehmen(emails: list[str], exo_data: dict) -> None:
+    """Nur die Add-in-Prüfungen im gespeicherten Ergebnis erneuern (addin_postfaecher). Ohne bisheriges Ergebnis entsteht
+    keins: Ein Eintrag nur mit Add-ins sähe wie eine vollständige Prüfung aus."""
+    import addin_laufzeit
+    import mailbox_match
+    import verarbeitung
+    _verteilung_vormerken(exo_data)
+    adr_idx = mailbox_match.build_address_index(settings_store.get("MAILBOX_CONFIG") or {})
+    laufzeit = addin_laufzeit.bestand_laden()
+    neu = {}
+    for email in emails:
+        d = exo_data.get(email.lower()) or {}
+        if d.get("addins") is None:
+            continue
+        cfg = adr_idx.get(email.lower(), {})
+        erg = _check_addins(d["addins"], seit=verarbeitung._zeit((cfg or {}).get("aktiviert_seit")), email=email,
+                            laufzeit=laufzeit, in_liste=d.get("in_liste"))
+        neu[email] = {"addin_" + art: erg[art] for art in ("verfassen", "knopf", "senden")}
+
+    def _dazu(alt: dict) -> dict:
+        aus = {}
+        for email, checks in neu.items():
+            eintrag = alt.get(email)
+            if not eintrag:
+                continue
+            eintrag["checks"] = {**(eintrag.get("checks") or {}), **checks}
+            eintrag["overall"] = _compute_overall(eintrag["checks"])
+            aus[email] = eintrag
+        return aus
+    if neu:
+        gesundheit_store.aendern(list(neu), _dazu)
 
 
 _LOKAL = "Postfach in der lokalen Organisation"
