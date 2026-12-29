@@ -277,7 +277,7 @@
     {% if 'step-mode' in plan.erledigt %}
     <span class="step-status done">
       {% if s.REINJECT_MODE == 'smtp' %}SMTP Port 25
-      {% elif s.REINJECT_MODE == 'graph' %}Graph-only (Preview)
+      {% elif s.REINJECT_MODE == 'graph' %}Graph-only (Vorschau)
       {% elif s.REINJECT_MODE == 'addin' %}Nur Add-in
       {% elif s.REINJECT_MODE in ('graph_plus','imap','smtp587') %}Graph++
       {% else %}{{ s.REINJECT_MODE }}{% endif %}

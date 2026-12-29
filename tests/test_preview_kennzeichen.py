@@ -1,4 +1,4 @@
-"""„Preview“: eine Liste, ein Abzeichen. Was in der Liste steht, ist in der Oberfläche gekennzeichnet, und umgekehrt."""
+"""„Vorschau“: eine Liste, ein Abzeichen. Was in der Liste steht, ist in der Oberfläche gekennzeichnet, und umgekehrt."""
 import re
 from pathlib import Path
 
@@ -38,7 +38,7 @@ def test_kein_abzeichen_von_hand():
 
 
 def test_erprobt_heisst_ohne_abzeichen(monkeypatch):
-    assert "Preview" in pk.marke("dmarc") and HINWEIS in pk.hinweis("dmarc")
+    assert ">Vorschau<" in pk.marke("dmarc") and HINWEIS in pk.hinweis("dmarc")
     monkeypatch.setattr(pk, "ERPROBT", frozenset({"dmarc"}))
     assert pk.marke("dmarc") == "" and pk.hinweis("dmarc") == ""
     with pytest.raises(KeyError):
@@ -78,3 +78,13 @@ def test_kennzeichen_und_hinweis_an_der_karte(client, monkeypatch, pfad, anker, 
     monkeypatch.setattr(pk, "ERPROBT", frozenset({kennung}))
     k = karte()
     assert "preview-marke" not in k and HINWEIS not in k
+
+
+def test_nutzer_lesen_vorschau_statt_preview():
+    """Sichtbarer Text der Oberfläche ist deutsch. Bezeichner im Code dürfen „preview“ heißen."""
+    import re
+    from pathlib import Path
+    app = Path(pk.__file__).parent
+    fund = [f"{p.name}: {m}" for p in (*app.rglob("*.html"), *app.rglob("*.py"))
+            for m in re.findall(r"[>„ (]Preview[<“ .,):]", p.read_text(encoding="utf-8").replace("Authentication (Preview)", ""))]      # so heißt es bei Microsoft
+    assert not fund, fund

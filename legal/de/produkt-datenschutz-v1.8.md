@@ -1,6 +1,6 @@
 # Datenschutzerklärung für EXO Signature Gateway und EXO Signature Hub
 
-**Version 1.7 — Stand 27. Dezember 2026**
+**Version 1.8 — Stand 29. Dezember 2026**
 
 Diese Erklärung informiert nach Art. 13 und 14 DSGVO über die Verarbeitung
 personenbezogener Daten im Zusammenhang mit der Software **EXO Signature
@@ -35,7 +35,7 @@ Vertrags zur Auftragsverarbeitung. Ziffer 2.1 Satz 3 und Ziffer 2.3 gelten in
 diesem Fall nicht; maßgeblich ist die gesonderte Vereinbarung.
 
 2.2 Verantwortlicher sind wir nur für diejenigen Daten, die uns über den Hub
-erreichen. Diese sind in Ziffer 4 abschließend beschrieben.
+erreichen. Diese sind in den Ziffern 3 und 4 beschrieben.
 
 2.3 **Private kryptographische Schlüssel** werden ausschließlich lokal im
 Gateway des Kunden erzeugt und gespeichert. Sie verlassen dessen Infrastruktur
@@ -43,15 +43,34 @@ zu keinem Zeitpunkt und sind uns nicht zugänglich.
 
 ---
 
-## 3. Keine automatisierte Datenübermittlung
+## 3. Selbsttätige Abfragen des Gateways
 
-3.1 Das Gateway übermittelt **von sich aus keine Daten** an den Hub — weder
-einmalig noch fortlaufend. Insbesondere werden **keine Nutzungsstatistiken,
-keine Mailflussdaten, keine Angaben über verarbeitete Nachrichten und keine
-Messung der Zahl aktivierter Postfächer** übermittelt.
+3.1 Ein mit dem Hub **verbundenes** Gateway fragt den Hub regelmäßig von selbst
+ab: den Katalog der Zertifizierungsstellen, seine Berechtigung, den Stand
+offener Bestellungen und die geltenden Rechtstexte. Dabei verarbeiten wir
 
-3.2 Eine automatisierte Überwachung der Nutzung findet nicht statt. Sämtliche in
-Ziffer 4 beschriebenen Übermittlungen setzen eine Handlung des Kunden voraus.
+- die Kennung, den Hostnamen und die Versionsnummer des Gateways,
+- die IP-Adresse, von der die Abfrage kommt,
+- den Zeitpunkt der Abfrage.
+
+Gespeichert wird je Gateway der jeweils letzte Stand. Beim Abruf der Rechtstexte
+werden Kennung, Hostname und Versionsnummer nicht übermittelt.
+
+**Zweck:** Erbringung des Dienstes, Schutz des Zugangs vor Missbrauch und
+Support.
+**Rechtsgrundlage:** Art. 6 Abs. 1 lit. b DSGVO und Art. 6 Abs. 1 lit. f DSGVO
+(berechtigtes Interesse an einem sicheren Betrieb und an der Fehlersuche).
+
+3.2 Die Abfragen enden, wenn der Kunde die Anbindung trennt. Ein nicht
+verbundenes Gateway fragt den Hub nicht von selbst ab.
+
+3.3 Hat der Kunde den automatischen Bezug oder die automatische Erneuerung von
+Zertifikaten eingeschaltet, bestellt das Gateway zu gegebener Zeit von selbst.
+Übermittelt werden dann die Daten nach Ziffer 4.2.
+
+3.4 **Nicht übermittelt** werden Nutzungsstatistiken, Mailflussdaten, Angaben
+über verarbeitete Nachrichten und die gemessene Zahl aktivierter Postfächer.
+Ein Diagnosepaket nach Ziffer 4.5 übermittelt nur der Kunde selbst.
 
 ---
 
@@ -59,13 +78,14 @@ Ziffer 4 beschriebenen Übermittlungen setzen eine Handlung des Kunden voraus.
 
 ### 4.1 Anbindung eines Gateways an den Hub
 
-Verbindet ein Kunde sein Gateway mit dem Hub, werden einmalig übermittelt und
-bei uns dauerhaft gespeichert:
+Verbindet ein Kunde sein Gateway mit dem Hub, werden übermittelt und bei uns
+gespeichert:
 
 - E-Mail-Adresse des Kunden,
 - Firmenbezeichnung (Pflichtangabe) sowie Name des Ansprechpartners, soweit angegeben,
-- Domain des Microsoft-365-Mandanten des Kunden,
-- Versionsnummer des Gateways zum Zeitpunkt der Anbindung,
+- Kennung, Hostname und Versionsnummer des Gateways,
+- die IP-Adresse und der Zeitpunkt der Anfrage sowie der Zeitpunkt, zu dem die
+  E-Mail-Adresse bestätigt wurde,
 - ein einmalig gültiges technisches Token zur Abholung des Zugangsschlüssels,
 - für jedes akzeptierte Vertragsdokument: Dokumentkennung, Versionsnummer,
   kryptographische Prüfsumme (SHA-256) des Dokumententexts und Zeitpunkt der
@@ -82,8 +102,9 @@ Vertragsschlusses zu Nachweiszwecken).
 Bestellt ein Kunde über den Hub ein S/MIME-Zertifikat, werden übermittelt: die
 **E-Mail-Adresse des Postfachs**, für das das Zertifikat ausgestellt werden
 soll, der zugehörige Zertifikatsantrag (Certificate Signing Request), die
-gewählte Zertifizierungsstelle sowie der Zeitpunkt der Zustimmung zu deren
-Bedingungen.
+gewählte Zertifizierungsstelle, die Kennung des Microsoft-365-Mandanten sowie der
+Zeitpunkt der Zustimmung zu deren Bedingungen. Dazu speichern wir die Domänen, die
+der Kunde für Bestellungen angegeben hat, samt dem Nachweis im DNS.
 
 Diese Daten werden an die vom Kunden gewählte **Zertifizierungsstelle
 weitergegeben**, da die Ausstellung ohne sie nicht möglich ist. Wir sind selbst
@@ -212,6 +233,15 @@ möglicher Ansprüche aus dem Vertragsverhältnis auf.
 
 7.3 Diagnosepakete werden nach Ziffer 4.5 gelöscht.
 
+7.4 Die Angaben zu einem Gateway nach Ziffer 3.1 speichern wir, solange es mit
+dem Hub verbunden ist. Trennt der Kunde die Anbindung, löschen wir sie zwölf
+Monate danach; bei einem gesperrten Gateway, sobald die Sperre nicht mehr
+erforderlich ist.
+
+7.5 Handlungen im Hub (zum Beispiel Bestellungen, Freigaben und Änderungen am
+Konto) halten wir in einem Protokoll fest, teilweise mit IP-Adresse. Einträge
+werden nach 365 Tagen gelöscht.
+
 ---
 
 ## 8. Rechte der betroffenen Personen
@@ -250,4 +280,4 @@ oben genannte Version.
 
 ---
 
-*Version 1.7 — 27. Dezember 2026*
+*Version 1.8 — 29. Dezember 2026*

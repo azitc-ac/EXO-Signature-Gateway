@@ -111,8 +111,7 @@
       <button class="btn secondary btn-sm" id="upd-modal-copy" title="Update-Protokoll kopieren" style="flex-shrink:0" onclick="_updCopy(this)">Kopieren</button>
     </div>
     <div style="padding:14px 18px;overflow-y:auto;flex:1">
-      <p id="upd-modal-weg" style="margin:0 0 8px;font-size:13px;color:#374151"></p>
-      <pre id="upd-modal-fazit" style="margin:0;white-space:pre-wrap;font-size:13px;color:#374151;line-height:1.55"></pre>
+      <p id="upd-modal-fazit" style="margin:0;font-size:13px;color:#374151;line-height:1.55"></p>
       <details id="upd-modal-details" style="margin-top:12px">
         <summary style="cursor:pointer;font-size:12px;color:#0369a1">Vollständiges Protokoll anzeigen</summary>
         <pre id="upd-modal-log" style="margin:8px 0 0;white-space:pre-wrap;font-size:11px;color:#64748b"></pre>
@@ -471,18 +470,14 @@ function _updShowSuccess(d) {
   document.getElementById('upd-modal-version').innerHTML = geaendert
     ? `${esc(vorher)} → <strong>${esc(nachher)}</strong>`
     : `<strong>${esc(nachher)}</strong> (unverändert)`;
-  // Fürs schnelle Lesen genügt das Ende des Protokolls (die eigentliche
-  // Erkenntnis: was gebaut/gestartet wurde). Der volle Verlauf — git pull,
-  // Build-Ausgabe — liegt darunter eingeklappt für den Fall der Fehlersuche.
-  const zeilen = log.split('\n').map(s => s.replace(/\s+$/, '')).filter(s => s.length);
-  const fazit = zeilen.slice(-4).join('\n');
-  document.getElementById('upd-modal-fazit').textContent = fazit || log;
-  document.getElementById('upd-modal-weg').textContent = d.weg || '';
+  // Ein Satz genügt: woher die neue Version kam. Keine Zeilen von git oder Docker; der volle Verlauf liegt
+  // darunter eingeklappt für den Fall der Fehlersuche.
+  document.getElementById('upd-modal-fazit').textContent = d.weg || (geaendert ? 'Die neue Version läuft.' : 'Das Gateway läuft.');
   document.getElementById('upd-modal-log').textContent = log;
   const det = document.getElementById('upd-modal-details');
   if (det) {
     det.open = false;                                   // immer eingeklappt starten
-    det.style.display = (zeilen.length > 4) ? '' : 'none';   // nichts zu verstecken → weg
+    det.style.display = log.trim() ? '' : 'none';       // ohne Protokoll kein leerer Aufklapper
   }
   _updModalText = `${titel} ${geaendert ? vorher + ' -> ' + nachher : nachher + ' (unveraendert)'}\n\n${log}`;
   document.getElementById('upd-modal').style.display = 'flex';

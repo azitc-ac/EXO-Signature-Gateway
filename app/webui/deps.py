@@ -76,7 +76,7 @@ import smime_optionen as _smime_optionen  # noqa: E402
 templates.env.globals["verschluesseln_intern"] = _smime_optionen.intern_satz
 templates.env.globals["signieren_intern"] = _smime_optionen.signieren_intern_satz
 templates.env.globals["ohne_zertifikat"] = _smime_optionen.ohne_zertifikat_satz
-# Abzeichen „Preview“ — eine Quelle: preview_kennzeichen.py
+# Abzeichen „Vorschau“ — eine Quelle: preview_kennzeichen.py
 import preview_kennzeichen as _preview  # noqa: E402
 templates.env.globals["preview_marke"] = _preview.marke
 templates.env.globals["preview_hinweis"] = _preview.hinweis

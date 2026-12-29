@@ -5,6 +5,15 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.19.0-beta.13 — 2026-12-29 — Update-Dialog zeigt nur noch das Wesentliche
+
+- **Datenschutzerklärung 1.8** als mitgelieferte Fassung. Sie beschreibt, was ein mit dem Hub verbundenes Gateway von selbst abfragt und was dabei gespeichert wird. Du musst nicht zustimmen.
+- Funktionen, die noch nicht überall erprobt sind, tragen jetzt das Kennzeichen „Vorschau“. Bisher stand dort „Preview“.
+- **Nach einem Update** zeigt der Dialog die alte und die neue Version und einen Satz, woher sie kam, zum Beispiel „Fertiges Abbild geladen.“ Die technischen Zeilen stehen nur noch unter *Vollständiges Protokoll anzeigen*. Zu sehen ab dem nächsten Update nach diesem.
+- **Mails an die Administration:** Im klassischen Outlook erschienen Tabellen und der Firmenname in Times New Roman. Jetzt haben sie dieselbe Schrift wie der übrige Text.
+
+**Zu tun:** Nichts.
+
 ## v1.19.0-beta.12 — 2026-12-29 — Oberfläche bleibt bedienbar, wenn Microsoft nicht erreichbar ist
 
 - **Behoben: War Microsoft nicht erreichbar, blieb die Weboberfläche minutenlang stehen.** Das betraf Gateways, die seit dem letzten Start noch keine Verbindung zu Microsoft hatten, etwa nach einem Neustart während einer Störung. Schon die Zustandsabfrage `/health` versuchte dann jedes Mal, die Anmeldung bei Microsoft aufzubauen, und hielt dabei alle anderen Seiten an. Jetzt geschieht das nur noch dort, wo wirklich ein Token gebraucht wird, und blockiert keine andere Abfrage.

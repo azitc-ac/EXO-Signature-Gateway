@@ -1,4 +1,5 @@
 """Build and send HTML notification/report emails via Graph API sendMail."""
+import re
 import fristen
 import texte
 import logging
@@ -317,6 +318,18 @@ def _row(label: str, value, color: str = "") -> str:
             f'<td{style}>{_esc(value)}</td></tr>')
 
 
+def _zellen_schrift(html: str) -> str:
+    """Jeder Tabellenzelle ihre Schrift geben: Das klassische Outlook übernimmt sie in Tabellen nicht vom Text darum herum
+    und nimmt sonst Times New Roman."""
+    def zelle(m):
+        stil = re.search(r'\sstyle="([^"]*)"', m[2])
+        if stil and "font-family" in stil[1]:
+            return m[0]
+        rest = m[2].replace(stil[0], "", 1) if stil else m[2]
+        return f'<{m[1]}{rest} style="font-family:Arial,sans-serif{";" + stil[1] if stil else ""}">'
+    return re.sub(r'<(td|th)\b((?:[^>"]|"[^"]*")*)>', zelle, html)
+
+
 def _html_wrap(title: str, color: str, body: str, footer: str | None = None) -> str:
     gw_name = settings_store.get("GATEWAY_NAME") or "EXO Signature Gateway"
     kopf = ""
@@ -326,13 +339,13 @@ def _html_wrap(title: str, color: str, body: str, footer: str | None = None) -> 
         footer = (f"Automatisch gesendet von {_esc(gw_name)}{', ' + _esc(adresse) if adresse else ''}.<br>"
                   "Welche Meldungen kommen, stellst du unter Einstellungen → Allgemein → Benachrichtigungen ein.")
         kopf = _admin_kopf()
-    return f"""<html><body style="font-family:Arial,sans-serif;color:#333;max-width:620px;margin:0 auto">
+    return _zellen_schrift(f"""<html><body style="font-family:Arial,sans-serif;color:#333;max-width:620px;margin:0 auto">
 {kopf}
 {f'<h2 style="color:{color};margin-bottom:4px">{title}</h2>' if title else ''}
 {body}
 <hr style="border:none;border-top:1px solid #eee;margin:28px 0 12px">
 <p style="color:#4b5563;font-size:14px;line-height:1.5">{footer}</p>
-</body></html>"""
+</body></html>""")
 
 
 LOGO_CID = "firmenlogo"

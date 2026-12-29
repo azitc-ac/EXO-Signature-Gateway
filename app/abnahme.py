@@ -1864,7 +1864,7 @@ def _notbetrieb_passphrase() -> dict:
     import notbetrieb
     import notbetrieb_schluessel as nbs
     if not notbetrieb.funktion_aktiv():
-        return _punkt(name, ENTFAELLT, "Der EXO-Ausfallschutz (Preview) ist aus.")
+        return _punkt(name, ENTFAELLT, "Der EXO-Ausfallschutz (Vorschau) ist aus.")
     z = nbs.zustand()
     if z == "nicht_eingerichtet":
         return _punkt(name, ENTFAELLT, "Verschlüsselung der Kopie noch nicht eingerichtet (siehe „EXO-Ausfallschutz ist bereit“).")
@@ -1914,7 +1914,7 @@ def _notbetrieb_lokal() -> dict:
     name = "EXO-Ausfallschutz ist bereit"
     import notbetrieb
     if not notbetrieb.funktion_aktiv():
-        return _punkt(name, ENTFAELLT, "Der EXO-Ausfallschutz (Preview) ist aus.")
+        return _punkt(name, ENTFAELLT, "Der EXO-Ausfallschutz (Vorschau) ist aus.")
     import notbetrieb_bereitschaft
     luecken = [q for q in notbetrieb_bereitschaft.pruefen(mit_netz=False)["punkte"] if q["zustand"] == OFFEN]
     if not luecken:

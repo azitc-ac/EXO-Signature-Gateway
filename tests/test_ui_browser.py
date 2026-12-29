@@ -4328,6 +4328,26 @@ def test_nach_update_zeigt_seite_neue_version_ohne_neuladen(seite):
     assert "Update verfügbar" not in stand["hinweis"] and stand["knopf"] is True, stand
 
 
+DOCKER_LOG = "→ Abruf\\n Container exo-signature-gateway Recreate\\n Container exo-signature-gateway Recreated\\n Container mta Started"
+
+
+@pytest.mark.parametrize("weg, log, satz, aufklapper", [
+    ("Fertiges Abbild geladen.", DOCKER_LOG, "Fertiges Abbild geladen.", True),
+    ("", DOCKER_LOG, "Die neue Version läuft.", True),
+    ("Fertiges Abbild geladen.", "", "Fertiges Abbild geladen.", False)])
+def test_update_dialog_zeigt_keine_docker_zeilen(seite, weg, log, satz, aufklapper):
+    """Oben Versionen und ein Satz; was Docker und git schreiben, steht nur im aufklappbaren Protokoll."""
+    pg = seite("/settings/betrieb")
+    pg.evaluate(f"_updShowSuccess({{version_before: '1.0.0', version_after: '9.9.9', weg: '{weg}', log: '{log}'}})")
+    text = pg.inner_text("#upd-modal")
+    assert satz in text and "9.9.9" in text and "Container" not in text, text
+    assert pg.is_visible("#upd-modal-details summary") is aufklapper
+    if aufklapper:
+        pg.click("#upd-modal-details summary")
+        assert "Container mta Started" in pg.inner_text("#upd-modal-log")
+        assert "Container mta Started" in pg.evaluate("_updModalText"), "Kopieren nimmt weiter alles mit"
+
+
 # ── Ortszeit: der Helfer steht auf den Seiten bereit, die ihn rufen ──────────
 
 @pytest.mark.parametrize("pfad", ["/", "/settings", "/settings/routing"])

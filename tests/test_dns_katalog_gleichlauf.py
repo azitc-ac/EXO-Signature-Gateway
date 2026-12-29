@@ -62,7 +62,7 @@ RELAY_STAND = ("1.2.0", {
 RELAY_BEILAGEN = {
     "app/dns_provider/FASSUNGEN": "4477a494b98c430550ee9cff59222515d9a56c0dabfb6f8250ff95ddcd6d6776",
     "app/dns_provider/LIESMICH.md": "088752ce0e5abbe22e747bb4dd20c260976ceca21e1270ecef23e842594f0d43",
-    "docs/azure-dns.md": "500394c681f0bb42f35cd2ee8911c7874eeae806e4eaeebcbce788bbaf27c099",
+    "docs/azure-dns.md": "64eb6260a5122170440c1bbbc4969327bcb2a518cb49f07c07894973837f80a3",
 }
 
 

@@ -176,3 +176,31 @@ def test_kein_logo_in_mails_an_der_gemeinsamen_stelle_vorbei():
     from pathlib import Path
     quelle = Path(notification.__file__).read_text(encoding="utf-8")
     assert not re.search(r"<img ", quelle), "Bilder in Mails nur über portal_store.logo_img (Attribute für Outlook)"
+
+
+@pytest.mark.parametrize("zelle, erwartet", [
+    ("<td>", '<td style="font-family:Arial,sans-serif">'),
+    ('<td style="color:#777">', '<td style="font-family:Arial,sans-serif;color:#777">'),
+    ('<th colspan="2" style="padding:0" class="a>b">', '<th colspan="2" class="a>b" style="font-family:Arial,sans-serif;padding:0">'),
+    ('<td bgcolor="#0078d4">', '<td bgcolor="#0078d4" style="font-family:Arial,sans-serif">'),
+    ('<td style="font-family:Consolas">', '<td style="font-family:Consolas">'), ("<tdx>", "<tdx>"), ("<table>", "<table>")])
+def test_jede_zelle_traegt_ihre_schrift(zelle, erwartet):
+    """Das klassische Outlook setzt Tabellen sonst in Times New Roman."""
+    assert notification._zellen_schrift(f"a{zelle}b") == f"a{erwartet}b"
+
+
+def test_schrift_in_kopf_und_tabellen_der_mails(logo):
+    import re
+    html = notification._html_wrap("T", "#000", f"<table>{notification._row('Freier Platz', '3 GB')}</table>{notification._knopf('https://x', 'Ansehen')}")
+    zellen = re.findall(r"<t[dh]\b[^>]*>", html)
+    assert len(zellen) >= 5 and all("font-family" in z for z in zellen), zellen
+
+
+def test_mails_meiden_was_outlook_classic_nicht_kann():
+    """Das klassische Outlook setzt Mails mit Word. Was dort nicht wirkt, fiele nur im Bild auf. Breite von Bildern: siehe oben."""
+    import re
+    from pathlib import Path
+    quelle = Path(notification.__file__).read_text(encoding="utf-8")
+    verboten = r"display: ?(?:inline-)?(?:flex|grid)|position: ?(?:absolute|relative|fixed)|float: ?(?:left|right)|rgba\(|calc\(|var\(--|background-image|<svg|<style"
+    assert re.findall(verboten, quelle) == []
+    assert quelle.count("<html>") == quelle.count("_zellen_schrift(f") == 1, "jede Mail geht durch _html_wrap"
