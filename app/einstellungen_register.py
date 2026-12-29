@@ -149,6 +149,7 @@ REGISTER: dict[str, E] = {
     "AZURE_DNS_APP_LAUF": E(art=ZUSTAND),
     "LICENSE_KEY": E(art=GEHEIMNIS),
     "LOG_LEVEL": E(art=OPTION, ort="betrieb.html"),
+    "LOG_DEBUG_BIS": E(art=ZUSTAND),
     "LOG_RETENTION_DAYS": E(art=OPTION, ort="betrieb.html"),
     "KRYPTO_LOG_RETENTION_DAYS": E(art=OPTION, ort="betrieb.html"),
     "AENDERUNGEN_RETENTION_DAYS": E(art=OPTION, ort="betrieb.html"),

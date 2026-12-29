@@ -20,6 +20,7 @@ DEFAULTS: dict = {
     "EXO_PORT": 25,
     "FALLBACK_ON_ERROR": True,
     "LOG_LEVEL": "INFO",
+    "LOG_DEBUG_BIS": "",               # log_stufe.py: bis wann DEBUG gilt
     "LOOP_HEADER": "X-Sig-Applied",
     "SENT_ITEMS_UPDATE": False,
     "USER_WEBSITES": {},

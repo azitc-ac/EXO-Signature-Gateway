@@ -5,6 +5,15 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.19.0-beta.16 — 2026-12-30 — Log-Stufe DEBUG endet nach 24 Stunden von selbst
+
+- **Einstellungen → Betrieb, Log-Stufe:** DEBUG ist zur Fehlersuche gedacht und füllt den Datenträger. Nach 24 Stunden gilt von selbst wieder INFO. Bis wann DEBUG läuft, steht neben dem Feld, der Rücksprung im Änderungsprotokoll. Steht dein Gateway schon auf DEBUG, beginnen die 24 Stunden mit diesem Update.
+- Die Stufe wirkt sofort. Bisher stand dort, sie brauche einen Neustart.
+- Bei DEBUG fehlen jetzt die Meldungen der Bibliotheken asyncio, httpcore, msal und urllib3. Sie machten bis zu 90 % der Datei aus und halfen bei der Fehlersuche nicht. Ihre Warnungen bleiben.
+- **Weniger Last im Leerlauf:** Das Gateway sieht alle zwei Sekunden nach, ob eine Zertifikatsbestellung wartet. Dafür richtet es nur noch dann etwas ein, wenn wirklich eine dran ist.
+
+**Zu tun:** Nichts.
+
 ## v1.19.0-beta.15 — 2026-12-29 — Key Vault nur für RSA-Schlüssel, Relay nach einem Neustart sofort bereit
 
 - **Key Vault und EC-Schlüssel:** Zertifikate mit EC-Schlüssel, zum Beispiel von CASTLE, ließen sich nicht in den Key Vault übertragen, die Migration brach mit „BadParameter“ ab. Azure Key Vault kann mit solchen Schlüsseln nur signieren, keine Mails entschlüsseln. Sie bleiben deshalb auf dem Gateway, und die Seite S/MIME sagt das. „→ KV“ erscheint nur noch bei RSA-Schlüsseln, „Alle migrieren“ überspringt die übrigen und nennt ihre Zahl.

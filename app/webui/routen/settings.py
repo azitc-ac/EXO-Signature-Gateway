@@ -470,7 +470,9 @@ async def settings_save(request: Request, user: str = Depends(_require_admin)):
         exo_mailboxes.invalidate_cache()
     if "LOG_LEVEL" in clean:
         import log_manager
+        import log_stufe
         log_manager.stufe_anwenden()    # wirkt sofort, nicht erst nach dem Neustart
+        log_stufe.takt()                # DEBUG gilt nur vorübergehend, ab jetzt läuft die Frist
     if "LOG_RETENTION_DAYS" in clean:
         import postfix_protokoll
         postfix_protokoll.tage_schreiben()      # derselbe Wert gilt für das Postfix-Protokoll

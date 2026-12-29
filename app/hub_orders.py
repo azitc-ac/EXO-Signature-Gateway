@@ -407,6 +407,11 @@ def _nachfassen_faellig(jetzt: float) -> dict | None:
     return min(faellig, key=lambda f: f[:3])[3] if faellig else None
 
 
+def nachfassen_dran(jetzt: float) -> bool:
+    """Ist gerade eine Bestellung dran? Ohne Ereignisschleife: Gefragt wird alle RUNDE_S Sekunden, meist umsonst."""
+    return _nachfassen_faellig(jetzt) is not None
+
+
 async def nachfassen(jetzt: float) -> bool:
     """EINE fällige Bestellung weiterbringen. False, wenn keine dran war."""
     meta = _nachfassen_faellig(jetzt)

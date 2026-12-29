@@ -211,6 +211,23 @@ def test_ca_mails_nie_zwei_durchgaenge_zugleich(welt, monkeypatch):
     assert laeuft == [1] and asyncio.run(ca_mails.nachholen()) == 1, "danach wieder frei"
 
 
+def test_ohne_faellige_bestellung_entsteht_keine_ereignisschleife(welt, monkeypatch):
+    """Der Faden sieht alle zwei Sekunden nach, auf jedem Gateway, auch ohne Zertifikate."""
+    schleifen, echt = [], asyncio.run
+    monkeypatch.setattr(scheduler.asyncio, "run", lambda c: (schleifen.append(1), echt(c))[1])
+    monkeypatch.setattr(scheduler.time, "monotonic", lambda: welt["jetzt"])
+    for _ in range(5):
+        scheduler._hub_nachfassen()
+    assert schleifen == []
+    welt["bestellen"]("o1")
+    scheduler._hub_nachfassen()                 # merkt sie vor
+    welt["jetzt"] += hub_orders.ABSTAENDE_S[0]
+    scheduler._hub_nachfassen()
+    assert schleifen == [1] and len(welt["abfragen"]) == 1
+    scheduler._hub_nachfassen()
+    assert schleifen == [1], "bis zur nächsten Abfrage ist wieder Ruhe"
+
+
 def test_der_faden_laeuft_ab_dem_start(monkeypatch):
     class Ende(BaseException):
         pass

@@ -4348,6 +4348,21 @@ def test_update_dialog_zeigt_keine_docker_zeilen(seite, weg, log, satz, aufklapp
         assert "Container mta Started" in pg.evaluate("_updModalText"), "Kopieren nimmt weiter alles mit"
 
 
+def test_debug_frist_steht_am_feld_und_folgt_dem_speichern(seite, monkeypatch):
+    import settings_store
+    monkeypatch.setitem(settings_store._data, "LOG_LEVEL", "DEBUG")
+    monkeypatch.setitem(settings_store._data, "LOG_DEBUG_BIS", "2026-12-31T00:10:00+00:00")
+    pg = seite("/settings/betrieb")
+    assert pg.text_content("#log-debug-bis").startswith("DEBUG läuft bis 31.12.")
+    pg.evaluate("document.querySelectorAll('[data-adv]').forEach(e => e.style.display = '')")
+    for stufe, text in (("INFO", ""), ("DEBUG", "DEBUG läuft jetzt 24 Stunden.")):
+        pg.select_option("#log-level", stufe)
+        with pg.expect_response("**/settings"):
+            pg.click("#logging-btn")
+        pg.wait_for_function("t => document.getElementById('log-debug-bis').textContent === t", arg=text)
+        assert bool(settings_store.get("LOG_DEBUG_BIS")) is (stufe == "DEBUG")
+
+
 # ── Ortszeit: der Helfer steht auf den Seiten bereit, die ihn rufen ──────────
 
 @pytest.mark.parametrize("pfad", ["/", "/settings", "/settings/routing"])
