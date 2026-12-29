@@ -221,7 +221,7 @@ VORLAGEN: dict[str, dict] = {
         "platzhalter": {
             "absender": "Name und Adresse des Absenders",
             "absender_name": "nur der Name des Absenders (sonst seine Adresse)",
-            "betreff": "Betreff der Nachricht; steht unverschlüsselt in dieser Mail, wenn du ihn einsetzt",
+            "betreff": "Betreff der Nachricht; steht unverschlüsselt in dieser Mail",
             "link": "Adresse der Nachricht im E-Mail-Portal — gehört in den Knopf",
             "tage": "wie viele Tage der Link gültig ist",
             "host": "Adresse, zu der der Link führt",
@@ -240,7 +240,7 @@ VORLAGEN: dict[str, dict] = {
         # einem Absender-Tenant mit geringer Reputation landet auch eine
         # gewöhnliche OWA-Mail ohne Link im Junk (SCL 5), eine neutral
         # formulierte Benachrichtigung ebenso. Eine Umformulierung hilft dort nicht.
-        "betreff": "Verschlüsselte Nachricht von {{ absender_name }}",
+        "betreff": "Verschlüsselte Nachricht von {{ absender_name }}{% if betreff %}: {{ betreff }}{% endif %}",
         "farbe": "#2563eb",
         # Weiss, weil der einzige Link der Knopf auf blauem Grund ist.
         "global": {"link_color": "#ffffff"},
@@ -248,7 +248,7 @@ VORLAGEN: dict[str, dict] = {
             _abs('🔒 {{ absender_name }} hat Ihnen eine verschlüsselte Nachricht geschickt', bold=True, size="15pt",
                  color="#2563eb"),
             {"type": "spacer", "height": 10},
-            _abs('Absender: **{{ absender }}**'),
+            _abs('Absender: **{{ absender }}**{% if betreff %}\nBetreff: **{{ betreff }}**{% endif %}'),
             _abs('Die Nachricht ist vertraulich. Deshalb steht sie nicht in dieser Mail, Sie lesen sie im '
                  'Browser.'),
             {"type": "spacer", "height": 14},

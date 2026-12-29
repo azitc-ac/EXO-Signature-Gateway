@@ -1409,8 +1409,8 @@ def send_hub_cert_rejected(email: str, provider: str, note: str = "") -> bool:
         f'<p>Eine Hub-Zertifikatsbestellung wurde abgelehnt.</p>'
         f'<table>{_row("Postfach", email)}{_row("Anbieter", provider)}'
         f'{_row("Grund", note or "—", "#e74c3c")}</table>'
-        f'<p style="margin-top:12px">Ein etwaiger Prepaid-Betrag wurde vom Hub '
-        f'zurückerstattet. Bitte ggf. manuell erneuern oder Anbieter wechseln.</p>'
+        f'<p style="margin-top:12px">Ein eingezogener Betrag geht auf dasselbe '
+        f'Zahlungsmittel zurück. Bitte ggf. manuell erneuern oder Anbieter wechseln.</p>'
     )
     html = _html_wrap("✗ S/MIME-Zertifikatsbestellung abgelehnt", "#e74c3c", body)
     return _graph_send(to, f"✗ Zertifikatsbestellung für {email} abgelehnt", html)

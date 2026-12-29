@@ -24,9 +24,12 @@ AB_VERSION = (1, 10, 80)
 
 # „Zu tun“ jenseits von „nichts“, das keine Aufgabe tragen KANN — mit Grund.
 OHNE_AUFGABE: dict[str, str] = {
-    "1.17.234": "ob jemand seine Mails nach dem Betreff sortiert, weiß das Gateway nicht",
-    "1.17.230": "der bisherige Stand wird übernommen; ob du die interne Signatur anders setzen willst, weiß das Gateway nicht",
-    "1.17.229": "ob du den Link zur Hilfe an Leute ohne Firmenkonto gegeben hast, weiß das Gateway nicht",
+    "1.18.11": "ob jemand seine Mails nach dem Betreff sortiert, weiß das Gateway nicht",
+    "1.18.7": "der bisherige Stand wird übernommen; ob du die interne Signatur anders setzen willst, weiß das Gateway nicht",
+    "1.18.6": "ob du den Link zur Hilfe an Leute ohne Firmenkonto gegeben hast, weiß das Gateway nicht",
+    "1.18.0": "Zusammenfassung des Stabil-Release: jeder Punkt hat seine Aufgabe bzw. seinen "
+              "Grund schon in der Einzelfassung",
+    "1.17.224": "eine Wahl des Betreibers; ob er den Betreff in der Portal-Mail haben will, kann keine Prüfung wissen",
     "1.17.223": "nur ein Hinweis, wie ältere Einträge im Änderungsprotokoll zu lesen sind; mit dem Aktualisieren ist es erledigt",
     "1.17.221": "ob ein Mitarbeiter in Outlook selbst signiert, weiß das Gateway erst bei der Mail; dann bekommt der Absender den Weg genannt",
     "1.17.206": "die Aufgabe „ausnahmen-wirkungslos“ gibt es; sie entsteht aus dem Zustand und trägt kein `seit`",

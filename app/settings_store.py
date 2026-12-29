@@ -1229,7 +1229,7 @@ def _run_migrations(data: dict) -> tuple[dict, bool]:
     return data, changed
 
 
-# Exporte ohne eigenen Schema-Stand (bis 1.17.239) nennen nur die Programmfassung: erste Fassung je Stand. Abgeschlossen, neuere
+# Exporte ohne eigenen Schema-Stand (bis 1.18.17) nennen nur die Programmfassung: erste Fassung je Stand. Abgeschlossen, neuere
 # Exporte bringen ihren Stand mit.
 _FASSUNG_JE_SCHEMA = (((1, 4, 355), 1), ((1, 7, 237), 2), ((1, 8, 56), 3), ((1, 9, 113), 4), ((1, 9, 114), 5), ((1, 10, 108), 6),
                       ((1, 10, 112), 7), ((1, 12, 90), 8), ((1, 12, 99), 9), ((1, 17, 41), 10), ((1, 17, 136), 11),

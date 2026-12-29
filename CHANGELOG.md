@@ -5,7 +5,7 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
-## v1.17.252 — 2026-12-28 — Zertifikat eingerichtet: eine Mail statt zwei
+## v1.18.28 — 2026-12-28 — Zertifikat eingerichtet: eine Mail statt zwei
 
 - **Postfachinhaber bekommen nach der Ausstellung nur noch eine Mail:** „Dein Signaturzertifikat ist eingerichtet“. Ersetzt das Gateway die Mails der Zertifizierungsstelle, hängen die Originale dort an. „Deine Adresse ist bestätigt“ gibt es nicht mehr.
 - **Name der Zertifizierungsstelle:** Mails und Seiten für Postfachinhaber nennen die Stelle, zum Beispiel „Certum“, statt des Produkts mit Laufzeit.
@@ -13,7 +13,7 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 **Zu tun:** Nichts.
 
-## v1.17.251 — 2026-12-28 — Key Vault: Status je Zertifikat, ältere Mails sicher lesbar
+## v1.18.27 — 2026-12-28 — Key Vault: Status je Zertifikat, ältere Mails sicher lesbar
 
 - **S/MIME → Schlüsselverwaltung, „Key Vault Status prüfen“:** Geprüft wird jetzt jedes Zertifikat statt nur die Adresse. Fehlt im Key Vault der Schlüssel zu einem Zertifikat, steht das in dessen Zeile.
 - **Mails an ein früheres Zertifikat:** Fehlt dessen Schlüssel im Key Vault das Recht zu entschlüsseln, trägt das Gateway es an genau diesem Schlüssel nach. Im Modus „Strikt“ konnten solche Mails verschlüsselt bleiben.
@@ -21,43 +21,33 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 **Zu tun:** Nichts.
 
-## v1.17.250 — 2026-12-28 — Anleitung zum Umstieg auf Debian 13
+## v1.18.26 — 2026-12-28 — Mailprotokoll: „Ereignis“ statt „Was geschah“
 
-- **Einstellungen → Betrieb:** Der Hinweis „Umstieg auf Debian 13 empfohlen“ führt jetzt zu einer Anleitung: vorher sichern, umsteigen, prüfen, zurück. Auf arm64-VMs in der Cloud ist vor dem Neustart ein zusätzlicher Schritt nötig, sonst startet der Rechner womöglich nicht mehr.
 - **Protokolle → Mails:** In der aufgeklappten Mail heißt die erste Zeile „Ereignis“.
 
 **Zu tun:** Nichts.
 
-## v1.17.249 — 2026-12-28 — Drehender Pfeil hört nach dem Ergebnis auf
+## v1.18.25 — 2026-12-28 — Drehender Pfeil hört nach dem Ergebnis auf
 
 - **Einstellungen → Betrieb, Neustart des Hosts:** Neben „Der Host ist neu gestartet, das Gateway läuft wieder“ dreht sich kein Pfeil mehr. Dasselbe gilt für andere Stellen, an denen ein Ergebnis auf eine Fortschrittsanzeige folgt, etwa wenn sich die Postfächer nicht laden lassen.
 
 **Zu tun:** Nichts.
 
-## v1.17.248 — 2026-12-28 — Update: auf Wunsch immer auf dem eigenen Rechner bauen
+## v1.18.24 — 2026-12-28 — Update: auf Wunsch immer auf dem eigenen Rechner bauen
 
 - **Einstellungen → Betrieb → Gateway aktualisieren** (erweiterte Einstellungen): Mit „Immer auf diesem Rechner bauen“ lädt das Update nie ein fertiges Abbild, sondern baut jede Version aus dem Quelltext. Vorgabe ist aus. Gibt es kein fertiges Abbild, baut das Gateway wie bisher von selbst.
 - **Kanal Beta:** Mit dem Haken kommt der neueste Stand, auch wenn seine automatischen Prüfungen noch fehlen. Ohne ihn wartet Beta weiter auf den nächsten geprüften Stand.
 
 **Zu tun:** Nichts.
 
-## v1.17.247 — 2026-12-28 — Mailprotokoll nennt das benutzte Zertifikat
+## v1.18.23 — 2026-12-28 — Mailprotokoll nennt das benutzte Zertifikat
 
 - **Protokolle → Mails:** Klappst du eine Mail auf, steht dort, mit welchem Zertifikat sie signiert oder entschlüsselt und für welche Empfänger-Zertifikate sie verschlüsselt wurde: gültig bis, Aussteller, Seriennummer. Dazu steht, ob der Schlüssel aus dem Key Vault oder vom Gateway kam.
 - Dieselben Angaben stehen im technischen Protokoll. Mails von vor dem Update haben sie nicht.
 
 **Zu tun:** Nichts.
 
-## v1.17.246 — 2026-12-28 — Key Vault: gültige Signatur auch nach einer Erneuerung
-
-- **Mit Azure Key Vault waren Signaturen nach einer Erneuerung ungültig**, bis der neue Schlüssel in den Key Vault übertragen war: Das Gateway signierte mit dem dort liegenden Schlüssel des alten Zertifikats und legte schon das neue bei. Empfänger sahen eine Warnung, der Inhalt der Mails war nicht betroffen. Gateways ohne Key Vault waren nicht betroffen.
-- Das Gateway sucht jetzt zu jedem Zertifikat den passenden Schlüssel im Key Vault. Liegt er dort nicht, signiert es mit dem lokalen Schlüssel. Beides darf nebeneinander bestehen, auch dauerhaft.
-- Vor dem Versand prüft das Gateway jede Signatur aus dem Key Vault gegen das Zertifikat. Eine unpassende geht nicht mehr hinaus.
-- **Postfach-Status:** Die Prüfung „Key Vault“ meldet einen Fehler, wenn dort kein Schlüssel zum aktuellen Zertifikat liegt.
-
-**Zu tun:** Nichts.
-
-## v1.17.245 — 2026-12-28 — Neues Zertifikat erscheint von selbst auf der S/MIME-Seite
+## v1.18.22 — 2026-12-28 — Neues Zertifikat erscheint von selbst auf der S/MIME-Seite
 
 - **S/MIME, Zertifikat bestellen:** Spielt das Gateway das Zertifikat im Hintergrund ein, während die Seite offen ist, lädt sie jetzt immer von selbst neu. Bisher konnte der Fortschrittskasten verschwinden, und das alte Zertifikat blieb bis zum Neuladen stehen.
 - Danach steht beim Postfach „Neues Zertifikat ist da, gültig bis …“.
@@ -65,39 +55,39 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 **Zu tun:** Nichts.
 
-## v1.17.244 — 2026-12-28 — Hinweis bei „Automatisch erneuern“ klarer
+## v1.18.21 — 2026-12-28 — Hinweis bei „Automatisch erneuern“ klarer
 
 - **S/MIME, je Postfach unter „…“:** Der Hinweis nennt den Weg zu einem neuen Zertifikat vor dem Ablauf: „Zertifikat bestellen“. „Automatisch erneuern“ bestellt erst kurz vor dem Ablauf; wie viele Tage vorher, steht dabei.
 
 **Zu tun:** Nichts.
 
-## v1.17.243 — 2026-12-28 — Bezugsweg heißt „Anderweitig besorgen und hier hochladen“
+## v1.18.20 — 2026-12-28 — Bezugsweg heißt „Anderweitig besorgen und hier hochladen“
 
 - **S/MIME, Bezugsweg für Zertifikate:** Aus „Selbst besorgen und hochladen“ wird „Anderweitig besorgen und hier hochladen“. Das Zertifikat kommt von woanders, hochgeladen wird es im Gateway. Am Ablauf ändert sich nichts.
 
 **Zu tun:** Nichts.
 
-## v1.17.242 — 2026-12-28 — Veralteter Add-in-Code: welches Postfach, welches Gerät
+## v1.18.19 — 2026-12-28 — Veralteter Add-in-Code: welches Postfach, welches Gerät
 
 - **Einstellungen → Signatur:** Der Hinweis „Postfach mit veraltetem Add-in-Code“ nennt jetzt die E-Mail-Adresse. Bisher stand dort bei den meisten Postfächern nur die Kennung aus Exchange.
 - **Gerät finden:** Dazu stehen Uhrzeit und IP-Adresse der Meldung, auch im Postfach-Status. Den Rechnernamen gibt Outlook nicht an Add-ins weiter. Sitzt das Gateway außerhalb des Büros, ist es die gemeinsame Adresse des Büros. Meldungen von vor dem Update haben keine IP-Adresse. Gespeichert wird sie 14 Tage.
 
 **Zu tun:** Nichts.
 
-## v1.17.241 — 2026-12-28 — Konfiguration aus älteren Fassungen richtig importieren
+## v1.18.18 — 2026-12-28 — Konfiguration aus älteren Fassungen richtig importieren
 
 - **Konfiguration importieren (XML):** Eine Datei aus einer älteren Fassung wird jetzt so umgestellt wie bei einem Update. Bisher konnten dabei einzelne Einstellungen verloren gehen, zum Beispiel, dass die interne Signatur vom Gateway kommt.
 - Stammt die Datei aus einer neueren Fassung oder nennt sie keine, sagt die Seite das nach dem Import. Neue Exporte nennen ihren Stand.
 
 **Zu tun:** Nichts.
 
-## v1.17.240 — 2026-12-28 — Notfall-Webmail immer mit Signatur
+## v1.18.17 — 2026-12-28 — Notfall-Webmail immer mit Signatur
 
 - **Notfall-Webmail:** Dort gibt es kein Add-in. Mails von dort bekommen Signatur, Banner und Disclaimer deshalb immer vom Gateway, auch wenn sie sonst nur vom Add-in kommen. Die Vorschau zeigt sie wie bisher. Was du unter „Quelle der Bausteine“ für beide ausgeschaltet hast, bleibt auch im Webmail weg.
 
 **Zu tun:** Nichts.
 
-## v1.17.239 — 2026-12-28 — Neue Installationen: Signatur vom Add-in, die Einrichtung fragt danach
+## v1.18.16 — 2026-12-28 — Neue Installationen: Signatur vom Add-in, die Einrichtung fragt danach
 
 - **Neue Installationen:** Die Signatur und die interne Signatur setzt ab Werk nur das Outlook-Add-in, Banner und Disclaimer weiter das Gateway. So sieht jeder seine Signatur schon beim Schreiben.
 - **Neue Installationen:** Die Einrichtung hat dafür einen eigenen Schritt „Signatur und Banner: Add-in oder Gateway“. Dort wählst du für jeden Baustein Add-in, Gateway oder beide. Wählst du das Add-in, ist „Outlook-Add-ins bereitstellen“ gleich eingeschaltet. Solange das Add-in nicht verteilt ist, gehen Mails ohne Signatur hinaus.
@@ -105,7 +95,7 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 **Zu tun:** Nichts.
 
-## v1.17.238 — 2026-12-28 — Postfach ausscheiden meldet jeden offenen Schritt
+## v1.18.15 — 2026-12-28 — Postfach ausscheiden meldet jeden offenen Schritt
 
 - „Ausscheiden …“ prüft jetzt, ob das Postfach danach wirklich nicht mehr aktiviert ist. Sind die Zertifikate gerade nicht lesbar, steht das als offener Schritt im Fenster, und du kannst den Rest nachholen.
 - **Änderungsprotokoll:** Abgebrochene Bestellungen und widerrufene Zertifikate stehen dort mit dem Stand vorher und nachher.
@@ -113,7 +103,7 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 **Zu tun:** Nichts.
 
-## v1.17.237 — 2026-12-28 — Interne Signatur bleibt beim Update erhalten, Bezugsweg steht einmal im Protokoll
+## v1.18.14 — 2026-12-28 — Interne Signatur bleibt beim Update erhalten, Bezugsweg steht einmal im Protokoll
 
 - **Interne Signatur:** Kam sie bisher vom Gateway, setzt das Update den neuen Haken „Gateway“ dafür. Rein interne Mails behalten damit ihre Signatur. Kam sie wegen des Hakens der normalen Signatur nicht vom Add-in, bleibt auch das so.
 - **Änderungsprotokoll:** Ein geänderter Bezugsweg steht nur noch einmal da, mit altem und neuem Namen. Das gilt auch, wenn ihn eine Sammelbestellung ändert.
@@ -121,7 +111,7 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 **Zu tun:** Nichts.
 
-## v1.17.236 — 2026-12-28 — Postfach ausscheiden
+## v1.18.13 — 2026-12-28 — Postfach ausscheiden
 
 - **Eine Person verlässt die Firma:** Unter „Postfächer“ → „Bearbeiten“ gibt es jetzt „Ausscheiden …“. Du siehst zuerst, was bei diesem Postfach passiert, und bestätigst dann. Das Gateway bearbeitet seine Mails nicht mehr, nimmt es aus Verteilerliste und Gruppen, schaltet die automatische Erneuerung aus, bricht laufende Zertifikatsbestellungen ab, macht offene Links ungültig und löscht seine persönlichen Angaben.
 - **Zertifikate und Schlüssel bleiben**, damit sich alte verschlüsselte Mails weiter öffnen lassen. Sie stehen auf der Seite „S/MIME“ unter „Ausgeschiedene Postfächer“. An ihren Ablauf erinnert das Gateway nicht mehr. Löschen kannst du sie nur dort, mit „Entfernen“.
@@ -132,13 +122,13 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 **Zu tun:** Nichts.
 
-## v1.17.235 — 2026-12-28 — „Lokal“ statt „örtlich“
+## v1.18.12 — 2026-12-28 — „Lokal“ statt „örtlich“
 
 - Oberfläche, Änderungsprotokoll und Anleitungen sprechen jetzt einheitlich vom lokalen Kennwort, vom lokalen Konto und von der lokalen Anmeldung. Im Änderungsprotokoll steht zum Beispiel „Angemeldet mit dem lokalen Kennwort“. Ältere Einträge behalten ihren Wortlaut.
 
 **Zu tun:** Nichts.
 
-## v1.17.234 — 2026-12-28 — Mail zum neuen Zertifikat nennt den richtigen Weg
+## v1.18.11 — 2026-12-28 — Mail zum neuen Zertifikat nennt den richtigen Weg
 
 - **Benachrichtigung an die Verwaltung:** Nach jeder Ausstellung über CASTLE stand dort „per Self-Service erneuert“, auch bei der automatischen Erneuerung. Jetzt nennt sie den Weg, zum Beispiel „wurde automatisch erneuert“ oder „wurde von Hand bestellt“. Statt „Subject“ steht der Aussteller da.
 - Die Mail zu Bestellungen über den Hub ist genauso aufgebaut und nennt den Anbieter mit Namen statt mit seiner Kennung.
@@ -146,13 +136,13 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 **Zu tun:** Nur wenn du diese Mails nach dem Betreff sortierst: Passe deine Regel an.
 
-## v1.17.233 — 2026-12-28 — Änderungsprotokoll: auch Abwahl und Hochladen über einen Link nennen das Postfach
+## v1.18.10 — 2026-12-28 — Änderungsprotokoll: auch Abwahl und Hochladen über einen Link nennen das Postfach
 
 - Schaltet der Postfachinhaber die automatische Verlängerung über den Link in der Ankündigung ab oder lädt er sein Zertifikat über einen Link hoch, steht jetzt das Postfach unter „Wer“, mit dem Weg dahinter. Bisher stand dort „ohne Anmeldung“.
 
 **Zu tun:** Nichts.
 
-## v1.17.232 — 2026-12-28 — Änderungsprotokoll: wer zugestimmt hat und was vorher galt
+## v1.18.9 — 2026-12-28 — Änderungsprotokoll: wer zugestimmt hat und was vorher galt
 
 - **Zustimmung über den Link in der Mail:** Unter „Wer“ steht jetzt das Postfach mit dem Zusatz „über den Einwilligungslink“, auch bei der Bestellung, die daraus folgt. Bisher stand dort „ohne Anmeldung“.
 - **Bezugsweg geändert** nennt den bisherigen und den neuen Bezugsweg. Die Zeile erscheint nur noch, wenn er sich wirklich geändert hat, nicht schon beim Umschalten von „Automatisch erneuern“.
@@ -161,14 +151,14 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 **Zu tun:** Nichts.
 
-## v1.17.231 — 2026-12-28 — Änderungsprotokoll nennt, woher ein Zertifikat kommt
+## v1.18.8 — 2026-12-28 — Änderungsprotokoll nennt, woher ein Zertifikat kommt
 
 - **Protokolle → Änderungen:** Bei einer Erneuerung stand dort nur „Zertifikat gespeichert“. Jetzt gibt es drei Zeilen: Erneuerung gestartet (mit Anbieter und Ablauf des bisherigen Zertifikats), altes Zertifikat widerrufen (nur bei CASTLE) und Zertifikat gespeichert (mit Aussteller und Ablauf).
 - Jede dieser Zeilen beginnt mit der Herkunft: „Automatische Erneuerung“, „Von Hand bestellt“, „Sammelbestellung“, „Nach Zustimmung des Inhabers bestellt“, „Von Hand hochgeladen“, „Vom Inhaber über den Link hochgeladen“ oder „Aus einer Sicherung eingespielt“. Suchst du nach „Automatische Erneuerung“, siehst du nur, was das Gateway von selbst getan hat.
 
 **Zu tun:** Nichts. Ältere Einträge bleiben, wie sie sind. Bestellungen, die beim Update schon liefen, stehen als „Herkunft unbekannt“ da.
 
-## v1.17.230 — 2026-12-28 — Interne Signatur hat eigene Haken unter „Quelle der Bausteine“
+## v1.18.7 — 2026-12-28 — Interne Signatur hat eigene Haken unter „Quelle der Bausteine“
 
 - **Einstellungen → Signatur → Quelle der Bausteine** hat eine Zeile „Interne Signatur“ mit den Haken Add-in und Gateway, wie Signatur, Banner und Disclaimer. Der Haken „Gateway“ ersetzt den Schalter „Interne Signatur auch ohne Add-in anhängen“.
 - Bisher hing die interne Signatur im Add-in am Haken der normalen Signatur. Jetzt lassen sich beide getrennt wählen.
@@ -177,27 +167,27 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 **Zu tun:** Nur wenn du die interne Signatur nutzt: Sieh einmal unter „Quelle der Bausteine“ nach, ob beide Haken so stehen, wie du es willst. Deine bisherigen Einstellungen wurden übernommen. Ausnahme: Kam die normale Signatur nur vom Add-in und war „Interne Signatur auch ohne Add-in anhängen“ an, setzt das Gateway die interne Signatur jetzt tatsächlich, vorher blieb der Schalter dort wirkungslos.
 
-## v1.17.229 — 2026-12-28 — Hilfeseite für Mitarbeiter nur noch mit Microsoft-Anmeldung
+## v1.18.6 — 2026-12-28 — Hilfeseite für Mitarbeiter nur noch mit Microsoft-Anmeldung
 
 - **`/self/hilfe`** war bisher ohne Anmeldung lesbar. Jetzt meldet sich der Mitarbeiter mit seinem Microsoft-Konto an, meist ohne etwas einzugeben, und landet danach auf der Hilfe, auch beim richtigen Abschnitt.
 - Lesen kann sie jeder mit einem Konto deiner Firma, auch wenn die Selbstbedienung aus ist oder sein Postfach nicht im Gateway aktiviert ist. Andere Seiten öffnen sich dadurch nicht.
 
 **Zu tun:** Nur wenn du den Link an Leute ohne Microsoft-Konto deiner Firma gegeben hast: Sie können die Seite nicht mehr öffnen. Schick ihnen die Angaben, die sie brauchen, auf anderem Weg.
 
-## v1.17.228 — 2026-12-28 — CASTLE: Netz- und Serverfehler beenden eine Bestellung nicht mehr
+## v1.18.5 — 2026-12-28 — CASTLE: Netz- und Serverfehler beenden eine Bestellung nicht mehr
 
 - **CASTLE:** Ein einzelner Netz- oder Serverfehler, während das Gateway auf die Prüfung wartete oder das Zertifikat abholte, beendete die ganze Bestellung. Bei einer Erneuerung war das alte Zertifikat dann schon widerrufen, und das Postfach signierte nicht mehr. Jetzt wiederholt das Gateway den gescheiterten Schritt bis zu fünfmal mit wachsendem Abstand, auch über einen Neustart hinweg. Lehnt CASTLE die Bestellung ab, endet sie wie bisher sofort.
 
 **Zu tun:** Nichts.
 
-## v1.17.227 — 2026-12-28 — Verschlüsselungsregel gilt auch bei angehängter Kalenderdatei
+## v1.18.4 — 2026-12-28 — Verschlüsselungsregel gilt auch bei angehängter Kalenderdatei
 
 - **Sicherheit:** Hing an einer Mail eine Kalenderdatei (`.ics`) oder eine Mail mit einer Einladung, hielt das Gateway die ganze Mail für einen Termin und gab sie unverändert weiter: ohne Signatur und trotz S/MIME-Regel „Verschlüsseln“ offen, ohne Hinweis an den Absender. Mit `#enc` im Betreff oder dem Knopf im Add-in wurde sie angehalten. Betroffen sind auch frühere Fassungen, darunter 1.17.1.
 - Jetzt gelten für solche Mails dieselben Regeln wie für jede andere Mail mit Anhang, auch mit `#enc` und dem Knopf. Einladungen, Absagen und Antworten darauf bleiben unverändert.
 
 **Zu tun:** Nichts.
 
-## v1.17.226 — 2026-12-27 — CASTLE: Bestellung wartet, bis die Antwort zugestellt ist
+## v1.18.3 — 2026-12-27 — CASTLE: Bestellung wartet, bis die Antwort zugestellt ist
 
 - **CASTLE:** Konnte das Gateway die Antwort auf die Prüfmail nicht gleich zustellen, legte es sie in die Warteschlange und ließ CASTLE trotzdem sofort prüfen. Die Bestellung scheiterte dann, und bei einer Erneuerung war das alte Zertifikat schon widerrufen: Das Postfach signierte nicht mehr. Jetzt wartet die Bestellung, solange die Antwort in der Warteschlange des Gateways oder des Direktversands liegt, und geht danach von selbst weiter, auch nach einem Neustart. Die S/MIME-Seite zeigt das beim Postfach an.
 - Nimmt kein Zustellweg die Antwort an, versucht es das Gateway mehrmals, statt die Bestellung sofort aufzugeben.
@@ -206,18 +196,119 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 **Zu tun:** Nichts.
 
-## v1.17.225 — 2026-12-27 — Anmeldebild mit Koffer
+## v1.18.2 — 2026-12-27 — Anmeldebild mit Koffer
 
 - **Anmeldeseite:** Das animierte Bild zeigt neben Siegel und Schloss jetzt auch den Koffer für die Abwesenheit, wie das Symbol des Add-ins. Er sitzt oben rechts, das Schloss gespiegelt darunter und näher am Umschlag.
 
 **Zu tun:** Nichts.
 
-## v1.17.224 — 2026-12-27 — Änderungen während des Speicherns gehen nicht mehr verloren
+## v1.18.1 — 2026-12-27 — Änderungen während des Speicherns gehen nicht mehr verloren
 
 - **Speichern:** Wer ein Feld änderte, während das Speichern noch lief, verlor diese Änderung ohne Hinweis: Der Knopf zeigte „gespeichert“ und blieb gesperrt. Jetzt bleibt sie als „noch nicht gespeichert“ stehen, und der Knopf ist wieder bedienbar.
 - **CASTLE:** Eine Neubestellung scheiterte mit einem Serverfehler der Zertifizierungsstelle, wenn das Postfach noch ein gültiges CASTLE-Zertifikat hatte, das nicht als Standard eingestellt war. Das Gateway widerruft vor der Bestellung jetzt alle gültigen CASTLE-Zertifikate des Postfachs, nicht nur das Standard-Zertifikat. Die Schlüssel bleiben zum Entschlüsseln erhalten.
 
 **Zu tun:** Nichts.
+
+## v1.18.0 — 2026-12-29 — Stabil-Release: Zusammenfassung seit v1.17.0
+
+v1.18.0 ist das nächste Stabil-Release nach v1.17.0 und entspricht inhaltlich v1.17.228. Schwerpunkte:
+
+- **Neu: Änderungsprotokoll.** Unter *Protokolle → Änderungen* steht, wer wann was geändert hat, bei Einstellungen, Postfächern und SMTP-Geräten mit altem und neuem Wert. Geheimes ist verdeckt. Einträge bleiben 365 Tage, einstellbar (v1.17.129).
+- **Neu: Outlook-Add-ins direkt aus dem Gateway hochladen.** Du meldest dich jedes Mal mit einem Code als globaler Administrator an, das Gateway lädt fehlende Add-ins hoch und bringt vorhandene auf die neue Fassung. Die Anmeldung wird nicht gespeichert. Der Weg von Hand bleibt (v1.17.104).
+- **Neu: Zugriff der Gateway-App einschränken.** Die App erreicht auf Wunsch nur noch die Postfächer, die das Gateway verarbeitet (v1.17.88).
+- **Neu: Hilfeseite für Mitarbeiter.** Unter `/self/hilfe` steht in Alltagssprache, wie Signatur und Verschlüsseln funktionieren, ohne Anmeldung (v1.17.158).
+- **Betriebsrolle „Nur Notbetrieb“ (Preview).** Das Gateway hält nur die Kopie für den Ernstfall bereit und versendet im Notfall direkt (v1.17.8, v1.17.10).
+- **Ausfallschutz.** Die Kopie liegt nur noch verschlüsselt auf der Platte und wird mit deiner Passphrase entsperrt (v1.17.9, v1.17.20–1.17.22). Bei Konten mit gleichem Namen in mehreren Domänen zählt nur das wirklich angemeldete; „Weg prüfen“ prüft jeden lokalen Zielserver (v1.17.122).
+- **Zustellung.** Blindkopie-Empfänger bleiben verdeckt und gehen nicht leer aus (v1.17.83, v1.17.89). Mehrfach genannte Empfänger bekommen die Mail nur einmal (v1.17.14), und eine nach einem Neustart wiederholte Einlieferung wird erkannt (v1.17.13). Post an Microsoft-365-Gruppen, die nur interne Absender annehmen, kommt an (v1.17.84). Beschädigtes HTML hält den Mailfluss nicht mehr auf (v1.17.85). Alle akzeptierten Domänen des Tenants gelten als eigene, auch ohne Postfach in der Cloud (v1.17.122). Benennst du ein Postfach oder eine Gruppe in Exchange um, übernehmen die Einstellungen die neue Adresse (v1.17.92).
+- **S/MIME.** Verlangt eine Mail Verschlüsselung und ist sie nicht möglich, bekommt der Absender eine Meldung statt einer unverschlüsselten Zustellung (v1.17.28–1.17.31). Eine gescheiterte Entschlüsselung wird immer erkannt (v1.17.97). Interne Exchange-Kopfzeilen stehen nicht mehr im signierten Teil (v1.17.102). Eine Erfolgsmail ersetzt auf Wunsch die Mails der Zertifizierungsstelle (v1.17.38–1.17.48, v1.17.59). Bestellungen über den Hub sichern den Schlüssel vorab und werden nicht doppelt ausgelöst (v1.17.50).
+- **S/MIME mit Azure Key Vault.** Nach einer Erneuerung waren Signaturen ungültig, bis der neue Schlüssel in den Key Vault übertragen war. Jetzt sucht das Gateway zu jedem Zertifikat den passenden Schlüssel, nimmt sonst den lokalen und prüft jede Signatur vor dem Versand. Gateways ohne Key Vault waren nicht betroffen (v1.17.226).
+- **Vertraulichkeit: Verschlüsselung verlangt heißt verschlüsselt oder nicht gesendet.** Mails, die Outlook schon selbst signiert hatte, dazu Mails mit Kalenderteil und automatisch erzeugte, gingen trotz `#enc` oder „Verschlüsseln“ lesbar hinaus, ebenso Mails an interne Empfänger, wenn interne Mails nicht signiert werden. Jetzt werden sie nicht gesendet, und der Absender erfährt den Grund (v1.17.213, v1.17.215). Automatische S/MIME-Regeln „Verschlüsseln“ gelten jetzt auch für Mails, die Outlook selbst signiert hat (v1.17.221). Outlook, Self-Service und Hilfe sagen außerdem, dass Mails nur an Kollegen normal gehen und dass Termine und Einladungen nie verschlüsselt werden, auch nicht mit `#enc` (v1.17.212, v1.17.214, v1.17.215).
+- **Vertraulichkeit bei internen Signaturen.** Eine Signatur, die du für interne Mails vorgesehen hast, geht nicht mehr nach außen, auch wenn jemand sie vorher bearbeitet hat. Das Gateway nimmt sie auch aus der reinen Textfassung der Mail. Lässt sie sich nicht sicher entfernen, geht die Mail nicht hinaus, und der Absender bekommt eine Meldung (v1.17.138).
+- **Outlook-Add-in.** Banner und Disclaimer passen immer zu Empfänger, Absender und Kampagne (v1.17.113). Eigener Text in der Signatur, eine gelöschte und eine von Hand gewählte Signatur bleiben beim Empfängerwechsel erhalten (v1.17.125, v1.17.126, v1.17.132, v1.17.137). Beginnt oder endet eine Kampagne vor dem Senden, steht genau ein Banner in der Mail (v1.17.128, v1.17.130).
+- **Backup und Update.** Ein Backup mit Signaturvorlagen lässt sich wieder einspielen; seit v1.15.140 brach das ab (v1.17.135). Startet eine neue Version nach dem Update nicht gesund, holt das Gateway die vorige zurück und nennt den Grund (v1.17.133). Es gibt nur noch die Kanäle „Stabil“ und „Beta“; zurück geht es von einer Beta auf die letzte stabile Version (v1.17.136).
+- **Sicherheit.** Post von außen mit einer Adresse deiner eigenen Organisation gilt als Post von außen; besteht sie die Echtheitsprüfung von Exchange nicht, wartet sie auf deine Entscheidung (v1.17.77). Obergrenzen schützen Port 25 und 587 (v1.17.87). Adressen aus Zertifikaten, Dateinamen, die Herkunft von Anfragen und Portal-Codes werden strenger geprüft (v1.17.78, v1.17.79, v1.17.95, v1.17.96). Zugangsdaten für die Notfall-Anmeldung und den Zugriffsbereich gehen nur an den eingetragenen Domänencontroller (v1.17.134). Die TLS-Pflicht auf Port 587 gilt je Sende-Identität (v1.17.34).
+- **Sicheres E-Mail-Portal** (bisher „Nachrichtenportal“, v1.17.203). Benachrichtigungen und Antworten gelten erst als erledigt, wenn die Zustellung belegt ist; Absender sehen den Verlauf ihrer eigenen Nachrichten (v1.17.69, v1.17.72).
+- **Oberfläche.** Einrichtung, Einstellungen, Postfächer, S/MIME, Signatur-Editor, Ausfallschutz, Protokolle und Übersicht sind neu geordnet: Alltägliches zuerst, Seltenes eingeklappt (v1.17.105–1.17.116). Mails lassen sich durchsuchen (v1.17.111).
+- **Outlook-Add-ins auf einen Blick.** Eine Tabelle zeigt je Add-in, welche Version im Gateway und welche im Admin Center liegt und ob du etwas hochladen musst. Mehrere aktualisierst du mit einer einzigen Anmeldung (v1.17.140).
+- **Schnellere Updates im Kanal Beta.** Wie bei „Stabil“ lädt das Gateway ein fertiges, signiertes Abbild, statt selbst zu bauen (v1.17.141). „Letztes Update“ bleibt mit Zeit und Weg sichtbar (v1.17.146).
+- **Eingaben werden geprüft.** Unbrauchbare Aufbewahrungsfristen löschten das Mailprotokoll oder verhinderten den Start; sie werden jetzt abgewiesen (v1.17.142). Auch Hostname, doppelte Relay-Geräte und Zertifikate auf fremde Adressen fallen auf (v1.17.143, v1.17.144).
+- **Für Mitarbeiter und Empfänger.** Der eigene Abwesenheitstext bleibt erhalten, wenn keine Vorlage zugewiesen ist. Meldungen an Absender nennen die betroffene Mail, und das E-Mail-Portal führt nach falschem oder verlorenem Zugangscode weiter (v1.17.145).
+- **S/MIME-Zertifikate laufen von selbst.** Das Gateway bestätigt Bestellungen und spielt Zertifikate ein, auch wenn keine Seite offen ist (v1.17.194). Die Mails der Zertifizierungsstelle verschwinden aus dem Posteingang, der Mitarbeiter bekommt eine Mail mit allen Originalen (v1.17.192). Vor einer Verlängerung bekommt er eine Mail, in der er zustimmen oder ablehnen kann (v1.17.193). Ablehnen beendet weitere Anfragen, und auf seiner Seite kann er eine Zustimmung widerrufen (v1.17.190, v1.17.195). Den Bestelltag stellst du ein (v1.17.182).
+- **Antworten auf Portal-Nachrichten.** Schreibt dein Mitarbeiter auf die Antwort aus dem E-Mail-Portal zurück, geht seine Mail immer verschlüsselt hinaus, auch vom Handy (v1.17.165).
+- **Texte für Mitarbeiter.** Mails, Hilfe und Seiten sind kürzer und sagen, was los ist und was zu tun ist. Unten steht, wie sie eure IT erreichen, wenn du den Kontakt einträgst (v1.17.176, v1.17.195). Eigene Fassungen der Nachrichtentexte bleiben, die mitgelieferten kannst du vor dem Übernehmen ansehen (v1.17.189).
+- **Zustellung in den Graph-Modi.** Mails mancher Postfächer kamen von Exchange zum Gateway zurück und blieben in der Warteschlange. Die Ursache ist behoben, und was trotzdem zurückkommt, wird einmal erneut zugestellt (v1.17.200).
+- **Zertifikate bezahlst du bei der Bestellung.** Ein Guthaben gibt es nicht mehr. Du hinterlegst eine Karte, ohne dass etwas abgebucht wird; kommt eine Bestellung nicht zustande, geht der Betrag auf dieselbe Karte zurück (v1.17.209).
+- **Umstieg auf Debian 13.** Läuft dein Host noch mit Debian 12, führt der Hinweis unter *Einstellungen → Betrieb* zu einer [Anleitung](https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/debian-13-umstieg.md) (v1.17.227).
+- **Geänderte Einstellungen sind markiert.** Jede Einstellungsseite zeigt, was vom Standard abweicht, und nennt an jedem Feld den Standard (v1.17.202).
+- **Gateway-Name.** Passt er nicht zu den Regeln in Exchange, fragt das Gateway vor dem Speichern nach und meldet es als dringende Aufgabe (v1.17.201).
+- **CASTLE-Freigabe zurücknehmen.** Der ab Werk freigegebene Aussteller lässt sich wie jeder andere entfernen (v1.17.205).
+- **Neu: Eingangs-Connector nach dem Wechsel zu Graph entfernen.** Den Eingangs-Connector aus dem Modus SMTP braucht es in Graph-only und Graph++ nicht mehr. Das Gateway findet ihn und entfernt ihn auf Klick, wenn 7 Tage keine Post darüber kam (v1.17.198, v1.17.208).
+- **Host neu starten.** Steht nach Updates des Betriebssystems ein Neustart aus, löst du ihn in der Oberfläche aus (v1.17.178).
+- **Abmelden** beendet die Sitzung auch auf dem Server (v1.17.170).
+- **Neu erteilte Rechte** wirken nach wenigen Minuten statt nach bis zu 90 (v1.17.91, v1.17.211).
+- **Neuer Schlüssel für die Signatur der Releases.** Das Update bringt ihn mit. Archive bis v1.17.1 prüfst du von Hand weiter mit dem bisherigen (v1.17.228).
+- **Preview.** Funktionen, die noch nicht überall erprobt sind, tragen das Abzeichen „Preview“ (v1.17.118).
+- **Entfallen.** „Private Mails“ (`#privat`) gibt es nicht mehr. Mit `#nogw` im Betreff geht eine Mail unberührt durch das Gateway (v1.17.26). „Selbsterstellte Desktop-Signaturen entfernen“ ist gestrichen, weil sich solche Signaturen nicht sicher erkennen lassen (v1.17.202).
+
+**Zu tun:**
+- **Aktualisiere zeitnah**, wenn bei dir jemand `#enc` oder „Verschlüsseln“ nutzt, siehe „Vertraulichkeit“.
+- **Outlook:** Beende das klassische Outlook nach dem Update ganz und starte es neu. Aktualisiere im Microsoft 365 Admin Center das Add-in „Signatur automatisch einfügen“, von Hand oder mit „Add-ins hochladen“; die Aufgabe im Gateway führt dorthin. Die Verteilung dauert bis zu 72 Stunden.
+- **Eigene Signatur für interne Mails:** Aktualisiere zeitnah, siehe „Vertraulichkeit“.
+- **Bisher auf „Nightly“ oder „Entwicklung“:** Du stehst nach dem Update auf „Beta“. Willst du nur freigegebene Versionen, stell unter *Einstellungen → Betrieb* auf „Stabil“.
+- **Notfall-Anmeldung findet nach dem Update keine Konten mehr:** Trag die Basis-DN der Domäne ein, die dein Domänencontroller selbst führt.
+- **Ausfallschutz eingeschaltet:** Bestätige unter *Notbetrieb → Verschlüsselung der Kopie* die Passphrase schon vor dem Update, denn der Neustart sperrt die Kopie. Ist noch keine eingerichtet, richte sie ein und bewahre die Passphrase sicher auf; bis dahin ruht der Abgleich. Hast du mehrere lokale Zielserver, klicke auf „Weg prüfen“.
+- **Dienste, die von außen mit deiner Domäne senden:** Richte für sie SPF und DKIM ein, sonst hält das Gateway ihre Mails an.
+- **Mit Hub-Anbindung:** Stimme den neuen Bedingungen zu, sobald der Hinweis erscheint. Bis dahin sind neue kostenpflichtige Vorgänge gesperrt, der Mailfluss läuft weiter.
+- **Modus Graph++:** Erscheint die Aufgabe „Fehlende Berechtigungen der Gateway-App erteilen“, melde dich dort einmal als Administrator an.
+- **Graph-only und Graph++:** Erscheint die Aufgabe „Nicht mehr gebrauchten Eingangs-Connector entfernen“, entferne ihn dort.
+- **Kostenpflichtige Zertifikate über den Hub:** Prüfe unter *Einstellungen → Lizenz & Konto*, ob eine Karte hinterlegt ist.
+- **Warteschlange in Graph-only und Graph++:** Stelle Mails mit dem Grund „von Exchange zurückgekommen“ dort zu. Sie gehen jetzt hinaus.
+- **Aufgabe „Gateway-Name passt nicht zu den Objekten in Exchange“:** Trag den Namen ein, den sie nennt.
+- **Aufgabe „Ausnahmen im Mailfluss sind ohne Wirkung“:** Entferne die genannten Ausnahmen.
+- **„Selbsterstellte Desktop-Signaturen entfernen“ war eingeschaltet:** Bitte die Mitarbeiter, ihre eigene Signatur in Outlook am PC zu löschen.
+- **Betriebsart „Nur Add-in“:** Prüfe unter *Einstellungen → Signatur* die Auswahl unter „Interne Mails“.
+- **Mail-Routing mit dem Ziel „direkt“:** Sieh nach, ob an einer Regel „wirkt noch nicht“ steht.
+- **`#privat` genutzt:** Nimm für diese Mails `#nogw`.
+- **Eigene `docker-compose.yml`:** Ergänze am Gateway-Dienst `stop_grace_period: 40s`.
+- **Regel in Exchange oder Outlook auf „Signatur nicht bestätigt“:** Der Vermerk im Betreff heißt jetzt „Absender nicht bestätigt“. Stell die Regel um.
+- **Eigene Fassungen der Nachrichtentexte:** Sieh dir unter *Signaturen → Nachrichten an Postfachinhaber und externe Empfänger* die neuen Texte an. Eine eigene Fassung von „Zustimmung erbeten“ sagt sonst nichts von der Verlängerung.
+- **Eigene Anleitungen für Mitarbeiter:** Mehrere Mails haben neue Betreffzeilen, und angehaltene Mails melden sich mit „Nicht zugestellt: …“.
+- **IT-Kontakt:** Trag ihn unter *Einstellungen → IT-Kontakt für Mitarbeiter* ein.
+- **Empfohlen:** Schränke unter *Einrichtung → Zugriff der App auf Postfächer* den Zugriff ein. Bis Exchange das anwendet, vergehen 30 Minuten bis gut 3 Stunden.
+
+## v1.17.228 — 2026-12-28 — Neuer Schlüssel für die Signatur der Releases
+
+- **Releases ab v1.18.0 tragen eine Signatur mit einem neuen Schlüssel.** Das Update legt ihn auf dem Host ab (`tools/release-schluessel.pem`), der Update-Dienst prüft damit fertige Abbilder und Offline-Pakete.
+- **Prüfst du Archive von Hand,** nimm ab v1.18.0 den neuen Schlüssel. Archive bis v1.17.1 bleiben mit dem bisherigen gültig. Beide Fingerabdrücke stehen in der [Installationsanleitung](docs/installation.md#release-archiv-selbst-prüfen-optional).
+
+**Zu tun:** Nichts.
+
+## v1.17.227 — 2026-12-28 — Debian 12: Anleitung zum Umstieg auf Debian 13
+
+- **Einstellungen → Betrieb:** Der Hinweis zur Unterstützung von Debian 12 führt jetzt zu einer Anleitung: vorher sichern, umsteigen, prüfen, zurück. Auf arm64-VMs in der Cloud ist vor dem Neustart ein zusätzlicher Schritt nötig, sonst startet der Rechner womöglich nicht mehr.
+
+**Zu tun:** Nichts.
+
+## v1.17.226 — 2026-12-28 — Key Vault: gültige Signatur auch nach einer Erneuerung
+
+- **Mit Azure Key Vault waren Signaturen nach einer Erneuerung ungültig**, bis der neue Schlüssel in den Key Vault übertragen war: Das Gateway signierte mit dem dort liegenden Schlüssel des alten Zertifikats und legte schon das neue bei. Empfänger sahen eine Warnung, der Inhalt der Mails war nicht betroffen. Gateways ohne Key Vault waren nicht betroffen.
+- Das Gateway sucht jetzt zu jedem Zertifikat den passenden Schlüssel im Key Vault. Liegt er dort nicht, signiert es mit dem lokalen Schlüssel. Beides darf nebeneinander bestehen, auch dauerhaft.
+- Vor dem Versand prüft das Gateway jede Signatur aus dem Key Vault gegen das Zertifikat. Eine unpassende geht nicht mehr hinaus.
+- **Postfach-Status:** Die Prüfung „Key Vault“ meldet einen Fehler, wenn dort kein Schlüssel zum aktuellen Zertifikat liegt.
+
+**Zu tun:** Nichts.
+
+## v1.17.225 — 2026-12-28 — Mail zur abgelehnten Zertifikatsbestellung nennt die richtige Rückzahlung
+
+- Lehnt die Zertifizierungsstelle eine Bestellung ab, sprach die Mail an die Verwaltung noch von einem Prepaid-Betrag. Jetzt steht dort, dass ein eingezogener Betrag auf dasselbe Zahlungsmittel zurückgeht. An der Rückzahlung selbst ändert sich nichts.
+
+**Zu tun:** Nichts.
+
+## v1.17.224 — 2026-12-28 — Portal-Mail nennt wieder den Betreff
+
+- **E-Mail-Portal:** Die Mail „Verschlüsselte Nachricht von …“ an externe Empfänger nennt wieder den Betreff der Nachricht, wie bis v1.17.157. So erkennt der Empfänger, worum es geht. Der Betreff ist damit so wenig geschützt wie beim Verschlüsseln mit S/MIME, dort steht er ebenfalls offen in der Mail. Text und Anhänge liegen weiter nur im Portal.
+
+**Zu tun:** Nur wenn der Betreff nicht in der Portal-Mail stehen soll: Nimm `{{ betreff }}` unter *Signaturen → Vorlagen* aus der Nachricht „E-Mail-Portal: verschlüsselte Nachricht bereit“, im Betreff und im Text. Eigene Fassungen bleiben unverändert.
 
 ## v1.17.223 — 2026-12-27 — Änderungsprotokoll: keine Einträge mehr ohne gültigen Link oder Sitzung
 
@@ -766,7 +857,7 @@ Wer in Outlook eine gesendete Mail über „Erneut senden“ an andere Empfänge
 - **Geändert:** Mails und Seiten für Mitarbeiter duzen jetzt durchgehend und kommen ohne Fachwörter aus. Statt „S/MIME-Zertifikat läuft in 12 Tagen ab“ steht dort „Deine digitale Unterschrift läuft in 12 Tagen ab“. Kam eine Mail nicht an, beginnt der Betreff mit „Nicht angekommen:“, und im Text steht, was zu tun ist. Externe Empfänger werden weiter gesiezt.
 - **Portal:** Die Hinweismail an Externe nennt den Betreff der geschützten Nachricht nicht mehr, denn er stand dort ungeschützt. In einer eigenen Fassung des Texts bleibt der Platzhalter `{{ betreff }}` möglich.
 - **Meine Signatur und Outlook-Add-in:** Ganz oben steht, wie man eine Mail vertraulich sendet und dass der Betreff nicht geschützt ist. Der Reiter „S/MIME“ heißt „Geschützte Mails“.
-- **Neu ist die Seite `/self/hilfe`:** Sie erklärt Mitarbeitern in Alltagssprache die Signatur, geschützte Mails und welche Nachrichten von dir kommen. Sie ist ohne Anmeldung lesbar und enthält keine Daten. Den Link findest du unter *Postfächer → Selbstbedienung der Mitarbeiter*.
+- **Neu: Hilfeseite für Mitarbeiter.** Die Seite `/self/hilfe` erklärt Mitarbeitern in Alltagssprache die Signatur, geschützte Mails und welche Nachrichten von dir kommen. Sie ist ohne Anmeldung lesbar und enthält keine Daten. Den Link findest du unter *Postfächer → Selbstbedienung der Mitarbeiter*.
 
 **Zu tun:** Hast du einen Nachrichtentext selbst angepasst, bleibt er unverändert. Eine Aufgabe weist dich darauf hin, dass es einen neuen mitgelieferten Text gibt: Vergleiche beide unter *Signaturen → Vorlagen*. Gib deinen Mitarbeitern den Link zu `/self/hilfe`, bevor die ersten neuen Mails kommen, sonst halten sie die ungewohnten Texte womöglich für Betrug.
 
@@ -1017,7 +1108,7 @@ Betrifft dich nur, wenn du für interne Mails eine eigene Signatur zugeordnet ha
 
 ## v1.17.129 — 2026-12-23 — Änderungsprotokoll: wer hat wann was geändert
 
-- **Neu unter Protokolle → Änderungen:** Jede Änderung an Einstellungen, Postfächern, Signaturen, Regeln, Zertifikaten, Routing und Notbetrieb steht dort mit Konto, IP-Adresse und Zeitpunkt. Bei Einstellungen, Postfächern, SMTP-Geräten und Sende-Identitäten siehst du den alten und den neuen Wert, bei Aktionen in Microsoft 365 auch, wenn sie nicht gelangen.
+- **Neu: Änderungsprotokoll.** Unter *Protokolle → Änderungen* steht jede Änderung an Einstellungen, Postfächern, Signaturen, Regeln, Zertifikaten, Routing und Notbetrieb mit Konto, IP-Adresse und Zeitpunkt. Bei Einstellungen, Postfächern, SMTP-Geräten und Sende-Identitäten siehst du den alten und den neuen Wert, bei Aktionen in Microsoft 365 auch, wenn sie nicht gelangen.
 - Anmeldungen an der Verwaltung und am Notfall-Postfach stehen ebenfalls darin. Abgewiesene Versuche zählen in einer Zeile hoch.
 - Kennwörter, Schlüssel und Zugangsdaten sind immer verdeckt. Du siehst nur, dass sie gesetzt, geändert oder entfernt wurden.
 - Was das Gateway von selbst ändert, etwa ein erneuertes Zertifikat, steht unter „System“.
