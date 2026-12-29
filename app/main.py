@@ -1044,6 +1044,8 @@ def main() -> None:
     aenderungsprotokoll.aufraeumen(fristen.tage("AENDERUNGEN_RETENTION_DAYS"))
     import mail_audit
     mail_audit.init_db()
+    import exo_mailboxes
+    exo_mailboxes.stand_laden()      # vor dem SMTP-Listener: eigene Adressen auch ohne Microsoft kennen
     import eingang_schutz
     eingang_schutz.nachtragen()      # Zustellungen vor dem Neustart ohne Protokolleintrag
     mail_audit.prune_old_events(

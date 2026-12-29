@@ -286,7 +286,7 @@
             {% if kv_configured %}
             <td style="padding:8px 10px;white-space:nowrap"{% if not c.get("has_local_key") %} data-kv-postfach="{{ u.email }}" data-kv-slot="{{ c.slot_id }}"{% endif %}>
               {% if c.get("has_local_key") %}
-                <span style="background:#fff7ed;color:#b45309;font-size:11px;font-weight:600;padding:2px 7px;border-radius:8px" title="Privater Schlüssel liegt lokal">Lokal</span>
+                <span style="background:#fff7ed;color:#b45309;font-size:11px;font-weight:600;padding:2px 7px;border-radius:8px" title="{% if c.nur_lokal %}EC-Schlüssel bleiben auf dem Gateway: Azure Key Vault kann damit keine Mails entschlüsseln{% else %}Privater Schlüssel liegt lokal{% endif %}">Lokal</span>
               {% elif kv_slots.get(u.email, {}).get(c.slot_id) == 'fehlt' %}
                 <span class="zert-stand" data-art="fehler" title="Bei der letzten Prüfung lag im Key Vault kein Schlüssel zu diesem Zertifikat. {% if c.get('has_kv_backup') %}Signiert wird mit der Kopie auf dem Gateway.{% else %}Es kann weder signieren noch entschlüsseln.{% endif %}">Fehlt im Key Vault</span>
               {% elif c.get("has_kv_backup") %}
@@ -319,7 +319,7 @@
                 ↓ .cer
               </a>
               {% endif %}
-              {% if kv_configured and c.get("has_local_key") %}
+              {% if kv_configured and c.get("has_local_key") and not c.get("nur_lokal") %}
               <button class="btn secondary btn-sm" 
                       onclick="migrateSlotToKv({{ u.email|tojson|forceescape }},{{ c.slot_id|tojson|forceescape }},this)"
                       title="Diesen Schlüssel zu Azure Key Vault migrieren">
@@ -2008,13 +2008,14 @@ async function migrateAllAndBackup(btn) {
   const data = await knopfAktion(btn, 'Migriere…', () => postJSON('/api/smime/migrate-all-to-keyvault'),
                                  {anzeige: el, gesperrtLassen: true});
   if (!data.ok) { showMsg(el, errText(data) || 'Fehler bei der Migration', false); return; }
-  laeuftZeigen(el, `${data.migrated} von ${data.total} Schlüssel migriert${KV_STRIKT ? '' : ' — Backup wird geladen…'}`);
+  const befund = `${data.migrated} von ${data.total} Schlüssel migriert` + (data.lokal
+    ? `. EC-Schlüssel, die auf dem Gateway bleiben: ${data.lokal}. Azure Key Vault kann damit keine Mails entschlüsseln.` : '');
+  laeuftZeigen(el, `${befund}${KV_STRIKT ? '' : ' — Backup wird geladen…'}`);
   // Das Neuladen ist hier nötig (die Zeilen darunter wechseln von „lokal“ auf
   // „Key Vault“), klappt aber die Schlüsselverwaltung zu. Der Befund überlebt
   // es deshalb und erscheint danach wieder — gerade „7 von 9“ darf nicht
   // nach 2,5 s verschwinden.
-  _schluesselBefundMerken(`${data.migrated} von ${data.total} Schlüssel migriert`,
-                          data.migrated === data.total);
+  _schluesselBefundMerken(befund, data.migrated === data.total);
   // Trigger backup download of remaining local files (key.pem.bak)
   // — nicht im Modus „Strikt“: Dort sperrt der Server den Download.
   if (!KV_STRIKT) setTimeout(() => { window.location.href = '/api/smime/backup-all-keys'; }, 400);

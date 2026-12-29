@@ -27,6 +27,7 @@ def abruf(monkeypatch):
         assert a.frei.wait(10)
         return list(a.ergebnis)
     monkeypatch.setattr(em, "fetch_mailboxes", holen)
+    monkeypatch.setattr(em, "_stand_schreiben", lambda e: None)
     monkeypatch.setattr(em, "_cache", list(ALT))
     monkeypatch.setattr(em, "_cache_ts", em._ABGELAUFEN)
     monkeypatch.setattr(em, "_fehl_ts", 0.0)
@@ -110,6 +111,73 @@ def test_nach_ausnahme_ist_die_sperre_wieder_frei(monkeypatch, abruf):
         em.list_mailboxes(True)
     monkeypatch.setattr(em, "fetch_mailboxes", lambda: NEU)
     assert _sofort(em.list_mailboxes, True) == NEU
+
+
+@pytest.fixture
+def platte(tmp_path, monkeypatch):
+    """Ein Neustart: Speicher leer, Datei bleibt."""
+    import settings_store
+    monkeypatch.setattr(em, "_STAND_DATEI", tmp_path / "liste.json")
+    monkeypatch.setitem(settings_store._data, "TENANT_DOMAIN", "firma.onmicrosoft.com")
+
+    def neustart():
+        monkeypatch.setattr(em, "_cache", [])
+        monkeypatch.setattr(em, "_cache_ts", 0.0)
+        monkeypatch.setattr(em, "_fehl_ts", 0.0)
+    neustart()
+    monkeypatch.setattr(em, "fetch_mailboxes", lambda: list(ALT))
+    em.list_mailboxes(True)
+    neustart()
+    return neustart
+
+
+def test_nach_dem_neustart_ohne_microsoft_nimmt_das_relay_post_an(platte, monkeypatch):
+    import relay_hosts
+    import settings_store
+    import smtp_relay
+    monkeypatch.setitem(settings_store._data, "REINJECT_MODE", "smtp")
+    monkeypatch.setattr(relay_hosts, "host", lambda ip: {"extern": 0})
+    monkeypatch.setattr(em, "fetch_mailboxes", lambda: [])
+    assert smtp_relay.pruefe("drucker@firma.at", ["alt@firma.at"], "10.99.0.5")[0] is False
+    assert em.stand_laden() == 1
+    em.list_mailboxes(True)
+    assert smtp_relay.pruefe("drucker@firma.at", ["alt@firma.at"], "10.99.0.5")[0] is True
+    assert smtp_relay.pruefe("drucker@firma.at", ["fremd@example.net"], "10.99.0.5")[0] is False
+
+
+def test_gespeicherter_stand_wird_beim_naechsten_abruf_ersetzt(platte, monkeypatch):
+    assert em.stand_laden() == 1
+    monkeypatch.setattr(em, "fetch_mailboxes", lambda: list(NEU))
+    assert em.list_mailboxes() == NEU, "gilt als abgelaufen"
+    platte()
+    em.stand_laden()
+    assert em.known_addresses() == {"neu@firma.at"}
+
+
+def test_datei_nur_fuer_den_dienst_lesbar_und_nur_fuer_denselben_tenant(platte, monkeypatch):
+    import settings_store
+    assert em._STAND_DATEI.stat().st_mode & 0o777 == 0o600
+    monkeypatch.setitem(settings_store._data, "TENANT_DOMAIN", "andere.onmicrosoft.com")
+    assert em.stand_laden() == 0 and em.known_addresses() == set()
+
+
+@pytest.mark.parametrize("inhalt", ["", "[]", "{", '{"tenant": "firma.onmicrosoft.com", "postfaecher": null}'])
+def test_kaputte_datei_verhindert_den_start_nicht(platte, inhalt):
+    em._STAND_DATEI.write_text(inhalt)
+    assert em.stand_laden() == 0
+
+
+def test_gescheiterter_abruf_ueberschreibt_die_datei_nicht(platte, monkeypatch):
+    monkeypatch.setattr(em, "fetch_mailboxes", lambda: [])
+    em.list_mailboxes(True)
+    assert em.stand_laden() == 1
+
+
+def test_start_laedt_vor_dem_listener():
+    from pathlib import Path
+    quelle = (Path(em.__file__).parent / "main.py").read_text(encoding="utf-8")
+    haupt = quelle[quelle.index("def main() -> None:"):]
+    assert haupt.index("exo_mailboxes.stand_laden()") < haupt.index("scheduler.start()") < haupt.index("asyncio.run(")
 
 
 def test_adressbereiche_erst_laden_dann_erneuern(tmp_path, monkeypatch, caplog):

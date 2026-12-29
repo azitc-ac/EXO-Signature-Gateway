@@ -5,6 +5,14 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.19.0-beta.15 — 2026-12-29 — Key Vault nur für RSA-Schlüssel, Relay nach einem Neustart sofort bereit
+
+- **Key Vault und EC-Schlüssel:** Zertifikate mit EC-Schlüssel, zum Beispiel von CASTLE, ließen sich nicht in den Key Vault übertragen, die Migration brach mit „BadParameter“ ab. Azure Key Vault kann mit solchen Schlüsseln nur signieren, keine Mails entschlüsseln. Sie bleiben deshalb auf dem Gateway, und die Seite S/MIME sagt das. „→ KV“ erscheint nur noch bei RSA-Schlüsseln, „Alle migrieren“ überspringt die übrigen und nennt ihre Zahl.
+- **SMTP-Relay nach einem Neustart:** Das Gateway merkt sich die zuletzt abgerufene Postfachliste. Bisher lehnte es nach einem Neustart Post von Geräten vorübergehend ab (451), bis Exchange Online die Liste geliefert hatte, bei einem Ausfall von Microsoft also für dessen ganze Dauer.
+- **Einrichtung, Azure Key Vault:** Bist du im Browser nicht am Gateway angemeldet, steht das jetzt da. Bisher hieß es „Kein Token erhalten oder Sitzung abgelaufen“. Nach dem Zuweisen der Rolle verschwindet die überholte Meldung „Zugriff verweigert (403)“.
+
+**Zu tun:** Nichts.
+
 ## v1.19.0-beta.14 — 2026-12-29 — Mails warten nicht mehr auf den Abruf der Postfachliste
 
 - **Mailverarbeitung:** Das Gateway holt die Liste der Postfächer etwa alle 45 Minuten neu aus Exchange Online. So lange konnten Mails warten, normalerweise Sekunden, ohne Verbindung zu Microsoft mehrere Minuten. Jetzt gilt bis zum Ende des Abrufs die bisherige Liste.

@@ -215,6 +215,7 @@
   <div class="settings-row" style="margin-top:14px">
     <label style="font-size:13px;font-weight:500;padding-top:4px">Key Vault Modus</label>
     <div class="settings-control" id="kv-mode-box">
+      <p class="hint" style="margin:0 0 8px">Gilt nur für RSA-Schlüssel. EC-Schlüssel, zum Beispiel von CASTLE, bleiben immer auf dem Gateway: Azure Key Vault kann damit keine Mails entschlüsseln.</p>
       <label style="display:flex;align-items:flex-start;gap:8px;margin-bottom:8px;cursor:pointer">
         <input type="radio" name="kv-key-mode" value="fallback" style="margin-top:3px;flex-shrink:0"
           {% if s.KV_KEY_MODE != 'strict' %}checked{% endif %}>

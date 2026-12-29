@@ -266,7 +266,7 @@ async def smime_page_v2(request: Request, user: str = Depends(_require_admin)):
         for u in smime_users for c in u["certs"]
     )
     has_any_unmigrated_key = any(
-        c.get("has_local_key")
+        c.get("has_local_key") and not c.get("nur_lokal")
         for u in smime_users for c in u["certs"]
     )
     backends = [{**b, "satz": _ca.weg_satz(b)} for b in await _ca.list_backends_aktuell()]
@@ -1050,7 +1050,7 @@ async def api_smime_migrate_all(request: Request, _: str = Depends(_require_admi
     # Pfad aus dem Modul, nicht erneut verdrahtet: smime_store.SMIME_DIR ist
     # die eine Quelle.
     smime_dir = _smime_store.SMIME_DIR
-    results = []
+    results, lokal = [], 0
     for user_dir in sorted(smime_dir.iterdir()):
         if not user_dir.is_dir() or user_dir.name == "recipients":
             continue
@@ -1065,11 +1065,14 @@ async def api_smime_migrate_all(request: Request, _: str = Depends(_require_admi
                 continue
             slot_id = slot_dir.name
             result = await smime_store.migrate_key_to_keyvault(email, slot_id=slot_id)
+            if result.get("nur_lokal"):
+                lokal += 1
+                continue
             results.append({"email": email, "slot_id": slot_id, **result})
             log.info("bulk migrate: %s/%s → %s", email, slot_id, "ok" if result["ok"] else result.get("error"))
 
     ok_count = sum(1 for r in results if r["ok"])
-    return JSONResponse({"ok": True, "migrated": ok_count, "total": len(results), "results": results})
+    return JSONResponse({"ok": True, "migrated": ok_count, "total": len(results), "lokal": lokal, "results": results})
 
 
 

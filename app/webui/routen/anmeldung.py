@@ -535,7 +535,10 @@ async def auth_callback(
             keyvault.store_user_arm_token(upn, arm_token, expires_in)
             log.info("ARM delegated token stored via callback for %s (expires_in=%s)", upn, expires_in)
             return HTMLResponse(_arm_callback_page(ok=True))
-        return HTMLResponse(_arm_callback_page(ok=False, msg="Kein Token erhalten oder Sitzung abgelaufen."))
+        # exchange_code liefert immer ein Token oder wirft: Hier fehlt nur die Anmeldung am Gateway.
+        return HTMLResponse(_arm_callback_page(ok=False, msg=(
+            f"Du bist in diesem Browser unter {request.url.hostname} nicht am Gateway angemeldet. Öffne das Gateway unter dieser "
+            "Adresse, melde dich an und starte die Azure-Anmeldung dort erneut.")))
 
     # Alle übrigen Abläufe: Wirkung über nachlauf() — derselbe Weg wie beim
     # Einfügen der Adresse. Bisheriges Verhalten je Ablauf bleibt: Ohne Angabe

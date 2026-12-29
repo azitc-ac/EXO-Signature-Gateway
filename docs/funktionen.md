@@ -94,7 +94,7 @@ Für Organisationen, in denen ein Teil der Postfächer noch in der lokalen Excha
 ## S/MIME
 - **Signieren und/oder Verschlüsseln je Absender**, in den Betriebsarten *SMTP Port 25* und *Graph++*. *Graph-only* und *Nur Add-in* können kein S/MIME.
 - **Eigene Zertifikate** — bestehende PFX-Zertifikate importieren (mehrere je Adresse möglich).
-- **Azure Key Vault** — private Schlüssel können im Key Vault liegen; signiert wird über die Key-Vault-Sign-API, auslesen lässt sich der Schlüssel dort nicht.
+- **Azure Key Vault** — private Schlüssel können im Key Vault liegen; signiert wird über die Key-Vault-Sign-API, auslesen lässt sich der Schlüssel dort nicht. Gilt für RSA-Schlüssel; EC-Schlüssel, zum Beispiel von CASTLE, bleiben auf dem Gateway.
 - **Automatischer Zertifikats-Lebenszyklus** — vollautomatische Ausstellung und Erneuerung über CASTLE ACME (RFC 8823), ohne Nutzerinteraktion. Die CASTLE-PKI gilt bei Empfängern nicht von Haus aus als vertrauenswürdig: vorher mit ihnen abstimmen oder gleich kostenpflichtige Zertifikate nehmen. Mit eigenem DigiCert-CertCentral-Konto bestellt und erneuert das Gateway ebenfalls selbst (verfügbar, noch nicht im Betrieb erprobt). *Kostenpflichtige Zertifikate über den Signature Hub sind in Vorbereitung, Certum und SwissSign als Anbieter ebenso.*
 - **Automatische Verlängerung mit Ankündigung** — je Postfach einschaltbar (nach einer Sammelbestellung gesetzt). Bestellt wird 14 Tage vor dem Ablauf (einstellbar unter Einstellungen → S/MIME), angekündigt 14 Tage vor der Bestellung. Wird die Automatik später eingeschaltet, bestellt das Gateway sofort. Die Ankündigung geht an die Verwaltung, wenn der Postfachinhaber eingewilligt hat, dass das Gateway für ihn bestellt, sonst an ihn selbst; sie enthält einen Link, der die Verlängerung abschaltet.
 - **Empfänger-Zertifikate einsammeln** — öffentliche Zertifikate externer Korrespondenten werden aus eingehender signierter Post gewonnen, sodass sich später ohne manuellen Import an sie verschlüsseln lässt.
@@ -143,7 +143,7 @@ Mails können pro Absender digital signiert und/oder verschlüsselt werden.
 3. Betriebsart *SMTP Port 25* oder *Graph++* wählen; *Graph-only* und *Nur Add-in* können kein S/MIME
 
 **Azure Key Vault Integration:**  
-Private Schlüssel können optional in Azure Key Vault gespeichert werden. Das Gateway signiert dann via Key Vault Sign API – auslesen lässt sich der private Schlüssel dort nicht. Zu jedem Zertifikat sucht es den passenden Schlüssel; liegt er nicht im Key Vault, etwa nach einer Erneuerung, signiert es mit dem lokalen. Im Modus „Mit Sicherung“ (`KV_KEY_MODE=fallback`) bleibt eine Kopie auf dem Gateway für den Ausfall, im Modus „Strikt“ nicht.
+Private Schlüssel können optional in Azure Key Vault gespeichert werden. Das Gateway signiert dann via Key Vault Sign API – auslesen lässt sich der private Schlüssel dort nicht. Zu jedem Zertifikat sucht es den passenden Schlüssel; liegt er nicht im Key Vault, etwa nach einer Erneuerung, signiert es mit dem lokalen. Im Modus „Mit Sicherung“ (`KV_KEY_MODE=fallback`) bleibt eine Kopie auf dem Gateway für den Ausfall, im Modus „Strikt“ nicht. EC-Schlüssel, zum Beispiel von CASTLE, bleiben immer auf dem Gateway: Azure Key Vault kann damit nur signieren, keine Mails entschlüsseln.
 
 Für die Verschlüsselung werden Empfänger-Zertifikate separat verwaltet (Bereich "Empfängerzertifikate").
 

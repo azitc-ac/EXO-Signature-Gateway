@@ -399,6 +399,7 @@ def list_user_certs(email: str) -> list[dict]:
             info["is_default"] = (slot_dir.name == default)
             info["has_local_key"] = (slot_dir / "key.pem").exists()
             info["has_kv_backup"] = (slot_dir / "key.pem.bak").exists()
+            info["nur_lokal"] = bleibt_lokal(cert)
             info["widerrufen"] = widerruf(email, slot_dir.name)
             result.append(info)
         except Exception as exc:
@@ -1157,6 +1158,17 @@ def delete_recipient_cert(email: str) -> None:
     log.info("Recipient S/MIME cert deleted for %s", email)
 
 
+NUR_LOKAL_GRUND = ("Dieses Zertifikat hat einen EC-Schlüssel, zum Beispiel von CASTLE. Damit kann Azure Key Vault nur signieren, "
+                   "keine Mails entschlüsseln. Der Schlüssel bleibt deshalb auf dem Gateway.")
+
+
+def bleibt_lokal(cert) -> bool:
+    """EC-Schlüssel dürfen nicht in den Key Vault: Er kennt für sie nur sign und verify. Danach ließe sich keine Mail an dieses
+    Postfach mehr entschlüsseln, im Modus „Strikt“ für immer."""
+    from cryptography.hazmat.primitives.asymmetric.rsa import RSAPublicKey
+    return not isinstance(cert.public_key(), RSAPublicKey)
+
+
 async def migrate_key_to_keyvault(email: str, slot_id: str | None = None) -> dict:
     """
     Import the local private key for email into Azure Key Vault,
@@ -1185,6 +1197,8 @@ async def migrate_key_to_keyvault(email: str, slot_id: str | None = None) -> dic
         cert_path, key_path = paths
         slot_id = key_path.parent.name
     try:
+        if bleibt_lokal(x509.load_pem_x509_certificate(cert_path.read_bytes())):
+            return {"ok": False, "nur_lokal": True, "error": NUR_LOKAL_GRUND}
         key_pem = key_path.read_bytes()
     except Exception as exc:
         return {"ok": False, "error": f"Schlüsseldatei konnte nicht gelesen werden: {exc}"}

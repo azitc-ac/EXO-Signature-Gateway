@@ -3300,7 +3300,10 @@ async function assignKvRole() {
   resultEl.className = 'alert ' + (data.ok ? 'success' : 'error');
   resultEl.textContent = data.message || (data.ok ? 'Rolle erfolgreich zugewiesen.' : errText(data));
   if (data.resource_id) _kvLastResourceId = data.resource_id;
-  if (data.ok) _kvPollAfterAssign();
+  if (data.ok) {
+    document.getElementById('kv-test-result').style.display = 'none';   // das 403 von vorhin ist damit überholt
+    _kvPollAfterAssign();
+  }
 }
 
 async function _kvPollAfterAssign() {

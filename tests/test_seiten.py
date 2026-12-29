@@ -522,6 +522,21 @@ def test_abbruch_ohne_sitzung_zeigt_keine_verwaltungsseite(client):
     assert r.status_code == 200 and "Anmeldung abgelaufen" in r.text and "<b>x" not in r.text
 
 
+def test_azure_anmeldung_ohne_gateway_anmeldung_nennt_den_grund(client, monkeypatch):
+    import keyvault
+    import pkce
+    from webui.routen import anmeldung
+    state, _ = pkce.create_session("https://sig.firma.at/auth/callback", flow="arm")
+
+    async def tausch(*a, **k):
+        return {"access_token": "geheimwert"}
+    monkeypatch.setattr(pkce, "exchange_code", tausch)
+    monkeypatch.setattr(anmeldung, "_get_session_user", lambda request: None)
+    monkeypatch.setattr(keyvault, "store_user_arm_token", lambda *a: pytest.fail("ohne Benutzer nichts speichern"))
+    r = client.get(f"/auth/callback?code=c&state={state}")
+    assert '"arm-auth-fail"' in r.text and "nicht am Gateway angemeldet" in r.text and "geheimwert" not in r.text
+
+
 def test_jeder_anmeldeablauf_ist_bedacht():
     import re as _re
     from pathlib import Path

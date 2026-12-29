@@ -35,12 +35,14 @@ import threading
 import time
 from pathlib import Path
 
+import secure_io
 import settings_store
 import config
 
 log = logging.getLogger("exo_mailboxes")
 
 _AUTH_CERT_PATH = Path(config.DATA_DIR) / "auth.pfx"
+_STAND_DATEI = Path(config.DATA_DIR) / "exo_postfaecher.json"     # letzter gelungener Abruf, siehe stand_laden()
 _TTL = 3600                       # cache lifetime (s)
 # Zwei Sperren: `_lock` schützt nur den Zwischenspeicher und ist immer sofort wieder frei. `_abruf_lock` reiht die
 # PowerShell-Abrufe aneinander. Wer nur nachschlägt (Mailverarbeitung, Seitenaufbau), wartet nie auf einen Abruf —
@@ -298,9 +300,47 @@ def list_mailboxes(force: bool = False) -> list[dict]:
                 _fehl_ts = 0.0
             else:
                 _fehl_ts = time.monotonic()
-            return _nur_postfaecher(_cache)
+            erg = _nur_postfaecher(_cache)
+        if mbs:
+            _stand_schreiben(mbs)
+        return erg
     finally:
         _abruf_lock.release()
+
+
+def _tenant() -> str:
+    return (settings_store.get("TENANT_DOMAIN") or "").strip().lower()
+
+
+def _stand_schreiben(eintraege: list[dict]) -> None:
+    try:
+        secure_io.write_secret_json(_STAND_DATEI, {"tenant": _tenant(), "postfaecher": eintraege})
+    except Exception as exc:                                    # noqa: BLE001
+        log.warning("EXO-Postfachliste nicht gespeichert: %s", exc)
+
+
+def stand_laden() -> int:
+    """Beim Start: die zuletzt abgerufene Liste von der Platte, bis der erste Abruf gelingt. Ohne sie kennt das Gateway nach
+    einem Neustart keine eigene Adresse und lehnt Post von Geräten ab, bei einem Ausfall von Microsoft für dessen ganze Dauer.
+    Gilt als abgelaufen (der nächste Abruf ersetzt sie) und nur für denselben Tenant."""
+    global _cache
+    try:
+        d = json.loads(_STAND_DATEI.read_text(encoding="utf-8"))
+        eintraege = [m for m in d["postfaecher"] if isinstance(m, dict) and m.get("guid")]
+        if not _tenant() or d.get("tenant") != _tenant():
+            return 0
+    except FileNotFoundError:
+        return 0
+    except Exception as exc:                                    # noqa: BLE001
+        log.warning("Gespeicherte EXO-Postfachliste nicht lesbar: %s", exc)
+        return 0
+    with _lock:
+        if _cache:
+            return 0
+        _cache = eintraege
+        invalidate_cache()
+    log.info("EXO-Postfachliste: %d Einträge vom letzten Abruf geladen", len(eintraege))
+    return len(eintraege)
 
 
 def _brauchbarer_stand() -> list[dict] | None:

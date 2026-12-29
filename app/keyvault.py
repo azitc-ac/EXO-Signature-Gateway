@@ -165,12 +165,11 @@ def _kv_exportable() -> bool:
 
 async def import_rsa_key(email: str, private_key_pem: bytes) -> str:
     """
-    Import an RSA or EC private key from PEM into Key Vault.
+    Import an RSA private key from PEM into Key Vault.
     Returns the key ID (URL) on success.
     Raises on failure.
     """
     from cryptography.hazmat.primitives.asymmetric.rsa import RSAPrivateKey
-    from cryptography.hazmat.primitives.asymmetric.ec import EllipticCurvePrivateKey, SECP256R1, SECP384R1
 
     import smime_store
     key = smime_store.schluessel_laden(private_key_pem)
@@ -199,32 +198,8 @@ async def import_rsa_key(email: str, private_key_pem: bytes) -> str:
         }
         key_attrs = {"exportable": _kv_exportable()}
 
-    elif isinstance(key, EllipticCurvePrivateKey):
-        curve = key.curve
-        if isinstance(curve, SECP256R1):
-            crv = "P-256"
-        elif isinstance(curve, SECP384R1):
-            crv = "P-384"
-        else:
-            raise ValueError(f"Nicht unterstützte EC-Kurve: {curve.name}")
-        priv_nums = key.private_numbers()
-        pub_nums = priv_nums.public_numbers
-        coord_size = (key.key_size + 7) // 8
-
-        def _coord(n: int) -> str:
-            return _b64url_encode(n.to_bytes(coord_size, "big"))
-
-        jwk = {
-            "kty": "EC",
-            "crv": crv,
-            "key_ops": ["sign", "verify", "decrypt", "unwrapKey"],
-            "x": _coord(pub_nums.x),
-            "y": _coord(pub_nums.y),
-            "d": _coord(priv_nums.private_value),
-        }
-        key_attrs = {"exportable": _kv_exportable()}
-    else:
-        raise ValueError(f"Nicht unterstützter Schlüsseltyp: {type(key).__name__}")
+    else:                                # EC: siehe smime_store.bleibt_lokal
+        raise ValueError(smime_store.NUR_LOKAL_GRUND)
 
     key_name = _email_to_key_name(email)
     token = await _get_kv_token()
