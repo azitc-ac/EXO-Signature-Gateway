@@ -135,3 +135,44 @@ def test_nur_an_die_administration_und_abschaltbar(logo):
     logo.update(MAIL_LOGO_ADMIN=True, PORTAL_BRAND_NAME="")
     portal_store.delete_logo()
     assert "border-bottom:1px solid #e5e7eb" not in notification._html_wrap("T", "#000", "x")
+
+
+def _png(b, h):
+    return PNG[:16] + b.to_bytes(4, "big") + h.to_bytes(4, "big") + PNG[24:]
+
+
+def _gif(b, h):
+    return b"GIF89a" + b.to_bytes(2, "little") + h.to_bytes(2, "little") + b"\x00" * 8
+
+
+def _jpeg(b, h):
+    app0 = b"\xff\xe0" + (16).to_bytes(2, "big") + b"\x00" * 14
+    dht = b"\xff\xc4" + (6).to_bytes(2, "big") + b"\x09" * 4        # C4 liegt im Bereich der Bildrahmen, ist aber keiner
+    sof = b"\xff\xc2" + (17).to_bytes(2, "big") + b"\x08" + h.to_bytes(2, "big") + b.to_bytes(2, "big") + b"\x00" * 10
+    return b"\xff\xd8" + app0 + dht + b"\xff" + sof
+
+
+@pytest.mark.parametrize("bild", [_png, _gif, _jpeg])
+@pytest.mark.parametrize("masse, soll", [((1000, 1000), (48, 48)), ((3000, 300), (220, 22)), ((40, 20), (40, 20)), ((9000, 2), (220, 1))])
+def test_logo_traegt_breite_und_hoehe_als_attribut(logo, bild, masse, soll):
+    """Das klassische Outlook kennt max-width und max-height nicht: Ohne Attribute füllt ein großes Logo das ganze Fenster."""
+    portal_store.save_logo(bild(*masse), "image/png")
+    assert f'width="{soll[0]}" height="{soll[1]}"' in notification._html_wrap("T", "#000", "x")
+
+
+@pytest.mark.parametrize("daten", [b"kein Bild", b"\xff\xd8\xff", PNG[:20], b"\xff\xd8" + b"\xff" * 50, _png(0, 0)])
+def test_unlesbares_logo_bleibt_trotzdem_klein(logo, daten):
+    portal_store.save_logo(daten, "image/png")
+    assert 'height="48"' in notification._html_wrap("T", "#000", "x")
+
+
+def test_auch_die_mails_des_portals_begrenzen_das_logo(logo):
+    portal_store.save_logo(_png(1000, 1000), "image/png")
+    assert 'width="52" height="52"' in notification._portal_brand_header()
+
+
+def test_kein_logo_in_mails_an_der_gemeinsamen_stelle_vorbei():
+    import re
+    from pathlib import Path
+    quelle = Path(notification.__file__).read_text(encoding="utf-8")
+    assert not re.search(r"<img ", quelle), "Bilder in Mails nur über portal_store.logo_img (Attribute für Outlook)"

@@ -61,6 +61,9 @@ Installationsverzeichnis:
 bash stand-auschecken.sh release && docker compose up -d --build
 ```
 
+Für den Kanal *Beta* steht dort `main` statt `release`. Danach einmal
+`sudo bash install-update-watcher.sh`, damit auch der Update-Dienst der neue ist.
+
 Rollback auf einen früheren Stand:
 
 ```bash

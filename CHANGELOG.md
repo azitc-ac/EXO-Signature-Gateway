@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.19.0-beta.11 — 2026-12-29 — Firmenlogo in Mails in der richtigen Größe
+
+- **Behoben: Das Firmenlogo erschien im klassischen Outlook in voller Pixelgröße** und füllte bei großen Bildern das ganze Fenster. Betroffen waren die Mails an die Administration und die Mails des E-Mail-Portals an Empfänger. Jetzt steht es dort höchstens 48 beziehungsweise 52 Pixel hoch, der Firmenname daneben oder darunter. Ein kleineres Bild musst du dafür nicht hochladen.
+
+**Zu tun:** Nichts.
+
 ## v1.19.0-beta.10 — 2026-12-29 — Entfernter Bypass-Wächter kommt nicht zurück
 
 - **Behoben: Nach dem Entfernen des letzten Bypass-Wächters stand beim nächsten Start wieder ein „Wächter 1“ in der Liste,** „eingerichtet, noch kein Heartbeat“ und „vor dem Register angelegt“. In Azure gab es ihn nicht. Das Gateway hatte ihn aus einem alten, liegen gebliebenen Zugangsmerkmal neu angelegt; das wird jetzt gelöscht.

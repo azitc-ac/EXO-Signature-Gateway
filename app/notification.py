@@ -350,9 +350,12 @@ def _admin_kopf() -> str:
     logo = portal_store.has_logo()
     if not (name or logo):
         return ""
-    bild = f'<img src="cid:{LOGO_CID}" alt="{_esc(name or "Logo")}" style="max-height:48px;max-width:220px;vertical-align:middle">' if logo else ""
-    text = f'<span style="font-size:15px;font-weight:700;color:#1e293b;vertical-align:middle{";margin-left:10px" if logo else ""}">{_esc(name)}</span>' if name else ""
-    return f'<div style="padding:0 0 14px;border-bottom:1px solid #e5e7eb;margin-bottom:18px">{bild}{text}</div>'
+    # Als Tabelle: Nebeneinander und auf einer Höhe bleibt beides nur so auch im klassischen Outlook.
+    zellen = f'<td style="padding:0 12px 0 0">{portal_store.logo_img("cid:" + LOGO_CID, _esc(name or "Logo"), 220, 48)}</td>' if logo else ""
+    if name:
+        zellen += f'<td style="font-size:15px;font-weight:700;color:#1e293b">{_esc(name)}</td>'
+    return ('<div style="padding:0 0 14px;border-bottom:1px solid #e5e7eb;margin-bottom:18px"><table role="presentation" '
+            f'cellpadding="0" cellspacing="0" border="0"><tr>{zellen}</tr></table></div>')
 
 
 def _logo_anhang(html: str) -> list[dict]:
@@ -1243,8 +1246,7 @@ def _portal_brand_header() -> str:
     if logo:
         alt = _h.escape(name) if name else "Logo"
         parts.append(
-            f'<img src="{portal_store.base_url()}/portal/logo" alt="{alt}" '
-            f'style="max-height:52px;max-width:240px;display:inline-block">')
+            portal_store.logo_img(f"{portal_store.base_url()}/portal/logo", alt, 240, 52))
     if name:
         parts.append(
             f'<div style="font-size:13px;color:#6b7280;margin-top:6px;'

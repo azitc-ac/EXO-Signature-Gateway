@@ -151,6 +151,41 @@ def get_logo() -> tuple[bytes, str] | None:
     return _LOGO_PATH.read_bytes(), ctype
 
 
+def _bildmasse(d: bytes) -> tuple[int, int] | None:
+    """(Breite, Höhe) aus dem Dateikopf von PNG, GIF oder JPEG; None, wenn unlesbar."""
+    if d[:8] == b"\x89PNG\r\n\x1a\n" and len(d) >= 24:
+        b, h = int.from_bytes(d[16:20], "big"), int.from_bytes(d[20:24], "big")
+    elif d[:6] in (b"GIF87a", b"GIF89a") and len(d) >= 10:
+        b, h = int.from_bytes(d[6:8], "little"), int.from_bytes(d[8:10], "little")
+    elif d[:2] == b"\xff\xd8":
+        i, b, h = 2, 0, 0
+        while i + 9 <= len(d) and d[i] == 0xFF:
+            if d[i + 1] == 0xFF:                       # Füllbyte
+                i += 1
+            elif 0xC0 <= d[i + 1] <= 0xCF and d[i + 1] not in (0xC4, 0xC8, 0xCC):      # Bildrahmen (SOF)
+                h, b = int.from_bytes(d[i + 5:i + 7], "big"), int.from_bytes(d[i + 7:i + 9], "big")
+                break
+            else:
+                i += 2 + int.from_bytes(d[i + 2:i + 4], "big")
+    else:
+        return None
+    return (b, h) if b and h else None
+
+
+def logo_img(src: str, alt: str, hoechst_b: int, hoechst_h: int) -> str:
+    """Das Logo als <img> für Mails, eingepasst und nie vergrößert; `alt` schon maskiert. Breite und Höhe als ATTRIBUTE:
+    Das klassische Outlook kennt max-width und max-height nicht und zeigte das Bild sonst in voller Pixelgröße."""
+    logo = get_logo()
+    masse = _bildmasse(logo[0]) if logo else None
+    if masse:
+        f = min(1.0, hoechst_b / masse[0], hoechst_h / masse[1])
+        groesse = f'width="{max(1, round(masse[0] * f))}" height="{max(1, round(masse[1] * f))}"'
+    else:
+        groesse = f'height="{hoechst_h}"'
+    return (f'<img src="{src}" alt="{alt}" {groesse} border="0" '
+            f'style="max-width:{hoechst_b}px;max-height:{hoechst_h}px;vertical-align:middle">')
+
+
 def has_logo() -> bool:
     return _LOGO_PATH.exists()
 
