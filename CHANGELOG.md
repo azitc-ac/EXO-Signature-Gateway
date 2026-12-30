@@ -5,6 +5,14 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.19.0-beta.17 — 2026-12-30 — Vor dem Update ein Backup, gleich beim Klick
+
+- **Einstellungen → Betrieb, „Jetzt aktualisieren“:** Neben dem Knopf steht jetzt der Haken „Vorher ein Backup herunterladen“, ab Werk an. Beim Klick öffnet sich der Speichern-Dialog, und erst wenn das Backup gespeichert ist, startet das Update. Brichst du ab oder lässt sich das Backup nicht erstellen, bleibt das Gateway, wie es ist.
+- Auf Wunsch schützt du das Backup dabei mit einem Passwort.
+- Den Speichern-Dialog haben nur Edge und Chrome. In Firefox und Safari landet das Backup im Download-Ordner, und die Seite fragt nach, bevor sie aktualisiert.
+
+**Zu tun:** Nichts. Willst du kein Backup, nimm den Haken heraus.
+
 ## v1.19.0-beta.16 — 2026-12-30 — Log-Stufe DEBUG endet nach 24 Stunden von selbst
 
 - **Einstellungen → Betrieb, Log-Stufe:** DEBUG ist zur Fehlersuche gedacht und füllt den Datenträger. Nach 24 Stunden gilt von selbst wieder INFO. Bis wann DEBUG läuft, steht neben dem Feld, der Rücksprung im Änderungsprotokoll. Steht dein Gateway schon auf DEBUG, beginnen die 24 Stunden mit diesem Update.

@@ -211,10 +211,8 @@ async function backupDownload() {
   if (pw.value !== pw2.value) { fieldMsg(pw2, 'Die Passwörter stimmen nicht überein.', false); return; }
   const d = await knopfAktion('backup-dl-btn', pw.value ? 'Erstelle und verschlüssele…' : 'Erstelle ZIP…',
     async () => {
-      if (!pw.value) return dateiHerunterladen('/api/backup/download', 'backup.zip');
-      const e = await postJSON('/api/backup/erstellen', { passwort: pw.value });
-      if (!e.ok) return { ok: false, error: errText(e) };
-      return dateiHerunterladen('/api/backup/download?abruf=' + encodeURIComponent(e.abruf), e.name);
+      const b = await backupAbruf(pw.value);
+      return b.ok ? dateiHerunterladen(b.url, b.name) : b;
     }, {anzeige: 'backup-dl-spinner'});
   if (d.ok) { pw.value = ''; pw2.value = ''; }
   result.innerHTML = d.ok

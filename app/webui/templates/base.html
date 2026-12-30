@@ -281,6 +281,13 @@ function aktionText(aktion) { return (AKTIONEN[aktion] || [aktion || ''])[0]; }
         var knopf = o && o.querySelector(o.getAttribute('data-esc'));
         if (knopf) { e.preventDefault(); knopf.click(); }
       });
+      // Woher das Backup kommt: {ok, url, name}. Mit Passwort wird es zuerst verschlüsselt erstellt. Für „Backup herunterladen“ und das Update.
+      async function backupAbruf(passwort) {
+        if (!passwort) return {ok: true, url: '/api/backup/download', name: 'backup.zip'};
+        const e = await postJSON('/api/backup/erstellen', {passwort: passwort});
+        return e.ok ? {ok: true, url: '/api/backup/download?abruf=' + encodeURIComponent(e.abruf), name: e.name} : {ok: false, error: errText(e)};
+      }
+
       async function neustartAnstossen(){
         try { await fetch('/api/restart', {method: 'POST'}); } catch (e) { /* bricht beim Neustart ab */ }
         return {ok: true};

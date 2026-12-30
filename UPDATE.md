@@ -8,7 +8,7 @@
   bestimmte Version wählst du, wenn oben rechts *Erweiterte Einstellungen* an ist.
 - Im Kanal *Stabil* lässt sich gezielt eine neuere Version wählen. Läuft eine
   Beta, geht es damit auch zurück auf die letzte stabile Version. Die
-  Einstellungen bleiben unverändert; erstelle vorher ein Backup.
+  Einstellungen bleiben unverändert; ein Backup lädst du dabei gleich mit herunter (Haken „Vorher ein Backup herunterladen“).
 - Der Update-Dienst lädt das fertige, signierte Abbild der neuen Version und startet den
   Container damit neu. Nur wenn es kein Abbild gibt, baut er es selbst; laufende SMTP-Verbindungen brechen
   dabei kurz ab (wenige Sekunden). Exchange Online stellt solche Mails erneut zu

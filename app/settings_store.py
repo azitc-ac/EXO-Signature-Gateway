@@ -445,6 +445,7 @@ DEFAULTS: dict = {
     "UPDATE_SELBST_BAUEN": False,       # True: nie ein fertiges Abbild laden, der Host baut; Beta = neuester Stand von main
     # Täglich bei GitHub nach der neuesten Fassung sehen (update_stand.taeglich_pruefen); aus = keine Verbindung.
     "UPDATE_PRUEFUNG": True,
+    "UPDATE_BACKUP": True,              # vor dem Update ein Backup herunterladen (Haken neben „Jetzt aktualisieren“)
     # ── Setup wizard ─────────────────────────────────────────────────────────
     "SETUP_COMPLETE": False,
     "ADMIN_PASSWORD_HASH": "",   # pbkdf2:sha256:<salt>:<hash> — empty = use WEBUI_PASSWORD env

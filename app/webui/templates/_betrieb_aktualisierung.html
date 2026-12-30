@@ -61,7 +61,7 @@
       <option value="">Neueste (Standard)</option>
     </select>
     <span id="upd-rollback-warn" style="display:none;font-size:12px;color:#b45309">
-      ⚠ Zurück auf eine ältere Version: Deine Einstellungen bleiben, wie sie sind. Was erst die Beta kannte, wirkt danach nicht. Erstelle vorher ein Backup.
+      ⚠ Zurück auf eine ältere Version: Deine Einstellungen bleiben, wie sie sind. Was erst die Beta kannte, wirkt danach nicht. Lass den Haken „Vorher ein Backup herunterladen“ an.
     </span>
   </div>
 
@@ -74,6 +74,24 @@
     <p class="hint" style="margin:2px 0 0">Baut jede Version aus dem Quelltext, statt das fertige Abbild zu laden. Das dauert länger. Im Kanal „Beta“ bekommst du damit den neuesten Stand, auch wenn seine automatischen Prüfungen noch fehlen. Ohne Haken wird nur gebaut, wenn es kein fertiges Abbild gibt.</p>
   </div>
 </div>
+
+  <!-- Backup vor dem Update: ein Schalter, dazu freiwillig ein Passwort -->
+  <div class="settings-row">
+    <label class="checkbox-label">
+      <input type="checkbox" id="upd-backup" {% if s.UPDATE_BACKUP %}checked{% endif %} onchange="_updBackupSpeichern(this)">
+      Vorher ein Backup herunterladen
+    </label>
+    <span id="upd-backup-result" style="font-size:12px"></span>
+    <p class="hint" style="margin:2px 0 0">Das Update startet erst, wenn das Backup gespeichert ist. Es enthält Schlüssel und Zugangsdaten, bewahre es sicher auf.</p>
+    <details id="upd-backup-schutz"{% if not s.UPDATE_BACKUP %} hidden{% endif %} style="margin-top:6px">
+      <summary style="font-size:13px;cursor:pointer">Mit Passwort schützen (freiwillig)</summary>
+      <div class="settings-control" style="display:grid;gap:8px;margin-top:8px">
+        <input type="password" id="upd-backup-pw" data-enter="upd-btn" aria-label="Passwort für das Backup" placeholder="Passwort, mindestens 8 Zeichen" autocomplete="new-password">
+        <input type="password" id="upd-backup-pw2" data-enter="upd-btn" aria-label="Passwort wiederholen" placeholder="Passwort wiederholen" autocomplete="new-password">
+      </div>
+      <p class="hint" style="margin:6px 0 0">Ohne das Passwort lässt sich das Backup nicht mehr öffnen.</p>
+    </details>
+  </div>
 
   <!-- Buttons -->
   <div id="neuerungen" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px">
@@ -325,10 +343,78 @@ function _updLaeuft(text) {
   laeuftZeigen('upd-btn', text);
 }
 
+async function _updBackupSpeichern(haken) {
+  if (!await savePartial({UPDATE_BACKUP: haken.checked}, 'upd-backup-result', 'betrieb:updatebackup')) haken.checked = !haken.checked;
+  document.getElementById('upd-backup-schutz').hidden = !haken.checked;
+}
+
+// Passwort für das Backup: {ok, passwort}. Gemeldet wird am Feld.
+function _updBackupPasswort() {
+  const pw = document.getElementById('upd-backup-pw'), pw2 = document.getElementById('upd-backup-pw2');
+  fieldClear(pw); fieldClear(pw2);
+  if (pw.value && pw.value.length < 8) { fieldMsg(pw, 'Mindestens 8 Zeichen.', false); return {ok: false}; }
+  if (pw.value !== pw2.value) { fieldMsg(pw2, 'Die Passwörter stimmen nicht überein.', false); return {ok: false}; }
+  return {ok: true, passwort: pw.value};
+}
+
+// Backup erstellen und speichern lassen: {ok} oder {ok: false, error}. Nur mit ok startet das Update.
+//
+// Der Speichern-Dialog kommt ZUERST: Browser öffnen ihn nur kurz nach dem Klick, und ein großes Backup braucht länger.
+// Nur Edge und Chrome haben ihn und melden, ob geschrieben wurde. Die übrigen laden still herunter, deshalb die Rückfrage.
+async function _updBackup(passwort) {
+  const d = new Date(), z = n => String(n).padStart(2, '0');
+  const vorschlag = 'exo-gateway-backup-' + d.getFullYear() + z(d.getMonth() + 1) + z(d.getDate()) + '-' + z(d.getHours())
+    + z(d.getMinutes()) + (passwort ? '.gwbak' : '.zip');
+  let ziel = null;
+  if (window.showSaveFilePicker) {
+    try { ziel = await window.showSaveFilePicker({suggestedName: vorschlag}); }
+    catch (e) {
+      if (e.name === 'AbortError') return {ok: false, error: 'Das Speichern des Backups wurde abgebrochen.'};
+      ursache(e, 'betrieb:updatebackup/dialog');           // Dialog hier nicht erlaubt: herunterladen wie andere Browser
+    }
+  }
+  laeuftZeigen('upd-btn', 'Backup…');
+  _updShowRunning('Backup wird erstellt …');
+  const b = await backupAbruf(passwort);
+  if (!b.ok) return {ok: false, error: 'Das Backup ließ sich nicht erstellen: ' + b.error};
+  if (ziel) return _updInDatei(b.url, ziel);
+  const r = await dateiHerunterladen(b.url, vorschlag);
+  if (!r.ok) return {ok: false, error: 'Das Backup ließ sich nicht herunterladen: ' + r.error};
+  return confirm('Ist „' + r.name + '“ in deinem Download-Ordner angekommen?\n\nMit OK startet das Update.')
+    ? {ok: true} : {ok: false, error: 'Du hast das Backup nicht bestätigt.'};
+}
+
+async function _updInDatei(url, ziel) {
+  let strom = null;
+  try {
+    const r = await fetch(url);
+    if (!r.ok) throw new Error((await r.json().catch(() => ({}))).detail || 'HTTP ' + r.status);
+    // Hat ein Proxy die Antwort gepackt, nennt Content-Length die gepackte Größe.
+    const soll = r.headers.get('Content-Encoding') ? 0 : Number(r.headers.get('Content-Length') || 0);
+    strom = await ziel.createWritable();
+    await r.body.pipeTo(strom);                             // schließt die Datei; erst dann steht sie wirklich da
+    strom = null;
+    const ist = (await ziel.getFile()).size;
+    if (!ist || (soll && ist !== soll)) throw new Error('Die Datei ist unvollständig.');
+    return {ok: true};
+  } catch (e) {
+    if (strom) await strom.abort().catch(() => {});
+    if (ziel.remove) await ziel.remove().catch(() => {});   // keine leere Datei zurücklassen, die wie ein Backup aussieht
+    return {ok: false, error: 'Das Backup ließ sich nicht speichern: ' + e.message};
+  }
+}
+
 async function startUpdate() {
+  const sichern = document.getElementById('upd-backup').checked;
+  const schutz = sichern ? _updBackupPasswort() : {ok: true};
+  if (!schutz.ok) { document.getElementById('upd-backup-schutz').open = true; return; }
   // gesperrtLassen: Nach der Antwort läuft das Update weiter (Abfrage-Takt in _updPoll). Der Knopf darf
   // deshalb nicht zurückspringen, sonst steht die Seite bis zur ersten Abfrage scheinbar still.
   return knopfAktion(klickKnopf(), '', async () => {
+    if (sichern) {
+      const b = await _updBackup(schutz.passwort);
+      if (!b.ok) { _updShowError('Das Update wurde nicht gestartet. ' + b.error); _updBtnReset(); return {ok: false}; }
+    }
     _updLaeuft('Wird gestartet…');
     _updShowRunning('Update wird gestartet …');
     clearInterval(_updPollTimer);

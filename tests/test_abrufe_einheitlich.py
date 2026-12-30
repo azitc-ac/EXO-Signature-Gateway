@@ -50,6 +50,8 @@ AUSNAHMEN: dict[tuple[str, str], str] = {
     ("mailboxes.html", "_gruppenHolen"):
         "Rumpf ist ein Wörterbuch Gruppenname → Mitglieder; getJSON schriebe eine Scheingruppe 'ok' "
         "hinein, die saveGroups zurückschriebe",
+    ("_betrieb_aktualisierung.html", "_updInDatei"):
+        "schreibt den Rumpf als Strom in die vom Nutzer gewählte Datei; ein großes Backup ginge sonst ganz durch den Speicher",
     ("setup.html", "validateAddinManifest"): "liest XML per .text()",
 }
 
