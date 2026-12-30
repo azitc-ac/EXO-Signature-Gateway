@@ -92,6 +92,12 @@ if [ -z "$relevant" ]; then
         echo "ℹ Release-Commit $(git show :VERSION) — keine Versionserhöhung."
         exit 0
     fi
+    # Übergangsfassung für Gateways bis 1.17.54, die „-beta“ nicht lesen: nur auf ihrem Zweig, nur diese Nummer.
+    if [ "$(git symbolic-ref -q --short HEAD)" = uebergang-1.17 ] && [ "$(git show :VERSION | tr -d '[:space:]')" = 1.17.999 ] \
+       && [ "$(oberster_kopf)" = 1.17.999 ]; then
+        echo "ℹ Übergangsfassung 1.17.999 — keine Versionserhöhung."
+        exit 0
+    fi
     if printf '%s\n' "$staged" | grep -qx "VERSION"; then
         echo "❌ VERSION geändert, aber nichts Ausgeliefertes — keine neue Version für Doku, Tests, Werkzeuge."
         exit 1

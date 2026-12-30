@@ -5,6 +5,13 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.999 — 2026-12-30 — Übergang zum Kanal „Beta“
+
+- **Für Gateways bis 1.17.54 im Kanal „Entwicklung“ oder „Nightly“:** Sie erkennen neuere Versionen mit „-beta“ im Namen nicht und melden „Bereits aktuell“. Diese Version ist die Brücke. Der Inhalt entspricht 1.20.0-beta.3.
+- Danach heißt der Kanal „Beta“, und das Gateway bietet dir neue Versionen wieder an.
+
+**Zu tun:** Such nach dem Update noch einmal nach Updates und installiere die aktuelle Beta. Willst du keine Betas mehr, stell den Kanal auf „Stabil“.
+
 ## v1.20.0-beta.3 — 2026-12-30 — Benachrichtigungen kommen auch im Modus SMTP an, eigener Zweig für Betas
 
 - **Benachrichtigungen im Modus SMTP:** Exchange verwarf Berichte und Warnungen an die Benachrichtigungsgruppe des Gateways, weil sie nur interne Absender annimmt. Das Gateway merkte davon nichts. Jetzt gehen sie direkt an die eingetragenen Empfänger. In den Graph-Modi war alles in Ordnung.

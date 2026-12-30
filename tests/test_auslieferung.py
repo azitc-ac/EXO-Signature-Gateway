@@ -291,6 +291,15 @@ def test_hook_beta_wird_mit_dem_release_commit_zur_stable(wegwerf):
     assert p.returncode == 0, p.stdout + p.stderr
 
 
+@pytest.mark.parametrize("zweig, nummer, geht", [("uebergang-1.17", "1.17.999", True), ("uebergang-1.17", "1.17.998", False),
+                                                 ("tagesstand", "1.17.999", False)])
+def test_hook_uebergangsfassung_nur_auf_ihrem_zweig(wegwerf, zweig, nummer, geht):
+    _git("checkout", "-q", "-B", zweig, cwd=wegwerf)
+    alt = (wegwerf / "CHANGELOG.md").read_text(encoding="utf-8").replace("# Changelog\n", "", 1)
+    p = _commit(wegwerf, {"VERSION": nummer + "\n", "CHANGELOG.md": f"# Changelog\n\n## v{nummer} — Übergang\n\nT\n{alt}"})
+    assert (p.returncode == 0) is geht, p.stdout + p.stderr
+
+
 def test_hook_lehnt_unlesbare_version_ab(wegwerf):
     (wegwerf / "VERSION").write_text("1.19\n")
     _git("commit", "-qam", "stand", "--no-verify", cwd=wegwerf)
@@ -321,7 +330,7 @@ def verstoesse(commits: list[tuple[str, list[str], str]]) -> list[str]:
         neuer_kopf = bool(plus - minus)
         if "VERSION" in dateien:
             version = _git("show", f"{sha}:VERSION", check=False).stdout.strip() if sha else ""
-            if not re.fullmatch(r"\d+\.\d+\.0", version):
+            if not re.fullmatch(r"\d+\.\d+\.0|1\.17\.999", version):     # Release-Commit oder die Übergangsfassung
                 aus.append(f"{sha}: VERSION ohne ausgelieferte Änderung")
                 continue
             neuer_kopf = None                     # Release-Commit
