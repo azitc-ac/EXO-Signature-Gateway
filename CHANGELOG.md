@@ -5,6 +5,13 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.19.0-beta.19 — 2026-12-30 — Zustimmungen kommen sicher beim Hub an
+
+- **Vertragsbedingungen:** War der Hub nicht erreichbar, als du neuen Bedingungen zugestimmt hast, erfuhr er nie davon und lehnte Zertifikate und Lizenzen weiter ab. Das Gateway meldet die Zustimmung jetzt nach, alle paar Stunden und direkt vor jeder Bestellung, bis der Hub sie hat. Das gilt auch für Zustimmungen von früher.
+- **Datenschutzerklärung 1.9** liegt bei. Sie nennt genau, wie lange der Hub welche Angaben aufbewahrt. Zustimmen musst du dem nicht.
+
+**Zu tun:** Nichts.
+
 ## v1.19.0-beta.18 — 2026-12-30 — „Was ist neu?“ auch bei Updates von der Webseite
 
 - **Einstellungen → Betrieb:** Kommt ein Update von der Webseite, zeigt „Was ist neu?“ jetzt die Neuerungen, bisher nur bei GitHub. Der Text ist durch die Signatur der Update-Liste gedeckt.

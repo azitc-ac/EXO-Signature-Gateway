@@ -50,9 +50,9 @@ CURRENT_DOCUMENTS: dict[str, dict] = {
     # no_consent_required: sie erscheint in der Dokumentenliste und ist lesbar,
     # taucht aber in keinem Consent-Gate auf.
     "product-privacy": {
-        "version": "1.8",
+        "version": "1.9",
         "label_de": "Datenschutzerklärung (Gateway & Hub)",
-        "path_de": "de/produkt-datenschutz-v1.8.md",
+        "path_de": "de/produkt-datenschutz-v1.9.md",
         "no_consent_required": True,
     },
     # Art. 28 Abs. 3 DSGVO verlangt, dass die Verarbeitung durch einen Vertrag
@@ -82,7 +82,7 @@ CONTEXT_DOCUMENTS: dict[str, list[str]] = {
 
 # Stand des Schemas in PRAGMA user_version. Bei jeder Schemaänderung erhöhen
 # und die Änderung in _conn() idempotent nachziehen.
-_SCHEMA_STAND = 1
+_SCHEMA_STAND = 2
 
 
 def _conn() -> sqlite3.Connection:
@@ -113,6 +113,7 @@ def _conn() -> sqlite3.Connection:
     spalten = {r[1] for r in c.execute("PRAGMA table_info(consents)")}
     if "accepted_by" not in spalten:
         c.execute("ALTER TABLE consents ADD COLUMN accepted_by TEXT NOT NULL DEFAULT ''")
+    c.execute("CREATE TABLE IF NOT EXISTS am_hub (id INTEGER PRIMARY KEY CHECK (id = 1), stand TEXT NOT NULL)")
     c.execute(f"PRAGMA user_version = {_SCHEMA_STAND}")
     c.commit()
     return c
@@ -330,6 +331,18 @@ def consent_status_all() -> dict:
             "no_consent_required": doc.get("no_consent_required", False),
         }
     return result
+
+
+def am_hub() -> str:
+    """Welchen Stand der Zustimmungen der Hub zuletzt bestätigt hat (hub_client.belege_nachreichen), leer = keinen."""
+    with _conn() as c:
+        zeile = c.execute("SELECT stand FROM am_hub").fetchone()
+    return zeile["stand"] if zeile else ""
+
+
+def am_hub_merken(stand: str) -> None:
+    with _conn() as c:
+        c.execute("INSERT OR REPLACE INTO am_hub (id, stand) VALUES (1, ?)", (stand,))
 
 
 def get_consent_receipts_for_hub() -> list[dict]:

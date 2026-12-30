@@ -998,6 +998,10 @@ def _zert_bedingungen() -> None:
         asyncio.run(rechtstexte.auffrischen())
     except Exception as exc:                                    # noqa: BLE001
         log.warning("scheduler: Rechtstexte nicht abgefragt: %s", exc)
+    try:
+        import asyncio
+        import hub_client
+        asyncio.run(hub_client.belege_nachreichen())
     finally:
         _last_zert_bedingungen_run = time.monotonic()
 

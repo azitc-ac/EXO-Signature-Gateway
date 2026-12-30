@@ -165,3 +165,78 @@ def test_die_geltende_fassung_wird_nirgends_am_hub_vorbei_gelesen():
         if f.split(":")[0] in ("legal_consent.py", "webui/app.py"):
             je[f.split(":")[0]] = je.get(f.split(":")[0], 0) + 1
     assert je == erlaubt, funde
+
+
+@pytest.fixture
+def belege(anlage, monkeypatch):
+    """Angebundenes Gateway, dessen Hub Zustimmungen annimmt oder gerade nicht erreichbar ist."""
+    import httpx
+    monkeypatch.setattr(legal_consent, "CONTEXT_DOCUMENTS", {"hub_connect": ["hub-terms"]})
+    hub = {"da": True, "status": 200, "bekam": []}
+
+    class _C(httpx.AsyncClient):
+        async def post(self, url, headers=None, json=None):
+            if not hub["da"]:
+                raise OSError("keine Verbindung")
+            if url.endswith("/api/consent-receipts") and hub["status"] == 200:
+                hub["bekam"].append([b["doc_version"] for b in json["consent_receipts"]])
+
+            class R:
+                status_code, headers, text = hub["status"], {"content-type": "application/json"}, "{}"
+
+                @staticmethod
+                def json():
+                    return {"ok": True}
+            return R()
+    monkeypatch.setattr(httpx, "AsyncClient", _C)
+    return hub
+
+
+def _angebunden_zustimmen():
+    assert legal_consent.record_consent("hub-terms", "1.0", _summe(ALT), "hub_connect", accepted_by="max")
+
+
+def test_zustimmung_wird_nachgereicht_bis_der_hub_sie_hat(belege):
+    _melden = lambda: asyncio.run(hub_client.belege_nachreichen())                          # noqa: E731
+    _melden()
+    assert belege["bekam"] == [], "ohne Zustimmung gibt es nichts zu melden"
+    _angebunden_zustimmen()
+    belege["da"] = False
+    _melden()
+    belege.update(da=True, status=500)
+    _melden()
+    assert belege["bekam"] == [] and legal_consent.am_hub() == ""
+    belege["status"] = 200
+    _melden()
+    _melden()
+    assert belege["bekam"] == [["1.0"]], "einmal, danach Ruhe"
+
+
+def test_neue_anbindung_meldet_erneut(belege, monkeypatch):
+    _angebunden_zustimmen()
+    asyncio.run(hub_client.belege_nachreichen())
+    monkeypatch.setattr(hub_client, "_key", lambda: "ANDERER")
+    asyncio.run(hub_client.belege_nachreichen())
+    assert len(belege["bekam"]) == 2
+
+
+@pytest.mark.parametrize("vorgang", [
+    lambda: hub_client.cert_order("a@firma.at", "CSR"), lambda: hub_client.cert_sammel_start("p", 2),
+    lambda: hub_client.billing_auto_setup({}), lambda: hub_client._license_json("kaufen", {})])
+def test_vor_jedem_vorgang_mit_zustimmung_wird_nachgereicht(belege, vorgang):
+    _angebunden_zustimmen()
+    asyncio.run(vorgang())
+    assert belege["bekam"] == [["1.0"]]
+
+
+def test_bestehende_datenbank_bekommt_die_neue_tabelle(anlage):
+    import sqlite3
+    c = sqlite3.connect(legal_consent._DB_PATH)
+    c.execute("CREATE TABLE consents (id INTEGER PRIMARY KEY, document_id TEXT, version TEXT, content_hash TEXT, context TEXT, accepted_at TEXT, accepted_by TEXT)")
+    c.execute("PRAGMA user_version = 1")
+    c.commit()
+    c.close()
+    assert legal_consent.am_hub() == ""
+    legal_consent.am_hub_merken("x")
+    legal_consent.am_hub_merken("y")
+    assert legal_consent.am_hub() == "y"

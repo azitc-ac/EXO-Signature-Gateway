@@ -1,6 +1,6 @@
 # Datenschutzerklärung für EXO Signature Gateway und EXO Signature Hub
 
-**Version 1.8 — Stand 29. Dezember 2026**
+**Version 1.9 — Stand 30. Dezember 2026**
 
 Diese Erklärung informiert nach Art. 13 und 14 DSGVO über die Verarbeitung
 personenbezogener Daten im Zusammenhang mit der Software **EXO Signature
@@ -223,13 +223,33 @@ sicheren Betrieb).
 
 ## 7. Speicherdauer
 
-7.1 Stammdaten des Kundenkontos, Zustimmungsnachweise und Bestelldaten bewahren
-wir für die Dauer des Vertragsverhältnisses und darüber hinaus im Rahmen der
-gesetzlichen Aufbewahrungsfristen auf (in der Regel sechs bzw. zehn Jahre nach
-§ 257 HGB und § 147 AO).
+7.1 **Grundsatz.** Personenbezogene Daten speichern wir nur so lange, wie es für
+den jeweiligen Zweck erforderlich ist oder eine gesetzliche Aufbewahrungspflicht
+besteht. Stammdaten des Kundenkontos speichern wir, solange das Konto besteht.
 
-7.2 Zustimmungsnachweise bewahren wir bis zum Ablauf der Verjährungsfristen
-möglicher Ansprüche aus dem Vertragsverhältnis auf.
+7.2 **Buchungen, Bestellungen und Rechnungen** bewahren wir für die Dauer der
+gesetzlichen Aufbewahrungsfristen auf, derzeit zehn Jahre für Bücher und
+Aufzeichnungen, dazu gehören die Buchungen zum Kundenkonto, und acht Jahre für
+Rechnungen, Bestelldaten und andere Buchungsbelege (§ 147 AO, § 257 HGB, § 14b
+UStG), jeweils ab dem Ende des Kalenderjahres, in dem sie entstanden sind.
+Länger bewahren wir sie nur auf, soweit und solange sie für ein noch nicht
+abgeschlossenes Steuerverfahren von Bedeutung sind. Rechtsgrundlage ist Art. 6
+Abs. 1 lit. c DSGVO. Rechnungen erstellt und speichert unser
+Zahlungsdienstleister (Ziffer 5) in unserem Auftrag.
+
+7.2a **Nach dem Löschen eines Kundenkontos** bleiben nur die Daten nach den
+Ziffern 7.2 und 7.2b erhalten, samt den Angaben, die sie einem Kunden zuordnen
+(Name, Firma, Anschrift, E-Mail-Adresse). Sie sind gesperrt: Wir verwenden sie
+ausschließlich für die Aufbewahrung, für die sie bestimmt sind (Art. 18 DSGVO).
+
+7.2b **Nachweise über die Zustimmung** zu Vertragsbedingungen (Dokument,
+Fassung, Zeitpunkt, Konto) bewahren wir für die Dauer des Vertrags auf und
+danach drei Jahre, gerechnet ab dem Ende des Kalenderjahres, in dem die
+Zustimmung durch eine neuere abgelöst oder das Kundenkonto gelöscht wurde. Das
+entspricht der regelmäßigen Verjährungsfrist (§§ 195, 199 BGB). Werden Ansprüche
+geltend gemacht, bewahren wir sie bis zu deren Erledigung auf, längstens zehn
+Jahre. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO; unser berechtigtes
+Interesse liegt im Nachweis des Vertragsinhalts.
 
 7.3 Diagnosepakete werden nach Ziffer 4.5 gelöscht.
 
@@ -238,9 +258,19 @@ dem Hub verbunden ist. Trennt der Kunde die Anbindung, löschen wir sie zwölf
 Monate danach; bei einem gesperrten Gateway, sobald die Sperre nicht mehr
 erforderlich ist.
 
-7.5 Handlungen im Hub (zum Beispiel Bestellungen, Freigaben und Änderungen am
-Konto) halten wir in einem Protokoll fest, teilweise mit IP-Adresse. Einträge
-werden nach 365 Tagen gelöscht.
+7.5 **Protokoll der Handlungen im Hub.** Handlungen im Hub (zum Beispiel
+Bestellungen, Freigaben, Änderungen am Konto und der Versand von E-Mails an den
+Kunden) halten wir in einem Protokoll fest, teilweise mit IP-Adresse. Einträge
+löschen wir nach 365 Tagen. Einträge zu Zahlungen, Zertifikaten und Lizenzen
+gehören zu den Unterlagen nach Ziffer 7.2 und werden so lange aufbewahrt wie
+diese. IP-Adressen löschen wir in allen Einträgen nach 90 Tagen; bis dahin
+dienen sie dazu, unbefugte Zugriffe zu erkennen (Art. 6 Abs. 1 lit. f DSGVO).
+
+7.6 **Technische Protokolldateien.** Zum Betrieb und zur Fehlersuche führt der
+Hub technische Protokolldateien. Sie enthalten Zeitpunkt und Ergebnis
+technischer Vorgänge, dabei auch E-Mail-Adressen und Bestellnummern sowie bei
+abgewiesenen Anmeldungen die IP-Adresse. Inhalte von E-Mails enthalten sie
+nicht. Wir löschen sie nach 30 Tagen (Art. 6 Abs. 1 lit. f DSGVO).
 
 ---
 
@@ -280,4 +310,4 @@ oben genannte Version.
 
 ---
 
-*Version 1.8 — 29. Dezember 2026*
+*Version 1.9 — 30. Dezember 2026*

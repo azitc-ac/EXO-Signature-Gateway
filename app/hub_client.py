@@ -663,6 +663,7 @@ async def cert_order(target_email: str, csr_pem: str, extra: dict | None = None,
     # Ziffer 13.4: bei ausstehender Zustimmung dürfen keine Zertifikate bestellt
     # werden. Der Hub hat die Dokumente nicht und kann die Aktualität eines
     # Belegs nur anhand der hier geltenden Fassungen beurteilen.
+    await belege_nachreichen()
     try:
         import legal_consent
         body["doc_versions"] = legal_consent.current_versions()
@@ -737,6 +738,7 @@ async def cert_sammel_start(provider: str, anzahl: int, schluessel: str = "") ->
     # `schluessel` macht den Aufruf wiederholbar: ein zweiter Aufruf desselben Laufs (Wiederholung
     # nach Zeitüberschreitung) liefert denselben Lauf und zieht nicht ein zweites Mal ein.
     body = {"provider": provider, "anzahl": int(anzahl), "schluessel": schluessel}
+    await belege_nachreichen()
     try:
         import legal_consent
         body["doc_versions"] = legal_consent.current_versions()
@@ -814,8 +816,7 @@ async def submit_consent_receipts() -> dict:
 
     Nötig nach einer erneuten Zustimmung: Bei der Registrierung gehen die
     Belege ohnehin mit; ohne Nachreichen wiese der Hub weiter die alte Fassung aus.
-    Scheitert der Aufruf, bleibt die lokale Zustimmung trotzdem gültig — der
-    Beleg wird beim nächsten Anlauf nachgereicht.
+    Scheitert der Aufruf, bleibt die lokale Zustimmung trotzdem gültig; `belege_nachreichen` holt ihn nach.
     """
     base = _base()
     if not (base and _key()):
@@ -829,18 +830,36 @@ async def submit_consent_receipts() -> dict:
             r = await c.post(f"{base}/api/consent-receipts", headers=_gateway_headers(),
                              json={"consent_receipts": belege})
         if r.status_code == 200:
+            legal_consent.am_hub_merken(_belege_stand(belege))
             return {"ok": True, **r.json()}
         return {"ok": False, "error": _fehlertext(r)}
     except Exception as exc:
         return {"ok": False, "error": f"Verbindungsfehler: {exc}"}
 
 
+def _belege_stand(belege: list[dict]) -> str:
+    """Kennzeichen für „diese Zustimmungen kennt dieser Hub für dieses Konto“. Eine neue Anbindung meldet erneut."""
+    import hashlib
+    import json
+    return hashlib.sha256(json.dumps([_base(), _key(), belege], sort_keys=True).encode("utf-8")).hexdigest()
 
 
-
-
-
-
+async def belege_nachreichen() -> None:
+    """Hat der Hub die geltenden Zustimmungen noch nicht bestätigt, jetzt melden. War er beim Zustimmen nicht erreichbar, bliebe er
+    sonst bei der alten Fassung und wiese Bestellungen ab, obwohl hier zugestimmt ist. Läuft im Takt und vor jedem Vorgang, der die
+    Zustimmung braucht; ohne Ausstehendes kein Aufruf. Wirft nie."""
+    try:
+        import legal_consent
+        if not is_registered():
+            return
+        belege = legal_consent.get_consent_receipts_for_hub()
+        if not belege or legal_consent.am_hub() == _belege_stand(belege):
+            return
+        res = await submit_consent_receipts()
+        if not res.get("ok"):
+            log.warning("Zustimmung zu den Vertragsbedingungen noch nicht am Hub, neuer Versuch folgt: %s", res.get("error"))
+    except Exception as exc:                                    # noqa: BLE001
+        log.warning("Zustimmung zu den Vertragsbedingungen nicht nachgereicht: %s", exc)
 
 
 async def _license_json(pfad: str, nutzlast: dict) -> dict:
@@ -848,6 +867,7 @@ async def _license_json(pfad: str, nutzlast: dict) -> dict:
     base = _base()
     if not (base and _key()):
         return {"ok": False, "error": "Nicht registriert (Anbindung fehlt)."}
+    await belege_nachreichen()
     try:
         async with httpx.AsyncClient(timeout=20) as c:
             r = await c.post(f"{base}/api/license/{pfad}",
@@ -1007,6 +1027,7 @@ async def billing_auto_setup(doc_versions: dict | None = None) -> dict:
 
     `doc_versions` trägt die im Gateway GELTENDEN Fassungen zum Hub; er könnte sonst nicht erkennen, dass ein
     vorhandener Beleg eine überholte Fassung betrifft."""
+    await belege_nachreichen()
     return await _billing_auto("POST", "/api/billing/auto/setup", {"doc_versions": doc_versions or {}})
 
 
