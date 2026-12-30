@@ -24,8 +24,9 @@ Format der Belegdatei (Tabulator-getrennt, Zeilen mit # und leere Zeilen zählen
   funktion   ein zusammenhängender Teil der Überschrift des Eintrags „Neu“ (mindestens 8 Zeichen, Groß/Klein egal)
   datum      JJJJ-MM-TT
   umgebung   wo es lief (z. B. „Windows Server 2025, PS 5.1“, „Raspberry Pi, Docker“)
-  ergebnis   bestanden (nur dieser Wert zählt)
-  beleg      Fundstelle (Lauf, Protokolldatei, Messung) — nicht leer
+  ergebnis   bestanden, oder „verschoben auf X.Y“: Der Betreiber des Projekts hat entschieden, dass die Fassung nicht auf diesen
+             Lauf wartet. Gilt nur für diese eine Funktion und die Fassungen vor X.Y und wird bei jeder Prüfung genannt.
+  beleg      Fundstelle (Lauf, Protokolldatei, Messung), bei „verschoben“ wer wann entschieden hat — nicht leer
 
 Meldungen gehen nach stderr. Aufgerufen beim Setzen des Stable-Tags (volle Sperre, Exit 1 = kein Tag) und vom pre-push-Hook
 `tools/hooks/pre-push` (immer die volle Sperre).
@@ -48,6 +49,7 @@ CHANGELOG = WURZEL / "CHANGELOG.md"
 _ABSCHNITT = re.compile(r"^## v?(\d+\.\d+\.\d+(?:-beta\.\d+)?)(?![\w.-])")
 _NEU = re.compile(r"^- \*\*Neu\b[^:*]*:\s*(.*?)\*\*", re.S)
 _DATUM = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+_VERSCHOBEN = re.compile(r"^verschoben auf (\d+)\.(\d+)$", re.I)
 
 
 def _abschnitte(changelog: str) -> list[tuple[str, list[str]]]:
@@ -94,22 +96,28 @@ def belege_lesen(text: str) -> list[dict]:
     return zeilen
 
 
-def gueltig(b: dict) -> bool:
-    return (len(b["funktion"]) >= 8 and bool(_DATUM.match(b["datum"])) and bool(b["umgebung"])
-            and b["ergebnis"].lower() == "bestanden" and bool(b["beleg"]))
+def verschoben(b: dict, version: str) -> bool:
+    """Darf `version` ohne diesen Lauf hinaus? Nur, solange die genannte Fassung noch nicht erreicht ist."""
+    m = _VERSCHOBEN.match(b["ergebnis"])
+    return bool(m) and tuple(map(int, version.split(".")[:2])) < (int(m[1]), int(m[2]))
+
+
+def gueltig(b: dict, version: str) -> bool:
+    return (len(b["funktion"]) >= 8 and bool(_DATUM.match(b["datum"])) and bool(b["umgebung"]) and bool(b["beleg"])
+            and (b["ergebnis"].lower() == "bestanden" or verschoben(b, version)))
+
+
+def _beleg_fuer(titel: str, belege: str, version: str) -> dict | None:
+    """Die Zeile, die diese Funktion abdeckt; ein bestandener Lauf geht einer Verschiebung vor."""
+    treffer = [b for b in belege_lesen(belege) if gueltig(b, version) and b["funktion"].lower() in titel.lower()]
+    return next((b for b in treffer if not verschoben(b, version)), treffer[0] if treffer else None)
 
 
 def pruefen(changelog: str, belege: str, version: str) -> list[str]:
     """Die Einträge „Neu“ ohne gültigen Beleg (leere Liste = alles belegt). Zwischenfassungen: immer leer."""
     if not ist_stable(version):
         return []
-    funktionen = neue_funktionen(changelog, version)
-    guten = [b for b in belege_lesen(belege) if gueltig(b)]
-    fehlt = []
-    for fassung, titel in funktionen:
-        if not any(b["funktion"].lower() in titel.lower() for b in guten):
-            fehlt.append(f"{fassung}: {titel}")
-    return fehlt
+    return [f"{fassung}: {titel}" for fassung, titel in neue_funktionen(changelog, version) if not _beleg_fuer(titel, belege, version)]
 
 
 def belegordner() -> Path | None:
@@ -132,12 +140,12 @@ def belege_alle() -> str:
 
 def benutzte_zeilen(changelog: str, belege: str, version: str) -> list[str]:
     """Je neuer Funktion die Belegzeile, die sie abdeckt (stabil sortiert) — Grundlage des Siegels."""
-    guten = [b for b in belege_lesen(belege) if gueltig(b)]
     aus = []
     for fassung, titel in neue_funktionen(changelog, version):
-        b = next((b for b in guten if b["funktion"].lower() in titel.lower()), None)
+        b = _beleg_fuer(titel, belege, version)
         if b is not None:
-            aus.append("\t".join((titel, b["funktion"], b["datum"], b["umgebung"], b["beleg"])))
+            zusatz = (b["ergebnis"].lower(),) if verschoben(b, version) else ()
+            aus.append("\t".join((titel, b["funktion"], b["datum"], b["umgebung"], b["beleg"], *zusatz)))
     return sorted(aus)
 
 
@@ -181,11 +189,14 @@ def volle_pruefung(version: str) -> int:
         for z in fehlt:
             _meldung(f"  - {z}")
         return 1
+    offen = [t for _, t in neue_funktionen(changelog, version) if verschoben(_beleg_fuer(t, belege, version), version)]
+    for t in offen:
+        _meldung(f"{version}: OHNE Echtlauf, verschoben: {t}")
     if siegel_lesen(version) != siegel_wert(changelog, belege, version):
         _meldung(f"{version}: Siegel docs/echtlauf/{version}.txt fehlt oder passt nicht zu den Belegen — "
                  f"`python tools/echtlauf_beleg.py siegel {version}` schreibt es, danach committen.")
         return 1
-    _meldung(f"{version}: jede neue Funktion hat einen Echtlauf-Beleg, das Siegel passt")
+    _meldung(f"{version}: {'jede übrige' if offen else 'jede'} neue Funktion hat einen Echtlauf-Beleg, das Siegel passt")
     return 0
 
 

@@ -130,6 +130,34 @@ def test_belege_aus_mehreren_dateien_zaehlen_und_das_siegel_schliesst_die_sperre
     assert eb.main(["x", "1.8.3"]) == 0                  # Zwischenfassung: nichts zu prüfen
 
 
+VERSCHOBEN_A = "Sende-Identitäten\t2027-01-08\tnoch kein Lauf\tverschoben auf {}\tEntscheidung vom 2027-01-08\n"
+
+
+def test_verschoben_gilt_nur_fuer_diese_funktion_und_nur_bis_zur_genannten_fassung():
+    assert eb.pruefen(CHANGELOG, VERSCHOBEN_A.format("1.9") + ZEILE_B, "1.8.0") == []
+    assert len(eb.pruefen(CHANGELOG, VERSCHOBEN_A.format("1.9"), "1.8.0")) == 1, "die andere Funktion fehlt weiter"
+    for zu_spaet in ("1.8", "1.7"):
+        assert len(eb.pruefen(CHANGELOG, VERSCHOBEN_A.format(zu_spaet) + ZEILE_B, "1.8.0")) == 1, zu_spaet
+    assert eb.pruefen(CHANGELOG, VERSCHOBEN_A.format("1.10") + ZEILE_B, "1.8.0") == [], "1.10 kommt nach 1.8"
+    ohne_grund = VERSCHOBEN_A.format("1.9").replace("Entscheidung vom 2027-01-08", "")
+    assert len(eb.pruefen(CHANGELOG, ohne_grund + ZEILE_B, "1.8.0")) == 1
+    assert len(eb.pruefen(CHANGELOG, VERSCHOBEN_A.replace(" auf {}", "") + ZEILE_B, "1.8.0")) == 1, "ohne Fassung zählt es nicht"
+
+
+def test_verschobenes_wird_bei_jeder_pruefung_genannt_und_steht_im_siegel(ablage, capsys):
+    (ablage / "a.tsv").write_text(VERSCHOBEN_A.format("1.9") + ZEILE_B, encoding="utf-8")
+    assert eb.main(["x", "siegel", "1.8.0"]) == 0
+    capsys.readouterr()
+    assert eb.main(["x", "v1.8.0"]) == 0
+    aus = capsys.readouterr().err
+    assert "OHNE Echtlauf, verschoben: Sende-Identitäten" in aus and "jede neue Funktion hat" not in aus
+    (ablage / "a.tsv").write_text(VERSCHOBEN_A.format("1.10") + ZEILE_B, encoding="utf-8")
+    assert eb.main(["x", "v1.8.0"]) == 1, "weiter verschoben: neues Siegel nötig"
+    (ablage / "a.tsv").write_text(VERSCHOBEN_A.format("1.9") + ZEILE_A + ZEILE_B, encoding="utf-8")
+    eb.main(["x", "siegel", "1.8.0"]); capsys.readouterr()
+    assert eb.main(["x", "v1.8.0"]) == 0 and "OHNE Echtlauf" not in capsys.readouterr().err, "der nachgeholte Lauf geht vor"
+
+
 def test_ein_nach_dem_siegel_geaenderter_beleg_macht_es_ungueltig(ablage):
     (ablage / "a.tsv").write_text(KOPF + ZEILE_A + ZEILE_B, encoding="utf-8")
     assert eb.main(["x", "siegel", "1.8.0"]) == 0
