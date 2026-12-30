@@ -201,33 +201,12 @@ def _befehl(text: str, anfang: str) -> str:
     return "\n".join(teile)
 
 
-def test_nightly_release_ist_prerelease_und_kollidiert_nicht():
-    t = (WF / "nightly.yml").read_text()
-    # Tag des Archiv-Releases ≠ Zweig `nightly` (git fetch origin nightly nähme das Tag)
-    tags = set(re.findall(r"gh release (?:create|edit|upload|view|delete-asset) (\S+)", t))
-    assert tags == {"nightly-archiv"}
-    assert "refs/tags/nightly-archiv" in t and "refs/tags/nightly\n" not in t
-    # nie releases/latest: create UND edit setzen prerelease
-    for befehl in ("create", "edit"):
-        zeile = _befehl(t, f"gh release {befehl} nightly-archiv")
-        assert "--prerelease" in zeile and "--latest=false" in zeile, befehl
-    # Tag beginnt nicht mit v → stand-auschecken.sh (Stabil, v*) sieht ihn nicht
-    assert not "nightly-archiv".startswith("v")
-
-
-def test_gegenprobe_nightly_ohne_prerelease():
-    t = (WF / "nightly.yml").read_text().replace("--prerelease ", "")
-    assert "--prerelease" not in _befehl(t, "gh release create nightly-archiv")
-
-
 def test_stabil_workflow_laedt_nur_hoch():
     t = (WF / "archiv.yml").read_text()
     assert "gh release upload" in t
     # Release-Text wird nicht angefasst
     assert not re.search(r"gh release (create|edit)|--notes", t)
-    for wf in ("archiv.yml", "nightly.yml"):
-        t = (WF / wf).read_text()
-        assert "release_archiv.sh signieren archiv" in t
-        assert "release_archiv.sh pruefen archiv tools/release-schluessel.pem" in t
-        assert "release_archiv.sh anstossen" in t
-        assert "secrets.WEBSITE_DISPATCH_TOKEN" in t
+    assert "release_archiv.sh signieren archiv" in t
+    assert "release_archiv.sh pruefen archiv tools/release-schluessel.pem" in t
+    assert "release_archiv.sh anstossen" in t
+    assert "secrets.WEBSITE_DISPATCH_TOKEN" in t

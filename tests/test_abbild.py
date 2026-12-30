@@ -204,7 +204,7 @@ def test_beta_abbild_nur_nach_gruenem_push_im_eigenen_repository():
     import yaml
     w = yaml.safe_load(WF.read_text(encoding="utf-8"))
     an = w[True]["workflow_run"]                             # „on“ liest YAML als True
-    assert an["workflows"] == ["CI"] and an["branches"] == ["main"]
+    assert an["workflows"] == ["CI"] and an["branches"] == ["beta"]
     wenn = w["jobs"]["pruefen"]["if"]
     for teil in ("conclusion == 'success'", "event == 'push'", "head_repository.full_name == github.repository"):
         assert teil in wenn, teil

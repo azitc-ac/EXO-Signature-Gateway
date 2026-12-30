@@ -1,23 +1,19 @@
-"""Drei Update-Kanäle: Stabil (release), Nightly, Entwicklung (main).
+"""Update-Kanäle: Stabil (release) und Beta (intern main, Zweig beta).
 
 Merkt sich nur der Browser den Kanal (localStorage), bekommt main jeden Push —
 auch einen, dessen CI noch läuft oder rot ist. Deshalb:
 
 1. Der Kanal ist die Einstellung UPDATE_CHANNEL. Neue Installationen: release;
    Bestand ohne gewählten Kanal und `nightly`: main (Beta) — per Migration v6 und v11.
-2. nightly (seit v1.17.136 kein Kanal mehr) = Zweig `nightly`, den .github/workflows/nightly.yml täglich auf den
-   jüngsten grünen main-Stand vor 23:59 Berlin setzt (tools/nightly_stand.py).
+2. „nightly“ ist nur noch ein alter Name für Beta.
 3. Unbekannte Kanäle werden abgelehnt — auch im Watcher, der sie sonst als
    main behandeln würde.
 """
 import json
 import os
-import re
 import shutil
 import subprocess
-import sys
 import urllib.error
-from datetime import datetime, timezone
 from pathlib import Path
 
 import pytest
@@ -26,8 +22,6 @@ import settings_store
 import update_core
 
 WURZEL = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(WURZEL / "tools"))
-import nightly_stand  # noqa: E402
 
 
 @pytest.fixture
@@ -141,10 +135,10 @@ def _watcher_lauf(repo: Path, kanal: str) -> subprocess.CompletedProcess:
 
 @pytest.fixture
 def klon(tmp_path):
-    """Ursprung mit main (v1) und nightly (v2), dazu ein Klon auf main."""
+    """Ursprung mit beta (v1) und nightly (v2), dazu ein Klon auf beta."""
     quelle = tmp_path / "quelle"
     quelle.mkdir()
-    _git("init", "-q", "-b", "main", cwd=quelle)
+    _git("init", "-q", "-b", "beta", cwd=quelle)
     _git("config", "user.email", "t@t", cwd=quelle)
     _git("config", "user.name", "t", cwd=quelle)
     (quelle / "VERSION").write_text("1\n")
@@ -154,7 +148,7 @@ def klon(tmp_path):
     _git("checkout", "-q", "nightly", cwd=quelle)
     (quelle / "VERSION").write_text("2\n")
     _git("commit", "-qam", "v2", cwd=quelle)
-    _git("checkout", "-q", "main", cwd=quelle)
+    _git("checkout", "-q", "beta", cwd=quelle)
     ziel = tmp_path / "klon"
     _git("clone", "-q", str(quelle), str(ziel), cwd=tmp_path)
     return ziel
@@ -178,11 +172,11 @@ def test_watcher_lehnt_unbekannten_kanal_ab(klon):
 
 @pytest.fixture
 def mit_releases(tmp_path):
-    """main mit drei Ständen: v1.9.0, v1.10.0 (Tags) und ein unveröffentlichter.
+    """beta mit drei Ständen: v1.9.0, v1.10.0 (Tags) und ein unveröffentlichter.
     Die Reihenfolge der Tags ist absichtlich nicht alphabetisch (1.10 > 1.9)."""
     quelle = tmp_path / "quelle"
     quelle.mkdir()
-    _git("init", "-q", "-b", "main", cwd=quelle)
+    _git("init", "-q", "-b", "beta", cwd=quelle)
     _git("config", "user.email", "t@t", cwd=quelle)
     _git("config", "user.name", "t", cwd=quelle)
     for inhalt, tag in (("1.9.0", "v1.9.0"), ("1.10.0", "v1.10.0"), ("1.11.0-entw", None)):
@@ -221,9 +215,9 @@ def _auf(repo, tag):
 @pytest.mark.parametrize("von, ziel, geht", [
     ("v1.9.0", "1.10.0", True),            # vorwärts
     ("v1.10.0", "1.10.0", True),           # dieselbe noch einmal
-    ("origin/main", "1.10.0", True),       # von einer Beta zurück auf das jüngste Release
+    ("origin/beta", "1.10.0", True),       # von einer Beta zurück auf das jüngste Release
     ("v1.10.0", "1.9.0", False),           # Stable → ältere Stable
-    ("origin/main", "1.9.0", False),       # auch nicht über den Umweg Beta
+    ("origin/beta", "1.9.0", False),       # auch nicht über den Umweg Beta
 ])
 def test_release_mit_zielversion_nie_auf_eine_aeltere(mit_releases, von, ziel, geht):
     _auf(mit_releases, von)
@@ -245,7 +239,7 @@ def test_host_und_oberflaeche_lassen_dieselben_ziele_zu(mit_releases, monkeypatc
     tags = [{"version": "1.9.0"}, {"version": "1.10.0"}]
     import updater
     monkeypatch.setattr(updater._updater, "list_release_tags", lambda *a, **k: [dict(t) for t in tags])
-    for von in ("v1.9.0", "v1.10.0", "origin/main"):
+    for von in ("v1.9.0", "v1.10.0", "origin/beta"):
         _auf(mit_releases, von)
         laufend = (mit_releases / "VERSION").read_text().strip().split("-")[0]
         angeboten = {z["version"] for z in updater.ziele(laufend)}
@@ -333,111 +327,6 @@ def test_erstinstallation_startet_auf_dem_letzten_release():
     eigentum = text.index("chown -R __ADMIN_USER__:__ADMIN_USER__ /opt/exo-gateway")
     assert klonen < auschecken < eigentum < bauen
     assert "git tag" not in text and "sort -V" not in text      # keine zweite Regel
-
-
-# ── Auswahl des Nightly-Stands ───────────────────────────────────────────────
-
-def _lauf(sha, zeit, ergebnis="success", zweig="main", ereignis="push"):
-    return {"head_sha": sha, "conclusion": ergebnis, "head_branch": zweig, "event": ereignis,
-            "created_at": zeit, "head_commit": {"timestamp": zeit}}
-
-
-LAEUFE = [_lauf("a", "2026-11-09T20:00:00Z"), _lauf("b", "2026-11-09T22:30:00Z"),
-          _lauf("spaet", "2026-11-09T23:30:00Z"), _lauf("rot", "2026-11-09T22:40:00Z", "failure"),
-          _lauf("pr", "2026-11-09T22:50:00Z", ereignis="pull_request")]
-
-
-def _utc(text: str) -> datetime:
-    """Ausdrücklich übergebener Bezugszeitpunkt (kein „jetzt“): Die Auswahl ist
-    eine reine Funktion von Läufen und Zeitpunkt, nichts läuft hier ab."""
-    return datetime.fromisoformat(text).replace(tzinfo=timezone.utc)
-
-
-def test_juengster_gruener_stand_vor_2359_berlin():
-    # Winter: 23:59 Berlin = 22:59 UTC. Lauf um 23:15 UTC (00:15 Berlin).
-    assert nightly_stand.waehle(LAEUFE, _utc("2026-11-09T23:15")) == "b"
-
-
-def test_vor_der_stichzeit_gilt_der_vortag():
-    # 22:15 UTC = 23:15 Berlin: Stichzeit ist der 08.11. — da gab es nichts.
-    assert nightly_stand.waehle(LAEUFE, _utc("2026-11-09T22:15")) is None
-
-
-def test_sommerzeit():
-    jetzt = _utc("2026-07-01T22:15")      # 00:15 Berlin, 2. Juli
-    grenze = nightly_stand.stichzeitpunkt(jetzt)
-    assert (grenze.day, grenze.hour, grenze.minute) == (1, 23, 59)
-    assert grenze.utcoffset().total_seconds() == 7200
-
-
-def test_workflow_ruft_die_auswahl_und_pusht_ohne_force():
-    wf = (WURZEL / ".github/workflows/nightly.yml").read_text(encoding="utf-8")
-    assert "python3 tools/nightly_stand.py" in wf
-    assert "refs/heads/nightly" in wf and "--force" not in wf.split("run:", 1)[1].replace(
-        "ohne --force", "")
-    assert 'cron: "15 22,23 * * *"' in wf
-
-
-def test_nachholläufe_und_wirkungslose_wiederholung():
-    """GitHub lässt geplante Läufe ausfallen: Nachholläufe müssen eingetragen sein,
-    und jeder Wiederholungslauf muss bei gleichem Zielstand ohne Wirkung enden."""
-    wf = (WURZEL / ".github/workflows/nightly.yml").read_text(encoding="utf-8")
-    assert 'cron: "15 1,3,5 * * *"' in wf
-    assert 'echo "nightly steht schon auf $neu"; exit 0' in wf
-    assert 'echo "nightly-archiv steht schon auf $SHA"; exit 0' in wf
-
-
-def test_nachholläufe_waehlen_denselben_stand():
-    """Läufe um 23:15, 01:15, 03:15 und 05:15 UTC (Winter) wählen aus denselben
-    Läufen denselben Stand — auch wenn nach der Stichzeit ein neuer grüner Commit
-    dazukam. Gegenprobe: rechnete die Auswahl mit der Startzeit statt mit dem
-    Stichzeitpunkt, wüchse der Stand mit jedem Nachholdurchlauf."""
-    laeufe = LAEUFE + [_lauf("nach", "2026-11-10T02:30:00Z")]
-    erste = nightly_stand.waehle(laeufe, _utc("2026-11-09T23:15"))
-    for start in ("2026-11-10T01:15", "2026-11-10T03:15", "2026-11-10T05:15"):
-        # 02:30 UTC liegt nach der Stichzeit 22:59 UTC des 09.11.: nie gewählt.
-        assert nightly_stand.waehle(laeufe, _utc(start)) == erste == "b"
-    # nach der nächsten Stichzeit (10.11. 22:59 UTC) rückt der Stand vor
-    assert nightly_stand.waehle(laeufe, _utc("2026-11-10T23:15")) == "nach"
-
-
-def _schritt(wf: str, merkmal: str) -> str:
-    """Der Schritt (ab „- “ auf Schrittebene), der `merkmal` enthält."""
-    for teil in re.split(r"\n(?=      - )", wf):
-        if merkmal in teil:
-            return teil
-    raise AssertionError(f"kein Schritt mit {merkmal!r}")
-
-
-def pruefe_push_token(wf: str) -> list[str]:
-    """Pushes auf `nightly` und das Setzen von `nightly-archiv` laufen mit dem Token
-    NIGHTLY_PUSH_TOKEN — GITHUB_TOKEN darf keinen Stand schieben, der Dateien unter
-    .github/workflows/ ändert."""
-    fehler = []
-    co = _schritt(wf, "actions/checkout")
-    if "token: ${{ secrets.NIGHTLY_PUSH_TOKEN }}" not in co:
-        fehler.append("checkout ohne NIGHTLY_PUSH_TOKEN (git push nutzt diese Anmeldung)")
-    if "persist-credentials: false" in co:
-        fehler.append("checkout verwirft die Anmeldung")
-    tag = _schritt(wf, "refs/tags/nightly-archiv\" -f sha")
-    if "GH_TOKEN: ${{ secrets.NIGHTLY_PUSH_TOKEN }}" not in tag:
-        fehler.append("Tag nightly-archiv wird nicht mit NIGHTLY_PUSH_TOKEN gesetzt")
-    return fehler
-
-
-def test_push_mit_eigenem_token():
-    wf = (WURZEL / ".github/workflows/nightly.yml").read_text(encoding="utf-8")
-    assert pruefe_push_token(wf) == []
-
-
-def test_gegenprobe_push_token():
-    wf = (WURZEL / ".github/workflows/nightly.yml").read_text(encoding="utf-8")
-    ohne = wf.replace("          token: ${{ secrets.NIGHTLY_PUSH_TOKEN }}\n", "")
-    assert ohne != wf and pruefe_push_token(ohne)
-    tag = wf.replace("GH_TOKEN: ${{ secrets.NIGHTLY_PUSH_TOKEN }}", "GH_TOKEN: ${{ github.token }}")
-    assert tag != wf and pruefe_push_token(tag)
-    verworfen = wf.replace("persist-credentials: true", "persist-credentials: false")
-    assert verworfen != wf and pruefe_push_token(verworfen)
 
 
 # ── Suche nach Updates ohne Verbindung: sagen, was zu tun ist ────────────────

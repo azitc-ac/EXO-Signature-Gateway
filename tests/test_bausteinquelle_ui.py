@@ -174,7 +174,7 @@ def test_mehr_dazu_zeigt_auf_vorhandene_ueberschrift_in_der_doku():
     doku = (WURZEL / bausteinquelle.DOKU_DATEI).read_text(encoding="utf-8")
     anker = {_github_anker(m.group(1)) for m in re.finditer(r"^#{1,6}\s+(.+?)\s*$", doku, re.M)}
     assert bausteinquelle.DOKU_URL.split("#", 1)[1] in anker
-    assert bausteinquelle.DOKU_URL.startswith("https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/")
+    assert bausteinquelle.DOKU_URL.startswith("https://github.com/azitc-ac/EXO-Signature-Gateway/blob/HEAD/")
 
 
 def test_doku_traegt_die_langfassung():

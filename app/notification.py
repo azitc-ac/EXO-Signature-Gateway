@@ -151,6 +151,18 @@ def _mime_bauen(to: str, subject: str, html: str, reply_to: str, sender: str,
     return m.as_bytes()
 
 
+def _umschlag(to: str) -> list[str]:
+    """Wohin eine Benachrichtigung auf dem SMTP-Weg wirklich geht: an die Mitglieder statt an die eigene Gruppe.
+
+    Die Gruppe nimmt ab Werk nur interne Absender an. Was über den Smarthost kommt, zählt für sie nicht dazu: Exchange nimmt die
+    Mail an und verwirft sie danach mit `550 5.7.133 SenderNotAuthenticatedForGroup`, hier sieht das wie ein Erfolg aus. In der
+    Mail steht weiter die Gruppe als Empfänger."""
+    gruppe = (settings_store.get("NOTIFICATION_DG_EMAIL") or "").strip().lower()
+    if gruppe and to.strip().lower() == gruppe and settings_store.get("NOTIFICATION_DG_ACCEPT_EXTERNAL") is not True:
+        return [a.strip() for a in settings_store.get("NOTIFICATION_RECIPIENTS") or [] if "@" in str(a)] or [to]
+    return [to]
+
+
 def _zustellweg_versuch(to: str, subject: str, html: str, reply_to: str, sender: str,
                         attachments: list[dict] | None, ohne_warteschlange: bool,
                         sender_name: str = "", koepfe: dict | None = None) -> str | None:
@@ -163,7 +175,7 @@ def _zustellweg_versuch(to: str, subject: str, html: str, reply_to: str, sender:
         import reinject
         import bilanz
         with bilanz.ausserhalb():                # Gateway-eigene Post, nicht die bearbeitete Mail
-            reinject.send(sender, [to], _mime_bauen(to, subject, html, reply_to, sender, attachments,
+            reinject.send(sender, _umschlag(to), _mime_bauen(to, subject, html, reply_to, sender, attachments,
                                       sender_name, koepfe),
                           queue_on_failure=not ohne_warteschlange)
         log.info("Notification über den Zustellweg übergeben from=%s to=%s: %s", sender, to, subject)

@@ -357,7 +357,7 @@
 <div class="settings-card" id="nb-rechte-karte" style="margin-bottom:18px">
   <h2 style="margin-top:0">{{ nummer() }}Postfachberechtigungen</h2>
   <p class="hint" style="margin-top:0">
-      Abbild von Vollzugriff, „Senden als“ und „Senden im Auftrag“ aus Exchange, täglich erneuert; im Störfall gilt der zuletzt gesehene Stand. Gruppen werden eine Ebene tief aufgelöst; Post an Verteiler und Gruppen stellt das Gateway den Mitgliedern zu. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#notbetrieb-berechtigungen-im-abbild" target="_blank" rel="noopener">Mehr dazu</a>
+      Abbild von Vollzugriff, „Senden als“ und „Senden im Auftrag“ aus Exchange, täglich erneuert; im Störfall gilt der zuletzt gesehene Stand. Gruppen werden eine Ebene tief aufgelöst; Post an Verteiler und Gruppen stellt das Gateway den Mitgliedern zu. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/HEAD/docs/hintergruende.md#notbetrieb-berechtigungen-im-abbild" target="_blank" rel="noopener">Mehr dazu</a>
     </p>
   <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
     {% if aktiv %}<button class="btn secondary btn-sm" id="nb-rechte-btn" onclick="nbRechteAbgleichen()">Rechte jetzt lesen</button>{% endif %}
@@ -439,13 +439,13 @@
     <summary style="cursor:pointer;font-size:13px">Weitere Firma mit eigenem Active Directory{{ preview_marke('exchange-organisationen') }}</summary>
     <p class="hint">Nur, wenn zwei getrennte Active Directorys in denselben Tenant synchronisieren. Eine Vertrauensstellung ist nicht nötig. Die
       Organisationen gelten auch unter <a href="/settings/exchange-lokal">Einstellungen → Exchange lokal</a>; dort brauchst du sie nur für einen eigenen Exchange-Server.
-      <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#notbetrieb-zwei-firmen-in-einem-tenant" target="_blank" rel="noopener">Mehr dazu</a></p>
+      <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/HEAD/docs/hintergruende.md#notbetrieb-zwei-firmen-in-einem-tenant" target="_blank" rel="noopener">Mehr dazu</a></p>
     {% include "_organisation_verwalten.html" %}
   </details>
 
   <h3>Zweiter Faktor</h3>
   <p class="hint" style="margin-top:0">
-      Kennwort allein reicht nicht: Dazu kommt ein Passkey oder ein Code aus einer Authenticator-App (TOTP). Eingerichtet wird er im Normalbetrieb nach einer Microsoft-Anmeldung unter <code>{{ webmail_url }}/einrichten</code>; das Gateway prüft ihn ohne Cloud. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#notbetrieb-zweiter-faktor" target="_blank" rel="noopener">Mehr dazu</a>
+      Kennwort allein reicht nicht: Dazu kommt ein Passkey oder ein Code aus einer Authenticator-App (TOTP). Eingerichtet wird er im Normalbetrieb nach einer Microsoft-Anmeldung unter <code>{{ webmail_url }}/einrichten</code>; das Gateway prüft ihn ohne Cloud. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/HEAD/docs/hintergruende.md#notbetrieb-zweiter-faktor" target="_blank" rel="noopener">Mehr dazu</a>
     </p>
   <p class="hint">
     Ein Passkey gilt nur für den Namen, unter dem er eingerichtet wurde. Ändert sich der Name des Gateways
@@ -496,7 +496,7 @@
 <div class="settings-card" id="nb-geraete-karte" style="margin-bottom:18px">
   <h2 style="margin-top:0">{{ nummer() }}Webmail auf die Geräte bringen</h2>
   <p class="hint" style="margin-top:0">
-      Im Notfall installiert niemand mehr etwas — bring die Notfall-Mail vorher auf die Geräte. Die App führt die Nutzer: im Normalbetrieb zu „Dein Notfall-Zugang“ (Passkey oder Authenticator einrichten), im Notfall zur Anmeldung. Passkeys gelten nur für diesen Namen: <code>{{ webmail_url }}</code>. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#notbetrieb-notfall-mail-auf-die-geräte-bringen" target="_blank" rel="noopener">Mehr dazu</a>
+      Im Notfall installiert niemand mehr etwas — bring die Notfall-Mail vorher auf die Geräte. Die App führt die Nutzer: im Normalbetrieb zu „Dein Notfall-Zugang“ (Passkey oder Authenticator einrichten), im Notfall zur Anmeldung. Passkeys gelten nur für diesen Namen: <code>{{ webmail_url }}</code>. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/HEAD/docs/hintergruende.md#notbetrieb-notfall-mail-auf-die-geräte-bringen" target="_blank" rel="noopener">Mehr dazu</a>
     </p>
   {% if faktor_abdeckung.gesperrt %}
   <p class="hint" id="nb-faktor-abdeckung">
@@ -515,7 +515,7 @@
   <summary>Windows-PCs (Microsoft Edge) <span class="hint">— empfohlen, still per Richtlinie</span></summary>
   <div class="nb-klapp-inhalt">
   <p class="hint" style="margin-top:0">
-      Die Edge-Richtlinie <code>WebAppInstallForceList</code> installiert die App still bei allen Nutzern, mit Startmenü-Eintrag und Desktop-Verknüpfung. Lass die Richtlinie dauerhaft stehen: Fällt sie weg, entfernt Edge die App wieder. Wert der Richtlinie: <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#notbetrieb-edge-app-per-richtlinie-installieren" target="_blank" rel="noopener">Mehr dazu</a>
+      Die Edge-Richtlinie <code>WebAppInstallForceList</code> installiert die App still bei allen Nutzern, mit Startmenü-Eintrag und Desktop-Verknüpfung. Lass die Richtlinie dauerhaft stehen: Fällt sie weg, entfernt Edge die App wieder. Wert der Richtlinie: <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/HEAD/docs/hintergruende.md#notbetrieb-edge-app-per-richtlinie-installieren" target="_blank" rel="noopener">Mehr dazu</a>
     </p>
   <div class="feld-werkzeuge">
     <div class="feld-knoepfe">
@@ -525,7 +525,7 @@
     <pre id="nb-edge-richtlinie" class="code-block">{{ edge_richtlinie }}</pre>
   </div>
   <p class="hint">
-      Per Gruppenrichtlinie (Vorlage MSEdge.admx), Registrierung (<code>WebAppInstallForceList</code>) oder Intune (Einstellungskatalog, Microsoft Edge). Ohne Richtlinie: in Edge das App-Symbol in der Adressleiste → „Installieren“. Die Edge-App hängt an nichts von Microsoft 365. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#notbetrieb-edge-richtlinie-verteilen" target="_blank" rel="noopener">Mehr dazu</a>
+      Per Gruppenrichtlinie (Vorlage MSEdge.admx), Registrierung (<code>WebAppInstallForceList</code>) oder Intune (Einstellungskatalog, Microsoft Edge). Ohne Richtlinie: in Edge das App-Symbol in der Adressleiste → „Installieren“. Die Edge-App hängt an nichts von Microsoft 365. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/HEAD/docs/hintergruende.md#notbetrieb-edge-richtlinie-verteilen" target="_blank" rel="noopener">Mehr dazu</a>
     </p>
   </div>
   </details>
@@ -538,7 +538,7 @@
   </summary>
   <div class="nb-klapp-inhalt">
   <p class="hint" style="margin-top:0">
-      Die Teams-App „Notfall-Mail“ zeigt dieselbe Seite als Reiter. Sie braucht Teams und die Microsoft-Anmeldung und startet nicht, wenn Microsoft 365 oder Entra breiter ausfällt — verteile deshalb beide. Den zweiten Faktor richten die Nutzer im Browser ein. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#notbetrieb-teams-app-und-edge-app" target="_blank" rel="noopener">Mehr dazu</a>
+      Die Teams-App „Notfall-Mail“ zeigt dieselbe Seite als Reiter. Sie braucht Teams und die Microsoft-Anmeldung und startet nicht, wenn Microsoft 365 oder Entra breiter ausfällt — verteile deshalb beide. Den zweiten Faktor richten die Nutzer im Browser ein. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/HEAD/docs/hintergruende.md#notbetrieb-teams-app-und-edge-app" target="_blank" rel="noopener">Mehr dazu</a>
     </p>
   {% if teams_notfall %}
   <p class="hint">
@@ -580,7 +580,7 @@
     „Zum Home-Bildschirm“; Chrome/Edge: „App installieren“).
   </p>
   <p class="hint">
-      Mit Intune als Web-Link bereitstellen (iOS: Web-Clip mit „Full screen“, Windows: Web-Link, Android Enterprise: Managed Google Play), App URL wie oben. Als Available zuweisen — als Required zugewiesene Web-Clips lassen sich auf iOS nur über Uninstall entfernen. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#notbetrieb-web-link-auf-mobilgeräten" target="_blank" rel="noopener">Mehr dazu</a>
+      Mit Intune als Web-Link bereitstellen (iOS: Web-Clip mit „Full screen“, Windows: Web-Link, Android Enterprise: Managed Google Play), App URL wie oben. Als Available zuweisen — als Required zugewiesene Web-Clips lassen sich auf iOS nur über Uninstall entfernen. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/HEAD/docs/hintergruende.md#notbetrieb-web-link-auf-mobilgeräten" target="_blank" rel="noopener">Mehr dazu</a>
     </p>
   </div>
   </details>
@@ -624,7 +624,7 @@
 <div class="settings-card" id="nb-onprem-karte" style="margin-bottom:18px">
   <h2 style="margin-top:0">{{ nummer() }}On-Prem-Postfächer</h2>
   <p class="hint" style="margin-top:0">
-      Postfächer auf einem eigenen Exchange-Server (gemeinsamer Namensraum) bedient Exchange Online sonst dorthin. Im Notfall übernimmt das Gateway über einen Zielserver aus Einstellungen → Mailfluss, nur für Postfächer im Abbild. Ohne Ziel wird abgewiesen bzw. gewartet. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#notbetrieb-postfächer-auf-exchange-vor-ort" target="_blank" rel="noopener">Mehr dazu</a>
+      Postfächer auf einem eigenen Exchange-Server (gemeinsamer Namensraum) bedient Exchange Online sonst dorthin. Im Notfall übernimmt das Gateway über einen Zielserver aus Einstellungen → Mailfluss, nur für Postfächer im Abbild. Ohne Ziel wird abgewiesen bzw. gewartet. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/HEAD/docs/hintergruende.md#notbetrieb-postfächer-auf-exchange-vor-ort" target="_blank" rel="noopener">Mehr dazu</a>
     </p>
   {% if onprem %}
   {% call statuszeile('nb-onprem-stand', 'warnung' if onprem.ohne_ziel else 'ok') %}{{ onprem.postfaecher }} Postfächer liegen on-prem,
@@ -654,7 +654,7 @@
     <span id="nb-onprem-probe-msg"></span>
   </div>
   <p class="hint" style="margin:4px 0 0">
-      „Weg prüfen“ verbindet sich mit jedem Ziel wie die Zustellung und fragt bis zum Empfänger (RCPT), ohne etwas zu senden; das Ergebnis zählt zur Bereitschaft. Löst der Name des Ziels nur öffentlich auf, hilft ein Eintrag unter Einstellungen → Mailfluss → Hosts-Einträge. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#notbetrieb-weg-prüfen" target="_blank" rel="noopener">Mehr dazu</a>
+      „Weg prüfen“ verbindet sich mit jedem Ziel wie die Zustellung und fragt bis zum Empfänger (RCPT), ohne etwas zu senden; das Ergebnis zählt zur Bereitschaft. Löst der Name des Ziels nur öffentlich auf, hilft ein Eintrag unter Einstellungen → Mailfluss → Hosts-Einträge. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/HEAD/docs/hintergruende.md#notbetrieb-weg-prüfen" target="_blank" rel="noopener">Mehr dazu</a>
     </p>
 </div>
 {% endif %}
@@ -711,7 +711,7 @@
 <div class="settings-card" id="nb-eingang-karte" data-adv="einstellungen" style="margin-bottom:18px">
   <h2 style="margin-top:0">Post von außen im Notfall</h2>
   <p class="hint" style="margin-top:0">
-      Solange der Notfall ausgerufen ist, nimmt das Gateway Post aus dem Internet an, nur für Postfächer des eigenen Tenants (kein offenes Relay). Dazu zeigt der MX auf das Gateway und Port 25 ist offen. Geprüft werden SPF, DKIM und DMARC, noch ohne Inhaltsfilter. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#notbetrieb-annahme-von-post-aus-dem-internet" target="_blank" rel="noopener">Mehr dazu</a>
+      Solange der Notfall ausgerufen ist, nimmt das Gateway Post aus dem Internet an, nur für Postfächer des eigenen Tenants (kein offenes Relay). Dazu zeigt der MX auf das Gateway und Port 25 ist offen. Geprüft werden SPF, DKIM und DMARC, noch ohne Inhaltsfilter. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/HEAD/docs/hintergruende.md#notbetrieb-annahme-von-post-aus-dem-internet" target="_blank" rel="noopener">Mehr dazu</a>
     </p>
   <div class="settings-row">
     <label class="checkbox-label">

@@ -91,7 +91,7 @@ CLIENTS_KOPF = ("Client", "Signatur beim Verfassen ab", "Nachziehen bei Empfäng
 # Die Langfassung steht in der Doku (öffentliches Repository), die Oberfläche verlinkt nur dorthin.
 DOKU_DATEI = "docs/funktionen.md"
 DOKU_ABSCHNITT = "Quelle der Bausteine: Add-in oder Gateway"
-DOKU_URL = ("https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/" + DOKU_DATEI + "#"
+DOKU_URL = ("https://github.com/azitc-ac/EXO-Signature-Gateway/blob/HEAD/" + DOKU_DATEI + "#"
             + "-".join(re.sub(r"[^\w\s-]", "", DOKU_ABSCHNITT.lower()).split()))
 
 

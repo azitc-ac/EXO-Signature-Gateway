@@ -435,7 +435,7 @@ async function ankerAnwenden() {
       <span id="regel-probe-alle-status" hidden style="font-size:12px"></span>
     </div>
     <p id="mb-haken-info" class="hint" style="margin:0 0 8px" hidden>
-      <strong>Aktiviert</strong>: Das Gateway verarbeitet die Post dieses Postfachs. Dafür kommt es in die Verteilerliste <code>{{ gateway_name }} - Enabled Mailboxes</code>. Exchange braucht dafür bis zu 3 Stunden. Erst danach lassen sich <strong>Signatur</strong> und <strong>S/MIME</strong> anhaken. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#postfächer-einschalten-verarbeitung-und-ausfallschutz" target="_blank" rel="noopener">Mehr dazu</a>
+      <strong>Aktiviert</strong>: Das Gateway verarbeitet die Post dieses Postfachs. Dafür kommt es in die Verteilerliste <code>{{ gateway_name }} - Enabled Mailboxes</code>. Exchange braucht dafür bis zu 3 Stunden. Erst danach lassen sich <strong>Signatur</strong> und <strong>S/MIME</strong> anhaken. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/HEAD/docs/hintergruende.md#postfächer-einschalten-verarbeitung-und-ausfallschutz" target="_blank" rel="noopener">Mehr dazu</a>
     </p>
     <div class="tabellen-rollbereich">
     <table class="mb-tabelle" id="mb-tabelle" data-spalten="grund" style="min-width:640px">
@@ -556,7 +556,7 @@ async function ankerAnwenden() {
   <p class="hint" style="margin-bottom:12px">
       Diese Vorlagen bekommt jedes Postfach (Standardrichtlinie){% if richtlinie_standard_fest %}. Sie sind <strong>fest</strong>: Ein Postfach kann nicht abweichen.{% else %}, solange du ihm oben keine eigene gibst.{% endif %} Eine Gruppen-Regel hat für ihre Gruppe Vorrang.
       Ob Postfächer abweichen dürfen, stellst du unter <a href="/settings/signature#festschreiben">Einstellungen → Signatur</a> ein.
-      <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#richtlinien-standard-und-gruppen" target="_blank" rel="noopener">Mehr dazu</a>
+      <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/HEAD/docs/hintergruende.md#richtlinien-standard-und-gruppen" target="_blank" rel="noopener">Mehr dazu</a>
     </p>
   <div style="overflow-x:auto;margin-bottom:12px;max-width:820px">
   <table id="pol-standards" style="width:100%;min-width:300px;border-collapse:collapse;font-size:13px">
@@ -580,7 +580,7 @@ async function ankerAnwenden() {
       <tr style="border-bottom:1px solid #f0f0f0">
         <td style="padding:6px 8px;font-size:12px;font-weight:500">
           Antwort-Signatur
-          <span style="font-size:11px;font-weight:400;color:#64748b;display:block">ab der 2. eigenen Mail im selben Verlauf <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#antwort-signatur" target="_blank" rel="noopener">Mehr dazu</a></span>
+          <span style="font-size:11px;font-weight:400;color:#64748b;display:block">ab der 2. eigenen Mail im selben Verlauf <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/HEAD/docs/hintergruende.md#antwort-signatur" target="_blank" rel="noopener">Mehr dazu</a></span>
         </td>
         <td style="padding:6px 8px">
           <select id="policy-min-tpl" aria-label="Antwort-Signatur" style="font-size:12px;width:160px"></select>
@@ -697,7 +697,7 @@ async function ankerAnwenden() {
     </p>
     <p class="hint" style="margin:0 0 6px">
       {% if richtlinie_gruppe_fest %}Benutzerdefinierte Richtlinien schreiben <strong>fest</strong>: Was eine Regel festlegt, gilt für ihre Gruppe auch gegen die Zuweisung am Postfach; diese ruht, bis keine Regel mehr gilt.{% else %}Benutzerdefinierte Richtlinien schreiben derzeit <strong>nicht</strong> fest: Was eine Regel festlegt, ist die Vorgabe, von der ein Postfach abweichen kann.{% endif %}
-      Umstellen: <a href="/settings/signature#festschreiben">Einstellungen → Signatur → Erweitert</a>. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#richtlinien-standard-und-gruppen" target="_blank" rel="noopener">Mehr dazu</a>
+      Umstellen: <a href="/settings/signature#festschreiben">Einstellungen → Signatur → Erweitert</a>. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/HEAD/docs/hintergruende.md#richtlinien-standard-und-gruppen" target="_blank" rel="noopener">Mehr dazu</a>
     </p>
     <p class="hint" style="margin:0 0 6px">
       <em>Add-in-Auswahl</em> legt fest, welche Vorlagen Mitglieder der Gruppe im
@@ -747,7 +747,7 @@ async function ankerAnwenden() {
   {% endfor %}
   </div>
   <p class="hint" style="margin:4px 0 0">
-      Mitglieder der angehakten Gruppen wählen ihre Vorlagen selbst, alle anderen schalten nur ihre Abwesenheit. Welche Vorlagen, legst du darunter fest. Banner, Disclaimer und Add-in-Auswahl sind dort nie wählbar, ebenso eine festgelegte Vorlage. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#self-service-wer-vorlagen-wählen-darf" target="_blank" rel="noopener">Mehr dazu</a>
+      Mitglieder der angehakten Gruppen wählen ihre Vorlagen selbst, alle anderen schalten nur ihre Abwesenheit. Welche Vorlagen, legst du darunter fest. Banner, Disclaimer und Add-in-Auswahl sind dort nie wählbar, ebenso eine festgelegte Vorlage. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/HEAD/docs/hintergruende.md#self-service-wer-vorlagen-wählen-darf" target="_blank" rel="noopener">Mehr dazu</a>
     </p>
   <h3 style="font-size:12px;font-weight:600;color:#374151;margin:12px 0 4px">Welche Vorlagen sind wählbar?
     <span id="self-tpl-kat-result" style="font-size:12px;font-weight:400;margin-left:8px"></span></h3>

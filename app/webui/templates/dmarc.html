@@ -7,7 +7,7 @@
 {% set nav_aktiv = 'dmarc' %}{% include "_nav_protokolle.html" %}
 
 <p class="hint" style="max-width:720px;margin:0 0 16px">
-      Empfänger wie Google, Microsoft oder Yahoo schicken täglich Sammelberichte darüber, ob Post in deinem Namen SPF, DKIM und DMARC bestanden hat — an die rua=-Adresse deines DMARC-Eintrags. Das Gateway liest sie dort (nur lesend, alle sechs Stunden) und meldet neue Befunde. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#dmarc-berichte" target="_blank" rel="noopener">Mehr dazu</a>
+      Empfänger wie Google, Microsoft oder Yahoo schicken täglich Sammelberichte darüber, ob Post in deinem Namen SPF, DKIM und DMARC bestanden hat — an die rua=-Adresse deines DMARC-Eintrags. Das Gateway liest sie dort (nur lesend, alle sechs Stunden) und meldet neue Befunde. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/HEAD/docs/hintergruende.md#dmarc-berichte" target="_blank" rel="noopener">Mehr dazu</a>
     </p>
 
 <style>
@@ -45,7 +45,7 @@
         <span id="dmarc-result" style="font-size:12px"></span>
       </div>
       <span class="hint">
-      Die Adresse aus <code>rua=mailto:…</code>. Ein Postfach (auch ein geteiltes) liest das Gateway mit seinen vorhandenen Rechten; für eine Microsoft-365-Gruppe braucht es zusätzlich <code>Group-Conversation.Read.All</code>. Leer = Auswertung aus. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#dmarc-postfach-für-die-berichte" target="_blank" rel="noopener">Mehr dazu</a>
+      Die Adresse aus <code>rua=mailto:…</code>. Ein Postfach (auch ein geteiltes) liest das Gateway mit seinen vorhandenen Rechten; für eine Microsoft-365-Gruppe braucht es zusätzlich <code>Group-Conversation.Read.All</code>. Leer = Auswertung aus. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/HEAD/docs/hintergruende.md#dmarc-postfach-für-die-berichte" target="_blank" rel="noopener">Mehr dazu</a>
     </span>
     </div>
   </div>

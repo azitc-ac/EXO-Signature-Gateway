@@ -5,6 +5,14 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.20.0-beta.3 — 2026-12-30 — Benachrichtigungen kommen auch im Modus SMTP an, eigener Zweig für Betas
+
+- **Benachrichtigungen im Modus SMTP:** Exchange verwarf Berichte und Warnungen an die Benachrichtigungsgruppe des Gateways, weil sie nur interne Absender annimmt. Das Gateway merkte davon nichts. Jetzt gehen sie direkt an die eingetragenen Empfänger. In den Graph-Modi war alles in Ordnung.
+- **Kanal Beta:** Betas liegen auf GitHub künftig im Zweig `beta` statt in `main`. Das Gateway sucht ab dieser Fassung dort, für dich ändert sich an der Bedienung nichts. Den täglichen Zweig `nightly` gibt es nicht mehr.
+- **Links zur Anleitung** führen immer zum aktuellen Stand der Dokumentation.
+
+**Zu tun:** Nichts. Im Modus SMTP kommen Berichte und Warnungen jetzt womöglich zum ersten Mal an.
+
 ## v1.20.0-beta.2 — 2026-12-30 — Add-in nennt die Verschlüsselungsregel, Suche nach Updates sagt, was zu tun ist
 
 - **Add-ins in Outlook:** Verschlüsselt eine S/MIME-Regel im Gateway die Mail ohnehin, steht das jetzt in der Hinweisleiste, zum Beispiel „Regel deiner IT: Die Mail geht über das E-Mail-Portal“. Bisher las es sich, als müsste der Mitarbeiter erst „Verschlüsseln“ wählen. In einem geteilten Postfach zählt der Absender der Mail.

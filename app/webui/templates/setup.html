@@ -375,7 +375,7 @@
         SMTP-Listener — das Relay ist nicht möglich.
       </p>
       <p class="hint" id="relay-nur-smtp" style="margin:6px 0 0 26px;display:none">
-      Das Relay ist für ein Gateway im eigenen Netz mit SMTP Port 25 gedacht: Geräte werden an ihrer Adresse erkannt. In diesem Modus geht das nicht, ein Gerät hat kein Postfach — es bleibt die Einlieferung mit eigenem Login über Port 587, für die jedes Gerät umgestellt wird. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#smtp-relay-im-modus-graph" target="_blank" rel="noopener">Mehr dazu</a>
+      Das Relay ist für ein Gateway im eigenen Netz mit SMTP Port 25 gedacht: Geräte werden an ihrer Adresse erkannt. In diesem Modus geht das nicht, ein Gerät hat kein Postfach — es bleibt die Einlieferung mit eigenem Login über Port 587, für die jedes Gerät umgestellt wird. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/HEAD/docs/hintergruende.md#smtp-relay-im-modus-graph" target="_blank" rel="noopener">Mehr dazu</a>
     </p>
     </div>
 
@@ -619,7 +619,7 @@
       <summary style="cursor:pointer;font-weight:600;font-size:13px">3 · Let's Encrypt über DNS-01 (ohne Port 80)</summary>
       <div style="margin-top:10px">
         <p class="hint" style="margin-bottom:8px">
-      Ohne offenen Port 80 prüft Let’s Encrypt einen TXT-Record im DNS. Mit einem DNS-Provider legt das Gateway ihn selbst an, wartet auf die Nameserver und entfernt ihn danach, auch bei der Erneuerung; fremde TXT-Records bleiben unberührt. Ohne Provider setzt du ihn von Hand. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#zertifikat-ohne-offenen-port-80-dns-prüfung" target="_blank" rel="noopener">Mehr dazu</a>
+      Ohne offenen Port 80 prüft Let’s Encrypt einen TXT-Record im DNS. Mit einem DNS-Provider legt das Gateway ihn selbst an, wartet auf die Nameserver und entfernt ihn danach, auch bei der Erneuerung; fremde TXT-Records bleiben unberührt. Ohne Provider setzt du ihn von Hand. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/HEAD/docs/hintergruende.md#zertifikat-ohne-offenen-port-80-dns-prüfung" target="_blank" rel="noopener">Mehr dazu</a>
     </p>
         <div id="dns01-api-felder">
         <div class="settings-row">
@@ -636,7 +636,7 @@
           {% if p.name == 'azure' %}
           <p class="hint" style="margin:0 0 8px">Alternative zu „Azure DNS einrichten“: App-Registrierung von Hand (Geheimnis,
             Rolle nur auf die Zone) und die Felder hier selbst ausfüllen —
-            <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/azure-dns.md" target="_blank" rel="noopener">Anleitung: Azure DNS vorbereiten</a>.</p>
+            <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/HEAD/docs/azure-dns.md" target="_blank" rel="noopener">Anleitung: Azure DNS vorbereiten</a>.</p>
           {% endif %}
           {% set auth_id = 'DNS01_' ~ p.name|upper ~ '_AUTH' %}
           {% for f in p.felder %}
@@ -674,7 +674,7 @@
             die Speicherwache des Abschnitts soll sie nicht als ungespeicherte Änderung melden. -#}
         <div id="azure-einrichten" {% if s.DNS01_PROVIDER != 'azure' %}hidden{% endif %} style="margin:10px 0">
           <p class="hint" style="margin:0 0 6px">
-      Empfohlen: „Azure DNS einrichten“. Du meldest dich einmal bei Microsoft an und wählst die Zone; das Gateway legt eine eigene App mit Zertifikat an, gibt ihr die Rolle „DNS Zone Contributor“ nur auf dieser Zone und trägt die Felder ein. Das Zertifikat erneuert das Gateway selbst. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#azure-dns-einrichten" target="_blank" rel="noopener">Mehr dazu</a>
+      Empfohlen: „Azure DNS einrichten“. Du meldest dich einmal bei Microsoft an und wählst die Zone; das Gateway legt eine eigene App mit Zertifikat an, gibt ihr die Rolle „DNS Zone Contributor“ nur auf dieser Zone und trägt die Felder ein. Das Zertifikat erneuert das Gateway selbst. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/HEAD/docs/hintergruende.md#azure-dns-einrichten" target="_blank" rel="noopener">Mehr dazu</a>
     </p>
           <p class="hint" style="margin:0 0 6px">Dafür brauchst du in Microsoft Entra die Rolle „Anwendungsentwickler“
             oder „Cloudanwendungsadministrator“ und auf der Zone „Besitzer“ oder „Administrator für Benutzerzugriff“.</p>
@@ -865,7 +865,7 @@
       <summary style="cursor:pointer;font-size:13px;color:#64748b">Anmelde-App fehlt im Tenant oder soll ersetzt werden</summary>
       <div style="margin-top:12px;font-size:13px">
         <p class="hint" style="margin-bottom:10px">
-      Meldet Microsoft beim Anmelden AADSTS700016, gibt es die Anmelde-App im Tenant nicht mehr. Lege eine neue an, trage ihre Client-ID hier ein und klicke dort bzw. in {{ siehe('step-4') }} auf „Erneut anmelden“; fehlt auch die App des Gateways, legt die Anmeldung sie neu an. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#anmelde-app-fehlt-im-tenant-aadsts700016" target="_blank" rel="noopener">Mehr dazu</a>
+      Meldet Microsoft beim Anmelden AADSTS700016, gibt es die Anmelde-App im Tenant nicht mehr. Lege eine neue an, trage ihre Client-ID hier ein und klicke dort bzw. in {{ siehe('step-4') }} auf „Erneut anmelden“; fehlt auch die App des Gateways, legt die Anmeldung sie neu an. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/HEAD/docs/hintergruende.md#anmelde-app-fehlt-im-tenant-aadsts700016" target="_blank" rel="noopener">Mehr dazu</a>
     </p>
         {{ bootstrap_app_anlegen() }}
       </div>
@@ -948,7 +948,7 @@
   <div class="step-body" id="step-4-inhalt">
     {% if e.azure_app_created and e.app_fehlt %}
     <div class="alert error" style="margin-bottom:0" id="app-fehlt-hinweis">
-      Die App-Registrierung gibt es im Tenant nicht mehr (AADSTS700016); Graph und Exchange Online sind nicht erreichbar. Unten „Erneut anmelden“ legt sie neu an. Scheitert schon die Anmeldung: in {{ siehe('step-3') }} die Anmelde-App ersetzen. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#app-registrierung-fehlt-im-tenant" target="_blank" rel="noopener">Mehr dazu</a>
+      Die App-Registrierung gibt es im Tenant nicht mehr (AADSTS700016); Graph und Exchange Online sind nicht erreichbar. Unten „Erneut anmelden“ legt sie neu an. Scheitert schon die Anmeldung: in {{ siehe('step-3') }} die Anmelde-App ersetzen. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/HEAD/docs/hintergruende.md#app-registrierung-fehlt-im-tenant" target="_blank" rel="noopener">Mehr dazu</a>
     </div>
     {% endif %}
     {% if e.azure_app_created and not e.app_fehlt %}
@@ -969,7 +969,7 @@
       <h3 style="font-size:13px;margin:14px 0 4px">Zugriff der App auf Postfächer</h3>
       {% call statuszeile('app-bereich-stand', {'ok': 'ok', 'offen': 'warnung', 'unbekannt': 'aus', 'aus': 'aus'}[app_bereich.zustand]) %}{{ app_bereich.befund }}{% endcall %}
       <p class="hint" style="margin:6px 0 8px">
-        Eingeschränkt erreicht die App nur noch die Postfächer, die das Gateway braucht{% if not app_bereich.an %} ({{ app_bereich.anzahl }}){% endif %}. Ein neu aktiviertes ist dann erst nach 30 Minuten bis gut 3 Stunden erreichbar. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#zugriff-der-app-einschränken" target="_blank" rel="noopener">Mehr dazu</a>
+        Eingeschränkt erreicht die App nur noch die Postfächer, die das Gateway braucht{% if not app_bereich.an %} ({{ app_bereich.anzahl }}){% endif %}. Ein neu aktiviertes ist dann erst nach 30 Minuten bis gut 3 Stunden erreichbar. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/HEAD/docs/hintergruende.md#zugriff-der-app-einschränken" target="_blank" rel="noopener">Mehr dazu</a>
       </p>
       <div class="actions" style="gap:8px;flex-wrap:wrap">
         {% if app_bereich.an %}
@@ -984,7 +984,7 @@
     {% endif %}
     {% if not e.auth_cert_exists %}
     <div class="alert error" style="margin-top:10px">
-      Auth-Zertifikat fehlt: Es ließ sich nicht erzeugen, meist weil Microsoft die neue App noch nicht überall kennt. Ohne es geht die Exchange-Online-Anbindung in {{ siehe('step-7') }} nicht. Unten „Erneut anmelden“ — die App bleibt, nur das Zertifikat wird neu erzeugt. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#auth-zertifikat-fehlt" target="_blank" rel="noopener">Mehr dazu</a>
+      Auth-Zertifikat fehlt: Es ließ sich nicht erzeugen, meist weil Microsoft die neue App noch nicht überall kennt. Ohne es geht die Exchange-Online-Anbindung in {{ siehe('step-7') }} nicht. Unten „Erneut anmelden“ — die App bleibt, nur das Zertifikat wird neu erzeugt. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/HEAD/docs/hintergruende.md#auth-zertifikat-fehlt" target="_blank" rel="noopener">Mehr dazu</a>
     </div>
     {% endif %}
     {% else %}
@@ -1126,7 +1126,7 @@
               <span id="addin-hoch-fenster" class="field-msg"></span></li>
           </ol>
           <p class="hint" style="margin:0 0 8px">Microsoft nennt dabei sein Werkzeug „Centralized Deployment PowerShell Tools“ und als Ort den Standort deines Gateways, bei Azure zum Beispiel Irland. Danach geht es hier von selbst weiter. Gespeichert wird die Anmeldung nicht.
-            <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#add-ins-hochladen" target="_blank" rel="noopener">Mehr dazu</a></p>
+            <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/HEAD/docs/hintergruende.md#add-ins-hochladen" target="_blank" rel="noopener">Mehr dazu</a></p>
           <button class="btn secondary btn-sm" type="button" onclick="addinHochladenAbbrechen(this)">Abbrechen</button>
         </div>
       </div>
@@ -1143,7 +1143,7 @@
           <li>Bei den Benutzern <strong>Alle Benutzer</strong> wählen (Empfehlung) und bestätigen.</li>
           <li>Warten (24 bis 72 Stunden, nichts entfernen oder neu hochladen). Die Tabelle oben zeigt, wie weit es ist.</li>
           <li>Neue Fassung: Add-in in <strong>Integrierte Apps</strong> wählen → <strong>Aktualisieren</strong>.
-            <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#add-in-signatur-einfügen" target="_blank" rel="noopener">Mehr dazu</a></li>
+            <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/HEAD/docs/hintergruende.md#add-in-signatur-einfügen" target="_blank" rel="noopener">Mehr dazu</a></li>
         </ol>
         {% if addin_zentral %}
         <details class="feld-gruppe" id="addin-powershell" style="margin:0 0 8px">
@@ -1172,7 +1172,7 @@
       <div style="border-top:1px solid #f0f0f0;margin:14px 0 14px"></div>
 
       <h3 id="addin-knopf" style="margin:0 0 6px;font-size:13px;font-weight:600;color:#374151">{% if addin_neu %}{{ addin_folgt }}{% else %}Signatur einfügen &amp; Abwesenheit verwalten{% endif %}</h3>
-      <p class="hint" style="line-height:1.7;margin:0 0 8px">{% if addin_neu %}Knopf im Menüband: Jeder trägt seine Abwesenheit ein und wählt seine Signatur.{% else %}Knopf im Menüband: fügt die Signatur auf Klick ein und öffnet die Verwaltung von Signatur und Abwesenheit. Von selbst fügt er nichts ein.{% endif %} <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#add-in-signatur-einfügen" target="_blank" rel="noopener">Mehr dazu</a></p>
+      <p class="hint" style="line-height:1.7;margin:0 0 8px">{% if addin_neu %}Knopf im Menüband: Jeder trägt seine Abwesenheit ein und wählt seine Signatur.{% else %}Knopf im Menüband: fügt die Signatur auf Klick ein und öffnet die Verwaltung von Signatur und Abwesenheit. Von selbst fügt er nichts ein.{% endif %} <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/HEAD/docs/hintergruende.md#add-in-signatur-einfügen" target="_blank" rel="noopener">Mehr dazu</a></p>
       {% if addin_umstieg.zustand in ('bereit', 'wartet') %}
       <div id="addin-umstieg" style="margin:0 0 10px;font-size:13px;color:#374151;line-height:1.6">
         {% call statuszeile('addin-umstieg-stand', 'warnung' if addin_umstieg.zustand == 'wartet' and not addin_umstieg.gemeldet else 'aus') %}
@@ -1206,7 +1206,7 @@
       <div style="border-top:1px solid #f0f0f0;margin:14px 0 12px"></div>
       <h3 id="addin-verfassen" style="margin:0 0 6px;font-size:13px;font-weight:600;color:#374151">{% if addin_neu %}{{ addin_namen.verfassen }}{% else %}Signatur automatisch einfügen{% endif %}</h3>
       <p class="hint" style="line-height:1.7;margin:0 0 8px">
-      Fügt beim Verfassen die Signatur selbst ein und wechselt sie bei neuen Empfängern oder Absendern.{% if addin_neu %} Der Knopf im Menüband lässt eine andere wählen.{% endif %} Ohne dieses Add-in fügt beim Verfassen nichts ein. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#add-in-signatur-einfügen" target="_blank" rel="noopener">Mehr dazu</a>
+      Fügt beim Verfassen die Signatur selbst ein und wechselt sie bei neuen Empfängern oder Absendern.{% if addin_neu %} Der Knopf im Menüband lässt eine andere wählen.{% endif %} Ohne dieses Add-in fügt beim Verfassen nichts ein. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/HEAD/docs/hintergruende.md#add-in-signatur-einfügen" target="_blank" rel="noopener">Mehr dazu</a>
     </p>
       {% call manifest_zeile(addin_verfassen.url, 'exo-signatur-verfassen.xml', 'addin-handweg-kopiert', 'addin-verfassen-validate-result') %}<span id="addin-verfassen-fassung">{% if av.version %}Fassung {{ av.version }}{% if av.seit %} · seit {{ av.seit|ortsdatum }}{% endif %}{% if av.grund %} · Grund: {{ av.grund|join('; ') }}{% endif %}{% else %}Noch nie abgerufen
         — die Fassung erscheint hier, sobald das Manifest einmal geladen wurde (etwa über <em>Erreichbarkeit prüfen</em>).{% endif %}</span>{% endcall %}
@@ -1214,7 +1214,7 @@
       <div style="border-top:1px solid #f0f0f0;margin:14px 0 12px"></div>
       <h3 id="addin-senden" style="margin:0 0 6px;font-size:13px;font-weight:600;color:#374151">{% if addin_neu %}{{ addin_namen.senden }}{% else %}S/MIME-Optionen wählen{% endif %}</h3>
       <p class="hint" style="line-height:1.7;margin:0 0 8px">
-      Knöpfe zum Verschlüsseln und Signieren je Mail und die persönlichen S/MIME-Optionen. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#add-in-senden-und-smime" target="_blank" rel="noopener">Mehr dazu</a>
+      Knöpfe zum Verschlüsseln und Signieren je Mail und die persönlichen S/MIME-Optionen. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/HEAD/docs/hintergruende.md#add-in-senden-und-smime" target="_blank" rel="noopener">Mehr dazu</a>
       </p>
       {% call manifest_zeile(addin_senden.url, 'exo-signatur-senden.xml', 'addin-senden-kopiert', 'addin-senden-validate-result') %}<span id="addin-senden-fassung">{% if addin_senden.fassung %}Fassung {{ addin_senden.fassung }}{% if addin_senden.seit %} · seit {{ addin_senden.seit|ortsdatum }}{% endif %}{% else %}Noch nie abgerufen
         — die Fassung erscheint hier, sobald das Manifest einmal geladen wurde (etwa über <em>Erreichbarkeit prüfen</em>).{% endif %}</span>{% endcall %}
@@ -1233,8 +1233,8 @@
         </label>
       </div>
       <p class="hint" style="margin:0 0 8px">Auf dem Handy erscheint die Zeile immer; am PC nennt sie zusätzlich den Anlass.
-        Meldet sich das Add-in nicht an oder fügt nicht ein: <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#add-in-signatur-einfügen" target="_blank" rel="noopener">Fehlersuche</a>.
-        Die Anmeldung ohne Fenster braucht eine Adresse und einen Bereich in der Anmelde-App (<a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#add-in-anmeldung-ohne-fenster-naa" target="_blank" rel="noopener">Mehr dazu</a>).</p>
+        Meldet sich das Add-in nicht an oder fügt nicht ein: <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/HEAD/docs/hintergruende.md#add-in-signatur-einfügen" target="_blank" rel="noopener">Fehlersuche</a>.
+        Die Anmeldung ohne Fenster braucht eine Adresse und einen Bereich in der Anmelde-App (<a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/HEAD/docs/hintergruende.md#add-in-anmeldung-ohne-fenster-naa" target="_blank" rel="noopener">Mehr dazu</a>).</p>
         </div>
       </details>
 
@@ -1242,7 +1242,7 @@
       <details class="feld-gruppe" id="addin-lokal" style="margin:0 0 10px">
         <summary>Exchange lokal (Hybrid-Nutzer)</summary>
         <p class="hint" style="line-height:1.7;margin:8px 0">
-      Postfächer in der lokalen Exchange-Organisation erreicht Integrierte Apps nicht: Stelle beide Add-ins dort mit <code>New-App</code> bereit (Exchange 2016, 2019, SE). Das Knopf-Add-in hat dafür eine eigene Manifest-Fassung. Ob es wirkt, zeigt der Postfach-Status. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#add-ins-für-exchange-vor-ort" target="_blank" rel="noopener">Mehr dazu</a>
+      Postfächer in der lokalen Exchange-Organisation erreicht Integrierte Apps nicht: Stelle beide Add-ins dort mit <code>New-App</code> bereit (Exchange 2016, 2019, SE). Das Knopf-Add-in hat dafür eine eigene Manifest-Fassung. Ob es wirkt, zeigt der Postfach-Status. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/HEAD/docs/hintergruende.md#add-ins-für-exchange-vor-ort" target="_blank" rel="noopener">Mehr dazu</a>
     </p>
         <p class="hint" style="margin:0 0 8px">Empfohlen: <code>-FileData</code> mit dem heruntergeladenen Manifest. Neue Fassung: erst <code>Remove-App</code>, dann <code>New-App</code>. Antworten brauchen die Anbindung an Exchange lokal, sonst bleibt der Entwurf leer{% if gateway_signiert %} und das Gateway signiert beim Versand{% else %} und die Signatur fehlt{% endif %}.</p>
         {% for a in addin_lokal %}
@@ -1274,7 +1274,7 @@
 
       <div id="teams-app-setup" {% if not s.TEAMS_APP_AKTIV %}style="display:none"{% endif %}>
         <p class="hint" style="line-height:1.7;margin:8px 0">
-      Ein eigenes App-Paket legt den Self-Service als App links unter Apps ab, unabhängig von einer geöffneten Mail: in Outlook im Web, Windows (klassisch und neu), iOS/Android und Teams, nicht in Outlook für Mac. Das Add-in oben bleibt daneben bestehen. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#app-paket-für-den-self-service" target="_blank" rel="noopener">Mehr dazu</a>
+      Ein eigenes App-Paket legt den Self-Service als App links unter Apps ab, unabhängig von einer geöffneten Mail: in Outlook im Web, Windows (klassisch und neu), iOS/Android und Teams, nicht in Outlook für Mac. Das Add-in oben bleibt daneben bestehen. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/HEAD/docs/hintergruende.md#app-paket-für-den-self-service" target="_blank" rel="noopener">Mehr dazu</a>
     </p>
         <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px">
           <a href="{{ addin_manifest_url | replace('/addin/manifest.xml', '/addin/teams-app.zip') }}"
@@ -1317,7 +1317,7 @@
           <li>Das .zip oben herunterladen und unter <a href="https://admin.microsoft.com/Adminportal/Home#/Settings/IntegratedApps" target="_blank" rel="noopener">Integrierte Apps</a>
             → <strong>Apps hochladen</strong> bereitstellen, bei den Benutzern <strong>Alle Benutzer</strong>.</li>
           <li>Warten (24 bis 72 Stunden). Eine neue Fassung wird erneut hochgeladen; sie trägt eine höhere Versionsnummer im Dateinamen.</li>
-          <li>Nutzer finden die App unter <strong>Weitere Apps → Apps hinzufügen → Für Ihre Organisation erstellt</strong>. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#app-paket-für-den-self-service" target="_blank" rel="noopener">Mehr dazu</a></li>
+          <li>Nutzer finden die App unter <strong>Weitere Apps → Apps hinzufügen → Für Ihre Organisation erstellt</strong>. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/HEAD/docs/hintergruende.md#app-paket-für-den-self-service" target="_blank" rel="noopener">Mehr dazu</a></li>
         </ol>
         <details class="feld-gruppe" style="margin-bottom:4px">
           <summary>Teams Admin Center: alte Fassung erscheint oder für alle anheften</summary>
@@ -1328,7 +1328,7 @@
             Der Store in Outlook folgt dem Teams-Katalog mit Verzögerung; das kann bis zu einer Stunde dauern.
           </p>
           <p class="hint" style="line-height:1.7;margin:8px 0 0">
-      In Teams für alle anheften: Teams-Apps → Einrichtungsrichtlinien → Global → Angeheftete Apps → Apps hinzufügen → die App → Speichern. Wirkt nach einigen Stunden. In Outlook heftet jeder Nutzer die App selbst an (Weitere Apps → Rechtsklick → Anheften). <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#teams-app-für-alle-anheften" target="_blank" rel="noopener">Mehr dazu</a>
+      In Teams für alle anheften: Teams-Apps → Einrichtungsrichtlinien → Global → Angeheftete Apps → Apps hinzufügen → die App → Speichern. Wirkt nach einigen Stunden. In Outlook heftet jeder Nutzer die App selbst an (Weitere Apps → Rechtsklick → Anheften). <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/HEAD/docs/hintergruende.md#teams-app-für-alle-anheften" target="_blank" rel="noopener">Mehr dazu</a>
     </p>
         </details>
       </div>
@@ -1406,7 +1406,7 @@
         <li><strong>Inbound Connector</strong> ← <code>{{ e.public_hostname or "hostname" }}</code> (Gateway → EXO, TLS)</li>
         {% endif %}
         <li><strong>Transportregel</strong>: leitet nur die Post der Postfächer über das Gateway, die du unter „Postfächer“ aktivierst (Gruppe <code>{{ e.exo_dg_sig }}</code>). Alle andere Post läuft weiter wie bisher.</li>
-      </ul> <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#verbindung-zu-exchange-online-was-angelegt-wird" target="_blank" rel="noopener">Mehr dazu</a>
+      </ul> <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/HEAD/docs/hintergruende.md#verbindung-zu-exchange-online-was-angelegt-wird" target="_blank" rel="noopener">Mehr dazu</a>
     </p>
     {% if not e.azure_app_created %}
     <div class="alert warn" style="margin-bottom:0">Erst {{ siehe('step-3') }} abschließen.</div>
@@ -1507,7 +1507,7 @@
       </div>
       {% if ec.zustand in ('frei', 'benutzt', 'unklar') and not ec.gebraucht %}
       <p class="hint" style="margin-top:6px">Wer an den Schlüssel deines TLS-Zertifikats kommt, könnte über ihn Mails unter eurer Domäne einliefern.
-        Geprüft wird nur Post von der Adresse dieses Gateways{% if ec.ip %} ({{ ec.ip }}){% endif %}. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#eingangs-connector-nach-dem-wechsel-zu-graph" target="_blank" rel="noopener">Mehr dazu</a></p>
+        Geprüft wird nur Post von der Adresse dieses Gateways{% if ec.ip %} ({{ ec.ip }}){% endif %}. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/HEAD/docs/hintergruende.md#eingangs-connector-nach-dem-wechsel-zu-graph" target="_blank" rel="noopener">Mehr dazu</a></p>
       {% endif %}
       <span class="speicher-hinweis" style="margin-left:0;white-space:normal" id="eingang-connector-result" hidden></span>
     </div>

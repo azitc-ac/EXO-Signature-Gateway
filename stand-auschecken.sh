@@ -8,11 +8,11 @@
 #   release  letztes Release-Tag (v*, nach Versionsnummer sortiert);
 #            mit <version> genau dieses Tag, aber nie zurück auf eine ältere
 #            als die laufende (außer auf das jüngste Release, etwa von einer Beta)
-#   main     Beta: jüngster geprüfter Stand (nightly = alter Name dafür);
+#   main     Beta: jüngster geprüfter Stand vom Zweig beta (nightly = alter Name für den Kanal);
 #            mit SELBST_BAUEN=ja in der Umgebung der neueste, geprüft oder nicht
 #   besitz   nichts auschecken, nur den Besitzer angleichen (Start des Update-Dienstes)
 #
-# Die Erstinstallation klont main. Ohne diesen Schritt bliebe sie dort, obwohl
+# Die Erstinstallation klont den Standardzweig. Ohne diesen Schritt bliebe sie dort, obwohl
 # neue Installationen auf dem Kanal Stabil (release) stehen, und ihr erster
 # Stand wäre keiner, den ein Release freigegeben hat. Steht die Regel hier im Repository,
 # lässt sie sich ändern, ohne das Marketplace-Paket neu zertifizieren zu lassen.
@@ -92,24 +92,26 @@ elif [ "$KANAL" = "offline" ]; then
   echo "→ Release v$ZIEL aus dem Offline-Paket ausgecheckt"
 elif [ "$KANAL" = "main" ]; then
   # Beta ist der jüngste Stand, dessen Prüfungen bestanden sind: Zu ihm gehört das signierte Abbild. Nur wenn sich
-  # dessen Liste nicht lesen lässt, gilt die Spitze von main.
-  git fetch origin main 2>&1 || { echo "FEHLER: main nicht abrufbar"; exit 1; }
-  stand=origin/main
+  # dessen Liste nicht lesen lässt, gilt die Spitze des Zweigs. Der Kanal heißt intern weiter „main“, die Betas liegen
+  # aber auf „beta“: Auf main bleibt eine Fassung liegen, die auch Gateways bis 1.17 als neuer erkennen.
+  # Ziel ausdrücklich nennen: Ein Klon mit nur einem Zweig legte origin/beta sonst nicht an.
+  git fetch origin +refs/heads/beta:refs/remotes/origin/beta 2>&1 || { echo "FEHLER: Der Zweig beta ist nicht abrufbar"; exit 1; }
+  stand=origin/beta
   if [ "${SELBST_BAUEN:-nein}" = ja ]; then
     # Der Host baut selbst, ein geprüftes Abbild braucht es nicht: neuester Stand, aber nie zurück.
-    echo "Auf diesem Rechner bauen ist eingestellt, es gilt der neueste Stand von main"
-    if git merge-base --is-ancestor origin/main HEAD; then stand=HEAD; fi
+    echo "Auf diesem Rechner bauen ist eingestellt, es gilt der neueste Stand"
+    if git merge-base --is-ancestor origin/beta HEAD; then stand=HEAD; fi
   elif geprueft=$(bash "$REPO/tools/abbild_holen.sh" stand 2>&1); then
     commit="${geprueft##* }"
-    if ! git merge-base --is-ancestor "$commit" origin/main 2>/dev/null; then
-      echo "WARNUNG: Der geprüfte Stand ${commit:0:8} liegt nicht auf main, es gilt die Spitze von main"
+    if ! git merge-base --is-ancestor "$commit" origin/beta 2>/dev/null; then
+      echo "WARNUNG: Der geprüfte Stand ${commit:0:8} liegt nicht auf dem Zweig beta, es gilt dessen Spitze"
     elif git merge-base --is-ancestor "$commit" HEAD; then
       stand=HEAD                           # schon dort oder weiter; nie zurück
     else
       stand="$commit"
     fi
   else
-    echo "Der geprüfte Beta-Stand ist nicht abrufbar ($geprueft), es gilt die Spitze von main"
+    echo "Der geprüfte Beta-Stand ist nicht abrufbar ($geprueft), es gilt der neueste Stand"
   fi
   neu=$(git show "$stand:VERSION" | tr -d '[:space:]')
   if [ -n "$ZIEL" ] && [ "${ZIEL#v}" != "$neu" ]; then

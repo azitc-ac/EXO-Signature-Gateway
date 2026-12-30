@@ -179,7 +179,7 @@
         Verteilerliste nimmt auch Mail von außerhalb des Tenants an
       </label>
       <p class="hint" style="margin:4px 0 0">
-      Exchange lässt an Verteilerlisten sonst nur angemeldete Absender zu und weist alles andere ab, ohne dass der Absender einen Fehler sieht. Nötig, wenn ein externer Dienst an die Liste schreibt, etwa für die Bestätigungsmails des Lizenz-Hubs. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#verteilerliste-mail-von-außerhalb-annehmen" target="_blank" rel="noopener">Mehr dazu</a>
+      Exchange lässt an Verteilerlisten sonst nur angemeldete Absender zu und weist alles andere ab, ohne dass der Absender einen Fehler sieht. Nötig, wenn ein externer Dienst an die Liste schreibt, etwa für die Bestätigungsmails des Lizenz-Hubs. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/HEAD/docs/hintergruende.md#verteilerliste-mail-von-außerhalb-annehmen" target="_blank" rel="noopener">Mehr dazu</a>
     </p>
     </div>
     </div>
@@ -207,7 +207,7 @@
         S/MIME-Zertifikate: Ablauf, Verlängerung, Fehler
         <span id="notify-smime-result" style="font-weight:400;font-size:12px;margin-left:8px"></span>
       </label>
-      <p class="hint" style="margin:2px 0 0">Vor einer automatischen Verlängerung kommt eine Ankündigung mit Link zum Abschalten. <strong>Ohne den Haken bekommst du gar keine Mail mehr dazu</strong>, auch nicht, wenn ein Zertifikat abläuft oder eine Verlängerung scheitert. Verlängert wird trotzdem. Die Aufgaben oben rechts zeigen es weiterhin. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#zertifikatserneuerung-ankündigung" target="_blank" rel="noopener">Mehr dazu</a></p>
+      <p class="hint" style="margin:2px 0 0">Vor einer automatischen Verlängerung kommt eine Ankündigung mit Link zum Abschalten. <strong>Ohne den Haken bekommst du gar keine Mail mehr dazu</strong>, auch nicht, wenn ein Zertifikat abläuft oder eine Verlängerung scheitert. Verlängert wird trotzdem. Die Aufgaben oben rechts zeigen es weiterhin. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/HEAD/docs/hintergruende.md#zertifikatserneuerung-ankündigung" target="_blank" rel="noopener">Mehr dazu</a></p>
     </div>
     <div class="settings-row">
       <label class="checkbox-label">
@@ -279,7 +279,7 @@
         Über den Stand ihres Zertifikats unterrichten
         <span id="notify-user-cert-result" style="font-weight:400;font-size:12px;margin-left:8px"></span>
       </label>
-      <p class="hint" style="margin:2px 0 0">Mails an die Postfachinhaber selbst, etwa „✓ Deine Mails sind jetzt digital signiert“. Die Bitte um Zustimmung geht immer hinaus, ohne sie wird nicht bestellt. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#nachrichten-an-postfachinhaber" target="_blank" rel="noopener">Mehr dazu</a></p>
+      <p class="hint" style="margin:2px 0 0">Mails an die Postfachinhaber selbst, etwa „✓ Deine Mails sind jetzt digital signiert“. Die Bitte um Zustimmung geht immer hinaus, ohne sie wird nicht bestellt. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/HEAD/docs/hintergruende.md#nachrichten-an-postfachinhaber" target="_blank" rel="noopener">Mehr dazu</a></p>
     </div>
     </div>
   </div><!-- /notif-config-block -->
@@ -339,7 +339,7 @@
     <label for="gateway-name">Name, unter dem das Gateway in Exchange und in Outlook erscheint</label>
     <div class="settings-control">
       <input type="text" id="gateway-name" value="{{ s.GATEWAY_NAME or 'EXO Signature Gateway' }}">
-      <span class="hint">Gilt für Add-ins, Teams-App und alles, was danach in Exchange angelegt wird. Vorhandene Connectors, Regeln und Verteilerlisten werden nicht umbenannt: „Connector neu einrichten“ legt neue unter dem neuen Namen an, die alten bleiben stehen. Auf einer laufenden Anlage besser nicht ändern. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#name-und-prefix-der-exo-objekte" target="_blank" rel="noopener">Mehr dazu</a></span>
+      <span class="hint">Gilt für Add-ins, Teams-App und alles, was danach in Exchange angelegt wird. Vorhandene Connectors, Regeln und Verteilerlisten werden nicht umbenannt: „Connector neu einrichten“ legt neue unter dem neuen Namen an, die alten bleiben stehen. Auf einer laufenden Anlage besser nicht ändern. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/HEAD/docs/hintergruende.md#name-und-prefix-der-exo-objekte" target="_blank" rel="noopener">Mehr dazu</a></span>
       <div style="margin-top:6px">
         <button class="btn secondary" id="gateway-name-btn" data-wache-hinweis="gateway-name-result" data-wache="gateway-name" onclick="saveGatewayName()">Speichern</button>
         <span id="gateway-name-result" style="font-size:12px;margin-left:8px"></span>

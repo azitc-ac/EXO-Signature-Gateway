@@ -245,6 +245,6 @@ def test_hinweis_auf_debian_12_fuehrt_zur_anleitung(seite, host, monkeypatch, fa
     link = pg.locator("#upd-os a", has_text="So geht der Umstieg")
     assert link.count() == (1 if da else 0)
     if da:
-        datei = link.get_attribute("href").split("/blob/main/")[1]
+        datei = link.get_attribute("href").split("/blob/HEAD/")[1]
         assert (Path(__file__).resolve().parent.parent / datei).is_file(), "der Link führt ins Leere"
     assert pg.evaluate("document.documentElement.scrollWidth") <= 393

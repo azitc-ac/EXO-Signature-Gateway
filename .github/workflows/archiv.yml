@@ -3,7 +3,6 @@
 # tools/release_archiv.sh). Der Release-Text bleibt unberührt — hier werden nur
 # Assets hochgeladen. Für bestehende Tags: workflow_dispatch mit Tag.
 #
-# Der Nightly-Kanal läuft in nightly.yml (Release `nightly-archiv`, prerelease).
 
 name: Archiv
 

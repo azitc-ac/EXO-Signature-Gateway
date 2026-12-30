@@ -2,7 +2,7 @@
 """Welche Tests vor dem Push laufen müssen, wenn die volle Suite nicht läuft.
 
 Aufruf:
-    python3 tools/testauswahl.py                 # Änderungen gegenüber origin/main
+    python3 tools/testauswahl.py                 # Änderungen gegenüber origin/beta
     python3 tools/testauswahl.py --basis HEAD~3  # gegenüber einem anderen Stand
     python3 tools/testauswahl.py app/x.py …      # für genannte Dateien
     .venv/bin/python -m pytest -q $(python3 tools/testauswahl.py)
@@ -48,7 +48,7 @@ def _git(*args: str) -> list[str]:
     return [z for z in r.stdout.splitlines() if z.strip()]
 
 
-def geaenderte_dateien(basis: str = "origin/main") -> list[str]:
+def geaenderte_dateien(basis: str = "origin/beta") -> list[str]:
     """Gegenüber `basis` geändert: Commits, Index und Arbeitskopie, dazu neue Dateien."""
     return sorted(set(_git("diff", "--name-only", basis))
                   | set(_git("ls-files", "--others", "--exclude-standard")))
@@ -85,7 +85,7 @@ def auswahl(geaendert: list[str], tests_ordner: Path = TESTS) -> list[str]:
 
 
 def main(argv: list[str]) -> int:
-    basis = "origin/main"
+    basis = "origin/beta"
     if argv[:1] == ["--basis"]:
         basis, argv = argv[1], argv[2:]
     geaendert = argv or geaenderte_dateien(basis)

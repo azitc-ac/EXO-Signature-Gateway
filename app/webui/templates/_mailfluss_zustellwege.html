@@ -97,7 +97,7 @@
       <span id="mixed-fork-result" style="font-size:12px;margin-left:4px"></span>
     </div>
     <p class="hint" style="margin-bottom:0">
-      <strong>Vollständige Empfängerliste</strong>: Der interne Empfänger bekommt eine signierte Kopie mit allen Empfängern im Kopf — Antworten-an-Alle erreicht alle, die Kopie kommt ggf. wenige Sekunden später. <strong>Getrennte Zustellung</strong>: sofort, aber Antworten-an-Alle ist unvollständig. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#gemischte-empfänger-vollständige-liste-oder-getrennte-zustellung" target="_blank" rel="noopener">Mehr dazu</a>
+      <strong>Vollständige Empfängerliste</strong>: Der interne Empfänger bekommt eine signierte Kopie mit allen Empfängern im Kopf — Antworten-an-Alle erreicht alle, die Kopie kommt ggf. wenige Sekunden später. <strong>Getrennte Zustellung</strong>: sofort, aber Antworten-an-Alle ist unvollständig. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/HEAD/docs/hintergruende.md#gemischte-empfänger-vollständige-liste-oder-getrennte-zustellung" target="_blank" rel="noopener">Mehr dazu</a>
     </p>
   </div>
 </div>
@@ -158,7 +158,7 @@
       <span id="graph-plus-eingang-result" style="font-size:12px;margin-left:4px"></span>
     </div>
     <p class="hint" style="margin-bottom:0">
-      Grenzen des Graph-Wegs: Einladungen externer Absender kommen als <code>.ics</code>-Anlage an, Original-Kopfzeilen fehlen; verschlüsselte oder signierte Mails gehen weiter per IMAP. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#grenzen-des-graph-wegs-für-eingehende-post" target="_blank" rel="noopener">Mehr dazu</a>
+      Grenzen des Graph-Wegs: Einladungen externer Absender kommen als <code>.ics</code>-Anlage an, Original-Kopfzeilen fehlen; verschlüsselte oder signierte Mails gehen weiter per IMAP. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/HEAD/docs/hintergruende.md#grenzen-des-graph-wegs-für-eingehende-post" target="_blank" rel="noopener">Mehr dazu</a>
     </p>
   </div>
 </div>
@@ -197,7 +197,7 @@
                placeholder="leer = Hauptanwendung verwenden"
                value="{{ s.SMTP_SUBMIT_CLIENT_ID or '' }}">
         <span class="hint">
-      Normalerweise leer — das Gateway meldet sich mit seiner Hauptanwendung an. Nur nötig, wenn diese <code>SMTP.SendAsApp</code> nicht führt und eine zweite Registrierung besteht; die Hauptanwendung wird zuerst versucht. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#zweite-anwendung-für-die-smtp-einlieferung" target="_blank" rel="noopener">Mehr dazu</a>
+      Normalerweise leer — das Gateway meldet sich mit seiner Hauptanwendung an. Nur nötig, wenn diese <code>SMTP.SendAsApp</code> nicht führt und eine zweite Registrierung besteht; die Hauptanwendung wird zuerst versucht. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/HEAD/docs/hintergruende.md#zweite-anwendung-für-die-smtp-einlieferung" target="_blank" rel="noopener">Mehr dazu</a>
     </span>
       </div>
     </div>
@@ -207,7 +207,7 @@
         <input type="text" id="smtp-submit-user" style="width:300px;max-width:100%"
                placeholder="leer = dieser Weg entfällt" value="{{ s.SMTP_SUBMIT_USER or '' }}">
         <span class="hint">
-      Betrifft <strong>eingehende</strong> Post externer Absender, die Graph nicht zustellen kann: Sie wird umgeschrieben (Absender = dieses Postfach, echte Adresse in der Antwortadresse). Leer = der Weg entfällt, die Nachricht wird nicht zugestellt. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#eingehende-post-externer-absender-über-port-587" target="_blank" rel="noopener">Mehr dazu</a>
+      Betrifft <strong>eingehende</strong> Post externer Absender, die Graph nicht zustellen kann: Sie wird umgeschrieben (Absender = dieses Postfach, echte Adresse in der Antwortadresse). Leer = der Weg entfällt, die Nachricht wird nicht zugestellt. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/HEAD/docs/hintergruende.md#eingehende-post-externer-absender-über-port-587" target="_blank" rel="noopener">Mehr dazu</a>
     </span>
       </div>
     </div>
@@ -231,7 +231,7 @@
   </div>
   <div class="step-body">
     <p class="hint" style="margin-top:0">
-      Löst Namen im Gateway auf eine feste Adresse auf, vor dem DNS — wie die hosts-Datei. Gedacht für Ziele, deren Name nur öffentlich auflöst (etwa Exchange vor Ort im Notbetrieb). Wirkt sofort, nicht für den Direktversand. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#hosts-einträge" target="_blank" rel="noopener">Mehr dazu</a>
+      Löst Namen im Gateway auf eine feste Adresse auf, vor dem DNS — wie die hosts-Datei. Gedacht für Ziele, deren Name nur öffentlich auflöst (etwa Exchange vor Ort im Notbetrieb). Wirkt sofort, nicht für den Direktversand. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/HEAD/docs/hintergruende.md#hosts-einträge" target="_blank" rel="noopener">Mehr dazu</a>
     </p>
     <div class="settings-row">
       <label for="hosts-text">Einträge</label>

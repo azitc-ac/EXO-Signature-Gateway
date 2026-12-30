@@ -51,7 +51,7 @@
     </label>
   </div>
   <p class="hint" style="margin:4px 0 0">
-      Nutzer mit Postfach in der lokalen Exchange-Organisation lassen sich für Signatur, Banner und Disclaimer aktivieren; ihre Post geht über den Smarthost zurück an Exchange Online. Kein Add-in; Abwesenheit, Zertifikate und OWA-Signatur brauchen die Anbindung an Exchange lokal. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#hybrid-nutzer" target="_blank" rel="noopener">Mehr dazu</a>
+      Nutzer mit Postfach in der lokalen Exchange-Organisation lassen sich für Signatur, Banner und Disclaimer aktivieren; ihre Post geht über den Smarthost zurück an Exchange Online. Kein Add-in; Abwesenheit, Zertifikate und OWA-Signatur brauchen die Anbindung an Exchange lokal. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/HEAD/docs/hintergruende.md#hybrid-nutzer" target="_blank" rel="noopener">Mehr dazu</a>
     </p>
   {% set ews_da = ews_orgs.liste | selectattr('eingerichtet') | list %}
   <p id="hybrid-ohne-ews" data-ews-da="{{ '1' if ews_da else '' }}" style="margin:8px 0 0;font-size:13px;color:#b45309"
@@ -131,7 +131,7 @@
   <div id="ausnahme-extern"{% if nur_tenant %} hidden{% endif %}>
   <h3 style="font-size:14px;margin:22px 0 6px;border-top:1px solid #e2e8f0;padding-top:16px">Externe Empfänger</h3>
   <p class="hint" style="margin:0 0 8px">
-      Post an Adressen außerhalb deiner Domänen, für die keine Domänenregel greift, geht an den gewählten Zielserver. Interne Empfänger bleiben bei Exchange Online. Eine einzelne externe Domäne nimmst du aus, indem du für sie oben die Regel Exchange Online anlegst. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#externe-post-ohne-domänenregel" target="_blank" rel="noopener">Mehr dazu</a>
+      Post an Adressen außerhalb deiner Domänen, für die keine Domänenregel greift, geht an den gewählten Zielserver. Interne Empfänger bleiben bei Exchange Online. Eine einzelne externe Domäne nimmst du aus, indem du für sie oben die Regel Exchange Online anlegst. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/HEAD/docs/hintergruende.md#externe-post-ohne-domänenregel" target="_blank" rel="noopener">Mehr dazu</a>
     </p>
   <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px 12px;align-items:end">
     <div>
@@ -154,7 +154,7 @@
   {% else %}<h3 style="font-size:14px;margin:22px 0 6px;border-top:1px solid #e2e8f0;padding-top:16px">Nach Absender-Tenant</h3>{% endif %}
   <p class="hint" id="tenant-eingefroren" style="margin:0 0 6px">Eingefroren: Es kommen keine neuen Funktionen dazu; Fehler- und Sicherheitskorrekturen bleiben.</p>
   <p class="hint" style="margin:0 0 8px">
-      Post aus einem anderen Microsoft-365-Tenant weist das Gateway sonst ab. Steht der Tenant hier, geht seine Post vor jeder Bearbeitung unverändert an den Zielserver. Erkannt wird er an der Tenant-Kennung im Kopf (<code>X-MS-Exchange-CrossTenant-Id</code>), nicht an der Absenderdomäne. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#weiterleitung-für-fremde-tenants" target="_blank" rel="noopener">Mehr dazu</a>
+      Post aus einem anderen Microsoft-365-Tenant weist das Gateway sonst ab. Steht der Tenant hier, geht seine Post vor jeder Bearbeitung unverändert an den Zielserver. Erkannt wird er an der Tenant-Kennung im Kopf (<code>X-MS-Exchange-CrossTenant-Id</code>), nicht an der Absenderdomäne. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/HEAD/docs/hintergruende.md#weiterleitung-für-fremde-tenants" target="_blank" rel="noopener">Mehr dazu</a>
     </p>
   <div class="tabellen-rollbereich">
     <table class="config-table" style="min-width:420px">
@@ -397,7 +397,7 @@
         <span id="probe-extern-result" style="font-size:12px"></span>
       </div>
       <span class="hint">
-      Empfehlung: Lege je ein Testpostfach bei Gmail und Outlook.com an und trage es hier ein (höchstens 5, durch Komma getrennt). So siehst du, ob große Anbieter deine Post annehmen, verzögern oder ablehnen. „Zugestellt“ heißt nur: angenommen, nicht ob Posteingang oder Junk. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#reputationsprobe-bei-gmail-und-outlookcom" target="_blank" rel="noopener">Mehr dazu</a>
+      Empfehlung: Lege je ein Testpostfach bei Gmail und Outlook.com an und trage es hier ein (höchstens 5, durch Komma getrennt). So siehst du, ob große Anbieter deine Post annehmen, verzögern oder ablehnen. „Zugestellt“ heißt nur: angenommen, nicht ob Posteingang oder Junk. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/HEAD/docs/hintergruende.md#reputationsprobe-bei-gmail-und-outlookcom" target="_blank" rel="noopener">Mehr dazu</a>
     </span>
     </div>
   </div>

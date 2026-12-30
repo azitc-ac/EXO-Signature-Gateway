@@ -46,7 +46,7 @@ def host(tmp_path):
 
     def git(*a, in_=server):
         return subprocess.run(["git", "-C", str(in_), *a], env=umgebung, check=True, capture_output=True, text=True).stdout.strip()
-    git("init", "-q", "-b", "main")
+    git("init", "-q", "-b", "beta")
     for n in ("update-watcher.sh", "stand-auschecken.sh"):
         shutil.copy(REPO / n, server / n)
     (server / ".gitignore").write_text("data/\n")
@@ -148,7 +148,7 @@ def test_gesunder_container_mit_alter_fassung_ist_kein_erfolg(host):
 
 @pytest.mark.parametrize("selbst, fassung, bau", [(False, "1.1.0", "--no-build"), (True, "1.2.0", "--build")])
 def test_immer_selbst_bauen_im_ganzen_ablauf(host, selbst, fassung, bau):
-    """Geprüft und als fertiges Abbild vorhanden ist 1.1.0, auf main liegt schon 1.2.0."""
+    """Geprüft und als fertiges Abbild vorhanden ist 1.1.0, auf beta liegt schon 1.2.0."""
     def git(*a):
         return subprocess.run(["git", "-C", str(host.server), "-c", "user.name=t", "-c", "user.email=t@example.invalid", *a], check=True,
                               capture_output=True, text=True).stdout.strip()

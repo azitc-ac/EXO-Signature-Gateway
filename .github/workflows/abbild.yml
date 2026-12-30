@@ -1,5 +1,5 @@
 # Fertiges Abbild auf ghcr.io (linux/amd64 + linux/arm64) mit signierter Digest-Liste: zu jedem Stabil-Release und,
-# für den Kanal Beta, zu jedem Stand von main, dessen CI grün ist. Die Beta hängt an EINEM Vorab-Release
+# für den Kanal Beta, zu jedem Stand des Zweigs beta, dessen CI grün ist. Die Beta hängt an EINEM Vorab-Release
 # „beta-abbild“, das jedes Mal ersetzt wird. Dessen Tag bleibt stehen: Ein verschobenes Tag bricht `git fetch --tags`.
 #
 # Der Update-Dienst (update-watcher.sh → tools/abbild_holen.sh) zieht das Abbild NUR nach dem Digest aus
@@ -16,7 +16,7 @@ on:
   workflow_run:
     workflows: [CI]
     types: [completed]
-    branches: [main]
+    branches: [beta]
   workflow_dispatch:
     inputs:
       tag:
@@ -40,7 +40,7 @@ jobs:
   pruefen:
     name: Stand und Fassung
     # Beta nur nach einem grünen Lauf für einen Push in DIESEM Repository: Auch der Lauf eines Pull Requests aus einem
-    # Fork trägt „main“, wenn dessen Zweig so heißt, und bekäme sonst Schlüssel und Schreibrecht.
+    # Fork trägt „beta“, wenn dessen Zweig so heißt, und bekäme sonst Schlüssel und Schreibrecht.
     if: >-
       github.event_name != 'workflow_run' ||
       (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' &&
@@ -58,9 +58,9 @@ jobs:
           version=$(tr -d '[:space:]' < VERSION)
           bauen=ja
           if [ "$KANAL" = beta ]; then
-            # Ist main schon weiter, braucht dieses Abbild niemand mehr; der nächste grüne Lauf baut es.
-            if [ "$(git ls-remote origin refs/heads/main | cut -f1)" != "$STAND" ]; then
-              echo "main ist schon weiter, kein Abbild zu $version"; bauen=nein
+            # Ist beta schon weiter, braucht dieses Abbild niemand mehr; der nächste grüne Lauf baut es.
+            if [ "$(git ls-remote origin refs/heads/beta | cut -f1)" != "$STAND" ]; then
+              echo "beta ist schon weiter, kein Abbild zu $version"; bauen=nein
             fi
           else
             case "$TAG" in v[0-9]*) ;; *) echo "::error::$TAG ist kein Stabil-Tag (v…)"; exit 1 ;; esac

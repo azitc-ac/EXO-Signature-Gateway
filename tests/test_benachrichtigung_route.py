@@ -88,3 +88,23 @@ def test_sonst_bleibt_es_bei_graph(monkeypatch, umgebung, modus, ziel):
     assert notification._graph_send("p@partner.example", "B", "<p>x</p>",
                                     sender="maxm@firma.example")
     assert gepostet and not umgebung
+
+
+# ── Eigene Benachrichtigungsgruppe im Modus SMTP ─────────────────────────────
+
+GRUPPE, MITGLIEDER = "gw-notifications@firma.example", ["admin@firma.example", "it@firma.example"]
+
+
+@pytest.mark.parametrize("an, extern, mitglieder, erwartet", [
+    (GRUPPE, False, MITGLIEDER, MITGLIEDER), (GRUPPE.upper(), None, MITGLIEDER, MITGLIEDER),
+    (GRUPPE, True, MITGLIEDER, [GRUPPE]),                          # nimmt auch Post von außen an
+    (GRUPPE, False, [], [GRUPPE]), ("max@firma.example", False, MITGLIEDER, ["max@firma.example"])])
+def test_an_die_eigene_gruppe_geht_die_mail_an_die_mitglieder(monkeypatch, umgebung, an, extern, mitglieder, erwartet):
+    werte = {"NOTIFICATION_DG_EMAIL": GRUPPE, "NOTIFICATION_DG_ACCEPT_EXTERNAL": extern, "NOTIFICATION_RECIPIENTS": mitglieder}
+    echt = settings_store.get
+    monkeypatch.setattr(settings_store, "get", lambda k, *a: werte[k] if k in werte else echt(k, *a))
+    _route(monkeypatch, "smtp", domain_routing.EXO)
+    assert notification._graph_send(an, "Bericht", "<p>x</p>", sender="gw@firma.example")
+    (_, empfaenger, roh), = umgebung
+    assert empfaenger == erwartet
+    assert message_from_bytes(roh, policy=policy.default)["To"].lower() == an.lower(), "im Kopf steht weiter die Gruppe"

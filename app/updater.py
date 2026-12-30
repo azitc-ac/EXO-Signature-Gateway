@@ -112,6 +112,10 @@ class _GatewayUpdater(Updater):
                 return ersatz
         return _verstaendlich(ergebnis)
 
+    def _repo_datei(self, pfad: str, ref: str = "main") -> str:
+        """Der Kanal Beta heißt intern „main“, seine Stände liegen auf dem Zweig beta (siehe stand-auschecken.sh)."""
+        return super()._repo_datei(pfad, ref="beta" if ref == "main" else ref)
+
     def _github(self, channel: str, current_version: str) -> dict:
         if channel == "main" and not selbst_bauen():
             try:
@@ -121,7 +125,7 @@ class _GatewayUpdater(Updater):
                 werte = dict(z.split(" ", 1) for z in liste.splitlines() if " " in z)
                 if re.fullmatch(r"\d+(\.\d+)+(-beta\.\d+)?", werte.get("version", "")) and re.fullmatch(r"[0-9a-f]{40}", werte.get("commit", "")):
                     return self._result(channel, current_version, werte["version"], ref=werte["commit"])
-            except Exception as exc:                            # noqa: BLE001 — dann wie bisher die Spitze von main
+            except Exception as exc:                            # noqa: BLE001 — dann die Spitze des Zweigs
                 logging.getLogger(__name__).info("Geprüfter Beta-Stand nicht lesbar: %s", exc)
         ergebnis = super().check_update(channel, current_version)
         if "rate limit" in str(ergebnis.get("error", "")).lower():

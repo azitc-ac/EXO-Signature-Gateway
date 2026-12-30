@@ -18,7 +18,7 @@
 #       legt docker-compose.yml und COMPOSE-DIGEST ab: Zeilen „version“, „compose“ (Hash der Datei) und je früher
 #       ausgelieferter Fassung „bekannt“ (tools/compose-hashen.txt); signieren-compose <ordner> signiert,
 #       pruefen-compose <ordner> <pem> <version> prüft Signatur, Fassung und Hash der Datei.
-# Aufgerufen von .github/workflows/archiv.yml, abbild.yml und nightly.yml.
+# Aufgerufen von .github/workflows/archiv.yml und abbild.yml.
 set -eu
 
 # X.Y.Z oder X.Y.Z-beta.N (Stände von main nach einer Stable)

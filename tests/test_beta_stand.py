@@ -1,4 +1,4 @@
-"""Kanal Beta: Der Update-Dienst holt den jüngsten GEPRÜFTEN Stand, nicht die Spitze von main. Echtes git, echte Signatur."""
+"""Kanal Beta: Der Update-Dienst holt den jüngsten GEPRÜFTEN Stand, nicht die Spitze des Zweigs. Echtes git, echte Signatur."""
 import os
 import shutil
 import subprocess
@@ -13,7 +13,7 @@ pytestmark = pytest.mark.skipif(not all(shutil.which(p) for p in ("openssl", "gi
 
 @pytest.fixture
 def beta(tmp_path):
-    """Server mit 1.0.0, 1.1.0, 1.2.0 auf main; Installation auf 1.0.0. `freigeben(n)`: Prüfungen von 1.n.0 bestanden."""
+    """Server mit 1.0.0, 1.1.0, 1.2.0 auf beta; Installation auf 1.0.0. `freigeben(n)`: Prüfungen von 1.n.0 bestanden."""
     server, ordner, liste = (tmp_path / n for n in ("server", "gateway", "beta-abbild"))
     (server / "tools").mkdir(parents=True)
     liste.mkdir()
@@ -25,7 +25,7 @@ def beta(tmp_path):
 
     def git(*a, in_=server):
         return subprocess.run(["git", "-C", str(in_), *a], env=umg, check=True, capture_output=True, text=True).stdout.strip()
-    git("init", "-q", "-b", "main")
+    git("init", "-q", "-b", "beta")
     for n in ("stand-auschecken.sh", "tools/abbild_holen.sh"):
         shutil.copy(REPO / n, server / n)
     commits = []
@@ -53,7 +53,7 @@ def beta(tmp_path):
     return b
 
 
-def test_die_spitze_von_main_wartet_auf_ihre_pruefungen(beta):
+def test_die_spitze_von_beta_wartet_auf_ihre_pruefungen(beta):
     beta.freigeben(1)
     r = beta.holen()
     assert r.returncode == 0 and beta.kopf() == beta.commits[1] and "Beta v1.1.0" in r.stdout
@@ -68,7 +68,7 @@ def test_nie_zurueck_wenn_der_host_schon_weiter_ist(beta):
 
 
 def test_von_einer_stable_auf_eigenem_zweig(beta):
-    """Die Korrektur einer Stable liegt nicht auf main; Beta führt trotzdem auf den geprüften Stand."""
+    """Die Korrektur einer Stable liegt nicht auf beta; Beta führt trotzdem auf den geprüften Stand."""
     beta.git("checkout", "-q", "-b", "stable-1.0", in_=beta.ordner)
     (beta.ordner / "VERSION").write_text("1.0.1\n")
     beta.git("commit", "-qam", "Korrektur", in_=beta.ordner)
@@ -98,7 +98,7 @@ def test_untergeschobene_liste_lenkt_nicht_um(beta, wie):
     else:
         beta.freigeben(1, commit="d" * 40)
     r = beta.holen()
-    assert r.returncode == 0 and beta.kopf() == beta.commits[2] and "Spitze von main" in r.stdout
+    assert r.returncode == 0 and beta.kopf() == beta.commits[2] and ("der neueste Stand" if wie == "signatur" else "gilt dessen Spitze") in r.stdout
 
 
 def test_beta_liste_ohne_commit_entsteht_nicht(tmp_path):
@@ -186,3 +186,25 @@ def test_dienst_laedt_dann_kein_abbild(tmp_path, selbst, erwartet):
     rufe = (tmp_path / "rufe").read_text().split()
     assert [w for w in rufe if w in ("holen", "--build", "--no-build")] == erwartet
     assert updater.weg(r.stdout) == ("Auf dem Host selbst gebaut, wie eingestellt." if selbst == "ja" else "Fertiges Abbild geladen.")
+
+
+# ── Eigener Zweig: Auf main bleibt eine Fassung für Gateways bis 1.17 liegen ──
+
+def test_was_auf_main_liegt_geht_den_kanal_beta_nichts_an(beta, tmp_path):
+    """Auch bei einem Klon, der nur main kennt, und auch ohne lesbare Liste."""
+    beta.git("branch", "main", beta.commits[0])
+    nur_main = tmp_path / "nur-main"
+    subprocess.run(["git", "clone", "-q", "--single-branch", "-b", "main", f"file://{beta.server}", str(nur_main)], check=True, capture_output=True)
+    r = subprocess.run(["bash", str(nur_main / "stand-auschecken.sh"), "main"], capture_output=True, text=True, timeout=60,
+                       env={**os.environ, "ABBILD_BASIS": f"file://{tmp_path}"})
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert beta.git("rev-parse", "HEAD", in_=nur_main) == beta.commits[2]
+
+
+@pytest.mark.parametrize("ref, zweig", [("main", "beta"), ("v1.19.0", "v1.19.0"), ("a" * 40, "a" * 40)])
+def test_auch_die_suche_liest_den_zweig_beta(monkeypatch, ref, zweig):
+    import updater
+    adressen = []
+    monkeypatch.setattr(updater._updater, "_get", lambda url, **k: adressen.append(url) or "")
+    updater._updater._repo_datei("VERSION", ref=ref)
+    assert adressen[0].endswith(f"?ref={zweig}")

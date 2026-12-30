@@ -23,7 +23,7 @@ MEHR_DAZU_MIN = 82      # Links zur Langfassung in docs/hintergruende.md
 # Altbestand: Hinweise über dem Maß je Datei. Der Stand darf nur sinken (wie tools/kopien_stand.json);
 # eine Datei, die nicht darin steht, darf keinen einzigen haben.
 STAND = WURZEL / "tools" / "hinweise_stand.json"
-DOKU_BASIS = "https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/"
+DOKU_BASIS = "https://github.com/azitc-ac/EXO-Signature-Gateway/blob/HEAD/"
 
 _HINWEIS = re.compile(
     r'<(div|p|span|small)\b[^>]*class="[^"]*\b(?:alert|hint)\b[^"]*"[^>]*>(.*?)</\1>', re.S)

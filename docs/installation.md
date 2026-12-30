@@ -85,7 +85,7 @@ bash stand-auschecken.sh release
 
 `stand-auschecken.sh release` wechselt auf das jüngste Stabil-Release (Kanal
 *Stabil*, die Vorgabe neuer Installationen). Ohne diese Zeile bleibt der Klon auf
-dem Entwicklungsstand `main`, den kein Release freigegeben hat. Die Azure-Vorlage
+dem Entwicklungsstand, den kein Release freigegeben hat. Die Azure-Vorlage
 ruft dasselbe Skript auf.
 
 ### 2. Starten
@@ -115,7 +115,7 @@ Digest steht in `IMAGE-DIGESTS`, signiert mit demselben Schlüssel wie das Downl
 bash tools/abbild_holen.sh "$(cat VERSION)" && docker compose up -d --no-build || docker compose up -d --build
 ```
 
-Für den Beta-Stand (`main`) hängst du `beta` an: `bash tools/abbild_holen.sh "$(cat VERSION)" beta`.
+Für den Beta-Stand hängst du `beta` an: `bash tools/abbild_holen.sh "$(cat VERSION)" beta`.
 
 Fehlt das Abbild (kein Netz, Signatur ungültig, andere Version), baut der zweite Teil lokal. Der
 Update-Dienst geht genauso vor.

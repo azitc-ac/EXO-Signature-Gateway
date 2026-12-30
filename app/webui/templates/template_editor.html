@@ -241,7 +241,7 @@
 {% if outlook_zu_gross %}
 <div class="alert warn" id="outlook-zu-gross">
       Diese Signatur ist für Outlooks Signaturbereich zu groß: rund
-  {{ "{:,}".format(outlook_zu_gross).replace(",", ".") }} Zeichen, erlaubt sind höchstens 30.000. Eingebettete Bilder zählen dabei nicht mit. Das Add-in fügt sie nicht ein{% if gateway_signiert %}; das Gateway hängt sie beim Versand an{% else %}, und das Gateway hängt sie nicht an (Quelle der Bausteine: Add-in){% endif %}. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#signatur-zu-groß-für-outlook" target="_blank" rel="noopener">Mehr dazu</a>
+  {{ "{:,}".format(outlook_zu_gross).replace(",", ".") }} Zeichen, erlaubt sind höchstens 30.000. Eingebettete Bilder zählen dabei nicht mit. Das Add-in fügt sie nicht ein{% if gateway_signiert %}; das Gateway hängt sie beim Versand an{% else %}, und das Gateway hängt sie nicht an (Quelle der Bausteine: Add-in){% endif %}. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/HEAD/docs/hintergruende.md#signatur-zu-groß-für-outlook" target="_blank" rel="noopener">Mehr dazu</a>
     </div>
 {% endif %}
 {% if outlook_bilder and outlook_bilder|sum > 150 * 1024 %}
@@ -273,7 +273,7 @@
     {% if not usermail_key %}
     <p class="hint" id="baukasten-variablen-hilfe" style="margin:0 0 10px;font-size:12px">
       Angaben zur Person kommen aus Microsoft Entra. <a href="/settings/signature#variablen-uebersicht">Alle Variablen</a> ·
-      <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#signatur-variablen" target="_blank" rel="noopener">Mehr dazu</a></p>
+      <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/HEAD/docs/hintergruende.md#signatur-variablen" target="_blank" rel="noopener">Mehr dazu</a></p>
     {% endif %}
 
     <!-- Global Settings -->
@@ -521,7 +521,7 @@
 
   {% if not usermail_key %}
   <div class="hint" style="margin-top:16px">
-      <strong>Vier Namensräume:</strong> <code>user</code> (Angaben des Postfachs) und <code>bearbeiter</code> (Angaben des Bearbeiters) mit denselben Feldern, eigene Variablen als <code>custom_u</code> und <code>custom_b</code>. Ein Vorschlag aus der Liste setzt <code>{{ "{{ }}" }}</code> selbst. Alle Variablen: <a href="/settings/signature#eigene-variablen">Einstellungen → Signaturen</a>. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#signatur-variablen" target="_blank" rel="noopener">Mehr dazu</a>
+      <strong>Vier Namensräume:</strong> <code>user</code> (Angaben des Postfachs) und <code>bearbeiter</code> (Angaben des Bearbeiters) mit denselben Feldern, eigene Variablen als <code>custom_u</code> und <code>custom_b</code>. Ein Vorschlag aus der Liste setzt <code>{{ "{{ }}" }}</code> selbst. Alle Variablen: <a href="/settings/signature#eigene-variablen">Einstellungen → Signaturen</a>. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/HEAD/docs/hintergruende.md#signatur-variablen" target="_blank" rel="noopener">Mehr dazu</a>
     </div>
   {% endif %}
 </div>
