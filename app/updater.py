@@ -110,7 +110,7 @@ class _GatewayUpdater(Updater):
             ersatz = self._download_seite(channel, current_version)
             if ersatz.get("ok"):
                 return ersatz
-        return ergebnis
+        return _verstaendlich(ergebnis)
 
     def _github(self, channel: str, current_version: str) -> dict:
         if channel == "main" and not selbst_bauen():
@@ -168,6 +168,26 @@ def dienst_fehlt() -> str:
     return ("Startet eine neue Fassung nicht, nimmt er sie nicht zurück." if stufe() < 3
             else "Er kann den Host noch nicht neu starten." if stufe() < 4
             else "Er holt Updates nur von GitHub, nicht von der Webseite.")
+
+
+def _verstaendlich(ergebnis: dict) -> dict:
+    """Statt „[Errno 111] Connection refused“ sagen, was zu tun ist. Der genaue Grund steht im Protokoll."""
+    fehler = str(ergebnis.get("error") or "")
+    if ergebnis.get("ok") or not fehler:
+        return ergebnis
+    logging.getLogger(__name__).warning("Suche nach Updates gescheitert: %s", fehler)
+    if fehler.startswith("GitHub nicht erreichbar"):
+        if quelle() == "auto":
+            text = ("Weder GitHub noch die Webseite exogateway.zarenko.net ist erreichbar. Prüfe, ob der Server ins Internet kommt "
+                    "und die Firewall beide auf Port 443 zulässt. Dein Gateway läuft unverändert weiter.")
+        else:
+            text = ("GitHub ist nicht erreichbar. Prüfe die Firewall (github.com und api.github.com, Port 443) oder stell die Quelle "
+                    "in den erweiterten Einstellungen auf „Automatisch“, dann hilft die Webseite aus. Dein Gateway läuft unverändert weiter.")
+    elif re.match(r"GitHub: HTTP (403|429)\b", fehler):
+        text = "GitHub nimmt von dieser Adresse gerade keine Anfragen mehr an. Versuch es in einer Stunde noch einmal."
+    else:
+        return ergebnis
+    return {**ergebnis, "error": text}
 
 
 RESTART_TRIGGER = _updater.restart_trigger

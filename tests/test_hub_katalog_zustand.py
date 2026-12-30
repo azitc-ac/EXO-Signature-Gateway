@@ -103,3 +103,51 @@ def test_erfolg_loescht_die_alte_stoerung(monkeypatch):
     asyncio.run(hub_catalog.refresh(force=True))
 
     assert hub_catalog.zustand()["fehler"] is None
+
+
+# ── Im Leerlauf selten, vor einer Bestellung frisch ──────────────────────────
+
+def _abrufe(monkeypatch, antwort):
+    _hub(monkeypatch, antwort=antwort)
+    n = []
+    echt = hub_catalog.refresh
+
+    async def zaehlen(force=False):
+        n.append(1)
+        return await echt(force)
+    monkeypatch.setattr(hub_catalog, "refresh", zaehlen)
+    return n
+
+
+GUT = {"ok": True, "providers": [{"id": "x"}]}
+
+
+def test_im_leerlauf_fragt_der_takt_alle_sechs_stunden(monkeypatch):
+    import hub_orders
+    import scheduler
+    monkeypatch.setattr(hub_orders, "stornos_offen", lambda: [])
+    monkeypatch.setattr(hub_orders, "list_pending", lambda: [])
+    n, uhr = _abrufe(monkeypatch, GUT), [1_000_000.0]
+    monkeypatch.setattr(hub_catalog.time, "monotonic", lambda: uhr[0])
+    for _ in range(24 * 4):                                                 # ein Tag im Takt von 15 Minuten
+        scheduler._poll_hub_orders()
+        uhr[0] += 900
+    assert len(n) == 4
+
+
+def test_nach_einem_fehlschlag_versucht_es_der_naechste_takt(monkeypatch):
+    _hub(monkeypatch, antwort=GUT)
+    assert hub_catalog.im_hintergrund_faellig(), "nach dem Start ist nichts geladen"
+    asyncio.run(hub_catalog.refresh())
+    assert not hub_catalog.im_hintergrund_faellig()
+    _hub(monkeypatch, antwort={"ok": False, "error": "weg"})
+    asyncio.run(hub_catalog.refresh(force=True))
+    assert hub_catalog.im_hintergrund_faellig()
+
+
+def test_der_tageslauf_holt_den_katalog_vor_der_erneuerung():
+    import inspect
+
+    import scheduler
+    quelle = inspect.getsource(scheduler._run_daily)
+    assert 0 < quelle.index("_katalog_vor_der_erneuerung()") < quelle.index("_check_smime_lifecycle()")

@@ -14,9 +14,9 @@ from test_addin_verfassen import _Req, _token, umgebung  # noqa: F401  (Fixture 
 
 
 class _Anfrage(_Req):
-    def __init__(self, auth=None, empfaenger=""):
+    def __init__(self, auth=None, empfaenger="", **mehr):
         super().__init__(auth)
-        self.query_params = {"empfaenger": empfaenger}
+        self.query_params = {"empfaenger": empfaenger, **mehr}
 
 
 @pytest.fixture
@@ -34,8 +34,8 @@ def zert(umgebung, monkeypatch):                        # noqa: F811
     return umgebung
 
 
-def _abruf(auth, empfaenger):
-    r = asyncio.run(av.verfassen_zertifikate(_Anfrage(auth, empfaenger)))
+def _abruf(auth, empfaenger, **mehr):
+    r = asyncio.run(av.verfassen_zertifikate(_Anfrage(auth, empfaenger, **mehr)))
     return r.status_code, json.loads(r.body)
 
 
@@ -56,6 +56,15 @@ def test_antwort_enthaelt_nur_zustaende_keine_zertifikatsdetails(zert):
     assert set(d) == {"status", "portal", "trigger"}
     assert set(d["status"].values()) <= set(az.ZUSTAENDE)
     assert "BEGIN" not in json.dumps(d) and "serial" not in json.dumps(d).lower()
+
+
+def test_regel_zaehlt_fuer_den_absender_der_mail_nicht_fuer_den_angemeldeten(zert):
+    zert["SMIME_AUTO_RULES"] = [{"action": "encrypt", "sender": "erika@firma-test.example", "recipient": "@x.example", "mode": "and"}]
+    auth = "Bearer " + _token()
+    assert _abruf(auth, "da@x.example", von="erika@firma-test.example")[1]["regel"] is True
+    assert _abruf(auth, "da@y.example", von="erika@firma-test.example")[1]["regel"] is False
+    assert _abruf(auth, "da@x.example", von="vertrieb@firma-test.example")[1]["regel"] is False, "geteiltes Postfach"
+    assert "regel" not in _abruf(auth, "da@x.example")[1], "Absender unbekannt: keine Zusage"
 
 
 def test_ohne_smime_am_postfach_bleibt_status_leer(zert):

@@ -52,14 +52,22 @@ def zustand(adresse: str, jetzt: datetime | None = None) -> str:
     return smime_store.zertifikat_zustand(adresse, jetzt)
 
 
-def pruefen(absender: str, empfaenger: list[str], jetzt: float | None = None) -> dict:
-    """{status: {adresse: zustand}, portal: bool, trigger: str} — `status` leer, wenn S/MIME für das
-    Postfach des Absenders aus ist. Wirft `ZuViele` bei Überschreitung der Mengenbegrenzung."""
+def pruefen(absender: str, empfaenger: list[str], jetzt: float | None = None, von: str | None = None) -> dict:
+    """{status: {adresse: zustand}, portal: bool, trigger: str, regel: bool} — `status` leer, wenn S/MIME für das
+    Postfach des Absenders aus ist. Wirft `ZuViele` bei Überschreitung der Mengenbegrenzung.
+
+    `regel`: Eine S/MIME-Regel verschlüsselt diese Mail ohnehin. Regeln hängen am Absender der Mail, und der ist in einem
+    geteilten Postfach nicht der Angemeldete. Deshalb steht der Schlüssel nur in der Antwort, wenn das Add-in ihn nennt
+    (`von`): Lieber keine Aussage als die falsche Zusage „wird verschlüsselt“."""
     adressen = list(dict.fromkeys(a.strip().lower() for a in empfaenger if a and "@" in a))
     _drosseln(absender, len(adressen), time.monotonic() if jetzt is None else jetzt)
     cfg = mailbox_match.match_sender(settings_store.get("MAILBOX_CONFIG") or {}, absender)
     if not cfg.get("smime"):
         return {"status": {}, "portal": False, "trigger": ""}
-    return {"status": {a: zustand(a) for a in adressen},
-            "portal": bool(settings_store.get("SECURE_PORTAL_ENABLED")),
-            "trigger": (settings_store.get("ENC_TRIGGER") or "#enc").lower()}
+    antwort = {"status": {a: zustand(a) for a in adressen},
+               "portal": bool(settings_store.get("SECURE_PORTAL_ENABLED")),
+               "trigger": (settings_store.get("ENC_TRIGGER") or "#enc").lower()}
+    if von and "@" in von:
+        import handler
+        antwort["regel"] = handler._eval_smime_rules(von.strip().lower(), adressen)["encrypt"]
+    return antwort

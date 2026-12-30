@@ -425,7 +425,7 @@ async def verfassen_zertifikate(request: Request):
     roh = request.query_params.get("empfaenger") or ""
     adressen = [e.strip().lower() for e in roh.split(",") if "@" in e and len(e.strip()) <= 254]
     try:
-        return JSONResponse(addin_zertifikate.pruefen(email, adressen), headers=_CORS)
+        return JSONResponse(addin_zertifikate.pruefen(email, adressen, von=(request.query_params.get("von") or "")[:254]), headers=_CORS)
     except addin_zertifikate.ZuViele as exc:
         return JSONResponse({"detail": "Zu viele Adressen" if exc.je_aufruf else "Zu viele Anfragen"},
                             status_code=413 if exc.je_aufruf else 429, headers=_CORS)

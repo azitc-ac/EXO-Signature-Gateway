@@ -171,6 +171,7 @@ var ExoAnmeldung = (function () {
   // externer Empfänger eingetragen ist. `betreff` entscheidet, ob der Auslöser (z. B. #enc) schon steht.
   // Mit `knopf` (Senden-Add-in mit dem Knopf „Verschlüsseln“) nennt der Text den Knopf statt des Auslösers im Betreff;
   // `knopf.gewaehlt` ist wahr, wenn der Nutzer „Verschlüsseln“ schon gewählt hat.
+  // `d.regel`: Eine Regel im Gateway verschlüsselt diese Mail ohnehin; dann zählt die Wahl des Nutzers nicht.
   function zertifikatText(d, betreff, knopf) {
     if (!d) return null;
     var status = d.status || {};
@@ -180,7 +181,11 @@ var ExoAnmeldung = (function () {
     var verlangt = knopf ? !!knopf.gewaehlt
                          : !!d.trigger && String(betreff || '').toLowerCase().indexOf(d.trigger) >= 0;
     var text = 'Alle Empf\u00e4nger haben ein Zertifikat';
-    if (ohne.length) {
+    if (d.regel) {
+      if (ohne.length) text = 'Zertifikat: ' + ohne.length + ' von ' + alle.length + ' Empf\u00e4ngern ohne';
+      text += ' \u2013 Regel deiner IT: ' + (!ohne.length ? 'Die Mail wird verschl\u00fcsselt'
+        : d.portal ? 'Die Mail geht \u00fcber das E-Mail-Portal' : 'Unverschl\u00fcsselt wird sie nicht zugestellt');
+    } else if (ohne.length) {
       text = 'Zertifikat: ' + ohne.length + ' von ' + alle.length + ' Empf\u00e4ngern ohne';
       if (d.portal) {
         text += verlangt ? ' \u2013 die Mail geht \u00fcber das E-Mail-Portal'
@@ -210,9 +215,10 @@ var ExoAnmeldung = (function () {
   // von `weg` (ExoAnmeldung.erstelle). → Antwort des Gateways oder null (kein Erfolg); scheitert die
   // Anmeldung, wird abgelehnt — der Aufrufer entscheidet, ob das still bleibt.
   function zertifikateAbruf(url, weg, empfaenger) {
-    return weg.anmeldung().then(function (a) {
-      return fetch(url + '?empfaenger=' + encodeURIComponent(empfaenger.split(',').slice(0, 20).join(',')),
-                   { headers: weg.kopf(a) });
+    var item = Office.context.mailbox.item || {};
+    return Promise.all([weg.anmeldung(), vonHolen(item)]).then(function (w) {
+      return fetch(url + '?empfaenger=' + encodeURIComponent(empfaenger.split(',').slice(0, 20).join(','))
+                   + (w[1] ? '&von=' + encodeURIComponent(w[1]) : ''), { headers: weg.kopf(w[0]) });
     }).then(function (r) { return r && r.ok ? r.json() : null; });
   }
 

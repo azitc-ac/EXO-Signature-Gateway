@@ -16,6 +16,9 @@ process.stdout.write(JSON.stringify({
   verfassen_verlangt: ExoAnmeldung.zertifikatText(d, 'Angebot #enc').text,
   knopf: ExoAnmeldung.zertifikatText(d, 'Angebot', { gewaehlt: false }).text,
   knopf_gewaehlt: ExoAnmeldung.zertifikatText(d, 'Angebot', { gewaehlt: true }).text,
+  regel_portal: ExoAnmeldung.zertifikatText(Object.assign({ regel: true }, d), 'Angebot', { gewaehlt: false }).text,
+  regel_alle_da: ExoAnmeldung.zertifikatText({ status: { 'a@x.example': 'da' }, portal: true, trigger: '#enc', regel: true }, '').text,
+  regel_ohne_portal: ExoAnmeldung.zertifikatText({ status: d.status, portal: false, trigger: '#enc', regel: true }, '').text,
   knopf_ohne_portal: ExoAnmeldung.zertifikatText({ status: d.status, portal: false, trigger: '#enc' }, '', { gewaehlt: false }).text,
 }));
 """
@@ -48,3 +51,11 @@ def test_verfassen_behaelt_den_ausloeser():
     p = _text()
     assert p["verfassen"].endswith("mit #enc geht die Mail über das E-Mail-Portal")
     assert p["verfassen_verlangt"].endswith("– die Mail geht über das E-Mail-Portal")
+
+
+def test_regel_im_gateway_steht_in_der_leiste():
+    t = _text()
+    assert t["regel_portal"] == "Zertifikat: 1 von 1 Empfängern ohne – Regel deiner IT: Die Mail geht über das E-Mail-Portal"
+    assert t["regel_alle_da"] == "Alle Empfänger haben ein Zertifikat – Regel deiner IT: Die Mail wird verschlüsselt"
+    assert t["regel_ohne_portal"].endswith("Regel deiner IT: Unverschlüsselt wird sie nicht zugestellt")
+    assert max(len(v) for v in t.values()) <= 110, "Outlook kürzt die Leiste bei 150 Zeichen, davor steht noch die Art des Sendens"

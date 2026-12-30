@@ -668,6 +668,18 @@ def _aufraeumen_taeglich() -> None:
         log.warning("scheduler: Änderungsprotokoll nicht aufgeräumt: %s", exc)
 
 
+def _katalog_vor_der_erneuerung() -> None:
+    """Der Tageslauf bestellt von selbst: Ob ein Anbieter gerade bereit ist, soll er nicht aus einem Stunden alten Katalog wissen."""
+    try:
+        import asyncio
+        import hub_catalog
+        import hub_client
+        if hub_client.cert_is_registered():
+            asyncio.run(hub_catalog.refresh())
+    except Exception as exc:                                  # noqa: BLE001
+        log.warning("Anbieterkatalog vor der Erneuerung nicht auffrischbar: %s", exc)
+
+
 def _run_daily() -> None:
     # Vor dem TLS-Zertifikat: Dessen Erneuerung über Azure DNS braucht die DNS-App mit
     # gültigem Zertifikat (azure_dns_app.taeglich arbeitet höchstens einmal je Tag).
@@ -685,6 +697,7 @@ def _run_daily() -> None:
         _wurzelspeicher_auffrischen()
         _crl_vorwaermen()
         return
+    _katalog_vor_der_erneuerung()
     _check_smime_lifecycle()
     _check_license_expiry()
     import eingang_connector
@@ -798,7 +811,8 @@ def _poll_hub_orders() -> None:
         import hub_client
         import hub_orders
         if hub_client.cert_is_registered():
-            asyncio.run(hub_catalog.refresh())
+            if hub_catalog.im_hintergrund_faellig():
+                asyncio.run(hub_catalog.refresh())
             # Stornos, die beim Abbrechen den Hub nicht erreichten (hub_orders.abbrechen)
             if hub_orders.stornos_offen():
                 s = asyncio.run(hub_orders.stornos_nachholen())

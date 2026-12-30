@@ -5,6 +5,14 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.20.0-beta.2 — 2026-12-30 — Add-in nennt die Verschlüsselungsregel, Suche nach Updates sagt, was zu tun ist
+
+- **Add-ins in Outlook:** Verschlüsselt eine S/MIME-Regel im Gateway die Mail ohnehin, steht das jetzt in der Hinweisleiste, zum Beispiel „Regel deiner IT: Die Mail geht über das E-Mail-Portal“. Bisher las es sich, als müsste der Mitarbeiter erst „Verschlüsseln“ wählen. In einem geteilten Postfach zählt der Absender der Mail.
+- **Weniger Anfragen an den Hub:** Ist dein Gateway mit dem Hub verbunden, fragt es Anbieter und Preise im Leerlauf nur noch alle 6 Stunden ab, bisher alle 15 Minuten. Beim Öffnen einer Seite mit Preisen und vor jeder automatischen Erneuerung holt es sie weiter frisch.
+- **Auf Updates prüfen:** Ist die Quelle nicht erreichbar, steht dort, welche Adressen die Firewall zulassen muss und dass das Gateway weiterläuft. Bisher erschien ein technischer Text wie „[Errno 111] Connection refused“. Er steht jetzt im Protokoll.
+
+**Zu tun:** Nichts. Die Add-ins musst du dafür nicht neu hochladen.
+
 ## v1.20.0-beta.1 — 2026-12-30 — Eigene Frist für das Mailprotokoll, Protokolle füllen die Platte nicht mehr, CASTLE wiederholt auch die erste Bestellung
 
 - **Einstellungen → Betrieb → Protokollierung:** „Mailprotokoll aufbewahren (Tage)“ ist jetzt ein eigenes Feld, ab Werk 90 Tage. Es gilt für die einzelnen Mails unter *Protokolle → Mails* und für die Kopfdaten beendeter Portal-Nachrichten. Bisher galt dafür die Log-Aufbewahrung, ab Werk 30 Tage. Hast du diese selbst geändert, gilt dein Wert weiter für beides.

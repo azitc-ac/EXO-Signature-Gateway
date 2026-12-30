@@ -14,6 +14,9 @@ import time
 log = logging.getLogger(__name__)
 
 _TTL = 600  # Sekunden — Katalog gilt als frisch
+# So lange genügt der Stand im Hintergrund. Seiten mit Preisen, Sammelbestellung und automatische Erneuerung holen vorher selbst einen
+# frischen (refresh()); jede Anfrage im Leerlauf nennt dem Hub Kennung und Adresse des Gateways, ohne dass sie jemand braucht.
+HINTERGRUND_S = 6 * 3600
 _cache: dict = {"ts": 0.0, "providers": [], "currency": "EUR", "vat_percent": 19}
 
 # Was beim letzten Abruf geschah — für die Anzeige, nicht für die Logik.
@@ -51,6 +54,11 @@ async def refresh(force: bool = False) -> list[dict]:
     else:
         _fehler_merken(str(res.get("error") or "unbekannter Fehler"))
     return _cache["providers"]
+
+
+def im_hintergrund_faellig() -> bool:
+    """Nichts geladen, der letzte Abruf gescheitert oder der Stand älter als HINTERGRUND_S."""
+    return not _cache["providers"] or bool(_stand["fehler"]) or time.monotonic() - _cache["ts"] >= HINTERGRUND_S
 
 
 def _fehler_merken(grund: str) -> None:

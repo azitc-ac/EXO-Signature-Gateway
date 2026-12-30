@@ -438,3 +438,27 @@ def test_gegenprobe_push_token():
     assert tag != wf and pruefe_push_token(tag)
     verworfen = wf.replace("persist-credentials: true", "persist-credentials: false")
     assert verworfen != wf and pruefe_push_token(verworfen)
+
+
+# ── Suche nach Updates ohne Verbindung: sagen, was zu tun ist ────────────────
+
+@pytest.mark.parametrize("quelle, fehler, drin, nicht", [
+    ("auto", "GitHub nicht erreichbar: [Errno 111] Connection refused", ("exogateway.zarenko.net", "Port 443", "läuft unverändert"), "Errno"),
+    ("github", "GitHub nicht erreichbar: timed out", ("api.github.com", "„Automatisch“", "läuft unverändert"), "timed out"),
+    ("auto", "GitHub: HTTP 403 rate limit exceeded", ("in einer Stunde",), "403"),
+])
+def test_fehler_bei_der_suche_ist_verstaendlich_und_steht_genau_im_protokoll(monkeypatch, caplog, quelle, fehler, drin, nicht):
+    import updater
+    monkeypatch.setattr(updater, "quelle", lambda: quelle)
+    monkeypatch.setattr(updater._updater, "_github", lambda *a: {"ok": False, "error": fehler, "channel": "main"})
+    monkeypatch.setattr(updater._updater, "_download_seite", lambda *a: {"ok": False, "error": "x"})
+    text = updater.check_update("main", "1.19.0")["error"]
+    assert all(t in text for t in drin) and nicht not in text, text
+    assert fehler in caplog.text
+
+
+def test_andere_fehler_bei_der_suche_bleiben_wie_sie_sind(monkeypatch):
+    import updater
+    monkeypatch.setattr(updater, "quelle", lambda: "github")
+    monkeypatch.setattr(updater._updater, "_github", lambda *a: {"ok": False, "error": "GitHub: HTTP 500 Internal Server Error"})
+    assert updater.check_update("main", "1.19.0")["error"] == "GitHub: HTTP 500 Internal Server Error"
