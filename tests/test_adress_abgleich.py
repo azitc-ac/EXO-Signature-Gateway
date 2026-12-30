@@ -83,10 +83,12 @@ function Sichern { $script:T | ConvertTo-Json -Depth 6 | Set-Content $env:EXO }
 function Connect-ExchangeOnline { } ; function Disconnect-ExchangeOnline { param([switch]$Confirm, $ErrorAction) }
 function Finde($liste, $k) { $liste | Where-Object { @($_.Guid, $_.Name, $_.Alias, $_.PrimarySmtpAddress) + @($_.zusatz) -contains $k } }
 function Get-DistributionGroup { [CmdletBinding()] param($Identity) Finde $script:T.gruppen $Identity }
-function New-DistributionGroup { [CmdletBinding()] param($Name, $Alias, $Type, $MemberJoinRestriction, $MemberDepartRestriction)
-  $g = [pscustomobject]@{ Guid = "neu-$($script:T.gruppen.Count)"; Name = $Name; Alias = $Alias; PrimarySmtpAddress = "$Alias@firma.example"; zusatz = @() }
+function New-DistributionGroup { [CmdletBinding()] param($Name, $DisplayName, $Alias, $PrimarySmtpAddress, $Type, $MemberJoinRestriction, $MemberDepartRestriction)
+  $g = [pscustomobject]@{ Guid = "neu-$($script:T.gruppen.Count)"; Name = $Name; DisplayName = $DisplayName; Alias = $Alias; PrimarySmtpAddress = $(if ($PrimarySmtpAddress) { $PrimarySmtpAddress } else { "$Alias@firma.example" }); zusatz = @() }
   $script:T.gruppen = @($script:T.gruppen) + $g; Sichern; $g }
-function Set-DistributionGroup { [CmdletBinding()] param($Identity, $RequireSenderAuthenticationEnabled, $HiddenFromAddressListsEnabled) if (-not (Finde $script:T.gruppen $Identity)) { throw 'nicht gefunden' } }
+function Set-DistributionGroup { [CmdletBinding()] param($Identity, $RequireSenderAuthenticationEnabled, $HiddenFromAddressListsEnabled, $DisplayName) $g = Finde $script:T.gruppen $Identity
+  if (-not $g) { throw 'nicht gefunden' }; if ($DisplayName) { $g.DisplayName = $DisplayName; Sichern } }
+function Get-Recipient { [CmdletBinding()] param($Identity) Finde (@($script:T.gruppen) + @($script:T.postfaecher)) $Identity }
 function Get-DistributionGroupMember { [CmdletBinding()] param($Identity, $ResultSize) $script:T.mitglieder | ForEach-Object { [pscustomobject]@{ PrimarySmtpAddress = $_ } } }
 function Get-EXORecipient { [CmdletBinding()] param($Identity, $Properties) $m = Finde $script:T.postfaecher $Identity
   [pscustomobject]@{ EmailAddresses = @("SMTP:$($m.PrimarySmtpAddress)") + @($m.zusatz | ForEach-Object { "smtp:$_" }) } }
@@ -95,10 +97,10 @@ function Add-DistributionGroupMember { [CmdletBinding()] param($Identity, $Membe
   $script:T.mitglieder = @($script:T.mitglieder) + $m.PrimarySmtpAddress; Sichern }
 function Remove-DistributionGroupMember { [CmdletBinding()] param($Identity, $Member, [switch]$Confirm) $script:T.mitglieder = @($script:T.mitglieder | Where-Object { $_ -ne $Member }); Sichern }
 function Get-Mailbox { [CmdletBinding()] param($Identity) Finde $script:T.postfaecher $Identity }
-function New-Mailbox { [CmdletBinding()] param([switch]$Shared, $Name, $DisplayName, $Alias)
-  $m = [pscustomobject]@{ Guid = 'neues-postfach'; Name = $Name; Alias = $Alias; PrimarySmtpAddress = "$Alias@firma.example"; zusatz = @() }
+function New-Mailbox { [CmdletBinding()] param([switch]$Shared, $Name, $DisplayName, $Alias, $PrimarySmtpAddress)
+  $m = [pscustomobject]@{ Guid = 'neues-postfach'; Name = $Name; DisplayName = $DisplayName; Alias = $Alias; PrimarySmtpAddress = "$Alias@firma.example"; zusatz = @() }
   $script:T.postfaecher = @($script:T.postfaecher) + $m; Sichern; $m }
-function Set-Mailbox { [CmdletBinding()] param($Identity, $HiddenFromAddressListsEnabled) }
+function Set-Mailbox { [CmdletBinding()] param($Identity, $HiddenFromAddressListsEnabled, $DisplayName) if ($DisplayName) { (Finde $script:T.postfaecher $Identity).DisplayName = $DisplayName; Sichern } }
 '''
 
 
@@ -152,7 +154,8 @@ def test_speichern_nach_umbenennung_legt_keine_zweite_gruppe_an(werte, exchange,
 def test_erste_anlage_der_gruppe(werte, exchange):
     lesen = exchange(postfaecher=[PF])
     r = setup_wizard.run_notification_dg_update([NEU, "gibtsnicht@firma.example"], False)
-    assert r["ok"] and r["fehler"] == 1 and lesen()["mitglieder"] == [NEU] and lesen()["gruppen"][0]["Name"] == "Muster Gateway - Notification recipients"
+    assert r["ok"] and r["fehler"] == 1 and lesen()["mitglieder"] == [NEU] and lesen()["gruppen"][0]["Name"] == "Muster Gateway - Admins"
+    assert r["email"] == "admin.exogw@firma.example"
 
 
 def test_benachrichtigungspostfach_umbenannt_wird_wiedergefunden(werte, exchange):
@@ -166,4 +169,37 @@ def test_bewusst_gewaehltes_anderes_postfach_ist_nicht_gemeint(werte, exchange):
     werte["NOTIFICATION_MAILBOX"] = "max@firma.example"
     lesen = exchange(postfaecher=[{**PF, "PrimarySmtpAddress": "max@firma.example", "zusatz": []}])
     r = setup_wizard.run_create_notification_mailbox()
-    assert r["email"] == "MusterGateway-Notification@firma.example" and len(lesen()["postfaecher"]) == 2
+    assert r["email"] == "noreply.exogw@firma.example" and len(lesen()["postfaecher"]) == 2
+
+
+# ── Name und Adresse beim Anlegen (meldeadressen) ──
+
+BESETZT = {"Guid": "g-9", "Name": "Anderes Gateway - Admins", "DisplayName": "Anderes Gateway - Admins", "Alias": "admin.exogw",
+           "PrimarySmtpAddress": "admin.exogw@firma.example", "zusatz": []}
+
+
+def test_belegte_adresse_legt_nichts_an(werte, exchange):
+    lesen = exchange(gruppen=[BESETZT], postfaecher=[PF])
+    r = setup_wizard.run_notification_dg_update([NEU], True)
+    assert not r["ok"] and "admin.exogw" in r["output"] and "Anderes Gateway - Admins" in r["output"], r
+    assert lesen()["gruppen"] == [BESETZT] and lesen()["mitglieder"] == []
+    r = setup_wizard.run_notification_dg_update([NEU], True, "Signaturen Müller - Admins", "admin2.exogw@firma.at")
+    neu = lesen()["gruppen"][1]
+    assert r["ok"] and r["email"] == "admin2.exogw@firma.at"
+    assert neu["DisplayName"] == "Signaturen Müller - Admins" and neu["Name"] == "Signaturen Mueller - Admins"
+
+
+def test_belegte_adresse_gilt_auch_fuer_das_postfach(werte, exchange):
+    lesen = exchange(postfaecher=[{**PF, "Alias": "noreply.exogw", "DisplayName": "Fremd"}])
+    r = setup_wizard.run_create_notification_mailbox()
+    assert not r["ok"] and "Fremd" in r["output"] and len(lesen()["postfaecher"]) == 1
+
+
+def test_neuer_gateway_name_aendert_nur_vorgeschlagene_anzeigenamen(werte, exchange):
+    werte.update({aa.KENNUNGEN: {"gruppe": "g-9", "eigenes_postfach": "p-1"}, "GATEWAY_NAME": "Firma O'Brien"})
+    lesen = exchange(gruppen=[{**BESETZT, "DisplayName": "Muster Gateway - Admins"}], postfaecher=[{**PF, "DisplayName": "Unsere IT"}])
+    r = setup_wizard.run_benachrichtigung_anzeigenamen("Muster Gateway")
+    assert r["ok"] and r["geaendert"] == 1, r
+    d = lesen()
+    assert d["gruppen"][0]["DisplayName"] == "Firma O'Brien - Admins" and d["postfaecher"][0]["DisplayName"] == "Unsere IT"
+    assert d["gruppen"][0]["PrimarySmtpAddress"] == "admin.exogw@firma.example"

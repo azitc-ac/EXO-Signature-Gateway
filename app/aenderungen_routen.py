@@ -167,6 +167,7 @@ ROUTEN: dict[str, R | str] = {
     "POST /api/setup/remote-domain-castle": R(EXO, "Remotedomäne für CASTLE angelegt"),
     "DELETE /api/setup/remote-domain-castle": R(EXO, "Remotedomäne für CASTLE entfernt"),
     "POST /api/setup/notification-dg": R(EXO, "Verteiler für Benachrichtigungen angelegt oder geändert"),
+    "POST /api/setup/benachrichtigung-anzeigenamen": R(EXO, "Anzeigenamen von Admin-Verteiler und Absenderpostfach geändert"),
     "POST /api/settings/notification-mailbox/create-shared": R(EXO, "Postfach für Benachrichtigungen angelegt"),
     "POST /api/setup/imap-access": R(EXO, "IMAP-Zugriff auf Postfächer erteilt"),
     "POST /api/setup/app-bereich": R(EXO, "Zugriff der Gateway-App auf Postfächer geändert", ("an",)),

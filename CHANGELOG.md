@@ -5,6 +5,14 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.20.0-beta.4 — 2026-12-30 — Kürzere Adressen für Benachrichtigungen, Verteilerliste offen für den Hub
+
+- **Neue Namen:** Legt das Gateway die Verteilerliste und das Absenderpostfach neu an, schlägt es kurze Adressen vor: `admin.exogw` („<Gateway-Name> - Admins“) und `noreply.exogw` („<Gateway-Name> - Mitteilungen“). Name und Adresse kannst du vorher ändern. Ist eine Adresse schon vergeben, sagt das Gateway es und legt nichts an. Vorhandene Listen und Postfächer behalten ihre Namen.
+- **Verteilerliste nimmt Mail von außen an:** Bei neuen Gateways ist der Haken von Anfang an gesetzt. So lässt sich die Liste für die Registrierung am Lizenz-Hub verwenden, und der Zugang hängt nicht an einer Person. Bei bestehenden Listen ändert sich nichts von selbst.
+- **Gateway-Name geändert:** Die Anzeigenamen von Verteilerliste und Absenderpostfach ziehen mit, wenn sie noch dem Vorschlag entsprechen. Die Adressen bleiben.
+
+**Zu tun:** Hast du schon eine Verteilerliste ohne den Haken, zeigt das Gateway eine Aufgabe. Setz unter *Einstellungen → Benachrichtigungen → Erweiterte Einstellungen* den Haken „Verteilerliste nimmt auch Mail von außerhalb des Tenants an“, oder wähl dort „So lassen“.
+
 ## v1.20.0-beta.3 — 2026-12-30 — Benachrichtigungen kommen auch im Modus SMTP an, eigener Zweig für Betas
 
 - **Benachrichtigungen im Modus SMTP:** Exchange verwarf Berichte und Warnungen an die Benachrichtigungsgruppe des Gateways, weil sie nur interne Absender annimmt. Das Gateway merkte davon nichts. Jetzt gehen sie direkt an die eingetragenen Empfänger. In den Graph-Modi war alles in Ordnung.

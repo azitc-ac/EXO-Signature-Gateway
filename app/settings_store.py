@@ -534,10 +534,11 @@ DEFAULTS: dict = {
     "NOTIFICATIONS_ENABLED": True,           # Global on/off switch for all notifications
     "NOTIFICATION_RECIPIENTS": [],           # List of mailbox emails for notifications
     "NOTIFICATION_DG_EMAIL": "",             # PrimarySmtpAddress of notification DG (auto-set)
-    "NOTIFICATION_DG_ACCEPT_EXTERNAL": False,  # DG accepts mail from outside the tenant
+    "NOTIFICATION_DG_ACCEPT_EXTERNAL": True,   # DG accepts mail from outside the tenant
                                              # (RequireSenderAuthenticationEnabled = $false).
                                              # Exchange rejects external senders by default with
                                              # 550 5.7.133 and no visible error on the sending side.
+    "NOTIFICATION_DG_EXTERN_ENTSCHIEDEN": False,  # Haken bewusst gewählt: keine Empfehlung mehr
     "NOTIFY_LOCAL_ADMIN_LOGIN": None,        # None/True = send; False = suppress local admin login notification
     "CA_MAILS_ERSETZEN": True,               # True = Mails der Zertifizierungsstelle durch EINE Erfolgsmail ersetzen (neue Installation: an; Bestand: aus, s. _migrate_v9_to_v10)
                                              # (Originale als Anhang, danach aus dem Posteingang entfernt)
@@ -841,12 +842,12 @@ def purge_obsolete() -> list:
 # new DEFAULTS key does NOT need a migration — that's handled automatically by
 # the dict-merge in init(). Migrations run once, in order, and are recorded via
 # the internal "_SCHEMA_VERSION" key so they never re-run on an already-migrated file.
-SETTINGS_SCHEMA_VERSION = 16
+SETTINGS_SCHEMA_VERSION = 17
 
 # Geänderte Vorgaben: {Schema, mit dem die neue gilt: {Schlüssel: Vorgabe davor}}. Steht ein Schlüssel nicht in der Datei einer
 # Bestandsanlage, bekäme sie beim Start sonst still die NEUE Vorgabe, und _save() schriebe sie fest. In einer Migration ließe sich
 # das nicht mehr erkennen: Dort sind die Vorgaben schon untergelegt.
-ALTE_VORGABEN: dict[int, dict] = {15: {"BAUSTEIN_SIG_GATEWAY": True}}
+ALTE_VORGABEN: dict[int, dict] = {15: {"BAUSTEIN_SIG_GATEWAY": True}, 17: {"NOTIFICATION_DG_ACCEPT_EXTERNAL": False}}
 
 
 def _bestandsanlage(daten: dict) -> bool:
@@ -1209,6 +1210,14 @@ def _migrate_v15_to_v16(data: dict) -> dict:
     return data
 
 
+def _migrate_v16_to_v17(data: dict) -> dict:
+    """Die Verteilerliste nimmt ab jetzt von Anfang an Mail von außen an. Gibt es noch keine, gilt die neue Vorgabe; eine
+    vorhandene bleibt, wie sie in Exchange ist, und die Aufgabe `verteilerliste-hub` empfiehlt die Änderung."""
+    if not data.get("NOTIFICATION_DG_EMAIL"):
+        data["NOTIFICATION_DG_ACCEPT_EXTERNAL"] = True
+    return data
+
+
 # Ordered list of (target_version, migration_fn). Each fn receives the full
 # settings dict and returns the migrated dict. Append new entries as the
 # schema evolves — never remove, reorder, or renumber existing ones, since a
@@ -1230,6 +1239,7 @@ _MIGRATIONS: list[tuple[int, Callable[[dict], dict]]] = [
     (14, _migrate_v13_to_v14),
     (15, _migrate_v14_to_v15),
     (16, _migrate_v15_to_v16),
+    (17, _migrate_v16_to_v17),
 ]
 
 

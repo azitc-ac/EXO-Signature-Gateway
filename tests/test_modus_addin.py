@@ -122,7 +122,7 @@ def test_jede_pruefung_ist_zugeordnet():
              "_postfaecher", "_signaturvorlage", "_vorlage_standard_doppelt",
              "_implicit_anmeldung", "_gruppen_bezuege", "_addin_rollen", "_addin_bereitgestellt", "_addin_fassung", "_app_bereich", "_rechte_fehlen", "_addin_umstieg", "_addin_knopf_fassung", "_addin_senden_fassung", "_addin_senden_bereitgestellt",
              "_ews_anbindung", "_ews_zuordnung", "_ews_bereich", "_ews_gruppe", "_ews_kontowechsel", "_dynamische_gruppen_stand",
-             "_richtlinien_ruhend", "_benachrichtigung", "_anmeldenachweis", "_vertragsbedingungen",
+             "_richtlinien_ruhend", "_benachrichtigung", "_verteilerliste_extern", "_anmeldenachweis", "_vertragsbedingungen",
              "_admin_passwort", "_update_dienst", "_fair_use", "_csp_berichte", "_aenderungsprotokoll",
              "_teams_katalog_signatur", "_teams_katalog_notfall"}
     unentschieden = namen - set(abnahme.NUR_MIT_GATEWAY) - IMMER

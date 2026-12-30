@@ -136,6 +136,16 @@
           <span id="notif-recipients-empty" style="color:#94a3b8;font-size:12px">Keine Empfänger konfiguriert</span>
         </div>
         <input type="hidden" id="notif-recipients-wert" value="">
+        {% if not s.NOTIFICATION_DG_EMAIL %}
+        <div id="notif-dg-neu" style="margin-top:6px">
+          <p class="hint" style="margin:0 0 6px">Beim ersten Speichern legt das Gateway in Exchange eine Verteilerliste an. Name und Adresse kannst du vorher ändern.</p>
+          <label for="notif-dg-name">Name der Verteilerliste</label>
+          <input type="text" id="notif-dg-name" maxlength="256" value="{{ melde.gruppe.name }}" style="width:100%;max-width:360px;box-sizing:border-box;margin-bottom:6px">
+          <label for="notif-dg-neue-adresse">Adresse</label>
+          <input type="text" id="notif-dg-neue-adresse" value="{{ melde.gruppe.adresse }}" autocapitalize="off" spellcheck="false" style="width:100%;max-width:360px;box-sizing:border-box">
+          <p class="hint" style="margin:4px 0 0">Ohne @ nimmt Exchange die Standarddomäne deines Tenants.</p>
+        </div>
+        {% endif %}
         {% if s.NOTIFICATION_DG_EMAIL %}
         <div style="margin-top:6px;font-size:12px;color:#64748b">
           Verteilerliste in Exchange: <code id="notif-dg-adresse" style="overflow-wrap:anywhere">{{ s.NOTIFICATION_DG_EMAIL }}</code>
@@ -166,7 +176,13 @@
                   title="Postfachliste neu laden">↻</button>
           <span id="sender-mb-refresh-result" hidden></span>
         </div>
-        <div id="notif-create-shared-row" style="display:none;margin-top:8px;align-items:center;gap:8px">
+        <div id="notif-create-shared-row" style="display:none;margin-top:8px;align-items:center;flex-wrap:wrap;gap:8px">
+          <div style="width:100%">
+            <label for="notif-shared-name">Name des Postfachs (so sehen Mitarbeiter den Absender)</label>
+            <input type="text" id="notif-shared-name" maxlength="256" value="{{ melde.postfach.name }}" style="width:100%;max-width:360px;box-sizing:border-box;margin-bottom:6px">
+            <label for="notif-shared-adresse">Adresse</label>
+            <input type="text" id="notif-shared-adresse" value="{{ melde.postfach.adresse }}" autocapitalize="off" spellcheck="false" style="width:100%;max-width:360px;box-sizing:border-box">
+          </div>
           <button type="button" class="btn secondary btn-sm" onclick="createNotificationSharedMailbox(this)">Erstellen</button>
           <span id="notif-create-shared-status" hidden></span>
         </div>
@@ -178,6 +194,13 @@
                  {% if s.NOTIFICATION_DG_ACCEPT_EXTERNAL %}checked{% endif %}>
         Verteilerliste nimmt auch Mail von außerhalb des Tenants an
       </label>
+      {% if s.NOTIFICATION_DG_EMAIL and s.NOTIFICATION_DG_ACCEPT_EXTERNAL is not true and not s.NOTIFICATION_DG_EXTERN_ENTSCHIEDEN %}
+      <div id="notif-dg-empfehlung" style="margin:6px 0">
+        <p class="hint" style="margin:0 0 6px">Empfohlen: Setz den Haken. Dann kannst du die Liste auch für die Registrierung am Lizenz-Hub verwenden, und der Zugang hängt nicht an einer Person.</p>
+        <button type="button" class="btn secondary btn-sm" onclick="notifDgSoLassen()">So lassen</button>
+        <span id="notif-dg-so-result" style="font-size:12px"></span>
+      </div>
+      {% endif %}
       <p class="hint" style="margin:4px 0 0">
       Exchange lässt an Verteilerlisten sonst nur angemeldete Absender zu und weist alles andere ab, ohne dass der Absender einen Fehler sieht. Nötig, wenn ein externer Dienst an die Liste schreibt, etwa für die Bestätigungsmails des Lizenz-Hubs. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/HEAD/docs/hintergruende.md#verteilerliste-mail-von-außerhalb-annehmen" target="_blank" rel="noopener">Mehr dazu</a>
     </p>
@@ -186,7 +209,7 @@
 
     <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:8px">
       <button class="btn secondary" id="notif-dg-btn" data-wache-label="Empfänger und Absender der Benachrichtigungen"
-              data-wache="notif-recipients-wert,notif-mailbox,notif-dg-external" data-wache-hinweis="notif-dg-result"
+              data-wache="notif-recipients-wert,notif-mailbox,notif-dg-external,notif-dg-name,notif-dg-neue-adresse" data-wache-hinweis="notif-dg-result"
               title="Aktualisiert die Verteilerliste in Exchange Online"
               onclick="saveNotifDg()">Speichern</button>
       <button class="btn secondary" onclick="sendTestNotification()">Test-Benachrichtigung senden</button>
@@ -602,7 +625,7 @@ function _populateNotifMailboxSelect(mailboxes, selectedEmail) {
 async function createNotificationSharedMailbox(btn) {
   const status = 'notif-create-shared-status';
   const d = await knopfAktion(btn, 'Wird angelegt… (kann bis zu einer Minute dauern)',
-    () => postJSON('/api/settings/notification-mailbox/create-shared'), {anzeige: status});
+    () => postJSON('/api/settings/notification-mailbox/create-shared', {name: feldWert('notif-shared-name'), adresse: feldWert('notif-shared-adresse')}), {anzeige: status});
   if (!d.ok) { showMsg(status, '✗ Fehler: ' + errText(d), false); return; }
   _populateNotifMailboxSelect(d.mailboxes, d.email);
   document.getElementById('notif-create-shared-row').style.display = 'none';
@@ -703,7 +726,8 @@ function removeNotifRecipient(email) {
 
 // Was die Verteilerliste in Exchange betrifft; nur bei einer Änderung daran geht der (langsame) Weg nach Exchange.
 function _notifDgWerte() {
-  return feldWert('notif-recipients-wert') + '|' + document.getElementById('notif-dg-external').checked;
+  return feldWert('notif-recipients-wert') + '|' + document.getElementById('notif-dg-external').checked
+    + '|' + feldWert('notif-dg-name') + '|' + feldWert('notif-dg-neue-adresse');
 }
 let _notifDgStand = null, _notifAbsenderStand = null;   // zuletzt gespeichert; null = noch nicht geladen
 
@@ -727,17 +751,25 @@ async function saveNotifDg() {
   const d = await knopfAktion('notif-dg-btn', null, () => postJSON('/api/setup/notification-dg', {
     recipients: _notifRecipients,
     accept_external: extern,
+    name: feldWert('notif-dg-name'), adresse: feldWert('notif-dg-neue-adresse'),
   }));
   if (d.ok) {
-    _notifDgStand = _notifDgWerte();
     const adresse = document.getElementById('notif-dg-adresse');
     if (adresse && d.email) adresse.textContent = d.email;
+    const neu = document.getElementById('notif-dg-neu'), empfehlung = document.getElementById('notif-dg-empfehlung');
+    if (neu) { neu.textContent = 'Verteilerliste in Exchange: ' + (d.email || ''); neu.removeAttribute('id'); }
+    if (empfehlung) empfehlung.remove();
+    _notifDgStand = _notifDgWerte();
     wacheFertig('notif-dg-btn', true, '✓ gespeichert.'
       + (extern ? ' Die Liste nimmt Mail von außen an.' : ' Die Liste nimmt nur Mail aus dem Tenant an.')
       + (d.fehler ? ' ' + anzahlText(d.fehler, 'Empfänger ließ', 'Empfänger ließen') + ' sich nicht abgleichen, Einzelheiten im Protokoll.' : ''));
   } else {
     wacheFertig('notif-dg-btn', false, '✗ ' + errText(d));
   }
+}
+
+async function notifDgSoLassen() {
+  if (await savePartial({NOTIFICATION_DG_EXTERN_ENTSCHIEDEN: true}, 'notif-dg-so-result')) document.getElementById('notif-dg-empfehlung').remove();
 }
 
 async function saveNotifAktiv(an) {
@@ -765,13 +797,23 @@ async function saveItKontakt() {
   wacheFertig('it-kontakt-btn', await savePartial({IT_KONTAKT: feldWert('it-kontakt')}, 'it-kontakt-result'));
 }
 
+let _gatewayNameStand = {{ (s.GATEWAY_NAME or 'EXO Signature Gateway')|tojson }};
 async function saveGatewayName() {
   const val = feldWert('gateway-name') || 'EXO Signature Gateway';
   if ({{ (s.EXO_CONNECTOR_CREATED and true or false)|tojson }} && val !== {{ (s.GATEWAY_NAME or 'EXO Signature Gateway')|tojson }}
       && !confirm('Gateway-Namen ändern?\n\nIn Exchange heißen Regeln, Connectors und Verteilerlisten weiter wie bisher. Das Gateway sucht sie dann unter dem neuen Namen und findet sie nicht:\n'
         + '– Postfächer aktivieren oder ausschalten wirkt nicht mehr.\n– Prüfungen melden fehlende Regeln.\n\nMails der schon aktivierten Postfächer laufen weiter über das Gateway. Trotzdem ändern?')) return;
-  wacheFertig('gateway-name-btn',
-              await savePartial({GATEWAY_NAME: val}, 'gateway-name-result', 'settings:gatewayName'));
+  const ok = await savePartial({GATEWAY_NAME: val}, 'gateway-name-result', 'settings:gatewayName');
+  wacheFertig('gateway-name-btn', ok);
+  if (!ok || val === _gatewayNameStand) return;
+  // Gruppe der Admins und Absenderpostfach zeigen den Gateway-Namen an, Mitarbeiter sehen ihn als Absender.
+  const alt = _gatewayNameStand;
+  _gatewayNameStand = val;
+  // wacheFertig danach noch einmal: Die Freigabe durch knopfAktion öffnete den Knopf sonst wieder.
+  const d = await knopfAktion('gateway-name-btn', null, () => postJSON('/api/setup/benachrichtigung-anzeigenamen', {alt: alt}));
+  wacheFertig('gateway-name-btn', true);
+  if (!d.ok) showMsg('gateway-name-result', '✗ Name gespeichert. Die Anzeigenamen für Admins und Mitteilungen ließen sich in Exchange nicht ändern: ' + errText(d), false);
+  else if (d.geaendert) showMsg('gateway-name-result', '✓ gespeichert, auch die Anzeigenamen für Admins und Mitteilungen', true);
 }
 
 async function sendTestNotification() {

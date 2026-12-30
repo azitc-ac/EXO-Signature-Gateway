@@ -169,10 +169,10 @@ def test_ein_knopf_fuer_empfaenger_und_absender(einstellungen, seite):  # noqa: 
         knopf.click()
     pg.wait_for_function("() => document.getElementById('notif-dg-btn').disabled")
     assert einstellungen.get("NOTIFICATION_MAILBOX") == "max@firma.at" and aufrufe == []
-    pg.locator("#notif-dg-external").check()
+    pg.locator("#notif-dg-external").uncheck()                    # ab Werk gesetzt
     with pg.expect_response("**/api/setup/notification-dg"):
         knopf.click()
-    assert aufrufe[0]["accept_external"] is True
+    assert aufrufe[0]["accept_external"] is False
 
 
 def _relay(pg, **werte):
@@ -242,3 +242,47 @@ def test_reiter_exchange_lokal_folgt_dem_haken(einstellungen, seite):  # noqa: F
     reiter.wait_for(state="visible")
     assert pg.evaluate("() => { const l = document.querySelector('.nav-sub-tabs'); return l.scrollWidth <= l.clientWidth; }")
     assert einstellungen.get("HYBRID_POSTFAECHER") is True
+
+
+def test_name_und_adresse_nur_vor_dem_anlegen(einstellungen, seite):  # noqa: F811
+    aufrufe = []
+    einstellungen.update({"NOTIFICATION_DG_EMAIL": "", "GATEWAY_NAME": "Firma Signaturen"})
+    pg = seite("/settings", breite=393)
+    pg.route("**/api/setup/notification-dg", lambda r: (aufrufe.append(r.request.post_data_json), r.fulfill(
+        status=200, content_type="application/json", body='{"ok": true, "email": "admin.exogw@firma.at"}')))
+    assert pg.input_value("#notif-dg-name") == "Firma Signaturen - Admins" and pg.input_value("#notif-dg-neue-adresse") == "admin.exogw"
+    assert pg.evaluate("document.documentElement.scrollWidth <= innerWidth"), "auf dem Handy nichts abgeschnitten"
+    pg.wait_for_function("() => _notifDgStand !== null")
+    pg.fill("#notif-dg-neue-adresse", "it.exogw")
+    pg.evaluate("addNotifRecipient('max@firma.at')")
+    with pg.expect_response("**/api/setup/notification-dg"):
+        pg.locator("#notif-dg-btn").click()
+    assert aufrufe[0]["adresse"] == "it.exogw" and aufrufe[0]["name"] == "Firma Signaturen - Admins"
+    pg.wait_for_function("() => !document.getElementById('notif-dg-name')")
+
+
+def test_empfehlung_zum_haken_laesst_sich_abwaehlen(einstellungen, seite):  # noqa: F811
+    einstellungen.update({"NOTIFICATION_DG_EMAIL": "gw@firma.at", "NOTIFICATION_DG_ACCEPT_EXTERNAL": False,
+                          "NOTIFICATION_DG_EXTERN_ENTSCHIEDEN": False})
+    pg = seite("/settings#notif-dg-external", breite=1200)
+    pg.wait_for_load_state("load")
+    with pg.expect_response("**/settings"):
+        pg.locator("#notif-dg-empfehlung button").click()
+    pg.wait_for_function("() => !document.getElementById('notif-dg-empfehlung')")
+    assert einstellungen.get("NOTIFICATION_DG_EXTERN_ENTSCHIEDEN") is True
+
+
+@pytest.mark.parametrize("antwort, text", [('{"ok": true, "geaendert": 2}', "auch die Anzeigenamen"),
+                                           ('{"ok": false, "error": "keine Verbindung"}', "Name gespeichert. Die Anzeigenamen")])
+def test_neuer_gateway_name_meldet_auch_die_anzeigenamen(einstellungen, seite, antwort, text):  # noqa: F811
+    einstellungen.update({"GATEWAY_NAME": "Alt", "EXO_CONNECTOR_CREATED": False})
+    rufe = []
+    pg = seite("/settings", breite=1200)
+    pg.route("**/api/setup/benachrichtigung-anzeigenamen", lambda r: (rufe.append(r.request.post_data_json), r.fulfill(
+        status=200, content_type="application/json", body=antwort)))
+    pg.wait_for_function("() => document.getElementById('gateway-name-btn').disabled")
+    pg.evaluate("""() => { const e = document.getElementById('gateway-name'); e.value = 'Neu'; e.dispatchEvent(new Event('input', {bubbles: true}));
+      return saveGatewayName(); }""")
+    assert rufe == [{"alt": "Alt"}] and einstellungen.get("GATEWAY_NAME") == "Neu"
+    assert text in pg.inner_text("#gateway-name-result")
+    assert pg.locator("#gateway-name-btn").is_disabled(), "gespeichert, also nichts mehr zu sichern"

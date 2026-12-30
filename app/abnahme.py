@@ -984,6 +984,21 @@ def _benachrichtigung() -> dict:
                   f"{len(empf)} Empfänger über {absender}")
 
 
+def _verteilerliste_extern() -> dict:
+    """Nimmt die Verteilerliste der Admins Mail von außen an? Ohne den Haken weist sie die Mails des Hubs ab. Wer ihn bewusst
+    weglässt (gespeichert oder „So lassen“), wird nicht mehr gefragt."""
+    import settings_store
+    name = "Verteilerliste der Admins nimmt Mail von außen an"
+    if settings_store.get("NOTIFICATIONS_ENABLED") is False or not settings_store.get("NOTIFICATION_DG_EMAIL"):
+        return _punkt(name, ENTFAELLT, "Es gibt keine Verteilerliste für Benachrichtigungen.")
+    if settings_store.get("NOTIFICATION_DG_ACCEPT_EXTERNAL") is True:
+        return _punkt(name, OK, "Auch der Hub und andere Dienste erreichen sie.")
+    if settings_store.get("NOTIFICATION_DG_EXTERN_ENTSCHIEDEN") is True:
+        return _punkt(name, ENTFAELLT, "Bewusst nur für Mail aus dem Tenant.")
+    return _punkt(name, OFFEN, "Die Liste nimmt nur Mail aus dem Tenant an. Mails des Lizenz-Hubs kommen dort nicht an.",
+                  "Einstellungen → Benachrichtigungen → Erweiterte Einstellungen: Haken setzen und speichern, oder „So lassen“ wählen.")
+
+
 def _naa() -> dict:
     """Bootstrap-App für NAA vorbereitet? Trägt das Verfassen-Add-in und die
     stille Anmeldung im Self-Service-Tab. Installationen vor v1.9.173 haben es
@@ -2000,7 +2015,7 @@ def _quell_ip_liste_leer() -> dict:
 PRUEFUNGEN = (_aussenadresse, _tls, _listener_zertifikate, _tls_neustart, _anmeldung, _naa, _exchange,
               _postfaecher, _signaturvorlage, _nachrichten_vorgabe, _neue_preisliste, _portal_zustellung, _vorlage_standard_doppelt, _rueckweg, _regel_empfaenger, _regel_kennung,
               _regel_auto_ausnahme, _gateway_name_passt, _eingang_connector_altlast, _eingang_connector_fehlt, _implicit_anmeldung,
-              _rechte_fehlen, _app_bereich, _gruppen_bezuege, _aenderungsprotokoll, _absender_unbestaetigt, _addin_rollen, _addin_bereitgestellt, _addin_fassung, _addin_umstieg, _addin_knopf_fassung, _addin_senden_fassung, _addin_senden_bereitgestellt, _ews_anbindung, _ews_zuordnung, _ews_bereich, _ews_gruppe, _ews_kontowechsel, _dynamische_gruppen_stand, _richtlinien_ruhend, _waechter_code, _key_vault_zugriff, _benachrichtigung, _anmeldenachweis,
+              _rechte_fehlen, _app_bereich, _gruppen_bezuege, _aenderungsprotokoll, _absender_unbestaetigt, _addin_rollen, _addin_bereitgestellt, _addin_fassung, _addin_umstieg, _addin_knopf_fassung, _addin_senden_fassung, _addin_senden_bereitgestellt, _ews_anbindung, _ews_zuordnung, _ews_bereich, _ews_gruppe, _ews_kontowechsel, _dynamische_gruppen_stand, _richtlinien_ruhend, _waechter_code, _key_vault_zugriff, _benachrichtigung, _verteilerliste_extern, _anmeldenachweis,
               _smime_schluessel, _vertragsbedingungen, _erneuerung_unentschieden,
               _ablauf_ohne_erneuerung, _postfach_abgleich, _erneuerung_gescheitert,
               _admin_passwort, _update_dienst, _fair_use, _wartende_zertifikate, _tls_rueckweg, _direktversand_probe, _dmarc_berichte,

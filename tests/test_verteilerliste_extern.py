@@ -7,8 +7,11 @@ Liste erhält nichts. Ein vertauschtes Vorzeichen an dieser Stelle wäre deshalb
 nicht am Verhalten des Gateways zu bemerken, sondern nur daran, dass irgendwo
 eine erwartete Mail ausbleibt. Darum diese Tests.
 """
+import json
 import sys
 from pathlib import Path
+
+import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "app"))
 
@@ -100,4 +103,46 @@ def test_einstellung_hat_eine_vorgabe():
     """Ohne Eintrag in DEFAULTS faellt die Vorlage auf Undefined zurueck und der
     Haken zeigt dauerhaft 'nicht gesetzt', egal was in EXO gilt."""
     import settings_store
-    assert settings_store.DEFAULTS["NOTIFICATION_DG_ACCEPT_EXTERNAL"] is False
+    assert settings_store.DEFAULTS["NOTIFICATION_DG_ACCEPT_EXTERNAL"] is True
+
+
+@pytest.mark.parametrize("gespeichert, soll", [
+    ({}, True),                                                                                          # neu
+    ({"TENANT_ID": "t", "_SCHEMA_VERSION": 16, "NOTIFICATION_DG_ACCEPT_EXTERNAL": False}, True),            # noch keine Liste
+    ({"TENANT_ID": "t", "_SCHEMA_VERSION": 16, "NOTIFICATION_DG_EMAIL": "x@firma.at",
+      "NOTIFICATION_DG_ACCEPT_EXTERNAL": False}, False),
+    ({"TENANT_ID": "t", "_SCHEMA_VERSION": 5, "NOTIFICATION_DG_EMAIL": "x@firma.at"}, False),               # Schlüssel fehlte noch
+    ({"TENANT_ID": "t", "_SCHEMA_VERSION": 16, "NOTIFICATION_DG_EMAIL": "x@firma.at",
+      "NOTIFICATION_DG_ACCEPT_EXTERNAL": True}, True)])
+def test_bestand_aendert_sich_nicht_still(data_dir, monkeypatch, gespeichert, soll):
+    import settings_store
+    datei = data_dir / "settings.json"
+    if gespeichert:
+        datei.write_text(json.dumps(gespeichert))
+    monkeypatch.setattr(settings_store, "SETTINGS_FILE", datei)
+    settings_store.init()
+    assert settings_store.get("NOTIFICATION_DG_ACCEPT_EXTERNAL") is soll
+
+
+@pytest.mark.parametrize("extern, entschieden, adresse, zustand", [
+    (False, False, "x@firma.at", "OFFEN"), (True, False, "x@firma.at", "OK"), (False, True, "x@firma.at", "ENTFAELLT"),
+    (False, False, "", "ENTFAELLT")])
+def test_aufgabe_nur_ohne_entscheidung(monkeypatch, extern, entschieden, adresse, zustand):
+    import abnahme
+    import settings_store
+    werte = {"NOTIFICATION_DG_EMAIL": adresse, "NOTIFICATION_DG_ACCEPT_EXTERNAL": extern, "NOTIFICATION_DG_EXTERN_ENTSCHIEDEN": entschieden}
+    monkeypatch.setattr(settings_store, "get", lambda k, *a: werte.get(k))
+    assert abnahme._verteilerliste_extern()["zustand"] == getattr(abnahme, zustand)
+
+
+@pytest.mark.parametrize("adresse, ok", [("admin.exogw", True), ("admin.exogw@firma.at", True), (".admin", False), ("a b", False),
+                                         ("a'; Remove-Mailbox x", False), ("admin@", False), ("ä.exogw", False)])
+def test_adresse_wird_geprueft(adresse, ok):
+    import meldeadressen as m
+    assert (m.pruefen("gruppe", "GW", "", adresse)["fehler"] == "") is ok
+
+
+def test_langer_name_passt_in_exchange_und_bleibt_unterscheidbar():
+    import meldeadressen as m
+    a, b = (m.objektname(m.vorschlag(art, "Größte Signaturverwaltung " * 5)["name"]) for art in ("gruppe", "postfach"))
+    assert max(len(a), len(b)) <= 64 and a.endswith(" - Admins") and b.endswith(" - Mitteilungen") and a.isascii()

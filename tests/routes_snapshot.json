@@ -1890,6 +1890,13 @@
     "name": "api_setup_bausteine"
   },
   {
+    "pfad": "/api/setup/benachrichtigung-anzeigenamen",
+    "methoden": [
+      "POST"
+    ],
+    "name": "api_setup_benachrichtigung_anzeigenamen"
+  },
+  {
     "pfad": "/api/setup/berechtigungen",
     "methoden": [
       "GET"

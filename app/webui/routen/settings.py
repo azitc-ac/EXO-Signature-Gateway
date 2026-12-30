@@ -224,11 +224,16 @@ async def api_refresh_sender_mailboxes(user: str = Depends(_require_admin)):
 
 
 @router.post("/api/settings/notification-mailbox/create-shared")
-async def api_create_notification_shared_mailbox(user: str = Depends(_require_admin)):
+async def api_create_notification_shared_mailbox(request: Request, user: str = Depends(_require_admin)):
     import asyncio
     import setup_wizard
     import exo_mailboxes
-    result = await asyncio.to_thread(setup_wizard.run_create_notification_mailbox)
+    try:
+        data = await request.json()
+    except ValueError:
+        data = {}
+    result = await asyncio.to_thread(setup_wizard.run_create_notification_mailbox,
+                                     str(data.get("name") or ""), str(data.get("adresse") or ""))
     if not result.get("ok"):
         raise HTTPException(500, result.get("output") or "Anlage fehlgeschlagen")
     try:
@@ -241,6 +246,7 @@ async def api_create_notification_shared_mailbox(user: str = Depends(_require_ad
 @router.get("/settings", response_class=HTMLResponse)
 async def settings_page(request: Request, user: str = Depends(_require_admin)):
     import asyncio
+    import meldeadressen
     import exo_mailboxes
     try:
         await asyncio.to_thread(exo_mailboxes.list_mailboxes)
@@ -255,6 +261,7 @@ async def settings_page(request: Request, user: str = Depends(_require_admin)):
             "active": "settings",
             "saved": request.query_params.get("saved"),
             "gateway_name": _gateway_name(),
+            "melde": {art: meldeadressen.vorschlag(art, _gateway_name()) for art in ("gruppe", "postfach")},
             "sender_mailboxes": sender_mailboxes,
         },
     )

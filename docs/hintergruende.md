@@ -177,7 +177,9 @@ Der Submission-Port 587 läuft mit TLS (STARTTLS); dafür braucht das Gateway ei
 
 ## Verteilerliste: Mail von außerhalb annehmen
 
-Exchange lässt an Verteilerlisten sonst nur angemeldete Absender zu und weist alles andere ab, ohne dass der Absender einen Fehler sieht — er bekommt eine Annahmebestätigung, die Liste erhält nichts. Nötig, wenn ein externer Dienst an die Liste schreibt, etwa für die Bestätigungsmails des Lizenz-Hubs.
+Exchange lässt an Verteilerlisten sonst nur angemeldete Absender zu und weist alles andere ab, ohne dass der Absender einen Fehler sieht — er bekommt eine Annahmebestätigung, die Liste erhält nichts. Nötig, wenn ein externer Dienst an die Liste schreibt, etwa für die Bestätigungsmails des Lizenz-Hubs. Bei neuen Listen ist der Haken von Anfang an gesetzt.
+
+Ohne den Haken gehen Benachrichtigungen im Modus SMTP direkt an die eingetragenen Empfänger, weil Exchange auch das Gateway dort nicht als internen Absender ansieht. Wer nur in Exchange in die Liste eingetragen ist, bekommt sie dann nicht.
 
 ## Zertifikatserneuerung: Ankündigung
 

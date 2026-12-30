@@ -18,6 +18,7 @@ import httpx
 
 import config
 import settings_store
+import meldeadressen
 import ps_text
 import verarbeitung
 import graph_client as _gc
@@ -1694,7 +1695,7 @@ def _dg_suche(gateway_name: str) -> list[str]:
     Nach einer Umbenennung in Exchange träfe der Name nicht mehr, und der Aufrufer legte eine zweite Gruppe an."""
     import adress_abgleich
     suche = [adress_abgleich.kennungen().get("gruppe") or "", settings_store.get("NOTIFICATION_DG_EMAIL") or "",
-             f"{gateway_name} - Notification recipients"]
+             meldeadressen.objektname(meldeadressen.vorschlag("gruppe", gateway_name)["name"]), f"{gateway_name} - Notification recipients"]
     return [x for x in suche if x]
 
 
@@ -1737,11 +1738,11 @@ Disconnect-ExchangeOnline -Confirm:$false -ErrorAction SilentlyContinue
 
 
 @tenant_schreiben
-def run_notification_dg_update(members: list[str],
-                               accept_external: bool = False) -> dict:
+def run_notification_dg_update(members: list[str], accept_external: bool = False,
+                               name: str = "", adresse: str = "") -> dict:
     """
-    Create/update 'EXO Signature Gateway - Notification recipients' DG and
-    synchronise the given member list.
+    Create/update the DG for the gateway's admins and synchronise the given member list. `name` and `adresse` only
+    count when the group does not exist yet (meldeadressen); an existing group keeps both.
 
     accept_external controls RequireSenderAuthenticationEnabled. Exchange
     defaults it to $true, which silently rejects mail from outside the tenant
@@ -1764,7 +1765,9 @@ def run_notification_dg_update(members: list[str],
     # Mitglieder per Datei (ps_text.listendatei), nie im Skripttext: Skript und Argument sind unter Linux
     # auf 128 KiB je Argument begrenzt.
     gateway_name = settings_store.get("GATEWAY_NAME") or "EXO Signature Gateway"
-    dg_alias = "".join(ch for ch in gateway_name if ch.isalnum()) + "Notifications"
+    neu = meldeadressen.pruefen("gruppe", gateway_name, name, adresse)
+    if neu["fehler"]:
+        return {"ok": False, "email": "", "output": neu["fehler"]}
     # Literal, kein Wert aus dem Formular — nichts Einschleusbares im Skript
     require_auth = "$false" if accept_external else "$true"
     suche = _dg_suche(gateway_name)
@@ -1775,15 +1778,24 @@ $cert = [System.Security.Cryptography.X509Certificates.X509Certificate2]::new(
     '{_ps_lit(cert)}', [string]$null,
     ([System.Security.Cryptography.X509Certificates.X509KeyStorageFlags]::EphemeralKeySet))
 Connect-ExchangeOnline -AppId '{_ps_lit(app_id)}' -Certificate $cert -Organization '{_ps_lit(org)}' -ShowBanner:$false -ShowProgress:$false
-$dgName = '{_ps_lit(gateway_name)} - Notification recipients'
-$dgAlias = '{_ps_lit(dg_alias)}'
+$dgName = '{_ps_lit(meldeadressen.objektname(neu["name"]))}'
+$dgAlias = '{_ps_lit(neu["alias"])}'
 $dg = $null
 foreach ($k in {ps_text.array(suche)}) {{
     $dg = Get-DistributionGroup -Identity $k -ErrorAction SilentlyContinue | Select-Object -First 1
     if ($dg) {{ break }}
 }}
 if (-not $dg) {{
-    $dg = New-DistributionGroup -Name $dgName -Alias $dgAlias -Type Distribution -MemberJoinRestriction Closed -MemberDepartRestriction Closed -ErrorAction Stop
+    $belegt = Get-Recipient -Identity '{_ps_lit(neu["smtp"] or neu["alias"])}' -ErrorAction SilentlyContinue | Select-Object -First 1
+    if ($belegt) {{
+        # Steht schon jemand anderem zu, etwa einem zweiten Gateway im selben Tenant: nichts anlegen.
+        Write-Output (@{{ok=$false; belegt="$($belegt.DisplayName) "}} | ConvertTo-Json -Compress)
+        Disconnect-ExchangeOnline -Confirm:$false -ErrorAction SilentlyContinue
+        exit 0
+    }}
+    $adresse = @{{}}
+    if ('{_ps_lit(neu["smtp"])}') {{ $adresse.PrimarySmtpAddress = '{_ps_lit(neu["smtp"])}' }}
+    $dg = New-DistributionGroup -Name $dgName -DisplayName '{_ps_lit(neu["name"])}' -Alias $dgAlias @adresse -Type Distribution -MemberJoinRestriction Closed -MemberDepartRestriction Closed -ErrorAction Stop
 }}
 $dgId = "$($dg.Guid)"
 Set-DistributionGroup -Identity $dgId -RequireSenderAuthenticationEnabled {require_auth} -HiddenFromAddressListsEnabled $true -ErrorAction Stop
@@ -1816,6 +1828,8 @@ Disconnect-ExchangeOnline -Confirm:$false -ErrorAction SilentlyContinue
                         adress_abgleich.merke_gruppe(str(result.get("guid") or ""))
                         return {"ok": True, "email": result.get("email", ""), "output": output,
                                 "fehler": int(result.get("fehler") or 0)}
+                    if result.get("belegt"):
+                        return {"ok": False, "email": "", "output": _belegt_text(neu, result["belegt"])}
                 except Exception:
                     pass
         log.error("Notification DG update failed rc=%d: %s", proc.returncode, output)
@@ -1825,16 +1839,71 @@ Disconnect-ExchangeOnline -Confirm:$false -ErrorAction SilentlyContinue
         return {"ok": False, "email": "", "output": str(exc)}
 
 
+def _belegt_text(neu: dict, wer: str) -> str:
+    return (f"Die Adresse „{neu['smtp'] or neu['alias']}“ gibt es in Exchange schon" + (f" („{wer.strip()}“)" if wer.strip() else "")
+            + ". Es wurde nichts angelegt. Trag eine andere Adresse ein.")
+
+
 @tenant_schreiben
-def run_create_notification_mailbox() -> dict:
+def run_benachrichtigung_anzeigenamen(alt: str) -> dict:
+    """Nach einer Änderung des Gateway-Namens den Anzeigenamen von Gruppe und Absenderpostfach nachziehen: {ok, geaendert, output}.
+    Nur, wer noch den Vorschlag zum alten Namen trägt; ein selbst gewählter Name bleibt. Adressen ändern sich nie."""
+    import adress_abgleich
+    app_id = config.CLIENT_ID or settings_store.get("CLIENT_ID") or ""
+    org = settings_store.get("TENANT_DOMAIN") or ""
+    if not (_AUTH_CERT_PATH.exists() and app_id and org):
+        return {"ok": True, "geaendert": 0, "output": ""}
+    neu = settings_store.get("GATEWAY_NAME") or "EXO Signature Gateway"
+    kennung = adress_abgleich.kennungen()
+    gruppe, postfach = kennung.get("gruppe") or "", kennung.get("eigenes_postfach") or ""
+    if alt == neu or not (gruppe or postfach):
+        return {"ok": True, "geaendert": 0, "output": ""}
+    namen = {(art, g): meldeadressen.vorschlag(art, g)["name"] for art in ("gruppe", "postfach") for g in (alt, neu)}
+    ps_script = f"""
+$ErrorActionPreference = 'Stop'
+$cert = [System.Security.Cryptography.X509Certificates.X509Certificate2]::new(
+    '{_ps_lit(_AUTH_CERT_PATH)}', [string]$null,
+    ([System.Security.Cryptography.X509Certificates.X509KeyStorageFlags]::EphemeralKeySet))
+Connect-ExchangeOnline -AppId '{_ps_lit(app_id)}' -Certificate $cert -Organization '{_ps_lit(org)}' -ShowBanner:$false -ShowProgress:$false
+$n = 0
+$gruppe = '{_ps_lit(gruppe)}'; $postfach = '{_ps_lit(postfach)}'
+if ($gruppe) {{
+    $o = Get-DistributionGroup -Identity $gruppe -ErrorAction SilentlyContinue | Select-Object -First 1
+    if ($o -and $o.DisplayName -eq '{_ps_lit(namen["gruppe", alt])}') {{
+        Set-DistributionGroup -Identity $gruppe -DisplayName '{_ps_lit(namen["gruppe", neu])}' -ErrorAction Stop; $n++
+    }}
+}}
+if ($postfach) {{
+    $o = Get-Mailbox -Identity $postfach -ErrorAction SilentlyContinue | Select-Object -First 1
+    if ($o -and $o.DisplayName -eq '{_ps_lit(namen["postfach", alt])}') {{
+        Set-Mailbox -Identity $postfach -DisplayName '{_ps_lit(namen["postfach", neu])}' -ErrorAction Stop; $n++
+    }}
+}}
+Write-Output (@{{ok=$true; geaendert=$n}} | ConvertTo-Json -Compress)
+Disconnect-ExchangeOnline -Confirm:$false -ErrorAction SilentlyContinue
+"""
+    try:
+        with ps_text.skriptdatei(ps_script) as skript:
+            proc = subprocess.run(["pwsh", "-NoProfile", "-NonInteractive", "-File", skript],
+                                  capture_output=True, text=True, timeout=120)
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        return {"ok": False, "geaendert": 0, "output": str(exc)}
+    import json as _json
+    for zeile in (proc.stdout or "").splitlines():
+        if zeile.strip().startswith("{"):
+            try:
+                return {**_json.loads(zeile), "output": ps_text.ausgabe(proc)}
+            except ValueError:
+                break
+    log.error("Anzeigenamen nicht geändert rc=%d: %s", proc.returncode, ps_text.ausgabe(proc))
+    return {"ok": False, "geaendert": 0, "output": ps_text.ausgabe(proc)}
+
+
+@tenant_schreiben
+def run_create_notification_mailbox(name: str = "", adresse: str = "") -> dict:
     """
-    Create the shared mailbox "{GatewayName}-Notification" (alias derived from
-    the configured GATEWAY_NAME, no hardcoded product name) if it doesn't
-    already exist (idempotent — Get-Mailbox check before New-Mailbox below).
-    If GATEWAY_NAME changes later, the alias changes too, so this naturally
-    creates a fresh mailbox under the new name rather than silently reusing
-    the old one.
-    Returns {"ok": bool, "email": str, "output": str}.
+    Create the shared mailbox the gateway sends its messages from, if it does not exist yet (idempotent). Name and
+    address: meldeadressen; both only count when the mailbox is created.
     """
     if not _AUTH_CERT_PATH.exists():
         return {"ok": False, "email": "", "output": "Auth-Zertifikat nicht gefunden"}
@@ -1845,8 +1914,10 @@ def run_create_notification_mailbox() -> dict:
 
     cert = str(_AUTH_CERT_PATH)
     gateway_name = settings_store.get("GATEWAY_NAME") or "EXO Signature Gateway"
-    alias = "".join(ch for ch in gateway_name if ch.isalnum()) + "-Notification"
-    display_name = f"{gateway_name} Notification"
+    neu = meldeadressen.pruefen("postfach", gateway_name, name, adresse)
+    if neu["fehler"]:
+        return {"ok": False, "email": "", "output": neu["fehler"]}
+    alias = "".join(ch for ch in gateway_name if ch.isalnum()) + "-Notification"        # so hieß es bis 1.20.0-beta.3
     # Schon angelegt, in Exchange inzwischen umbenannt? Dann dieses Postfach, kein zweites. Die eingetragene Adresse
     # zählt nur, wenn sie zu diesem Postfach gehört, sonst wäre ein bewusst gewähltes anderes gemeint.
     import adress_abgleich
@@ -1866,7 +1937,16 @@ foreach ($k in {ps_text.array(suche)}) {{
     if ($mbx) {{ break }}
 }}
 if (-not $mbx) {{
-    $mbx = New-Mailbox -Shared -Name '{_ps_lit(display_name)}' -DisplayName '{_ps_lit(display_name)}' -Alias '{_ps_lit(alias)}' -ErrorAction Stop
+    $belegt = Get-Recipient -Identity '{_ps_lit(neu["smtp"] or neu["alias"])}' -ErrorAction SilentlyContinue | Select-Object -First 1
+    if ($belegt) {{
+        # Steht schon jemand anderem zu, etwa einem zweiten Gateway im selben Tenant: nichts anlegen.
+        Write-Output (@{{ok=$false; belegt="$($belegt.DisplayName) "}} | ConvertTo-Json -Compress)
+        Disconnect-ExchangeOnline -Confirm:$false -ErrorAction SilentlyContinue
+        exit 0
+    }}
+    $adresse = @{{}}
+    if ('{_ps_lit(neu["smtp"])}') {{ $adresse.PrimarySmtpAddress = '{_ps_lit(neu["smtp"])}' }}
+    $mbx = New-Mailbox -Shared -Name '{_ps_lit(meldeadressen.objektname(neu["name"]))}' -DisplayName '{_ps_lit(neu["name"])}' -Alias '{_ps_lit(neu["alias"])}' @adresse -ErrorAction Stop
 }}
 # Aus den Adresslisten ausblenden: ein reines Betriebs-Postfach, im Adressbuch irrelevant.
 Set-Mailbox -Identity "$($mbx.Guid)" -HiddenFromAddressListsEnabled $true -ErrorAction SilentlyContinue
@@ -1891,6 +1971,8 @@ Disconnect-ExchangeOnline -Confirm:$false -ErrorAction SilentlyContinue
                         log.info("Notification-Shared-Mailbox angelegt/vorhanden: %s", result.get("email"))
                         adress_abgleich.merke_eigenes_postfach(str(result.get("guid") or ""))
                         return {"ok": True, "email": result.get("email", ""), "output": output}
+                    if result.get("belegt"):
+                        return {"ok": False, "email": "", "output": _belegt_text(neu, result["belegt"])}
                 except Exception:
                     pass
         log.error("Notification-Shared-Mailbox-Anlage fehlgeschlagen rc=%d: %s", proc.returncode, output)

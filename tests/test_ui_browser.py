@@ -5590,8 +5590,8 @@ def _frei(pg):
     ("const e = document.getElementById('notif-mailbox'); e.value = 'Meldung@firma.example'; e.dispatchEvent(new Event('change'))",
      "notif-dg-btn", {"NOTIFICATION_MAILBOX": "Meldung@firma.example"}),
     ("addNotifRecipient('Meldung@firma.example')", "notif-dg-btn",
-     {"recipients": ["max@firma.example", "Meldung@firma.example"], "accept_external": False}),
-    ("removeNotifRecipient('max@firma.example')", "notif-dg-btn", {"recipients": [], "accept_external": False}),
+     {"recipients": ["max@firma.example", "Meldung@firma.example"], "accept_external": True, "name": "", "adresse": ""}),
+    ("removeNotifRecipient('max@firma.example')", "notif-dg-btn", {"recipients": [], "accept_external": True, "name": "", "adresse": ""}),
     ("const e = document.getElementById('daily-report-time'); e.value = '06:30'; e.dispatchEvent(new Event('input'))",
      "tagesbericht-btn", None),
 ])

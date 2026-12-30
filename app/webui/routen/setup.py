@@ -1182,11 +1182,12 @@ async def api_setup_notification_dg(request: Request, user: str = Depends(_requi
     recipients = [r.strip().lower() for r in (data.get("recipients") or []) if r.strip()]
     extern = bool(data.get("accept_external"))
     result = await asyncio.get_event_loop().run_in_executor(
-        None, setup_wizard.run_notification_dg_update, recipients, extern
+        None, setup_wizard.run_notification_dg_update, recipients, extern,
+        str(data.get("name") or ""), str(data.get("adresse") or "")
     )
     if result.get("ok"):
         patch: dict = {"NOTIFICATION_RECIPIENTS": recipients,
-                       "NOTIFICATION_DG_ACCEPT_EXTERNAL": extern}
+                       "NOTIFICATION_DG_ACCEPT_EXTERNAL": extern, "NOTIFICATION_DG_EXTERN_ENTSCHIEDEN": True}
         if result.get("email"):
             patch["NOTIFICATION_DG_EMAIL"] = result["email"]
         settings_store.update(patch)
@@ -1199,6 +1200,16 @@ async def api_setup_notification_dg(request: Request, user: str = Depends(_requi
         "output": result.get("output", ""),
         "error": "" if result.get("ok") else (result.get("output") or "Exchange hat die Liste nicht angenommen."),
     })
+
+
+@router.post("/api/setup/benachrichtigung-anzeigenamen")
+async def api_setup_benachrichtigung_anzeigenamen(request: Request, _: str = Depends(_require_admin)):
+    """Nach einer Änderung des Gateway-Namens: Anzeigenamen der Admin-Gruppe und des Absenderpostfachs nachziehen."""
+    import setup_wizard
+    alt = str((await request.json()).get("alt") or "").strip()
+    r = await asyncio.to_thread(setup_wizard.run_benachrichtigung_anzeigenamen, alt)
+    return JSONResponse({"ok": bool(r.get("ok")), "geaendert": r.get("geaendert", 0),
+                         "error": "" if r.get("ok") else (r.get("output") or "Exchange hat nicht geantwortet.")})
 
 
 # ── Azure Key Vault API endpoints ─────────────────────────────────────────────
