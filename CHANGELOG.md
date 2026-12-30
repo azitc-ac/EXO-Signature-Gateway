@@ -5,6 +5,13 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.19.0-beta.20 — 2026-12-30 — Fehler der Weboberfläche stehen im Protokoll
+
+- **Protokoll:** Zeigt eine Seite „Internal Server Error“, steht der Grund jetzt im Protokoll. Bisher landete er nur in der Ausgabe des Containers und war nach dem nächsten Update weg.
+- **Zugriffe auf die Weboberfläche** stehen in der Protokolldatei, mit Adresse des Aufrufers, Seite und Ergebnis. Das Live-Protokoll zeigt nur gescheiterte, sonst wäre es in Minuten voll. Persönliche Links, zum Beispiel ins Portal, und alles hinter dem Fragezeichen werden unkenntlich gemacht.
+
+**Zu tun:** Nichts.
+
 ## v1.19.0-beta.19 — 2026-12-30 — Zustimmungen kommen sicher beim Hub an
 
 - **Vertragsbedingungen:** War der Hub nicht erreichbar, als du neuen Bedingungen zugestimmt hast, erfuhr er nie davon und lehnte Zertifikate und Lizenzen weiter ab. Das Gateway meldet die Zustimmung jetzt nach, alle paar Stunden und direkt vor jeder Bestellung, bis der Hub sie hat. Das gilt auch für Zustimmungen von früher.

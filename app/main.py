@@ -898,26 +898,14 @@ def _run_webui() -> None:
     # nach jeder Ausstellung (tls_stand, Aufgabe tls-neustart).
     import tls_stand
     tls_stand.merken_beim_start(bool(ssl_kwargs))
-    # Zugriffsprotokoll AN, aber ohne das Dauerrauschen.
-    #
-    # Ohne Zugriffsprotokoll laesst sich bei einer Meldung wie
-    # "Netzwerkfehler: Load failed" nicht einmal feststellen, OB die Anfrage
-    # das Gateway erreicht hat. Nur die Erreichbarkeitsabfrage alle 30 Sekunden
-    # und statische Dateien werden ausgefiltert.
-    class _OhneRauschen(logging.Filter):
-        """Erreichbarkeitsabfragen und statische Dateien nicht protokollieren —
-        sie wiederholen sich staendig und wuerden echte Aufrufe zudecken."""
-        _still = ("/health", "/api/whoami", "/static/", "/favicon")
-
-        def filter(self, satz: logging.LogRecord) -> bool:
-            text = satz.getMessage()
-            return not any(p in text for p in self._still)
-
-    logging.getLogger("uvicorn.access").addFilter(_OhneRauschen())
+    # Fehler und Zugriffe ins Protokoll. Ohne Zugriffszeilen ließe sich bei „Netzwerkfehler: Load failed“ nicht einmal feststellen,
+    # OB die Anfrage das Gateway erreicht hat.
+    import web_protokoll
+    web_protokoll.anschliessen()
 
     import web_proxys
     # Echte Client-Adresse hinter vertrauten Proxys (web_proxys.py): uvicorn wertet X-Forwarded-For nur von diesen aus.
-    allgemein = dict(log_level=settings_store.get("LOG_LEVEL").lower(), access_log=True,
+    allgemein = dict(log_level=settings_store.get("LOG_LEVEL").lower(), **web_protokoll.UVICORN,
                      forwarded_allow_ips=web_proxys.forwarded_allow_ips())
     if ssl_kwargs:
         # TLS über die Weiche: http:// am selben Port bekommt eine Weiterleitung
