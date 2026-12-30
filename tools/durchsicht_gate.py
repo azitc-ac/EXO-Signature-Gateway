@@ -58,6 +58,9 @@ VERSION_MASKE = re.compile(r"\bv\d+\.\d+\.\d+(?:-[A-Za-z0-9.]+)?\b")   # nur mit
 # Seiten, die keine Ansicht sind (Antwort endet nie, Weiterleitung, Download, Fremdsystem).
 NICHT_RENDERN = {"/log/stream", "/auth/logout", "/auth/callback", "/auth/start", "/auth/start-redirect",
                  "/auth/login/microsoft", "/favicon.ico", "/portal/logo"}
+# Für das Bild der ganzen Seite vergrößert der Browser kurz das Fenster. Seiten, die eine Tabelle an die Fensterhöhe anpassen
+# (rollbereichHoehe), rechnen dann mal vor, mal nach der Aufnahme neu. Kein Mensch sieht diesen Zustand, also bleibt er aus.
+OHNE_GROESSENWECHSEL = """window.addEventListener('resize', e => { if (window.__aufnahme) e.stopImmediatePropagation(); }, true);"""
 
 
 # ───────────────────────────── Vergleich (ohne Browser) ─────────────────────────────
@@ -354,7 +357,9 @@ def rendern(ziel: Path) -> dict[str, dict]:
         def aufnehmen(seite, name: str, thema: str, breite: str) -> None:
             _ruhe(seite)
             text = seite.evaluate(MASKE_JS, config.VERSION)
+            seite.evaluate("window.__aufnahme = true")
             png = seite.screenshot(full_page=True)
+            seite.evaluate("window.__aufnahme = false")
             pfad = ziel / f"{name}-{thema}-{breite}.png"
             pfad.write_bytes(png)
             pfad.with_suffix(".txt").write_text(text, encoding="utf-8")      # zum Nachsehen, was sich geändert hat
@@ -383,6 +388,7 @@ def rendern(ziel: Path) -> dict[str, dict]:
                 # eingefügt, messen Seitenskripte (Pfeile der Reiterleiste: scrollWidth gegen clientWidth)
                 # mit der Schrift des Rechners — je nach Zeitpunkt anders, und die Pfeile stehen oder fehlen.
                 k.add_init_script(STIL_FRUEH)
+                k.add_init_script(OHNE_GROESSENWECHSEL)
                 s = k.new_page()
                 s.on("pageerror", lambda e: sys.stderr.write(f"JS-Fehler: {e}\n"))
                 s.on("dialog", lambda d: d.accept())      # „Seite verlassen?“ (beforeunload) muss durchgehen, sonst bricht die Navigation ab
