@@ -938,6 +938,27 @@
     "name": "api_hub_billing_auto_setup"
   },
   {
+    "pfad": "/api/hub/billing/invoices",
+    "methoden": [
+      "GET"
+    ],
+    "name": "api_hub_billing_invoices"
+  },
+  {
+    "pfad": "/api/hub/billing/invoices/{kennung}/pdf",
+    "methoden": [
+      "GET"
+    ],
+    "name": "api_hub_billing_invoice_pdf"
+  },
+  {
+    "pfad": "/api/hub/billing/invoices/{kennung}/zahlen",
+    "methoden": [
+      "GET"
+    ],
+    "name": "api_hub_billing_invoice_zahlen"
+  },
+  {
     "pfad": "/api/hub/billing/me",
     "methoden": [
       "GET"

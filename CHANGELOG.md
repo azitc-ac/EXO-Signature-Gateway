@@ -5,6 +5,15 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.19.0-beta.21 — 2026-12-30 — Rechnungen im Gateway ansehen; Passwort für das Backup an beiden Stellen gleich
+
+- **Rechnungen ansehen:** *Einstellungen → Lizenz & Konto → Zahlungsmittel und Rechnungen* zeigt alle Rechnungen und Gutschriften mit Datum, Betrag und PDF. Zahlst du auf Rechnung, steht dabei, was offen oder überfällig ist, und „Bezahlen“ öffnet die Seite dafür.
+- **Update & Backup:** „Mit Passwort schützen (optional)“ sieht bei „Backup erstellen“ jetzt genauso aus wie vor dem Update: zugeklappt und platzsparend. Stimmt am Passwort etwas nicht, klappt der Bereich auf und zeigt es am Feld.
+- In der Oberfläche heißt es „optional“, wo bisher „freiwillig“ stand.
+- **Vertragstexte liegen aktuell bei:** Hub-Nutzungsbedingungen 3.4, Zahlungsbedingungen für den Rechnungskauf 1.2, Preisliste 1.8 und Datenschutzerklärung 1.10. Ein angebundenes Gateway holt sie auch ohne Update. Bis du den Nutzungsbedingungen zugestimmt hast, gibt es Zertifikate noch 60 Tage.
+
+**Zu tun:** Stimme den Hub-Nutzungsbedingungen 3.4 zu, wenn die Aufgabe erscheint. Ohne Anbindung an den Hub ist nichts zu tun.
+
 ## v1.19.0-beta.20 — 2026-12-30 — Fehler der Weboberfläche stehen im Protokoll
 
 - **Protokoll:** Zeigt eine Seite „Internal Server Error“, steht der Grund jetzt im Protokoll. Bisher landete er nur in der Ausgabe des Containers und war nach dem nächsten Update weg.

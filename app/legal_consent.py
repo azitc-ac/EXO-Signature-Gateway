@@ -24,9 +24,9 @@ _DB_PATH = Path(config.DATA_DIR) / "legal_consent.db"
 # ── Document registry ────────────────────────────────────────────────────────
 CURRENT_DOCUMENTS: dict[str, dict] = {
     "hub-terms": {
-        "version": "3.2",
+        "version": "3.4",
         "label_de": "Hub-Nutzungsbedingungen",
-        "path_de": "de/hub-nutzungsbedingungen-v3.2.md",
+        "path_de": "de/hub-nutzungsbedingungen-v3.4.md",
     },
     "license-supplement": {
         "version": "4.0",
@@ -34,14 +34,14 @@ CURRENT_DOCUMENTS: dict[str, dict] = {
         "path_de": "de/lizenzbedingungen-ergaenzung-v4.0.md",
     },
     "payment-invoice": {
-        "version": "1.1",
+        "version": "1.2",
         "label_de": "Zahlungsbedingungen Rechnungskauf",
-        "path_de": "de/zahlungsbedingungen-rechnung-v1.1.md",
+        "path_de": "de/zahlungsbedingungen-rechnung-v1.2.md",
     },
     "price-list": {
-        "version": "1.7",
+        "version": "1.8",
         "label_de": "Preisliste",
-        "path_de": "de/preisliste-v1.7.md",
+        "path_de": "de/preisliste-v1.8.md",
         "no_consent_required": True,
         "neu_melden": True,          # neue Fassung als Aufgabe mit Banner zeigen, ohne Zustimmung
     },
@@ -50,9 +50,9 @@ CURRENT_DOCUMENTS: dict[str, dict] = {
     # no_consent_required: sie erscheint in der Dokumentenliste und ist lesbar,
     # taucht aber in keinem Consent-Gate auf.
     "product-privacy": {
-        "version": "1.9",
+        "version": "1.10",
         "label_de": "Datenschutzerklärung (Gateway & Hub)",
-        "path_de": "de/produkt-datenschutz-v1.9.md",
+        "path_de": "de/produkt-datenschutz-v1.10.md",
         "no_consent_required": True,
     },
     # Art. 28 Abs. 3 DSGVO verlangt, dass die Verarbeitung durch einen Vertrag

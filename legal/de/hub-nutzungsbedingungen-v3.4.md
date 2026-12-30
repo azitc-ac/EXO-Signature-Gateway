@@ -1,6 +1,6 @@
 # Nutzungsbedingungen für den EXO Signature Hub
 
-**Version 3.2 — Stand 27. Dezember 2026**
+**Version 3.4 — Stand 30. Dezember 2026**
 
 Anbieter: Alexander Zarenko - IT Consulting, Triebelsstraße 4, 52066 Aachen
 (nachfolgend „Anbieter")
@@ -9,6 +9,16 @@ Anbieter: Alexander Zarenko - IT Consulting, Triebelsstraße 4, 52066 Aachen
 
 ## Änderungen gegenüber früheren Fassungen
 
+- **3.4 (30. Dezember 2026)** — Diese Liste ist zu Fassung 3.3 neu gefasst. Die
+  Bedingungen selbst sind unverändert.
+- **3.3 (30. Dezember 2026)** — Ziffer 4.3 beschreibt die regelmäßigen Abfragen
+  eines angebundenen Gateways und was es dabei übermittelt: Kennung, Hostname,
+  Versionsnummer und IP-Adresse. Ziffer 4.1 und 4.2 nennen die übermittelten
+  Angaben vollständig. Ziffer 4.4: Weitere Angaben gibt es nur, wenn der Kunde
+  sie einschaltet. Ziffer 10.8: Rechnungen kommen elektronisch, auch bei Zahlung
+  per Karte. Ziffer 13.4: Zertifikate werden nach einer Änderung noch bis zu 60
+  Tage nach der bisherigen Fassung ausgestellt. Preise und Leistungen sind
+  unverändert.
 - **3.2 (27. Dezember 2026)** — Ein Guthaben gibt es nicht mehr. Ziffer 10.3:
   Zertifikate werden bei der Bestellung vom hinterlegten Zahlungsmittel bezahlt.
   Ziffer 10.7: Rückzahlungen gehen auf das verwendete Zahlungsmittel. Ziffer
@@ -138,40 +148,55 @@ zurechenbar, soweit er die Kompromittierung zu vertreten hat.
 
 ## 4. Datenübermittlung an den Hub
 
-4.1 **Einmalig bei der erstmaligen Anbindung** übermittelt das Gateway folgende
-Daten an den Hub, damit der Anbieter den Vertragsabschluss und die Annahme der
+4.1 **Bei der Anbindung** eines Gateways übermittelt es folgende Daten an den
+Hub, damit der Anbieter den Dienst erbringen und die Annahme der
 Vertragsdokumente nachweisbar festhalten kann:
 
-- Kunden-E-Mail-Adresse (wie bei der Registrierung angegeben),
-- Name bzw. Firmenbezeichnung, soweit im Gateway angegeben (optionales Feld),
-- Gateway-Versionsnummer zum Zeitpunkt der Anbindung,
+- Kunden-E-Mail-Adresse,
+- Firmenbezeichnung (Pflichtangabe) und Name des Ansprechpartners, soweit
+  angegeben,
+- Kennung, Hostname und Versionsnummer des Gateways,
 - ein einmalig gültiges technisches Token zur Abholung des API-Schlüssels,
 - für jedes akzeptierte Vertragsdokument: technische Dokument-ID,
   Versionsnummer, kryptografische Prüfsumme des Dokumententexts (SHA-256) und
   Zeitpunkt der Zustimmung (UTC).
 
-Diese Daten werden beim Anbieter dauerhaft gespeichert.
+Dabei erhält der Hub auch die IP-Adresse, von der die Anfrage kommt. Wie lange
+der Anbieter die Daten speichert, regelt die Datenschutzerklärung.
 
-4.2 **Im laufenden Betrieb** werden Daten ausschließlich dann übermittelt, wenn
-der Kunde die jeweilige Funktion selbst auslöst:
+4.2 **Im laufenden Betrieb** übermittelt das Gateway Daten, wenn der Kunde eine
+der folgenden Funktionen nutzt:
 
 - **Zertifikatsbestellung:** E-Mail-Adresse des Postfachs, für das das
   Zertifikat ausgestellt werden soll, der zugehörige Zertifikatsantrag (CSR),
-  die gewählte Zertifizierungsstelle sowie der Zeitpunkt der Zustimmung zu
-  deren Bedingungen.
+  die gewählte Zertifizierungsstelle, die Kennung des Microsoft-365-Mandanten
+  sowie der Zeitpunkt der Zustimmung zu den Bedingungen der
+  Zertifizierungsstelle. Hat der Kunde den automatischen Bezug oder die
+  automatische Erneuerung eingeschaltet, bestellt das Gateway zu gegebener Zeit
+  selbst.
+- **Domänennachweis:** die Domänen, für die der Kunde bestellen möchte, soweit
+  die Zertifizierungsstelle einen Nachweis verlangt.
 - **Lizenzerwerb:** Kennung des Mandanten sowie die **Zahl der zu
   lizenzierenden Postfächer**. Diese Zahl gibt den bestellten Umfang an, nicht
   eine vom Gateway gemessene Nutzung.
 - **Rechnungskauf:** Firma, Rechnungsanschrift, Umsatzsteuer-Identifikations-
-  nummer, Ansprechpartner und Website, soweit vom Kunden angegeben.
+  nummer, Ansprechpartner, Website und eine abweichende E-Mail-Adresse für
+  Rechnungen, soweit vom Kunden angegeben.
 - **Supportanfrage:** das vom Kunden hochgeladene Diagnosepaket nebst
   Anmerkung. Der Kunde bestimmt, ob und wann er ein solches Paket übermittelt.
 
-4.3 **Telemetriedaten werden nicht übermittelt.** Das Gateway sendet weder
-einmalig noch laufend selbsttätig Daten an den Hub — insbesondere keine
+4.3 **Selbsttätige Abfragen.** Ein angebundenes Gateway fragt den Hub regelmäßig
+von selbst ab: den Katalog der Zertifizierungsstellen, die eigene Berechtigung,
+den Stand offener Bestellungen und die geltenden Vertragstexte. Dabei erhält der
+Hub Kennung, Hostname und Versionsnummer des Gateways sowie dessen IP-Adresse.
+Er speichert den jeweils letzten Stand und den Zeitpunkt der letzten Abfrage, um
+den Zugang zu schützen und Support zu leisten. Die Abfragen enden, wenn der Kunde
+die Anbindung trennt. Ein nicht angebundenes Gateway fragt den Hub nicht von
+selbst ab.
+
+**Telemetriedaten werden nicht übermittelt** — insbesondere keine
 Nutzungsstatistiken, keine Mailflussdaten, keine Angaben über verarbeitete
-Nachrichten und keine Messung der Zahl aktivierter Postfächer. Sämtliche
-Übermittlungen nach Ziffer 4.2 setzen eine Handlung des Kunden voraus.
+Nachrichten und keine Messung der Zahl aktivierter Postfächer.
 
 Die Zahl aktivierter Postfächer wird vom Anbieter nicht erhoben. Die Einhaltung
 der Lizenzgrenzen nach Ziffer 6 obliegt dem Kunden.
@@ -180,13 +205,21 @@ Eine Ausnahme besteht nur dort, wo der Kunde selbst Daten übermittelt: Lädt er
 im Rahmen einer Supportanfrage ein Diagnosepaket hoch (Ziffer 4.2), kann die
 Zahl darin enthalten sein. Der Anbieter fordert sie nicht an.
 
-4.4 **E-Mail-Inhalte, Verkehrsdaten und private Schlüssel werden nicht an den
+4.4 **Freiwillige Angaben.** Weitere Angaben zur Einrichtung des Gateways
+übermittelt es nur, wenn der Kunde dies im Gateway ausdrücklich einschaltet.
+Welche Angaben das sind, steht dort neben dem Schalter und in der
+Datenschutzerklärung. Eine solche Funktion ist ab Werk ausgeschaltet; Leistungen
+und Preise hängen nicht davon ab. Der Kunde kann sie jederzeit ausschalten, der
+Anbieter löscht die Angaben dann.
+
+4.5 **E-Mail-Inhalte, Verkehrsdaten und private Schlüssel werden nicht an den
 Hub übermittelt.**
 
-4.5 Der Anbieter verarbeitet die übermittelten Daten zur Vertragserfüllung und
-zur Dokumentation des Vertragsabschlusses.
+4.6 Der Anbieter verarbeitet die übermittelten Daten zur Vertragserfüllung, zum
+Schutz des Zugangs, für den Support und zur Dokumentation des
+Vertragsabschlusses.
 
-4.6 Einzelheiten regelt die Datenschutzerklärung für EXO Signature Gateway
+4.7 Einzelheiten regelt die Datenschutzerklärung für EXO Signature Gateway
 und EXO Signature Hub, abrufbar unter https://sighub.zarenko.net/datenschutz sowie in der
 Gateway-Oberfläche unter „Rechtliche Dokumente".
 
@@ -440,6 +473,16 @@ erstattet; ein Antrag ist dafür nicht erforderlich. Gutschriften auf ein
 Kundenkonto gibt es nicht; auch eine Erstattung aus Kulanz erfolgt als
 Rückzahlung einer bezahlten Bestellung.
 
+10.8 **Elektronische Rechnungen.** Rechnungen und Gutschriften übermittelt der
+Anbieter elektronisch, selbst oder durch seinen Zahlungsdienstleister, an die
+vom Kunden hinterlegte E-Mail-Adresse; das gilt für jede Zahlungsweise. **Der
+Kunde stimmt der elektronischen Rechnungsstellung zu**, auch der Übermittlung
+als PDF, solange das Gesetz sie erlaubt. Der Anbieter kann stattdessen jederzeit
+eine E-Rechnung in einem gesetzlich zugelassenen strukturierten Format
+übermitteln und tut dies, sobald sie vorgeschrieben ist. Ein Anspruch auf eine
+Papierrechnung besteht nicht. Der Kunde hält die Adresse aktuell und
+empfangsbereit.
+
 ---
 
 ## 11. Haftung
@@ -528,7 +571,10 @@ Widerspruchsfrist noch eine Zustimmungsfiktion.
 
 13.4 Bis zur Zustimmung gilt die bisherige Fassung fort. Der Kunde kann in
 dieser Zeit keine neuen kostenpflichtigen Leistungen beziehen — also keine
-Zertifikate bestellen und keine Lizenzen erwerben oder verlängern. **Bereits bezahlte Leistungen und der laufende Betrieb des Gateways
+Zertifikate bestellen und keine Lizenzen erwerben oder verlängern.
+Zertifikatsbestellungen, auch automatische, führt der Anbieter jedoch noch bis zu
+60 Tage nach Erscheinen der geänderten Fassung nach der bisherigen Fassung aus.
+**Bereits bezahlte Leistungen und der laufende Betrieb des Gateways
 bleiben unberührt; insbesondere wird die Verarbeitung des Mailflusses
 einschließlich Signatur, S/MIME-Signatur und -Verschlüsselung nicht
 eingeschränkt.**
@@ -563,4 +609,4 @@ der Information.
 
 ---
 
-*Version 3.2 — 27. Dezember 2026*
+*Version 3.4 — 30. Dezember 2026*

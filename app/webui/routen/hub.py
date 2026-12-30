@@ -27,7 +27,7 @@ und kennt beide Dekorator-Formen — die in `app.py` und die im Routenmodul.
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends, HTTPException, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 
 import settings_store
 
@@ -54,6 +54,7 @@ _ZAHLWEG_KONTEXT = {
     "auto_disable": None,
     "auto_status":  None,
     "billing_me":   None,
+    "invoices":     None,                # eigene Rechnungen ansehen und bezahlen: nie an eine Zustimmung gebunden
     "refund":       None,
 }
 
@@ -319,3 +320,30 @@ async def api_hub_billing_me(user: str = Depends(_require_admin)):
     _zahlweg_gate("billing_me")
     return JSONResponse(await hub_client.billing_me())
 
+
+@router.get("/api/hub/billing/invoices")
+async def api_hub_billing_invoices(seite: int = 1, user: str = Depends(_require_admin)):
+    import hub_client
+    _zahlweg_gate("invoices")
+    return JSONResponse(await hub_client.billing_invoices(seite))
+
+
+@router.get("/api/hub/billing/invoices/{kennung}/zahlen")
+async def api_hub_billing_invoice_zahlen(kennung: str, user: str = Depends(_require_admin)):
+    import hub_client
+    _zahlweg_gate("invoices")
+    return JSONResponse(await hub_client.billing_invoice_zahlen(kennung))
+
+
+@router.get("/api/hub/billing/invoices/{kennung}/pdf")
+async def api_hub_billing_invoice_pdf(kennung: str, nummer: str = "", user: str = Depends(_require_admin)):
+    """Das PDF einer eigenen Rechnung. Wem sie gehört, prüft der Hub am Schlüssel dieses Gateways."""
+    import re
+    import hub_client
+    _zahlweg_gate("invoices")
+    daten, meldung = await hub_client.billing_invoice_pdf(kennung)
+    if not daten:
+        raise HTTPException(502, meldung)
+    name = re.sub(r"[^A-Za-z0-9._-]", "_", nummer)[:80].lstrip(".") or "Rechnung"
+    return Response(daten, media_type="application/pdf", headers={
+        "Content-Disposition": f'attachment; filename="{name}.pdf"', "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff"})

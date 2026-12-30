@@ -1,0 +1,11 @@
+{# Passwort für ein Backup: zugeklappt, an jeder Stelle gleich. Lesen und prüfen: backupPasswort(id) in base.html. `knopf` = Enter löst ihn aus. #}
+{% macro backup_passwort(id, knopf, versteckt=false) %}
+<details id="{{ id }}-schutz"{% if versteckt %} hidden{% endif %} style="margin-top:6px">
+  <summary style="font-size:13px;cursor:pointer">Mit Passwort schützen (optional)</summary>
+  <div class="settings-control" style="display:grid;gap:8px;margin-top:8px">
+    <input type="password" id="{{ id }}" data-enter="{{ knopf }}" aria-label="Passwort für das Backup" placeholder="Passwort, mindestens 8 Zeichen" autocomplete="new-password">
+    <input type="password" id="{{ id }}2" data-enter="{{ knopf }}" aria-label="Passwort wiederholen" placeholder="Passwort wiederholen" autocomplete="new-password">
+  </div>
+  <p class="hint" style="margin:6px 0 0">Verschlüsselt das Backup (AES-256, Datei <code>.gwbak</code>). Ohne das Passwort lässt es sich nicht mehr öffnen.</p>
+</details>
+{% endmacro %}

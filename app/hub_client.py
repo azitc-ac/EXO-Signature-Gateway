@@ -1018,6 +1018,52 @@ async def billing_me() -> dict:
     return await _billing_auto("GET", "/api/billing/me")
 
 
+_BELEG = re.compile(r"[A-Za-z0-9_]{3,80}")
+
+
+async def billing_invoices(seite: int = 1) -> dict:
+    """Rechnungen und Gutschriften des Kontos, neueste zuerst, 25 je Seite. `unbekannt`: Der Hub führt noch keine Liste."""
+    base = _base()
+    if not (base and _key()):
+        return {"ok": False, "error": "Nicht registriert (Anbindung fehlt)."}
+    try:
+        async with httpx.AsyncClient(timeout=30) as c:
+            r = await c.get(f"{base}/api/billing/invoices", params={"seite": max(1, int(seite))}, headers=_gateway_headers())
+        if r.status_code == 404:
+            return {"ok": True, "unbekannt": True, "rechnungen": [], "gesamt": 0, "seite": 1, "seiten": 1}
+        data = r.json() if r.headers.get("content-type", "").startswith("application/json") else {}
+        return data if r.status_code == 200 and data.get("ok") else {"ok": False, "error": _fehlertext(r)}
+    except Exception as exc:                                    # noqa: BLE001
+        return {"ok": False, "error": f"Netzwerkfehler: {exc}"}
+
+
+async def billing_invoice_zahlen(kennung: str) -> dict:
+    """Adresse der Seite zum Bezahlen einer offenen Rechnung. Sie läuft ab, deshalb wird sie nie gespeichert."""
+    if not _BELEG.fullmatch(kennung or ""):
+        return {"ok": False, "error": "Diese Rechnung gibt es nicht."}
+    d = await _billing_auto("GET", f"/api/billing/invoices/{kennung}/zahlen")
+    if d.get("ok") and not str(d.get("url") or "").startswith("https://"):
+        return {"ok": False, "error": "Der Hub nannte keine Seite zum Bezahlen."}
+    return d
+
+
+async def billing_invoice_pdf(kennung: str) -> tuple[bytes, str]:
+    """(PDF, Meldung). Genau eins davon ist leer."""
+    base = _base()
+    if not (base and _key()):
+        return b"", "Nicht registriert (Anbindung fehlt)."
+    if not _BELEG.fullmatch(kennung or ""):
+        return b"", "Diese Rechnung gibt es nicht."
+    try:
+        async with httpx.AsyncClient(timeout=60) as c:
+            r = await c.get(f"{base}/api/billing/invoices/{kennung}/pdf", headers=_gateway_headers())
+        if r.status_code == 200 and r.content.startswith(b"%PDF-"):
+            return r.content, ""
+        return b"", _fehlertext(r) if r.status_code != 200 else "Die Antwort des Hubs ist kein PDF."
+    except Exception as exc:                                    # noqa: BLE001
+        return b"", f"Netzwerkfehler: {exc}"
+
+
 async def billing_auto_status() -> dict:
     return await _billing_auto("GET", "/api/billing/auto")
 

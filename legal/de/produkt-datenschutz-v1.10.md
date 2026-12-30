@@ -1,6 +1,6 @@
 # Datenschutzerklärung für EXO Signature Gateway und EXO Signature Hub
 
-**Version 1.9 — Stand 30. Dezember 2026**
+**Version 1.10 — Stand 30. Dezember 2026**
 
 Diese Erklärung informiert nach Art. 13 und 14 DSGVO über die Verarbeitung
 personenbezogener Daten im Zusammenhang mit der Software **EXO Signature
@@ -180,17 +180,21 @@ Limited, One Microsoft Place, South County Business Park, Leopardstown,
 Dublin 18, Irland. Übermittelt werden Empfängeradresse, Betreff und Inhalt der
 jeweiligen Nachricht.
 
-**Zahlungsabwicklung.** Zahlungen per Karte oder Lastschrift (Zertifikate,
-Abonnements, Erstattungen) wickeln wir über *Stripe* ab. Vertragspartner ist
-die Stripe Payments Europe, Limited, One Wilton Park, Wilton Place, Dublin 2,
-D02 FX04, Irland. Übermittelt werden Name, E-Mail-Adresse,
-Rechnungsanschrift und Umsatzsteuer-Identifikationsnummer, Betrag und Zweck der
-Zahlung. Karten- und Kontodaten geben Sie direkt bei Stripe ein; wir erhalten
-davon nur die Zahlungsart und die letzten vier Ziffern. Für die
-Zahlungsabwicklung handelt Stripe in unserem Auftrag. Für eigene Zwecke — insbesondere Betrugsvermeidung, Authentifizierung und die
-Erfüllung gesetzlicher Pflichten — ist Stripe selbst verantwortlich und kann
-dabei auch Gerätedaten und Cookies auf den Zahlungsseiten verarbeiten. Näheres
-unter https://stripe.com/de/privacy.
+**Zahlungsabwicklung.** Zahlungen per Karte, Lastschrift oder Überweisung und
+die zugehörigen Rechnungen (Zertifikate, Abonnements, Erstattungen) wickeln wir
+über *Stripe* ab. Vertragspartner ist die Stripe Payments Europe, Limited, One
+Wilton Park, Wilton Place, Dublin 2, D02 FX04, Irland. Übermittelt werden Name
+oder Firma, E-Mail-Adresse für Rechnungen, Rechnungsanschrift und
+Umsatzsteuer-Identifikationsnummer, Betrag und Zweck der Zahlung. Karten- und
+Kontodaten geben Sie direkt bei Stripe ein; wir erhalten davon nur die
+Zahlungsart und die letzten vier Ziffern. Stripe erstellt in unserem Auftrag die
+Rechnungen und Gutschriften, verschickt sie und Zahlungserinnerungen per E-Mail
+und lässt eine angegebene Umsatzsteuer-Identifikationsnummer bei der zuständigen
+Behörde prüfen (EU-Portal VIES). Für die Zahlungsabwicklung handelt Stripe in
+unserem Auftrag. Für eigene Zwecke — insbesondere Betrugsvermeidung,
+Authentifizierung und die Erfüllung gesetzlicher Pflichten — ist Stripe selbst
+verantwortlich und kann dabei auch Gerätedaten und Cookies auf den
+Zahlungsseiten verarbeiten. Näheres unter https://stripe.com/de/privacy.
 
 **Rechtsgrundlage** für die Zahlungsabwicklung ist Art. 6 Abs. 1 lit. b DSGVO,
 für die Betrugsvermeidung Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse an
@@ -215,7 +219,7 @@ sicheren Betrieb).
 |---|---|---|
 | Zertifizierungsstelle (derzeit Certum) | Zertifikatsbestellung durch den Kunden | Postfachadresse, Zertifikatsantrag |
 | Microsoft Ireland Operations Limited | E-Mail-Versand, Betrieb des Hub (Azure) | Empfängeradresse und Nachrichteninhalt; auf dem Hub gespeicherte Daten, Verbindungsdaten |
-| Stripe Payments Europe, Limited | Zahlung per Karte oder Lastschrift | Name, E-Mail-Adresse, Rechnungsanschrift, USt-IdNr., Zahlungsbetrag und -zweck |
+| Stripe Payments Europe, Limited | Zahlung, Rechnung und Gutschrift | Name oder Firma, E-Mail-Adresse für Rechnungen, Rechnungsanschrift, USt-IdNr., Zahlungsbetrag und -zweck |
 | Wirtschaftsauskunftei | Antrag auf Rechnungskauf | Firmen- und Anschriftsdaten |
 | Steuerberatung, Finanzbehörden | gesetzliche Aufbewahrungs- und Erklärungspflichten | Rechnungs- und Vertragsdaten |
 
@@ -235,7 +239,8 @@ UStG), jeweils ab dem Ende des Kalenderjahres, in dem sie entstanden sind.
 Länger bewahren wir sie nur auf, soweit und solange sie für ein noch nicht
 abgeschlossenes Steuerverfahren von Bedeutung sind. Rechtsgrundlage ist Art. 6
 Abs. 1 lit. c DSGVO. Rechnungen erstellt und speichert unser
-Zahlungsdienstleister (Ziffer 5) in unserem Auftrag.
+Zahlungsdienstleister (Ziffer 5) in unserem Auftrag; eine Kopie jeder Rechnung
+und Gutschrift bewahren wir selbst auf dem Hub auf.
 
 7.2a **Nach dem Löschen eines Kundenkontos** bleiben nur die Daten nach den
 Ziffern 7.2 und 7.2b erhalten, samt den Angaben, die sie einem Kunden zuordnen
@@ -310,4 +315,4 @@ oben genannte Version.
 
 ---
 
-*Version 1.9 — 30. Dezember 2026*
+*Version 1.10 — 30. Dezember 2026*

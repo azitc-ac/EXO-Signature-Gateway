@@ -29,6 +29,9 @@ def test_jedes_kennwortfeld_kennt_seinen_knopf():
         for m in re.finditer(r'<input\b[^>]*type="password"[^>]*>', text):
             n += 1
             feld, ziel = _attr(m[0], "id"), _attr(m[0], "data-enter")
+            if ziel == "{{ knopf }}":                                    # gemeinsamer Baustein: Die Knöpfe nennen seine Aufrufer
+                ziel = ",".join(re.findall(r"\{\{ " + name[1:-5] + r"\('[^']+', '([^']+)'", ALLES))
+                assert ziel, f"{name} wird nirgends eingesetzt"
             if ziel:
                 fehlt = [k for k in ziel.split(",") if f'id="{k.strip()}"' not in ALLES]
                 assert not fehlt, f"{name}: {feld} nennt einen Knopf, den es nicht gibt: {fehlt}"

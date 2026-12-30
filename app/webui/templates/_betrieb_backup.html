@@ -1,3 +1,4 @@
+{% from '_backup_passwort.html' import backup_passwort %}
 {# Betrieb: Backup erstellen und wiederherstellen; erweitert: Konfiguration als XML, Umzug. Kontext: `version`. #}
 <!-- ── Backup erstellen ────────────────────────────────────────────────────── -->
 <div class="settings-card" id="backup" style="margin-bottom:20px">
@@ -44,22 +45,7 @@
   </div>
   </details>
 
-  <h3>Passwort (optional)</h3>
-  <p class="hint" style="margin-bottom:10px">
-    Mit Passwort wird das Backup verschlüsselt (AES-256, Datei <code>.gwbak</code>) und
-    lässt sich nur mit diesem Passwort wiederherstellen. <strong>Ohne das Passwort ist es
-    wertlos</strong> — es lässt sich nicht zurücksetzen. Leer lassen ergibt ein unverschlüsseltes ZIP.
-  </p>
-  <div class="settings-row">
-    <label for="backup-passwort">Passwort</label>
-    <div class="settings-control"><input type="password" id="backup-passwort" data-enter="backup-dl-btn"
-         autocomplete="new-password" minlength="8" placeholder="leer = unverschlüsselt"></div>
-  </div>
-  <div class="settings-row">
-    <label for="backup-passwort2">Passwort wiederholen</label>
-    <div class="settings-control"><input type="password" id="backup-passwort2" data-enter="backup-dl-btn"
-         autocomplete="new-password"></div>
-  </div>
+  {{ backup_passwort('backup-passwort', 'backup-dl-btn') }}
 
   <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:12px">
     <button class="btn secondary" id="backup-dl-btn" onclick="backupDownload()">
@@ -204,17 +190,14 @@ async function importConfig(input) {
 async function backupDownload() {
   const result = document.getElementById('backup-dl-result');
   result.style.display = 'none';
-  const pw  = document.getElementById('backup-passwort');
-  const pw2 = document.getElementById('backup-passwort2');
-  fieldClear(pw); fieldClear(pw2);
-  if (pw.value && pw.value.length < 8) { fieldMsg(pw, 'Mindestens 8 Zeichen.', false); return; }
-  if (pw.value !== pw2.value) { fieldMsg(pw2, 'Die Passwörter stimmen nicht überein.', false); return; }
-  const d = await knopfAktion('backup-dl-btn', pw.value ? 'Erstelle und verschlüssele…' : 'Erstelle ZIP…',
+  const schutz = backupPasswort('backup-passwort');
+  if (!schutz.ok) return;
+  const d = await knopfAktion('backup-dl-btn', schutz.passwort ? 'Erstelle und verschlüssele…' : 'Erstelle ZIP…',
     async () => {
-      const b = await backupAbruf(pw.value);
+      const b = await backupAbruf(schutz.passwort);
       return b.ok ? dateiHerunterladen(b.url, b.name) : b;
     }, {anzeige: 'backup-dl-spinner'});
-  if (d.ok) { pw.value = ''; pw2.value = ''; }
+  if (d.ok) document.getElementById('backup-passwort').value = document.getElementById('backup-passwort2').value = '';
   result.innerHTML = d.ok
     ? `<div class="alert success"><strong>${esc(d.name)}</strong> heruntergeladen (${Math.round(d.groesse / 1024)} KB).</div>`
     : `<div class="alert error"><strong>Fehler:</strong> ${esc(d.error)}</div>`;

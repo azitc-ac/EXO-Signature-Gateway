@@ -268,5 +268,5 @@ def test_nur_add_in_kennt_den_schritt_nicht():
 
 
 def test_addin_schritt_nennt_es_nur_freiwillig_wenn_das_gateway_signiert(seite):
-    assert "Die Add-ins sind freiwillig" not in seite()
-    assert "Die Add-ins sind freiwillig" in seite(BAUSTEIN_SIG_GATEWAY=True)
+    assert "Die Add-ins sind optional" not in seite()
+    assert "Die Add-ins sind optional" in seite(BAUSTEIN_SIG_GATEWAY=True)

@@ -1015,7 +1015,7 @@
     {# Mit Tabelle steht der Stand dort (#addin-noetig), sonst hier. #}
     {% set addin_tab = addin_tabelle if addin_bereit.dran else none %}
     {% if not addin_tab %}{% call statuszeile('addin-bereit-stand', addin_bereit.farbe) %}{{ addin_bereit.text }}{% endcall %}{% endif %}
-    <p class="hint" style="margin:8px 0 8px">{% if not addin_modus and bausteine.zustand('sig')[1] %}Die Add-ins sind freiwillig: Die Signatur setzt auch ohne sie das
+    <p class="hint" style="margin:8px 0 8px">{% if not addin_modus and bausteine.zustand('sig')[1] %}Die Add-ins sind optional: Die Signatur setzt auch ohne sie das
       Gateway. Willst du sie, starte früh. {% else %}Die Signatur kommt vom Add-in: Bis es verteilt ist, gehen Mails ohne sie hinaus. Starte früh. {% endif %}Microsoft verteilt sie bis zu {{ verteil_stunden }} Stunden lang; du musst nicht warten, die übrige
       Einrichtung geht inzwischen weiter.</p>
 
@@ -1031,7 +1031,7 @@
     </div>
     {% endif %}
     <p class="hint" style="margin:0 0 4px">Drei Outlook-Add-ins, jedes einmalig im M365 Admin Center bereitzustellen
-      (die Teams-App weiter unten ist freiwillig):</p>
+      (die Teams-App weiter unten ist optional):</p>
     {% set addin_neu = addin_umstieg.zustand != 'aus' %}
     {% if addin_neu %}
     <ul style="margin:0 0 8px 18px;padding:0;font-size:13px;color:#374151;line-height:1.7">

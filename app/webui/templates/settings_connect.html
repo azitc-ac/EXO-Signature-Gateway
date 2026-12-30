@@ -273,6 +273,22 @@
   </div>
 
   <div id="acct-rueckzahlung" class="info-box" style="margin-bottom:12px" hidden></div>
+  <style>
+    /* Text, Betrag, Knöpfe; auf dem Handy rutschen die Knöpfe unter den Text. */
+    .beleg-zeile { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; padding: 8px 0; border-bottom: 1px solid #f0f0f0; font-size: 13px; }
+    .beleg-text { flex: 1 1 220px; min-width: 0; }
+    .beleg-text .hint { margin: 2px 0 0; }
+    .beleg-betrag { font-weight: 600; white-space: nowrap; }
+    .beleg-marke { font-size: 11px; font-weight: 600; padding: 1px 8px; border-radius: 10px; background: #f1f5f9; color: #64748b; }
+    .beleg-marke[data-art="warn"] { background: #fef3c7; color: #92400e; }
+    .beleg-marke[data-art="fehler"] { background: #fef2f2; color: #991b1b; }
+    [data-theme="dark"] .beleg-zeile { border-bottom-color: #495166; }
+    [data-theme="dark"] .beleg-marke { background: #232842; color: #94a3b8; }
+    [data-theme="dark"] .beleg-marke[data-art="warn"] { background: #1f1500; color: #fbbf24; }
+    [data-theme="dark"] .beleg-marke[data-art="fehler"] { background: #1f0a0a; color: #fca5a5; }
+  </style>
+  <div id="acct-rechnungen" style="margin-bottom:12px" hidden></div>
+  <div id="acct-rechnungen-msg" class="msg" style="display:none;margin-bottom:12px"></div>
   <div id="acct-buchungen" style="margin-bottom:12px"></div>
 
   <div data-adv="einstellungen" style="display:none">
@@ -730,6 +746,54 @@ async function acctLoad() {
   _rueckzahlungZeigen(d.rueckzahlungen || []);
   document.getElementById('acct-buchungen').innerHTML = _acctLedger(d.ledger);
   _renderBillingSection(d);
+  await rechnungenLaden(1);
+}
+
+// Rechnungen und Gutschriften. Kennt der Hub die Liste noch nicht oder gibt es keine, bleibt der Bereich weg.
+const _BELEG_ZUSTAND = {offen: ['warn', 'offen'], ueberfaellig: ['fehler', 'überfällig'], storniert: ['aus', 'storniert']};
+
+async function rechnungenLaden(seite) {
+  const box = document.getElementById('acct-rechnungen');
+  const d = await getJSON('/api/hub/billing/invoices?seite=' + seite);
+  if (!d.ok) { showMsg('acct-rechnungen-msg', 'Rechnungen nicht abrufbar: ' + errText(d), false); return; }
+  box.hidden = !d.gesamt;
+  if (box.hidden) return;
+  const zeilen = d.rechnungen.map(function (z) {
+    const gut = z.typ === 'gutschrift', [art, wort] = _BELEG_ZUSTAND[z.zustand] || [];
+    const zusatz = [z.art_text, gut && z.zu_nummer ? 'zu Rechnung ' + z.zu_nummer : '', z.faellig ? (z.zustand === 'ueberfaellig' ? 'war fällig am ' : 'fällig am ') + ortsdatum(z.faellig) : '']
+      .filter(Boolean).join(' · ');
+    return '<div class="beleg-zeile"><div class="beleg-text"><strong>' + (gut ? 'Gutschrift ' : 'Rechnung ') + esc(z.nummer) + '</strong>'
+      + (wort ? ' <span class="beleg-marke" data-art="' + art + '">' + wort + '</span>' : '')
+      + '<div class="hint">' + esc(ortsdatum(z.datum)) + (zusatz ? ' · ' + esc(zusatz) : '') + '</div></div>'
+      + '<div class="beleg-betrag">' + (z.betrag_cents < 0 ? '−' : '') + eur(Math.abs(z.betrag_cents)) + '</div>'
+      + '<div><button class="btn secondary btn-sm" onclick="rechnungHolen(\'' + escJsAttr(z.id) + '\', \'' + escJsAttr(z.nummer) + '\')">PDF</button>'
+      + (z.offen_cents > 0 ? ' <button class="btn primary btn-sm" onclick="rechnungBezahlen(\'' + escJsAttr(z.id) + '\')">Bezahlen</button>' : '') + '</div></div>';
+  }).join('');
+  const blaettern = d.seiten > 1 ? '<div class="actions" style="margin-top:8px">'
+    + (d.seite > 1 ? '<button class="btn secondary btn-sm" onclick="rechnungenBlaettern(' + (d.seite - 1) + ')">Neuere</button>' : '')
+    + (d.seite < d.seiten ? '<button class="btn secondary btn-sm" onclick="rechnungenBlaettern(' + (d.seite + 1) + ')">Ältere</button>' : '') + '</div>' : '';
+  box.innerHTML = '<strong>Rechnungen</strong> <span class="muted" style="font-size:12px">(' + d.gesamt + ')</span>' + zeilen + blaettern;
+}
+
+function rechnungenBlaettern(seite) {
+  return knopfAktion(klickKnopf(), '', () => rechnungenLaden(seite));
+}
+
+async function rechnungHolen(id, nummer) {
+  const d = await knopfAktion(klickKnopf(), '', () => dateiHerunterladen(
+    '/api/hub/billing/invoices/' + encodeURIComponent(id) + '/pdf?nummer=' + encodeURIComponent(nummer), nummer + '.pdf'));
+  showMsg('acct-rechnungen-msg', d.ok ? d.name + ' heruntergeladen.'
+    : 'Rechnung ' + nummer + ' ist gerade nicht abrufbar. Versuch es in ein paar Minuten noch einmal. (' + d.error + ')', d.ok);
+}
+
+async function rechnungBezahlen(id) {
+  const d = await knopfAktion(klickKnopf(), '', () => anmeldeFenster(async () => {
+    const r = await getJSON('/api/hub/billing/invoices/' + encodeURIComponent(id) + '/zahlen');
+    if (!r.ok) throw new Error(errText(r));
+    return r.url;
+  }, '_blank'));
+  showMsg('acct-rechnungen-msg', d.ok ? 'Die Seite zum Bezahlen ist im neuen Tab offen. Eine Zahlung per Karte steht nach wenigen Minuten hier, eine Überweisung nach ein bis zwei Werktagen.'
+    : 'Bezahlseite nicht geöffnet: ' + d.fehler, d.ok);
 }
 
 function _karteHtml(k, rechnung) {

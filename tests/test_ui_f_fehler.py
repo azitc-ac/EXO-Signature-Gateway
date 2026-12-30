@@ -116,7 +116,7 @@ def test_reiner_haken_speichert_ohne_knopf(client, feld):  # noqa: F811
 def test_backup_seite_nennt_die_fehlende_kopie(client):  # noqa: F811
     assert backup_manager._ausgeschlossen(("notbetrieb", "schatten.db"))
     html = client.get("/settings/betrieb").text
-    liste = html[html.index("Nicht enthalten"):html.index("Passwort (optional)")]
+    liste = html[html.index("Nicht enthalten"):html.index("Mit Passwort schützen", html.index("Nicht enthalten"))]
     assert "Kopie des Ausfallschutzes" in liste and "zurückgespielt" in liste
 
 

@@ -1,6 +1,6 @@
 # Zahlungsbedingungen für den Rechnungskauf
 
-**Version 1.1 — Stand 31. Oktober 2026**
+**Version 1.2 — Stand 30. Dezember 2026**
 
 Ergänzend zu den Nutzungsbedingungen für den EXO Signature Hub. Bei Widersprüchen gehen
 diese Zahlungsbedingungen für Fragen der Zahlungsabwicklung vor.
@@ -11,6 +11,9 @@ Anbieter: Alexander Zarenko - IT Consulting, Triebelsstraße 4, 52066 Aachen
 
 ## Änderungen gegenüber früheren Fassungen
 
+- **1.2 (30. Dezember 2026)** — Ziffer 4.1: Lizenzen werden gesondert und im
+  Voraus berechnet, zu Beginn des jeweiligen Abrechnungszeitraums. Alles andere
+  bleibt bei der monatlichen Rechnung im Nachhinein.
 - **1.1 (31. Oktober 2026)** — Ziffer 1.2: Der Geltungsbereich umfasst neben
   Unternehmern ausdrücklich juristische Personen und rechtsfähige
   Personengesellschaften, etwa gemeinnützige Vereine.
@@ -70,7 +73,9 @@ Prepaid-Verfahren. Bereits gestellte Rechnungen bleiben zur Zahlung fällig.
 ## 4. Rechnungsstellung
 
 4.1 Die Rechnungsstellung erfolgt monatlich nachträglich über die im
-Abrechnungszeitraum bezogenen Leistungen.
+Abrechnungszeitraum bezogenen Leistungen. Lizenzen werden abweichend davon
+gesondert und im Voraus berechnet, jeweils zu Beginn ihres
+Abrechnungszeitraums.
 
 4.2 **Rechnungen werden elektronisch übermittelt.** Der Kunde stimmt der
 elektronischen Rechnungsstellung zu und benennt eine Empfangsadresse. Ein
@@ -182,4 +187,4 @@ der Information.
 
 ---
 
-*Version 1.1 — 31. Oktober 2026*
+*Version 1.2 — 30. Dezember 2026*

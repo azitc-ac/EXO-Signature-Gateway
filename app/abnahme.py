@@ -599,7 +599,7 @@ def _dmarc_berichte() -> dict:
     name = "DMARC-Berichte"
     ampel, text = dmarc_berichte.bewertung()
     if ampel == "keine":
-        return _punkt(name, OK, "Auswertung nicht eingerichtet (freiwillig).")
+        return _punkt(name, OK, "Auswertung nicht eingerichtet (optional).")
     if ampel == "ok":
         return _punkt(name, OK, text)
     # Noch kein Abruf: unbekannt. Befunde oder ein gescheiterter Abruf: offen.

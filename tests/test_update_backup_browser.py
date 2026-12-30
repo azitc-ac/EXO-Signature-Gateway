@@ -93,11 +93,11 @@ def test_ohne_dialog_fragt_die_seite_nach(lage, wie, antwort):
 def test_mit_passwort_verschluesselt_und_tippfehler_haelt_an(lage):
     oeffnen, starts = lage
     pg = oeffnen("gut")
-    pg.click("#upd-backup-schutz summary")
+    pg.click("#upd-backup-pw-schutz summary")
     pg.fill("#upd-backup-pw", "geheim-genug")
     pg.fill("#upd-backup-pw2", "geheim-genau")
     pg.click("#upd-btn")
-    assert "nicht überein" in pg.inner_text("#upd-backup-schutz") and pg.evaluate("window._d.gerufen") == 0 and starts == []
+    assert "nicht überein" in pg.inner_text("#upd-backup-pw-schutz") and pg.evaluate("window._d.gerufen") == 0 and starts == []
     pg.fill("#upd-backup-pw2", "geheim-genug")
     pg.click("#upd-btn")
     pg.wait_for_function("document.getElementById('upd-status').textContent.includes('Update wird gestartet')")
@@ -112,7 +112,7 @@ def test_haken_aus_startet_sofort_und_wird_gemerkt(lage, monkeypatch):
     pg = oeffnen("gut")
     with pg.expect_response("**/settings"):
         pg.uncheck("#upd-backup")
-    pg.wait_for_function("document.getElementById('upd-backup-schutz').hidden")
+    pg.wait_for_function("document.getElementById('upd-backup-pw-schutz').hidden")
     assert settings_store.get("UPDATE_BACKUP") is False
     pg.click("#upd-btn")
     pg.wait_for_function("document.getElementById('upd-status').textContent.includes('Update wird gestartet')")
@@ -122,3 +122,22 @@ def test_haken_aus_startet_sofort_und_wird_gemerkt(lage, monkeypatch):
 def test_haken_ist_ab_werk_an():
     import settings_store
     assert settings_store.DEFAULTS["UPDATE_BACKUP"] is True
+
+
+def test_backup_erstellen_hat_dasselbe_passwortfeld(lage):
+    """Beide Karten stehen auf einer Seite und nutzen einen Baustein."""
+    oeffnen, starts = lage
+    pg = oeffnen("gut")
+    form = "id => document.getElementById(id + '-schutz').outerHTML.replaceAll(id, 'X').replace(/data-enter=\"[^\"]*\"/g, '')"
+    assert pg.evaluate(form, "upd-backup-pw") == pg.evaluate(form, "backup-passwort")
+    assert not pg.is_visible("#backup-passwort")
+    pg.click("#backup-passwort-schutz summary")
+    pg.fill("#backup-passwort", "geheim-genug")
+    pg.fill("#backup-passwort2", "geheim-genau")
+    pg.click("#backup-passwort-schutz summary")                    # zugeklappt: Die Meldung muss trotzdem zu sehen sein
+    pg.click("#backup-dl-btn")
+    assert "nicht überein" in pg.inner_text("#backup-passwort-schutz") and pg.is_visible("#backup-passwort2")
+    pg.fill("#backup-passwort2", "geheim-genug")
+    with pg.expect_download() as dl:
+        pg.click("#backup-dl-btn")
+    assert dl.value.suggested_filename.endswith(".gwbak") and starts == []

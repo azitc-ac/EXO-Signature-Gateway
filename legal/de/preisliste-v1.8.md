@@ -1,6 +1,6 @@
 # Preisliste EXO Signature Gateway und EXO Signature Hub
 
-**Version 1.7 — Stand 27. Dezember 2026**
+**Version 1.8 — Stand 30. Dezember 2026**
 
 Alle Preise verstehen sich in Euro zuzüglich der gesetzlichen Umsatzsteuer und
 gelten gegenüber Unternehmern i.S.d. § 14 BGB, juristischen Personen und
@@ -10,6 +10,8 @@ rechtsfähigen Personengesellschaften.
 
 ## Änderungen gegenüber früheren Fassungen
 
+- **1.8 (30. Dezember 2026)** — Abschnitt 2: Weg zum Katalog im Gateway
+  berichtigt. Preise und Bedingungen sind unverändert.
 - **1.7 (27. Dezember 2026)** — Abschnitt 3: Ein Guthaben gibt es nicht mehr.
   Zertifikate werden bei der Bestellung vom hinterlegten Zahlungsmittel bezahlt.
   Die Preise sind unverändert.
@@ -115,7 +117,7 @@ Bestellvorgang zu akzeptieren.
 
 Der Preis gilt für die gesamte Laufzeit. Preise unter Vorbehalt, maßgeblich ist
 der Katalog. Er steht im Gateway unter
-[Einstellungen → Anbindung & Lizenzen → Zertifikatsbezug](/settings/connect#zertifikatskatalog).
+[Einstellungen → S/MIME → Zertifikatsbezug](/settings/smime#zertifikatskatalog).
 
 ---
 
@@ -261,4 +263,4 @@ Lizenzbedingungen der jeweils genutzten Edition.
 Alexander Zarenko - IT Consulting
 Triebelsstraße 4, 52066 Aachen
 
-*Version 1.7 — 27. Dezember 2026*
+*Version 1.8 — 30. Dezember 2026*

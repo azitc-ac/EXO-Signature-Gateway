@@ -31,7 +31,7 @@ PRIMARY_ERLAUBT = {
     "setup.html": "*",                        # Einrichtungsassistent: jeder Schritt
     "base.html": {"_rcOpen", "_rcConfirm"},   # neue Rechtstexte ansehen/zustimmen
     "_betrieb_aktualisierung.html": {"_updModalReload"},       # Dialog nach dem Update
-    "settings_connect.html": {"hubConnect", "licAboKaufen", "kontoNennen"},   # Verbinden, Kauf, Konto für eine offene Rückzahlung
+    "settings_connect.html": {"hubConnect", "licAboKaufen", "kontoNennen", "rechnungBezahlen"},   # Verbinden, Kauf, offene Rückzahlung, offene Rechnung
     "_karte_zertifikatsbezug.html": {"_certTermsConfirm"},      # Dialog
     "_zustimmung.html": {"zustimmungBestaetigen"},   # Zustimmung zu Rechtstexten
     "smime.html": {"sammelStarten"},          # Sammelbestellung auslösen

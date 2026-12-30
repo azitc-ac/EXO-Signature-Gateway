@@ -281,6 +281,17 @@ function aktionText(aktion) { return (AKTIONEN[aktion] || [aktion || ''])[0]; }
         var knopf = o && o.querySelector(o.getAttribute('data-esc'));
         if (knopf) { e.preventDefault(); knopf.click(); }
       });
+      // Passwort aus _backup_passwort.html: {ok, passwort}. Gemeldet wird am Feld; ist der Bereich zu, klappt er dafür auf.
+      function backupPasswort(id) {
+        const pw = document.getElementById(id), pw2 = document.getElementById(id + '2');
+        fieldClear(pw); fieldClear(pw2);
+        const falsch = pw.value && pw.value.length < 8 ? [pw, 'Mindestens 8 Zeichen.']
+          : pw.value !== pw2.value ? [pw2, 'Die Passwörter stimmen nicht überein.'] : null;
+        if (!falsch) return {ok: true, passwort: pw.value};
+        document.getElementById(id + '-schutz').open = true;
+        fieldMsg(falsch[0], falsch[1], false);
+        return {ok: false};
+      }
       // Woher das Backup kommt: {ok, url, name}. Mit Passwort wird es zuerst verschlüsselt erstellt. Für „Backup herunterladen“ und das Update.
       async function backupAbruf(passwort) {
         if (!passwort) return {ok: true, url: '/api/backup/download', name: 'backup.zip'};
