@@ -34,7 +34,7 @@
       <div id="sich-code-zeile" hidden style="margin-top:10px">
         <label for="sich-code" id="sich-code-text"></label>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px">
-          <input type="text" id="sich-code" autocomplete="off" autocapitalize="off" spellcheck="false" style="flex:1 1 240px;max-width:min(560px,100%)"
+          <input type="text" id="sich-code" autocomplete="one-time-code" autocapitalize="off" spellcheck="false" style="flex:1 1 240px;max-width:min(560px,100%)"
                  onkeydown="if (event.key === 'Enter') sichCode()">
           <button class="btn secondary" id="sich-code-btn" onclick="sichCode()">Übernehmen</button>
         </div>
@@ -111,6 +111,7 @@ async function sichVerbinden() {
 async function sichCode() {
   const d = await knopfAktion('sich-code-btn', null, () => postJSON('/api/sicherung/verbunden', {eingabe: feldWert('sich-code')}));
   if (!d.ok) { showMsg('sich-msg', errText(d), false); return; }
+  document.getElementById('sich-code').value = '';       // sonst speichert der Browser ihn als Benutzernamen zum Kennwort
   _sich.verbunden = true; _sich.ziel = document.getElementById('sich-ziel').value;
   sichZiel();
   showMsg('sich-msg', 'Verbunden. Wähle jetzt Uhrzeit und Kennwort.', true);

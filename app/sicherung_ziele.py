@@ -13,6 +13,7 @@ from __future__ import annotations
 import base64
 import hashlib
 import json
+import logging
 import os
 import secrets
 import shutil
@@ -22,6 +23,7 @@ from pathlib import Path
 
 import httpx
 
+log = logging.getLogger("sicherung_ziele")
 APP_ORDNER = "EXO Signature Sicherung"
 STUECK = 10 * 1024 * 1024                    # OneDrive verlangt Vielfache von 320 KiB, Dropbox von 4 MiB bei gleichzeitigen Teilen
 VERSUCHE = 5
@@ -83,6 +85,15 @@ def code_aus(eingabe: str) -> str:
     return (angaben.get("code") or [""])[0]
 
 
+def _grund(r: httpx.Response) -> str:
+    """Fehlerkennung und erster Satz des Anbieters fürs Protokoll. Code und Zugang stehen dort nicht."""
+    try:
+        d = r.json()
+        return f"{d.get('error')}: {str(d.get('error_description') or '').splitlines()[0] if d.get('error_description') else ''}"[:300]
+    except (ValueError, AttributeError):
+        return "ohne Angabe"
+
+
 def _token(art: str, angaben: dict) -> dict:
     a = ANBIETER[art]
     try:
@@ -92,6 +103,7 @@ def _token(art: str, angaben: dict) -> dict:
     if r.status_code >= 500 or r.status_code == 429:
         raise Zielfehler(f"{a['name']} nimmt gerade keine Anmeldung an (HTTP {r.status_code}).")
     if r.status_code != 200:
+        log.warning("%s lehnt die Anmeldung ab (HTTP %d): %s", a["name"], r.status_code, _grund(r))
         raise Zielfehler(f"{a['name']} hat den Zugang abgelehnt. Verbinde das Ziel neu.", neu_verbinden=True)
     return r.json()
 

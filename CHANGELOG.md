@@ -5,6 +5,13 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.20.0-beta.8 — 2026-12-30 — Automatische Sicherung: Grund einer abgelehnten Anmeldung im Protokoll
+
+- **Verbinden abgelehnt:** Lehnt OneDrive oder Dropbox die Anmeldung ab, steht der Grund jetzt im technischen Protokoll.
+- **Kennwort im Browser speichern:** Der Browser schlug dafür den Einmal-Code als Benutzernamen vor. Das Feld wird nach dem Verbinden geleert.
+
+**Zu tun:** Nichts.
+
 ## v1.20.0-beta.7 — 2026-12-30 — Automatische Sicherung: OneDrive lässt sich verbinden
 
 - **OneDrive verbinden:** Nach der Anmeldung verschwand der Code nach drei Sekunden aus der Adresszeile, das Verbinden gelang deshalb kaum. Jetzt zeigt eine Seite den Code mit dem Knopf „Code kopieren“. Er bleibt in deinem Browser und wird an keinen Server geschickt.

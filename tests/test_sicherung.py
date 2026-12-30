@@ -306,6 +306,14 @@ def test_dropbox_ohne_platz_laedt_gar_nicht_erst(netz, tmp_path):
     assert not any("upload_session" in u for _, u in netz["rufe"])
 
 
+def test_ablehnung_steht_mit_grund_im_protokoll_aber_ohne_code(monkeypatch, caplog):
+    monkeypatch.setattr(z.httpx, "post", lambda *a, **k: httpx.Response(400, json={
+        "error": "invalid_grant", "error_description": "AADSTS70008: abgelaufen.\r\nTrace ID: x"}))
+    with pytest.raises(z.Zielfehler):
+        z.anmeldung_abschliessen("onedrive", "geheimer-code", "geheimer-pruefwert")
+    assert "invalid_grant: AADSTS70008: abgelaufen." in caplog.text and "Trace" not in caplog.text and "geheimer" not in caplog.text
+
+
 def test_zugang_weg_heisst_neu_verbinden(monkeypatch):
     monkeypatch.setattr(z.httpx, "post", lambda *a, **k: httpx.Response(400, json={"error": "invalid_grant"}))
     with pytest.raises(z.Zielfehler) as e:
