@@ -276,6 +276,15 @@ def test_liste_geht_erst_nach_der_pruefung_von_aussen_hinaus():
     assert not any("continue-on-error" in s or "if" in s for s in schritte)
 
 
+def test_changelog_kommt_vom_stand_des_pakets():
+    """Eine Patch-Stable steht nur auf ihrem Zweig; der Changelog von main nennte sie nicht."""
+    import yaml
+    schritte = yaml.safe_load((WF / "spiegel.yml").read_text(encoding="utf-8"))["jobs"]["webseite"]["steps"]
+    lauf = next(s["run"] for s in schritte if "spiegel_liste.sh schreiben" in s.get("run", ""))
+    assert 'git show "$COMMIT:CHANGELOG.md" > "spiegel/exo-gateway-aenderungen-$VERSION.md"' in lauf
+    assert lauf.index("CHANGELOG.md") < lauf.index("schreiben")
+
+
 def test_geheimnisse_nur_ueber_die_umgebung():
     t = (WF / "spiegel.yml").read_text(encoding="utf-8")
     for z in t.splitlines():

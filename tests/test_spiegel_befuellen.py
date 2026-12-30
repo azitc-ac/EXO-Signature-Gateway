@@ -51,6 +51,7 @@ def speicher(tmp_path):
         p = ordner / f"exo-gateway-offline-1.2.0-{arch}.tar"
         p.write_bytes(arch.encode() * 5000)
         pakete.append(str(p))
+    (ordner / "exo-gateway-aenderungen-1.2.0.md").write_text("## v1.2.0 — Größer\n", encoding="utf-8")
     umg = {**os.environ, "RELEASE_SIGNING_KEY": priv.read_text()}
     liste = ["bash", str(REPO / "tools/spiegel_liste.sh")]
     subprocess.run([*liste, "schreiben", str(ordner), "1.2.0", "a" * 40, f"http://127.0.0.1:{s.server_port}/gateway", *pakete], env=umg, check=True)
@@ -67,9 +68,10 @@ def test_laedt_hoch_und_prueft_von_aussen(speicher):
     lauf, lager, _v, _o = speicher
     r = lauf()
     assert r.returncode == 0 and r.stdout.strip().endswith("OK"), r.stderr
-    assert sorted(lager) == ["/gateway/stabil/exo-gateway-offline-1.2.0-amd64.tar", "/gateway/stabil/exo-gateway-offline-1.2.0-arm64.tar"]
+    assert lager["/gateway/stabil/exo-gateway-aenderungen-1.2.0.md"].decode() == "## v1.2.0 — Größer\n"
+    assert sorted(lager)[1:] == ["/gateway/stabil/exo-gateway-offline-1.2.0-amd64.tar", "/gateway/stabil/exo-gateway-offline-1.2.0-arm64.tar"]
     r = lauf("?" + RECHT)
-    assert r.returncode == 0 and r.stdout.count("lag schon dort") == 2, "ein zweiter Lauf ist harmlos"
+    assert r.returncode == 0 and r.stdout.count("lag schon dort") == 3, "ein zweiter Lauf ist harmlos"
     assert "GEHEIM" not in r.stdout + r.stderr
 
 

@@ -10,6 +10,8 @@ Host-Seite: `exo-gateway-updater.service` liest `data/.update-trigger`, führt
 `docker compose up -d --build` aus und schreibt `data/.update-status`.
 """
 
+import base64
+import hashlib
 import json
 import logging
 import re
@@ -36,6 +38,14 @@ def selbst_bauen() -> bool:
 # Woher Updates kommen. Dieselben Werte prüft update-watcher.sh; die Adresse steht dort fest (tools/spiegel_holen.sh).
 QUELLEN = ("auto", "github", "spiegel")
 DOWNLOAD_SEITE = "https://exogateway.zarenko.net/download"
+# Derselbe Schlüssel wie in tools/ (dort liest ihn der Update-Dienst auf dem Host).
+SCHLUESSEL = Path(__file__).with_name("release-schluessel.pem")
+AENDERUNGEN_HOECHSTENS = 5_000_000
+
+
+def _signatur_pruefen(text: str, signatur: str) -> None:
+    from cryptography.hazmat.primitives.serialization import load_pem_public_key
+    load_pem_public_key(SCHLUESSEL.read_bytes()).verify(base64.b64decode(signatur), text.encode())
 
 
 def quelle() -> str:
@@ -58,21 +68,39 @@ class _GatewayUpdater(Updater):
         """Eine bestimmte Version gibt es nur bei GitHub; die Webseite bietet je Kanal die neueste."""
         return [] if quelle() == "spiegel" else super().list_release_tags(limit)
 
+    def _aenderungen_der_seite(self, werte: dict, von: str, bis: str) -> list | None:
+        """Neuerungen zu dem, was die Webseite anbietet; None, wenn sie fehlen. Adresse und Prüfsumme stehen in der signierten
+        Liste, sonst könnte jemand über die Webseite fremden Text in dieses Fenster bringen."""
+        try:
+            adresse, summe, groesse = werte["aenderungen"].split(" ")
+            if not re.fullmatch(r"https://[A-Za-z0-9./_-]+", adresse) or not 0 < int(groesse) <= AENDERUNGEN_HOECHSTENS:
+                raise ValueError("Angabe unbrauchbar")
+            text = self._get(adresse)
+            if hashlib.sha256(text.encode()).hexdigest() != summe:
+                raise ValueError("Prüfsumme stimmt nicht")
+            return self.changelog_eintraege(text, von, bis)
+        except Exception as exc:                            # noqa: BLE001 — das Update geht auch ohne
+            logging.getLogger(__name__).info("Neuerungen von der Webseite nicht abrufbar: %r", exc)
+            return None
+
     def _download_seite(self, channel: str, current_version: str) -> dict:
-        """Was die Webseite anbietet, nur zur Anzeige: Die Signatur prüft der Update-Dienst vor dem Einspielen."""
+        """Was die Webseite anbietet. Vor dem Einspielen prüft der Update-Dienst die Signatur noch einmal selbst."""
         ordner, kanal = ("stabil", "stable") if channel == "release" else ("beta", "beta")
         try:
             liste = self._get(f"{DOWNLOAD_SEITE}/{ordner}/SPIEGEL")
+            _signatur_pruefen(liste, self._get(f"{DOWNLOAD_SEITE}/{ordner}/SPIEGEL.sig"))
             werte = dict(z.split(" ", 1) for z in liste.splitlines() if " " in z)
             version = werte.get("version", "")
             if werte.get("kanal") != kanal or not re.fullmatch(r"\d+(\.\d+)+(-beta\.\d+)?", version):
                 raise ValueError("Liste unvollständig")
         except Exception as exc:                            # noqa: BLE001
-            logging.getLogger(__name__).info("Webseite nicht lesbar: %s", exc)
+            logging.getLogger(__name__).info("Webseite nicht lesbar: %r", exc)
             return {"ok": False, "error": "Die Webseite ist nicht erreichbar oder bietet in diesem Kanal nichts an.", "channel": channel}
         neuer = _version_tuple(version) > _version_tuple(current_version)
-        # Ohne Neuerungen: Der Changelog liegt bei GitHub. `available` erst danach, sonst fragte _result dort nach.
-        return {**self._result(channel, current_version, version, available=False), "available": neuer, "herkunft": "spiegel"}
+        neues = self._aenderungen_der_seite(werte, current_version, version) if neuer else []
+        # `available` erst danach, sonst fragte _result bei GitHub nach den Neuerungen.
+        return {**self._result(channel, current_version, version, available=False), "available": neuer, "herkunft": "spiegel",
+                "changelog_entries": neues or [], "changelog_fehlt": neues is None}
 
     def check_update(self, channel: str, current_version: str) -> dict:
         if quelle() == "spiegel":

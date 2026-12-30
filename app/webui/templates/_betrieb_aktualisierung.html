@@ -285,7 +285,7 @@ async function checkUpdate() {
         _whatsNewLatest = d.latest;
         const wn = _whatsNewEntries
           ? ` <a href="#" onclick="showWhatsNew('Neuerungen in ' + _whatsNewLatest, _whatsNewEntries);return false" style="font-size:12px;color:#0369a1;margin-left:6px">Was ist neu? (${_whatsNewEntries.length} Änderung${_whatsNewEntries.length !== 1 ? 'en' : ''})</a>`
-          : '';
+          : d.changelog_fehlt ? ' <span style="color:#64748b;font-size:12px;margin-left:6px">Die Neuerungen sind gerade nicht abrufbar.</span>' : '';
         result.innerHTML = `<span style="color:#16a34a;font-weight:600">▲ Update verfügbar: ${esc(d.latest)}</span>${d.herkunft === 'spiegel' ? ' <span style="color:#64748b">von der Webseite</span>' : ''}${wn}`;
         if (_watcherOk) document.getElementById('upd-btn').disabled = false;
       } else if (d.note) {

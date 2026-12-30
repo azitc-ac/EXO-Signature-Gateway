@@ -92,6 +92,15 @@ def test_verweis_beim_update_nutzt_dasselbe_fenster(einstellungen, seite):  # no
     pg.context.close()
 
 
+def test_update_ohne_abrufbare_neuerungen_sagt_es(einstellungen, seite):  # noqa: F811
+    pg = seite("/settings/betrieb", breite=1200, vorher=lambda p: p.route("**/api/system/update/check*", lambda r: r.fulfill(json={
+        "available": True, "latest": "9.9.9", "herkunft": "spiegel", "changelog_entries": [], "changelog_fehlt": True})))
+    pg.evaluate("checkUpdate()")
+    pg.locator("#upd-check-result", has_text="Die Neuerungen sind gerade nicht abrufbar").wait_for()
+    assert "9.9.9" in pg.inner_text("#upd-check-result") and pg.locator("#upd-check-result a").count() == 0
+    pg.context.close()
+
+
 def test_nicht_abrufbare_aenderungen_nennen_den_grund(einstellungen, seite):  # noqa: F811
     pg = seite("/settings/betrieb", breite=1200, vorher=lambda p: p.route("**/api/system/changelog*", lambda r: r.abort()))
     pg.click("#cl-btn")

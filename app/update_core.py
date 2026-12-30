@@ -133,8 +133,8 @@ class Updater:
         except OSError:
             return None
 
-    def fetch_changelog_entries(self, from_version: str, to_version: str, ref: str = "main") -> list:
-        """Changelog-Einträge mit from_version < Version ≤ to_version.
+    def fetch_changelog_entries(self, from_version: str, to_version: str, ref: str = "main") -> list | None:
+        """Changelog-Einträge mit from_version < Version ≤ to_version; None, wenn der Text nicht abrufbar ist.
 
         Abgleich über die Nummer in der Überschrift, nicht über die Anzahl:
         Nicht jede Version hat einen Eintrag (Änderungen an Doku, Tests oder
@@ -144,8 +144,14 @@ class Updater:
         """
         try:
             text = self._repo_datei("CHANGELOG.md", ref=ref)
-        except Exception:
-            return []
+        except Exception as exc:                                # noqa: BLE001
+            logging.getLogger(__name__).info("Neuerungen nicht abrufbar: %s", exc)
+            return None
+        return self.changelog_eintraege(text, from_version, to_version)
+
+    @staticmethod
+    def changelog_eintraege(text: str, from_version: str, to_version: str) -> list:
+        """Einträge mit from_version < Version ≤ to_version aus dem Text eines Changelogs."""
         entries: list[dict] = []
         header, body = "", []
         for line in text.splitlines():
@@ -182,11 +188,12 @@ class Updater:
         """
         if available is ...:
             available = (_version_tuple(latest) > _version_tuple(current)) if latest else None
+        neues = self.fetch_changelog_entries(current, latest, ref=ref) if available is True and latest else []
         out = {
             "ok": True, "channel": channel, "current": current,
             "latest": latest, "available": available, "url": url,
-            "changelog_entries": (self.fetch_changelog_entries(current, latest, ref=ref)
-                                  if available is True and latest else []),
+            "changelog_entries": neues or [],
+            "changelog_fehlt": neues is None,       # nicht abrufbar; eine leere Liste allein hieße „nichts Neues“
         }
         if note:
             out["note"] = note

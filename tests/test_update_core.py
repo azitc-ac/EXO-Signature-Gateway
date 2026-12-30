@@ -254,9 +254,10 @@ def test_changelog_deckelt_bei_25(upd):
     assert len(upd.fetch_changelog_entries("1.0.0", "9.0.0")) == update_core.MAX_CHANGELOG_ENTRIES
 
 
-def test_changelog_bei_netzwerkfehler_leer_statt_absturz(upd):
+def test_changelog_bei_netzwerkfehler_nicht_abrufbar_statt_absturz(upd):
+    """None, nicht []: „nicht abrufbar“ ist etwas anderes als „nichts Neues“."""
     stub(upd, fehler=urllib.error.URLError("weg"))
-    assert upd.fetch_changelog_entries("1.0.0", "2.0.0") == []
+    assert upd.fetch_changelog_entries("1.0.0", "2.0.0") is None
 
 
 def test_repo_datei_nutzt_die_api_statt_raw():

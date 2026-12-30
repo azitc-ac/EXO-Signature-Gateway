@@ -109,6 +109,9 @@ jobs:
           VERSION: ${{ needs.lage.outputs.version }}
           COMMIT: ${{ needs.lage.outputs.commit }}
         run: |
+          # Der Changelog dieses Stands, nicht der von main: Eine Patch-Stable steht nur auf ihrem Zweig.
+          git fetch -q --depth 1 origin "$COMMIT"
+          git show "$COMMIT:CHANGELOG.md" > "spiegel/exo-gateway-aenderungen-$VERSION.md"
           bash tools/spiegel_liste.sh schreiben spiegel "$VERSION" "$COMMIT" "$SPIEGEL_SPEICHER" spiegel/*-amd64.tar spiegel/*-arm64.tar
           bash tools/spiegel_liste.sh signieren spiegel
       - name: In den Speicher laden und von außen prüfen

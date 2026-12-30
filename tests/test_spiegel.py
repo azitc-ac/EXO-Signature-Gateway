@@ -1,4 +1,6 @@
 """Update von der Webseite: echte Skripte, git und openssl; nachgebaut sind docker und der Webserver (file://)."""
+import base64
+import hashlib
 import json
 import os
 import shutil
@@ -6,6 +8,8 @@ import subprocess
 from pathlib import Path
 
 import pytest
+from cryptography.hazmat.primitives import serialization
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 from test_offline_paket import FAKE
 
@@ -200,12 +204,18 @@ def updater_mit(monkeypatch, tmp_path):
     monkeypatch.setattr(u, "trigger", tmp_path / "auftrag")
     monkeypatch.setattr(u, "status_file", tmp_path / "status")
     monkeypatch.setattr(u, "remote_version_file", tmp_path / "fern")
-    netz = {"github": None, "webseite": "version 1.20.0\nkanal stable\ncommit " + "a" * 40 + "\n"}
+    netz = {"github": None, "webseite": "version 1.20.0\nkanal stable\ncommit " + "a" * 40 + "\n", "speicher": None, "sig": None}
     gefragt = []
+    k = Ed25519PrivateKey.generate()
+    pub = tmp_path / "pub.pem"
+    pub.write_bytes(k.public_key().public_bytes(serialization.Encoding.PEM, serialization.PublicFormat.SubjectPublicKeyInfo))
+    monkeypatch.setattr(updater, "SCHLUESSEL", pub)
 
     def holen(url, timeout=10, accept=None):
-        wo = "webseite" if "exogateway.zarenko.net" in url else "github"
+        wo = "webseite" if "exogateway.zarenko.net" in url else "speicher" if "speicher.example" in url else "github"
         gefragt.append(wo)
+        if url.endswith("SPIEGEL.sig"):
+            return netz["sig"] or base64.b64encode(k.sign(netz["webseite"].encode())).decode() + "\n"
         if netz[wo] is None:
             import urllib.error
             raise urllib.error.URLError("weg")
@@ -228,6 +238,61 @@ def test_suche_weicht_nur_bei_stummem_github_aus(updater_mit):
     werte["UPDATE_QUELLE"] = "spiegel"
     gefragt.clear()
     assert u.check_update("release", "1.19.0")["latest"] == "1.20.0" and set(gefragt) == {"webseite"} and u.ziele("1.19.0") == []
+
+
+TEXT = "# Changelog\n\n## v1.20.0 — Neu\n\n- Größer\n\n## v1.19.0 — Alt\n\n- Klein\n"
+
+
+def _mit_aenderungen(netz, **anders):
+    a = {"adresse": "https://speicher.example/gateway/stabil/exo-gateway-aenderungen-1.20.0.md",
+         "summe": hashlib.sha256(TEXT.encode()).hexdigest(), "groesse": len(TEXT.encode()), **anders}
+    netz["webseite"] += f"aenderungen {a['adresse']} {a['summe']} {a['groesse']}\n"
+    netz["speicher"] = TEXT
+
+
+def test_neuerungen_kommen_bei_updates_von_der_webseite_von_dort(updater_mit):
+    u, werte, netz, gefragt = updater_mit
+    werte["UPDATE_QUELLE"] = "spiegel"
+    _mit_aenderungen(netz)
+    d = u.check_update("release", "1.19.0")
+    assert [e["header"] for e in d["changelog_entries"]] == ["## v1.20.0 — Neu"] and "Größer" in d["changelog_entries"][0]["body"]
+    assert d["changelog_fehlt"] is False and "github" not in gefragt
+    gefragt.clear()
+    d = u.check_update("release", "1.20.0")
+    assert not d["available"] and d["changelog_fehlt"] is False and "speicher" not in gefragt, "aktuell: nichts laden"
+
+
+@pytest.mark.parametrize("anders", [{"summe": "0" * 64}, {"adresse": "http://speicher.example/x.md"}, {"adresse": "file:///app/VERSION"},
+                                    {"groesse": 99_000_000}, {"groesse": "x"}])
+def test_neuerungen_nur_wie_in_der_signierten_liste(updater_mit, anders):
+    u, werte, netz, gefragt = updater_mit
+    werte["UPDATE_QUELLE"] = "spiegel"
+    _mit_aenderungen(netz, **anders)
+    d = u.check_update("release", "1.19.0")
+    assert d["available"] and d["changelog_entries"] == [] and d["changelog_fehlt"] is True, "das Update selbst geht trotzdem"
+    if "summe" not in anders:
+        assert "speicher" not in gefragt
+
+
+def test_liste_ohne_neuerungen_oder_speicher_stumm(updater_mit):
+    u, werte, netz, _g = updater_mit
+    werte["UPDATE_QUELLE"] = "spiegel"
+    d = u.check_update("release", "1.19.0")
+    assert d["available"] and d["changelog_fehlt"] is True
+    _mit_aenderungen(netz)
+    netz["speicher"] = None
+    assert u.check_update("release", "1.19.0")["changelog_fehlt"] is True
+
+
+def test_falsch_signierte_liste_bietet_nichts_an(updater_mit):
+    u, werte, netz, _g = updater_mit
+    werte["UPDATE_QUELLE"] = "spiegel"
+    netz["sig"] = base64.b64encode(b"x" * 64).decode()
+    assert not u.check_update("release", "1.19.0")["ok"]
+
+
+def test_schluessel_in_der_anwendung_ist_der_des_update_dienstes():
+    assert (REPO / "app/release-schluessel.pem").read_bytes() == (REPO / "tools/release-schluessel.pem").read_bytes()
 
 
 def test_beide_stumm_nennt_den_fehler_von_github_und_falscher_kanal_zaehlt_nicht(updater_mit):

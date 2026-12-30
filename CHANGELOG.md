@@ -5,6 +5,14 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.19.0-beta.18 — 2026-12-30 — „Was ist neu?“ auch bei Updates von der Webseite
+
+- **Einstellungen → Betrieb:** Kommt ein Update von der Webseite, zeigt „Was ist neu?“ jetzt die Neuerungen, bisher nur bei GitHub. Der Text ist durch die Signatur der Update-Liste gedeckt.
+- Lassen sich die Neuerungen nicht abrufen, steht das dort. Das Update geht trotzdem.
+- Eine Update-Liste der Webseite mit ungültiger Signatur wird gar nicht erst angezeigt. Eingespielt wurde so etwas schon bisher nicht.
+
+**Zu tun:** Nichts. Die Neuerungen siehst du ab dem nächsten Update nach diesem.
+
 ## v1.19.0-beta.17 — 2026-12-30 — Vor dem Update ein Backup, gleich beim Klick
 
 - **Einstellungen → Betrieb, „Jetzt aktualisieren“:** Neben dem Knopf steht jetzt der Haken „Vorher ein Backup herunterladen“, ab Werk an. Beim Klick öffnet sich der Speichern-Dialog, und erst wenn das Backup gespeichert ist, startet das Update. Brichst du ab oder lässt sich das Backup nicht erstellen, bleibt das Gateway, wie es ist.
