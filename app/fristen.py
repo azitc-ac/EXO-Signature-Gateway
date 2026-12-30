@@ -12,6 +12,7 @@ import settings_store
 # Schlüssel → (Vorgabe, größter Wert in der Oberfläche, Bezeichnung); der kleinste ist immer 1.
 WERTE = {
     "LOG_RETENTION_DAYS": (30, 3650, "Log-Aufbewahrung"),
+    "NACHWEIS_RETENTION_DAYS": (90, 3650, "Mailprotokoll"),
     "KRYPTO_LOG_RETENTION_DAYS": (730, 3650, "Krypto/Fehler-Aufbewahrung"),
     "AENDERUNGEN_RETENTION_DAYS": (365, 3650, "Aufbewahrung des Änderungsprotokolls"),
     "SECURE_PORTAL_RETENTION_DAYS": (30, 365, "Aufbewahrung im E-Mail-Portal"),

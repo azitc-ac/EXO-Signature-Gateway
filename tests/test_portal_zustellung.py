@@ -219,7 +219,8 @@ def test_adressen_und_betreff_bleiben_nicht_fuer_immer(portal):
     for t in (alt, offen, frisch):
         portal_store.delete_message(t)
     for t in (alt, offen):
-        _altern(t, 40)
+        _altern(t, 100)
+    _altern(frisch, 80)
     portal_store.cleanup_expired()
     rest = {m["token"] for m in portal_store.list_messages(beendete=True)}
     assert rest == {offen, frisch}, "Frist gilt nicht für unbelegte Antworten"

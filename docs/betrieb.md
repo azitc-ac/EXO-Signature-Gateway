@@ -597,8 +597,8 @@ Alle Daten bleiben im eigenen Tenant bzw. auf dem eigenen Host — nichts läuft
 
 | Was | Inhalt | Aufbewahrung |
 |---|---|---|
-| **Audit-Log** | Absender, Empfänger, **Betreffzeile**, Message-ID, Aktion, Zeit — **keine** Mailinhalte | `LOG_RETENTION_DAYS` (Vorgabe **30 Tage**); Zeilen zu S/MIME, Fehlern und Warteschlange `KRYPTO_LOG_RETENTION_DAYS` (Vorgabe **730 Tage**), danach automatisch gelöscht |
-| **Betriebsprotokoll** | technische Logzeilen (rotierend) | `LOG_RETENTION_DAYS` |
+| **Audit-Log** | Absender, Empfänger, **Betreffzeile**, Message-ID, Aktion, Zeit — **keine** Mailinhalte | `NACHWEIS_RETENTION_DAYS` (Vorgabe **90 Tage**); Zeilen zu S/MIME, Fehlern und Warteschlange `KRYPTO_LOG_RETENTION_DAYS` (Vorgabe **730 Tage**), danach automatisch gelöscht |
+| **Betriebsprotokoll** | technische Logzeilen, je Tag eine Datei | `LOG_RETENTION_DAYS` (Vorgabe **30 Tage**) |
 | **Änderungsprotokoll** | wer wann was geändert hat: Konto, IP-Adresse, alter und neuer Wert, Anmeldungen | `AENDERUNGEN_RETENTION_DAYS` (Vorgabe **365 Tage**) |
 | **Wartende Mails** *(bei Störung oder Wartung)* | vollständige Mail mit Inhalt in `data/held_mails/` | bis sie zugestellt oder gelöscht ist |
 | **Sicheres E-Mail-Portal** *(nur wenn genutzt)* | Nachrichteninhalte und Antworten **AES-256-GCM-verschlüsselt**; der Schlüssel liegt im Link-Fragment, nicht in der Datenbank | `SECURE_PORTAL_RETENTION_DAYS` (Vorgabe **30 Tage**), täglicher Cleanup |

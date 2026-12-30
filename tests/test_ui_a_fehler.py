@@ -163,7 +163,7 @@ def _platzband(monkeypatch, posten):
     (None, "/settings/betrieb#log-retention"),
     ("logs", "/settings/betrieb#log-retention"),
     ("mta", "/settings/betrieb#log-retention"),
-    ("mail_audit.db", "/settings/betrieb#log-retention"),
+    ("mail_audit.db", "/settings/betrieb#nachweis-retention"),
     ("portal", "/settings/smime#portal"),
     ("portal.db", "/settings/smime#portal"),
     ("held_mails", "/log/warteschlange"),

@@ -50,6 +50,19 @@ def test_nachgestellte_mail_schliesst_den_fehler_ab(umgebung, monkeypatch):
     assert held_mails.get_raw(mid) is None            # und die Mail ist aus der Warteschlange
 
 
+def test_abschlusszeile_auch_wenn_die_zustellung_die_kopie_selbst_austraegt(umgebung, monkeypatch, caplog):
+    """So läuft es echt: `reinject.send` merkt die Zustellung und trägt gleiche Kopien aus, bevor der Takt sie abschließt."""
+    import reinject
+    import scheduler
+    mail = MAIL.replace(b"\r\n\r\n", b"\r\nDate: Wed, 30 Dec 2026 15:27:45 +0100\r\n\r\n", 1)
+    mid = held_mails.hold("johanna@firma.example", ["adele@firma.example"], mail, reason="delivery_failed")
+    _faellig(mid)
+    monkeypatch.setattr(reinject, "send", lambda *a, **kw: held_mails.merke_zugestellt(mail, ["adele@firma.example"]))
+    scheduler._retry_held_deliveries()
+    assert len(_zeilen()) == 1, "genau eine Zeile"
+    assert held_mails.get_raw(mid) is None and "fehlgeschlagen" not in caplog.text
+
+
 def test_gescheiterte_wiederholung_schreibt_keine_abschlusszeile(umgebung, monkeypatch):
     """Gegenprobe: Solange die Zustellung scheitert, bleibt es beim Fehler."""
     import reinject

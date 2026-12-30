@@ -443,3 +443,49 @@ def test_einstellungszeilen_gerendert(browser, server, sitzung, html_seiten, bre
             if liste:
                 befunde.append(f"{pfad} {art}: " + "; ".join(liste))
     assert not befunde, f"Bei {breite} px:\n  " + "\n  ".join(befunde)
+
+
+# ── Eingaben in einer Reihe stehen auf einer Höhe ────────────────────────────
+#
+# Felder und Knopf nebeneinander sind unten ausgerichtet. Steht in einer Zelle noch Text UNTER dem Feld, rückt genau
+# dieses Feld nach oben, die anderen nicht. Der Hinweis gehört deshalb unter die ganze Reihe. Verborgene Reihen (Abo,
+# Anbindung) werden zum Messen eingeblendet: Im Testbetrieb erscheinen sie sonst nie.
+
+_REIHEN_MESSUNG = """(tol) => {
+  const befunde = [];
+  for (const z of document.querySelectorAll('[style*="flex-end"], [style*="align-items:end"]')) {
+    if (!z.querySelector('input, select, button')) continue;
+    for (let e = z; e && e !== document.body; e = e.parentElement) {
+      if (e.tagName === 'DETAILS') e.open = true;
+      if (e.hidden) e.hidden = false;
+      if (getComputedStyle(e).display === 'none') e.style.setProperty('display', 'block', 'important');
+    }
+    if (!getComputedStyle(z).alignItems.endsWith('end')) continue;
+    for (const zelle of z.children) {
+      const felder = [...zelle.querySelectorAll('input:not([type=checkbox]):not([type=radio]):not([type=hidden]), select')]
+        .filter(f => f.getBoundingClientRect().height > 0);
+      if (!felder.length) continue;
+      const unten = Math.max(...felder.map(f => f.getBoundingClientRect().bottom));
+      const rest = Math.round(zelle.getBoundingClientRect().bottom - unten);
+      if (rest > tol) befunde.push('#' + felder[0].id + ': ' + rest + ' px Text unter dem Feld');
+    }
+  }
+  return befunde;
+}"""
+
+
+def test_eingaben_in_einer_reihe_stehen_auf_einer_hoehe(browser, server, sitzung, html_seiten):  # noqa: F811
+    import sso
+    ctx = browser.new_context(viewport={"width": 1280, "height": 900})
+    try:
+        ctx.add_cookies([{"name": sso.SESSION_COOKIE, "value": sitzung, "domain": "127.0.0.1", "path": "/"}])
+        befunde = []
+        for pfad in html_seiten:
+            pg = ctx.new_page()
+            pg.goto(f"{server}{pfad}", wait_until="domcontentloaded", timeout=30000)
+            pg.wait_for_timeout(300)
+            befunde += [f"{pfad} {b}" for b in pg.evaluate(_REIHEN_MESSUNG, 4)]
+            pg.close()
+        assert not befunde, "\n  ".join(befunde)
+    finally:
+        ctx.close()

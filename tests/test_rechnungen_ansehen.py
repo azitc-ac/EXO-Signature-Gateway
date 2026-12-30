@@ -114,9 +114,11 @@ def test_liste_in_der_oberflaeche(seite, breite):  # noqa: F811
     assert dl.value.suggested_filename == "RG-0003.pdf"
 
 
-def test_keine_rechnung_kein_kasten_und_fehler_mit_grund(seite):  # noqa: F811
+def test_keine_rechnung_steht_da_und_fehler_mit_grund(seite):  # noqa: F811
     pg = _oeffnen(seite, {"ok": True, "gesamt": 0, "seite": 1, "seiten": 1, "rechnungen": []})
-    assert pg.is_hidden("#acct-rechnungen") and pg.is_hidden("#acct-rechnungen-msg")
+    assert pg.inner_text("#acct-rechnungen").strip() == "Noch keine Rechnungen." and pg.is_hidden("#acct-rechnungen-msg")
+    pg = _oeffnen(seite, {"ok": True, "unbekannt": True, "gesamt": 0, "seite": 1, "seiten": 1, "rechnungen": []})
+    assert pg.is_hidden("#acct-rechnungen"), "der Hub kennt die Liste noch nicht: nichts behaupten"
     pg = _oeffnen(seite, {"ok": False, "error": "Wartung"})
     assert "Wartung" in pg.inner_text("#acct-rechnungen-msg")
     pg = _oeffnen(seite, {"ok": True, "gesamt": 3, "seite": 1, "seiten": 1, "rechnungen": ZEILEN}, pdf={"status": 502, "json": {"detail": "x"}})

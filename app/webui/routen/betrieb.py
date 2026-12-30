@@ -300,7 +300,7 @@ async def mails_page(request: Request, user: str = Depends(_require_admin)):
     from datetime import datetime, timedelta
     import mail_audit
     heute = datetime.now(settings_store.anzeige_zone())
-    tage = fristen.tage("LOG_RETENTION_DAYS")
+    tage = fristen.tage("NACHWEIS_RETENTION_DAYS")
     return templates.TemplateResponse(
         request=request, name="mails.html", context={
             "active": "mails", "gateway_name": _gateway_name(),

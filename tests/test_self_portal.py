@@ -45,6 +45,15 @@ def test_nur_eigene_nachrichten_auch_unter_alias(portal):
     assert _betreffe(c) == []
 
 
+def test_mehr_als_fuenfzig_nennt_die_gesamtzahl(portal):
+    c, _ = portal
+    for i in range(52):
+        _senden(ICH, f"Nr. {i}")
+    _senden(ANDERE, "Fremd")
+    d = c.get("/api/self/portal").json()
+    assert (len(d["nachrichten"]), d["gesamt"]) == (50, 52), "fremde zählen nicht mit"
+
+
 def test_kein_anderes_postfach_per_parameter(portal):
     c, _ = portal
     _senden(ANDERE, "Fremd")

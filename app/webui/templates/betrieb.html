@@ -87,7 +87,14 @@
       <label for="log-retention">Log-Aufbewahrung (Tage)</label>
       <div class="settings-control">
         <input type="number" class="eng" id="log-retention" value="{{ s.LOG_RETENTION_DAYS }}" min="1" max="3650" style="width:80px">
-        <span class="hint">Tägliche Rotation, ältere Dateien werden automatisch gelöscht</span>
+        <span class="hint">Technische Protokolldateien, je Tag eine</span>
+      </div>
+    </div>
+    <div class="settings-row">
+      <label for="nachweis-retention">Mailprotokoll aufbewahren (Tage)</label>
+      <div class="settings-control">
+        <input type="number" class="eng" id="nachweis-retention" value="{{ s.NACHWEIS_RETENTION_DAYS }}" min="1" max="3650" style="width:80px">
+        <span class="hint">Die einzelnen Mails unter <a href="/mails">Protokolle → Mails</a>: Absender, Empfänger, Betreff, was damit geschah. Kein Inhalt.</span>
       </div>
     </div>
     <div class="settings-row">
@@ -118,7 +125,7 @@
     </div>
     </div>
     <div class="actions" style="margin-top:8px">
-      <button class="btn secondary" id="logging-btn" data-wache-hinweis="logging-result" data-wache="log-level,log-retention,krypto-retention,aenderungen-retention,log-timezone" onclick="saveLogging()">Speichern</button>
+      <button class="btn secondary" id="logging-btn" data-wache-hinweis="logging-result" data-wache="log-level,log-retention,nachweis-retention,krypto-retention,aenderungen-retention,log-timezone" onclick="saveLogging()">Speichern</button>
       <span id="logging-result" style="font-size:12px;margin-left:8px"></span>
     </div>
   </div>
@@ -304,7 +311,7 @@ async function _doSupportUpload() {
 <script>
 // Weniger Tage löschen Älteres endgültig, beim nächsten nächtlichen Lauf.
 function _aufbewahrungOk() {
-  const kuerzer = [['log-retention', 'Log'], ['krypto-retention', 'S/MIME- und Fehlerzeilen'], ['aenderungen-retention', 'Änderungsprotokoll']]
+  const kuerzer = [['log-retention', 'Log'], ['nachweis-retention', 'Mailprotokoll'], ['krypto-retention', 'S/MIME- und Fehlerzeilen'], ['aenderungen-retention', 'Änderungsprotokoll']]
     .filter(([id]) => Number(feldWert(id)) > 0 && Number(feldWert(id)) < Number(document.getElementById(id).defaultValue));
   return !kuerzer.length || confirm('Kürzer aufbewahren: ' + kuerzer.map(([id, n]) => n + ' ' + feldWert(id) + ' statt '
     + document.getElementById(id).defaultValue + ' Tage').join(', ') + '.\n\nÄltere Einträge werden dann endgültig gelöscht. Fortfahren?');
@@ -320,6 +327,7 @@ async function saveLogging() {
   const ok = await savePartial({
     LOG_LEVEL: document.getElementById('log-level').value,
     LOG_RETENTION_DAYS: feldWert('log-retention'),
+    NACHWEIS_RETENTION_DAYS: feldWert('nachweis-retention'),
     KRYPTO_LOG_RETENTION_DAYS: feldWert('krypto-retention'),
     AENDERUNGEN_RETENTION_DAYS: feldWert('aenderungen-retention'),
     LOG_TIMEZONE: document.getElementById('log-timezone').value,

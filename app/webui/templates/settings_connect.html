@@ -40,8 +40,7 @@
     <div style="display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap">
       <div><label for="lic-buy-mailboxes" style="font-size:12px;display:block">Kostenpflichtige Postfächer</label>
         <input type="number" id="lic-buy-mailboxes" class="eng" min="0" step="1" value="0"
-               style="width:120px" oninput="this.dataset.beruehrt='1';licBuyPrice()">
-        <span class="hint" style="display:block;margin-top:2px" id="lic-buy-unit">zusätzlich zu den 100 freien</span></div>
+               style="width:120px" oninput="this.dataset.beruehrt='1';licBuyPrice()"></div>
       <div><label for="lic-buy-interval" style="font-size:12px;display:block">Zahlungsweise</label>
         <select id="lic-buy-interval" onchange="licBuyPrice()" style="min-width:190px">
           <option value="monatlich">monatlich</option>
@@ -49,7 +48,8 @@
         </select></div>
       <button class="btn primary" onclick="licAboKaufen()" id="lic-buy-btn">Abo abschließen</button>
     </div>
-    <div id="lic-buy-price" class="hint" style="margin-top:8px"></div>
+    <div class="hint" style="margin-top:6px">Postfächer zusätzlich zu den 100 freien.</div>
+    <div id="lic-buy-price" class="hint" style="margin-top:4px"></div>
   </div>
 
   <div data-adv="einstellungen" style="display:none">
@@ -68,11 +68,11 @@
     <div style="display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap">
       <div><label for="lic-menge" style="font-size:12px;display:block">Kostenpflichtige Postfächer</label>
         <input type="number" id="lic-menge" class="eng" min="0" step="1" style="width:120px"
-               oninput="licMengeVorschau()">
-        <span class="hint" style="display:block;margin-top:2px" id="lic-menge-hint"></span></div>
+               oninput="licMengeVorschau()"></div>
       <button id="lic-menge-btn" data-wache="lic-menge" data-wache-hinweis="lic-menge-msg"
               class="btn secondary" onclick="licAboMenge()">Übernehmen</button>
     </div>
+    <div class="hint" style="margin-top:6px" id="lic-menge-hint"></div>
     <!-- Rückmeldung AN der Eingabe, nicht in der Sammelmeldung weiter oben:
          die steht oberhalb der Knopfleiste und damit ausserhalb des Blickfelds,
          wenn man gerade auf „Übernehmen" gedrückt hat. -->
@@ -749,15 +749,15 @@ async function acctLoad() {
   await rechnungenLaden(1);
 }
 
-// Rechnungen und Gutschriften. Kennt der Hub die Liste noch nicht oder gibt es keine, bleibt der Bereich weg.
+// Rechnungen und Gutschriften. Kennt der Hub die Liste noch nicht, bleibt der Bereich weg.
 const _BELEG_ZUSTAND = {offen: ['warn', 'offen'], ueberfaellig: ['fehler', 'überfällig'], storniert: ['aus', 'storniert']};
 
 async function rechnungenLaden(seite) {
   const box = document.getElementById('acct-rechnungen');
   const d = await getJSON('/api/hub/billing/invoices?seite=' + seite);
   if (!d.ok) { showMsg('acct-rechnungen-msg', 'Rechnungen nicht abrufbar: ' + errText(d), false); return; }
-  box.hidden = !d.gesamt;
-  if (box.hidden) return;
+  box.hidden = !!d.unbekannt;
+  if (!d.gesamt) { box.innerHTML = '<p class="hint" style="margin:0">Noch keine Rechnungen.</p>'; return; }
   const zeilen = d.rechnungen.map(function (z) {
     const gut = z.typ === 'gutschrift', [art, wort] = _BELEG_ZUSTAND[z.zustand] || [];
     const zusatz = [z.art_text, gut && z.zu_nummer ? 'zu Rechnung ' + z.zu_nummer : '', z.faellig ? (z.zustand === 'ueberfaellig' ? 'war fällig am ' : 'fällig am ') + ortsdatum(z.faellig) : '']

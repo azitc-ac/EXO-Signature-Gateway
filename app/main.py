@@ -27,7 +27,8 @@ logging.basicConfig(
 )
 
 import log_manager
-import scheduler
+log_manager.abstuerze_festhalten()      # vor den übrigen Importen: Auch ein Abbruch beim Start steht dann im Protokoll
+import scheduler  # noqa: E402
 import smtp_rauschen
 from smtp_grenzen import SmtpGrenzen  # noqa: E402
 from handler import SignatureHandler
@@ -1037,7 +1038,7 @@ def main() -> None:
     import eingang_schutz
     eingang_schutz.nachtragen()      # Zustellungen vor dem Neustart ohne Protokolleintrag
     mail_audit.prune_old_events(
-        retention_days=fristen.tage("LOG_RETENTION_DAYS"),
+        retention_days=fristen.tage("NACHWEIS_RETENTION_DAYS"),
         langzeit_days=fristen.tage("KRYPTO_LOG_RETENTION_DAYS"),
     )
 

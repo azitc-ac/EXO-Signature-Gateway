@@ -49,6 +49,14 @@ def welt(monkeypatch, tmp_path):
     class Client:
         def __init__(self, directory_url, key, account_url=""):
             self.directory_url = directory_url
+            self.account_url = account_url
+
+        async def ensure_account(self, contact_email=""):
+            w["konten"] = w.get("konten", 0) + 1
+            a = w["konto_antworten"].pop(0)
+            if isinstance(a, Exception):
+                raise a
+            return a
 
         async def new_order(self, email):
             w["bestellt"] += 1
@@ -104,6 +112,38 @@ def test_dauerhafter_fehler_meldet_aufgabe_und_mail(welt):
     p = abnahme._erneuerung_gescheitert()
     assert p["zustand"] == abnahme.OFFEN
     assert f"Postfach {EMAIL} ohne Zertifikat, Erneuerung gescheitert" in p["befund"] and "500" in p["befund"]
+
+
+def _ohne_konto(w, monkeypatch, *antworten):
+    """Erste Bestellung des Postfachs: Bei CASTLE gibt es noch kein Konto."""
+    konto = {"url": ""}
+    w["konto_antworten"] = list(antworten)
+    monkeypatch.setattr(acme_state, "get_account_url", lambda e, staging=False: konto["url"])
+    monkeypatch.setattr(acme_state, "save_account_url", lambda url, e, staging=False: konto.update(url=url))
+
+
+def test_erste_bestellung_ohne_verbindung_wird_wiederholt(welt, monkeypatch):
+    _ohne_konto(welt, monkeypatch, httpx.ConnectError("weg"), _http(503), "https://ca.example/neu")
+    _bestellen(welt, _http(500), "201")
+    assert acme_state.get_order(EMAIL)["status"] == "waiting_challenge" and welt["mails"] == []
+    assert welt["konten"] == 3, "das angelegte Konto wird nicht noch einmal angelegt"
+    assert welt["widerrufen"] == 1 and welt["bestellt"] == 2, "Widerruf erst mit Konto, und nur einmal"
+    assert welt["gewartet"] == list(acme_state.WIEDERHOLUNG_ABSTAND_S[:3])
+
+
+def test_lehnt_castle_das_konto_ab_endet_die_bestellung_mit_meldung(welt, monkeypatch):
+    _ohne_konto(welt, monkeypatch, _http(403))
+    with pytest.raises(acme_client.AcmeFehler):
+        _bestellen(welt, "201")
+    assert acme_state.get_order(EMAIL)["status"] == "error" and welt["bestellt"] == 0 and welt["widerrufen"] == 0
+
+
+def test_vorgang_aus_einer_aelteren_fassung_widerruft_nicht_noch_einmal(welt):
+    acme_state.save_order(EMAIL, {"email": EMAIL, "flow_id": "alt", "staging": False, "versuche": 1,
+                                  "status": acme_state.BESTELLUNG_WIEDERHOLEN})
+    welt["antworten"] = ["201"]
+    asyncio.run(acme_state._bestellung_wiederholen(EMAIL))
+    assert welt["bestellt"] == 1 and welt["widerrufen"] == 0
 
 
 @pytest.mark.parametrize("status", [400, 403, 429])

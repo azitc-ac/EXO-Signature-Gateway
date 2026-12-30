@@ -133,6 +133,7 @@ def merke_zugestellt(raw_bytes: bytes, empfaenger: list[str]) -> int:
             d["to_addrs"] = rest
             secure_io.write_secret_json(p, d)
         else:
+            zustellung_protokollieren(d["id"])       # danach ist die Kopie weg, und niemand kann es nachtragen
             p.unlink(missing_ok=True)
         log.info("held_mails: %s — %d Empfänger inzwischen zugestellt, Kopie %s "
                  "(Message-ID %s)", d["id"], weg,
@@ -491,7 +492,7 @@ def delete(mail_id: str) -> bool:
 def zustellung_protokollieren(mail_id: str) -> None:
     """Eine Mail aus dem Fallnetz (Zustellfehler) ist jetzt zugestellt: im Mail-Protokoll die Zeile
     `verzoegert_zugestellt` nachtragen, damit der frühere „Zustellfehler“ derselben Mail nicht als offen stehen
-    bleibt. Vor dem Löschen aufrufen. Andere Gründe (Wartung, Schleife …) sind keine Zustellfehler: nichts."""
+    bleibt. Vor dem Löschen aufrufen; ist die Kopie schon ausgetragen, steht die Zeile bereits da. Andere Gründe (Wartung, Schleife …) sind keine Zustellfehler: nichts."""
     p = _HELD_DIR / f"{mail_id}.json"
     try:
         d = json.loads(p.read_text(encoding="utf-8"))
@@ -505,6 +506,8 @@ def zustellung_protokollieren(mail_id: str) -> None:
             sender=d.get("from_addr", ""), recipients=list(d.get("to_addrs") or []), subject=betreff,
             message_id=(msg.get("Message-ID") or "").strip(), action="verzoegert_zugestellt",
             error=f"nach Zustellfehler zugestellt (Versuche bis dahin: {versuche})")
+    except FileNotFoundError:
+        return
     except Exception as exc:                                    # noqa: BLE001
         log.warning("held_mails: Protokollzeile zur nachgestellten Mail %s fehlgeschlagen: %s", mail_id, exc)
 

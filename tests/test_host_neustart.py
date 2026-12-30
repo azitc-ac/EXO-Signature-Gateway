@@ -165,6 +165,8 @@ def test_aelterer_dienst_nennt_was_fehlt(host):
     assert updater.dienst_veraltet() and "Host" in updater.dienst_fehlt()
     (ordner / ".update-helfer").write_text("2\n")
     assert "nimmt er sie nicht zurück" in updater.dienst_fehlt()
+    (ordner / ".update-helfer").write_text(f"{updater.HELFER_STUFE}\n")
+    assert not updater.dienst_veraltet() and updater.dienst_fehlt() == "", "ein aktueller Dienst hat keinen Mangel"
 
 
 # ── Oberfläche ──────────────────────────────────────────────────────────────────────────────────────────────────────

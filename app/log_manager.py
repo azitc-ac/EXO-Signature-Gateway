@@ -1,7 +1,10 @@
 """Persistent log management: rotating file handler, cleanup, and search."""
 import logging
 import logging.handlers
+import os
 import re
+import sys
+import threading
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 import zoneinfo
@@ -9,7 +12,11 @@ import config
 
 LOG_DIR = Path(config.DATA_DIR) / "logs"
 _LOG_FILENAME = "app.log"
-_ROTATED_RE = re.compile(r"app\.log\.\d{4}-\d{2}-\d{2}$")
+_ROTATED_RE = re.compile(r"app\.log\.(\d{4}-\d{2}-\d{2})(?:\.(\d+))?$")
+# Je Tag eine Datei. Wird sie zu groß, folgen am selben Tag „.2“, „.3“ …; alle zusammen bleiben unter GESAMT_BYTES, die ältesten gehen
+# zuerst. Sonst füllt eine Fehlerschleife die Platte, bevor die Frist in Tagen greift.
+TEIL_BYTES = 100 * 1024 * 1024
+GESAMT_BYTES = 1024 * 1024 * 1024
 
 _LOG_FMT = "%(asctime)s %(levelname)-8s %(name)s: %(message)s"
 _DATE_FMT = "%Y-%m-%d %H:%M:%S"
@@ -30,6 +37,87 @@ class _TZFormatter(logging.Formatter):
         return dt.strftime(datefmt or _DATE_FMT)
 
 
+def rotierte_dateien() -> list[Path]:
+    """Abgeschlossene Protokolldateien, die neueste zuerst."""
+    if not LOG_DIR.exists():
+        return []
+    paare = [(m, f) for f in LOG_DIR.iterdir() if (m := _ROTATED_RE.match(f.name))]
+    return [f for m, f in sorted(paare, key=lambda p: (p[0][1], int(p[0][2] or 1)), reverse=True)]
+
+
+class _Protokolldatei(logging.handlers.TimedRotatingFileHandler):
+    def shouldRollover(self, record):
+        if super().shouldRollover(record):
+            return True
+        try:
+            return self.stream is not None and os.fstat(self.stream.fileno()).st_size >= TEIL_BYTES
+        except (OSError, ValueError):
+            return False
+
+    def rotation_filename(self, default_name):
+        # Ohne eigenen Namen ersetzte der zweite Wechsel eines Tages die Datei des ersten.
+        name, n = default_name, 1
+        while os.path.exists(name):
+            n += 1
+            name = f"{default_name}.{n}"
+        return name
+
+    def getFilesToDelete(self):
+        return [str(f) for f in _zu_loeschen(self.backupCount)]
+
+
+def _zu_loeschen(tage: int) -> list[Path]:
+    """Zu alt oder über der Gesamtgröße. Die laufende Datei zählt mit und bleibt immer."""
+    grenze = datetime.now(timezone.utc).timestamp() - tage * 86400
+    summe, weg = 0, []
+    try:
+        summe = (LOG_DIR / _LOG_FILENAME).stat().st_size
+    except OSError:
+        pass
+    for f in rotierte_dateien():
+        try:
+            stand = f.stat()
+        except OSError:
+            continue
+        summe += stand.st_size
+        if stand.st_mtime < grenze or summe > GESAMT_BYTES:
+            weg.append(f)
+    return weg
+
+
+def abstuerze_festhalten() -> None:
+    """Abbrüche ins Protokoll, die sonst nur auf stderr stehen: im Hauptprogramm, auch schon beim Start, und in Hintergrundfäden.
+
+    So früh wie möglich aufrufen. Ist die Protokolldatei noch nicht offen, öffnet der Abbruch sie."""
+    vorher, vorher_faden = sys.excepthook, threading.excepthook
+
+    def _schreiben(text: str, art, wert, spur) -> None:
+        root = logging.getLogger()
+        if not any(isinstance(h, _Protokolldatei) for h in root.handlers):
+            setup()
+        logging.getLogger("absturz").critical(text, exc_info=(art, wert, spur))
+
+    def haupt(art, wert, spur):
+        try:
+            if not issubclass(art, KeyboardInterrupt):
+                _schreiben("Das Gateway ist abgebrochen", art, wert, spur)
+                return
+        except Exception:                                       # noqa: BLE001
+            pass
+        vorher(art, wert, spur)
+
+    def faden(a):
+        try:
+            if a.exc_type is not SystemExit:
+                _schreiben(f"Hintergrundaufgabe {a.thread.name if a.thread else '?'} abgebrochen", a.exc_type, a.exc_value, a.exc_traceback)
+            return
+        except Exception:                                       # noqa: BLE001
+            pass
+        vorher_faden(a)
+
+    sys.excepthook, threading.excepthook = haupt, faden
+
+
 def setup(retention_days: int = 30, tz_name: str = "UTC") -> None:
     LOG_DIR.mkdir(parents=True, exist_ok=True)
     formatter = _TZFormatter(tz_name, _LOG_FMT, datefmt=_DATE_FMT)
@@ -40,7 +128,7 @@ def setup(retention_days: int = 30, tz_name: str = "UTC") -> None:
     for h in root.handlers:
         h.setFormatter(formatter)
 
-    handler = logging.handlers.TimedRotatingFileHandler(
+    handler = _Protokolldatei(
         filename=str(LOG_DIR / _LOG_FILENAME),
         when="midnight",
         backupCount=max(1, retention_days),
@@ -75,18 +163,12 @@ def stufe_anwenden(wert: str | None = None) -> str:
 
 
 def _cleanup(retention_days: int) -> None:
-    if not LOG_DIR.exists():
-        return
-    cutoff = datetime.now(timezone.utc) - timedelta(days=retention_days)
-    for f in LOG_DIR.iterdir():
-        if f.name == _LOG_FILENAME or _ROTATED_RE.match(f.name):
-            try:
-                mtime = datetime.fromtimestamp(f.stat().st_mtime, tz=timezone.utc)
-                if mtime < cutoff:
-                    f.unlink()
-                    logging.getLogger(__name__).info("Deleted old log file: %s", f.name)
-            except Exception:
-                pass
+    for f in _zu_loeschen(retention_days):
+        try:
+            f.unlink()
+            logging.getLogger(__name__).info("Alte Protokolldatei gelöscht: %s", f.name)
+        except OSError:
+            pass
 
 
 _TS_RE = re.compile(r"^\d{4}-\d{2}-\d{2} \d{2}:\d{2}")
@@ -123,10 +205,7 @@ def search(query: str, max_lines: int = 500,
     results: list[str] = []
 
     # Collect all matching files: rotated (newest first) + current
-    files = sorted(
-        [f for f in LOG_DIR.iterdir() if _ROTATED_RE.match(f.name)],
-        reverse=True,
-    )
+    files = rotierte_dateien()
     current = LOG_DIR / _LOG_FILENAME
     if current.exists():
         files.insert(0, current)
@@ -157,12 +236,12 @@ def list_files() -> list[dict]:
     if not LOG_DIR.exists():
         return []
     result = []
-    for f in sorted(LOG_DIR.iterdir(), reverse=True):
-        if f.name == _LOG_FILENAME or _ROTATED_RE.match(f.name):
-            stat = f.stat()
-            result.append({
-                "name": f.name,
-                "size_kb": round(stat.st_size / 1024, 1),
-                "date": datetime.fromtimestamp(stat.st_mtime).strftime("%d.%m.%Y"),
-            })
+    laufend = LOG_DIR / _LOG_FILENAME
+    for f in rotierte_dateien() + ([laufend] if laufend.exists() else []):
+        stat = f.stat()
+        result.append({
+            "name": f.name,
+            "size_kb": round(stat.st_size / 1024, 1),
+            "date": datetime.fromtimestamp(stat.st_mtime).strftime("%d.%m.%Y"),
+        })
     return result

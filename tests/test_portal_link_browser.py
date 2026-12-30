@@ -30,12 +30,12 @@ def test_link_nur_mit_portal(monkeypatch):
 
 @pytest.fixture
 def self_seite(seite):  # noqa: F811
-    def oeffnen(anhang, nachrichten, breite=393, thema="light"):
+    def oeffnen(anhang, nachrichten, breite=393, thema="light", gesamt=None):
         def vorher(pg):
             pg.context.route("**/api/self/context", lambda r: r.fulfill(json=_self_kontext()))
             pg.context.route("**/api/self/preview**", lambda r: r.fulfill(json={"oof_html": "<p>Text</p>"}))
             pg.context.route("**/api/self/portal", lambda r: r.fulfill(status=500, json={}) if nachrichten is None
-                             else r.fulfill(json={"ok": True, "nachrichten": nachrichten}))
+                             else r.fulfill(json={"ok": True, "nachrichten": nachrichten, "gesamt": gesamt or len(nachrichten)}))
         pg = seite("/self" + anhang, breite=breite, thema=thema, vorher=vorher)
         pg.wait_for_selector("#portal-karte" if anhang else "#abw-stand b")
         pg.wait_for_timeout(300)
@@ -50,6 +50,12 @@ def test_link_zeigt_nur_die_liste(self_seite):
     text = pg.inner_text("body")
     assert "Abwesenheit" not in text and "Vorschau" not in text and not pg.is_visible("#reiter-leiste"), text
     assert pg.evaluate("document.documentElement.scrollWidth") <= 393
+
+
+def test_gekuerzte_liste_sagt_es(self_seite):
+    assert not self_seite("?zeige=portal", [NACHRICHT]).is_visible("#portal-mehr")
+    pg = self_seite("?zeige=portal", [NACHRICHT], gesamt=52)
+    assert pg.inner_text("#portal-mehr") == "Hier stehen deine neuesten 1 von 52 Nachrichten."
 
 
 @pytest.mark.parametrize("nachrichten, satz", [([], "noch keine Nachricht über das E-Mail-Portal"), (None, "gerade nicht geladen")])

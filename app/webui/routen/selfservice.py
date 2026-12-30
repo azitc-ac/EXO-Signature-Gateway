@@ -451,9 +451,9 @@ async def self_portal(email: str = Depends(_require_self)):
     index = mailbox_match.build_key_index(settings_store.get("MAILBOX_CONFIG") or {})
     meins = index.get(email)
 
-    def _lesen() -> list[dict]:
+    def _lesen() -> tuple[list[dict], int]:
         if not portal_store._DB_PATH.exists():
-            return []
+            return [], 0
         eigene = [m for m in portal_store.list_messages(beendete=True)
                   if (von := (m["sender_email"] or "").strip().lower()) == email or (meins and index.get(von) == meins)]
         return [{"empfaenger": m["recipient_email"], "betreff": m["subject"], "erstellt": settings_store.ortszeit(m["created_at"]),
@@ -464,8 +464,9 @@ async def self_portal(email: str = Depends(_require_self)):
                  "verlauf": [{"zeit": settings_store.ortszeit(e["zeit"]), "text": e["text"], "detail": e["detail"] if e["art"] == "geloescht" else "",
                               "falsch": e["art"] == "code_falsch"}
                              for e in portal_store.verlauf(m["token"])]}
-                for m in eigene[:50]]
-    return JSONResponse({"ok": True, "nachrichten": await asyncio.to_thread(_lesen)},
+                for m in eigene[:50]], len(eigene)
+    nachrichten, gesamt = await asyncio.to_thread(_lesen)
+    return JSONResponse({"ok": True, "nachrichten": nachrichten, "gesamt": gesamt},
                         headers={"Cache-Control": _NO_STORE})
 
 

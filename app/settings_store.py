@@ -153,6 +153,7 @@ DEFAULTS: dict = {
     "LE_DOMAIN": "",
     "LE_EMAIL": "",
     "LOG_RETENTION_DAYS": 30,
+    "NACHWEIS_RETENTION_DAYS": 90,       # Mailprotokoll: einzelne Mails (mail_audit.py), Kopfdaten im Portal
     "KRYPTO_LOG_RETENTION_DAYS": 730,
     "AENDERUNGEN_RETENTION_DAYS": 365,   # Änderungsprotokoll (aenderungsprotokoll.py)
     "LOG_TIMEZONE": "Europe/Berlin",
@@ -840,7 +841,7 @@ def purge_obsolete() -> list:
 # new DEFAULTS key does NOT need a migration — that's handled automatically by
 # the dict-merge in init(). Migrations run once, in order, and are recorded via
 # the internal "_SCHEMA_VERSION" key so they never re-run on an already-migrated file.
-SETTINGS_SCHEMA_VERSION = 15
+SETTINGS_SCHEMA_VERSION = 16
 
 # Geänderte Vorgaben: {Schema, mit dem die neue gilt: {Schlüssel: Vorgabe davor}}. Steht ein Schlüssel nicht in der Datei einer
 # Bestandsanlage, bekäme sie beim Start sonst still die NEUE Vorgabe, und _save() schriebe sie fest. In einer Migration ließe sich
@@ -1197,6 +1198,17 @@ def _migrate_v14_to_v15(data: dict) -> dict:
     return data
 
 
+def _migrate_v15_to_v16(data: dict) -> dict:
+    """Das Mailprotokoll hat eine eigene Frist (NACHWEIS_RETENTION_DAYS), bisher galt die der Protokolldateien für beide.
+
+    Ein selbst gewählter Wert gilt für beide weiter: Kürzer wäre verlorener Nachweis, länger gegen den Willen des Administrators.
+    Stand dort die alte Vorgabe 30, gilt die neue."""
+    alt = data.get("LOG_RETENTION_DAYS", 30)
+    if str(alt).strip() not in ("30", ""):
+        data["NACHWEIS_RETENTION_DAYS"] = alt
+    return data
+
+
 # Ordered list of (target_version, migration_fn). Each fn receives the full
 # settings dict and returns the migrated dict. Append new entries as the
 # schema evolves — never remove, reorder, or renumber existing ones, since a
@@ -1217,6 +1229,7 @@ _MIGRATIONS: list[tuple[int, Callable[[dict], dict]]] = [
     (13, _migrate_v12_to_v13),
     (14, _migrate_v13_to_v14),
     (15, _migrate_v14_to_v15),
+    (16, _migrate_v15_to_v16),
 ]
 
 

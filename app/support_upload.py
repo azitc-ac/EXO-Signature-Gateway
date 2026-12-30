@@ -158,7 +158,7 @@ def build_bundle(runtime_log_lines: list[str]) -> tuple[bytes, str]:
     """
     import settings_store
     import mail_audit
-    from log_manager import LOG_DIR, _LOG_FILENAME, _ROTATED_RE
+    from log_manager import LOG_DIR, _LOG_FILENAME, rotierte_dateien
 
     # System-Info
     sysinfo = _system_info()
@@ -222,11 +222,7 @@ def build_bundle(runtime_log_lines: list[str]) -> tuple[bytes, str]:
         current_log = LOG_DIR / _LOG_FILENAME
         zf.writestr(f"logs/{_LOG_FILENAME}", _log_bereinigen(_read_log_file(current_log)))
 
-        rotated = sorted(
-            [f for f in LOG_DIR.iterdir() if _ROTATED_RE.match(f.name)],
-            reverse=True,
-        )[:_MAX_ROTATED_FILES]
-        for f in rotated:
+        for f in rotierte_dateien()[:_MAX_ROTATED_FILES]:
             zf.writestr(f"logs/{f.name}", _log_bereinigen(_read_log_file(f)))
 
     return buf.getvalue(), blob_name

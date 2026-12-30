@@ -116,7 +116,8 @@ def test_portalnachricht_ist_nicht_sofort_abgelaufen(wert, zahl):
 # ── Kein zweiter Weg ─────────────────────────────────────────────────────────
 
 def test_keine_frist_wird_an_fristen_vorbei_gelesen():
-    funde = [f"{p.relative_to(APP)}: {m.group(0)}" for p in APP.rglob("*.py") if p.name != "fristen.py"
+    funde = [f"{p.relative_to(APP)}: {m.group(0)}" for p in APP.rglob("*.py")
+             if p.name not in ("fristen.py", "settings_store.py")        # Umstellungen brauchen den gespeicherten Wert selbst
              for m in re.finditer(r'get\(\s*["\'](?:%s)["\']' % "|".join(SCHLUESSEL), p.read_text(encoding="utf-8"))]
     assert not funde, "nur über fristen.tage(): " + "; ".join(funde)
     aufrufe = "".join(p.read_text(encoding="utf-8") for p in APP.rglob("*.py"))

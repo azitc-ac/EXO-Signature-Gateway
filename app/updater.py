@@ -162,7 +162,9 @@ def dienst_veraltet() -> bool:
 
 
 def dienst_fehlt() -> str:
-    """Was der ältere Update-Dienst nicht kann, in einem Satz."""
+    """Was der ältere Update-Dienst nicht kann, in einem Satz; leer, wenn er aktuell ist."""
+    if not dienst_veraltet():
+        return ""
     return ("Startet eine neue Fassung nicht, nimmt er sie nicht zurück." if stufe() < 3
             else "Er kann den Host noch nicht neu starten." if stufe() < 4
             else "Er holt Updates nur von GitHub, nicht von der Webseite.")

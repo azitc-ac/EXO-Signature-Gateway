@@ -1146,31 +1146,9 @@ async def initiate_acme_order(
     directory_url = CASTLE_STAGING if staging else CASTLE_DIRECTORY
     log.info("[acme:%s] ENROLLMENT START — %s via %s", flow_id, email, directory_url)
 
-    key = get_or_create_account_key(email)
-    account_url = get_account_url(email, staging=staging)
-    client = AcmeClient(directory_url, key, account_url=account_url)
-
-    # Ensure account
-    if not account_url:
-        contact = settings_store.get("NOTIFICATION_MAILBOX") or email
-        try:
-            account_url = await client.ensure_account(contact_email=contact)
-        except Exception as exc:
-            log.error("[acme:%s] account registration failed for %s: %s", flow_id, email, exc)
-            raise AcmeFehler(fehlergrund(exc), getattr(exc, "status", 0)) from exc
-        save_account_url(account_url, email, staging=staging)
-        log.info("[acme:%s] account registered: %s", flow_id, account_url)
-
-    # Re-issuance with CASTLE: revoke any existing cert for this identity BEFORE
-    # placing the new order. CASTLE links the identity's existing valid cert at
-    # ORDER-CREATION time; if a valid cert exists when new-order runs, the order is
-    # born into a state whose finalize() later dies with 500 FileNotFoundError.
-    # Revoking after order creation does NOT help (verified) — it must precede
-    # new-order. No-op on first issuance. See helper docstring for full diagnosis.
-    if not staging:
-        await _revoke_existing_cert_before_reissue(email, client, flow_id)
-
+    client = AcmeClient(directory_url, get_or_create_account_key(email), account_url=get_account_url(email, staging=staging))
     vorgang = {"email": email, "flow_id": flow_id, "staging": staging, "versuche": 0,
+               "widerrufen": False,
                "herkunft": zertifikat_herkunft.aktuell(),
                "status": BESTELLUNG_WIEDERHOLEN, "created": datetime.now(timezone.utc).isoformat()}
     try:
@@ -1230,9 +1208,32 @@ async def _bestellung_wiederholen(email: str) -> None:
                                "error_detail": str(exc) or type(exc).__name__})
 
 
+async def _konto_und_widerruf(email: str, client: "AcmeClient", vorgang: dict) -> None:
+    """Was vor der Bestellung fertig sein muss. Gelungenes wiederholt sich beim nächsten Versuch nicht.
+
+    Re-issuance with CASTLE: revoke any existing cert for this identity BEFORE
+    placing the new order. CASTLE links the identity's existing valid cert at
+    ORDER-CREATION time; if a valid cert exists when new-order runs, the order is
+    born into a state whose finalize() later dies with 500 FileNotFoundError.
+    Revoking after order creation does NOT help (verified) — it must precede
+    new-order. No-op on first issuance. See helper docstring for full diagnosis."""
+    staging = bool(vorgang.get("staging"))
+    if not client.account_url:
+        url = await client.ensure_account(contact_email=settings_store.get("NOTIFICATION_MAILBOX") or email)
+        client.account_url = url
+        save_account_url(url, email, staging=staging)
+        log.info("[acme:%s] account registered: %s", vorgang["flow_id"], url)
+    # Vorgänge aus einer älteren Fassung tragen das Merkmal nicht: Dort war der Widerruf vor dem ersten Versuch erledigt.
+    if not vorgang.get("widerrufen", True):
+        if not staging:
+            await _revoke_existing_cert_before_reissue(email, client, vorgang["flow_id"])
+        vorgang["widerrufen"] = True
+
+
 async def _bestellung_aufgeben(email: str, client: "AcmeClient", vorgang: dict) -> None:
     """Bestellung anlegen, Challenge holen, Zustand speichern und die Postfachabfrage starten."""
     flow_id = vorgang["flow_id"]
+    await _konto_und_widerruf(email, client, vorgang)
     order_data = await client.new_order(email)
     order_url = order_data["order_url"]
 

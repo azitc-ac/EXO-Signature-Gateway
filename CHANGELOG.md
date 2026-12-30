@@ -5,6 +5,19 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.20.0-beta.1 — 2026-12-30 — Eigene Frist für das Mailprotokoll, Protokolle füllen die Platte nicht mehr, CASTLE wiederholt auch die erste Bestellung
+
+- **Einstellungen → Betrieb → Protokollierung:** „Mailprotokoll aufbewahren (Tage)“ ist jetzt ein eigenes Feld, ab Werk 90 Tage. Es gilt für die einzelnen Mails unter *Protokolle → Mails* und für die Kopfdaten beendeter Portal-Nachrichten. Bisher galt dafür die Log-Aufbewahrung, ab Werk 30 Tage. Hast du diese selbst geändert, gilt dein Wert weiter für beides.
+- **Protokolldateien** werden ab 100 MB geteilt und belegen zusammen höchstens 1 GB. Die ältesten gehen zuerst. Bisher konnte eine Fehlerschleife den Datenträger füllen, bevor die Frist in Tagen griff.
+- **Container-Ausgabe** (`docker compose logs`) ist auf 30 MB je Container begrenzt. Das Protokoll des Gateways liegt davon unabhängig in `data/logs`.
+- **Abbrüche im Protokoll:** Bricht das Gateway beim Start oder eine Hintergrundaufgabe ab, steht der Grund jetzt auch in der Protokolldatei.
+- **Erste Bestellung bei CASTLE:** War CASTLE dabei nicht erreichbar, brach sie sofort ab. Jetzt versucht es das Gateway wie bei jeder anderen Bestellung bis zu fünfmal erneut, mit wachsendem Abstand.
+- **Protokolle → Mails:** Eine Mail, die erst später aus der Warteschlange zugestellt wurde, blieb dort teilweise als „Zustellfehler“ stehen. Jetzt steht auch die spätere Zustellung da.
+- **„Meine verschlüsselten Portal-Nachrichten“** zeigt die 50 neuesten. Gibt es mehr, steht das jetzt darunter. Bisher fehlten die älteren ohne Hinweis.
+- **Einstellungen → Lizenz & Konto:** Beim Abschließen eines Abos und beim Ändern der Postfachzahl stehen Felder und Knopf auf einer Höhe. Gibt es noch keine Rechnung, steht das da.
+
+**Zu tun:** Nichts. Willst du das Mailprotokoll weiter nur 30 Tage behalten, stell dort 30 ein, am besten gleich nach dem Update. Hast du `docker-compose.yml` selbst angepasst, übernimm den Teil `logging`.
+
 ## v1.19.0 — 2026-12-30 — Stabil-Release: Zusammenfassung seit v1.18.0
 
 v1.19.0 ist das nächste Stabil-Release nach v1.18.0 und entspricht inhaltlich v1.19.0-beta.21. Schwerpunkte:

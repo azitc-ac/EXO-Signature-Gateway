@@ -1,9 +1,17 @@
+# Ausgabe der Container begrenzen (docker compose logs). Das Protokoll des Gateways liegt in data/logs.
+x-logging: &ausgabe
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 services:
   signature-gateway:
     build: .
     image: exo-signature-gateway:latest
     container_name: exo-signature-gateway
     restart: unless-stopped
+    logging: *ausgabe
     stop_grace_period: 40s        # laufende Zustellungen zu Ende bringen (main.py wartet bis zu 25 s)
     ports:
       - "80:80"             # ACME HTTP-01 Challenge für Let's Encrypt
@@ -59,6 +67,7 @@ services:
     image: exo-signature-gateway-mta:latest
     container_name: exo-signature-gateway-mta
     restart: unless-stopped
+    logging: *ausgabe
     volumes:
       - ./data/mta:/gw
       - mta-spool:/var/spool/postfix

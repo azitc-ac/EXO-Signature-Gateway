@@ -151,6 +151,7 @@ REGISTER: dict[str, E] = {
     "LOG_LEVEL": E(art=OPTION, ort="betrieb.html"),
     "LOG_DEBUG_BIS": E(art=ZUSTAND),
     "LOG_RETENTION_DAYS": E(art=OPTION, ort="betrieb.html"),
+    "NACHWEIS_RETENTION_DAYS": E(art=OPTION, ort="betrieb.html"),
     "KRYPTO_LOG_RETENTION_DAYS": E(art=OPTION, ort="betrieb.html"),
     "AENDERUNGEN_RETENTION_DAYS": E(art=OPTION, ort="betrieb.html"),
     "LOG_TIMEZONE": E(art=OPTION, ort="betrieb.html"),
@@ -447,7 +448,7 @@ FELD: dict[str, str | dict[str, str]] = {
     "EWS_BEREICH_AUTO": "ews-bereich-auto", "OWA_SIGNATUR_LOKAL": "owa-signatur-lokal", "PER_RECIPIENT_ROUTING": "per-recipient",
     # Betrieb und Verbindung
     "HUB_BASE_URL": "hub-base-select", "UPDATE_CHANNEL": "upd-channel", "UPDATE_PRUEFUNG": "upd-pruefung", "UPDATE_BACKUP": "upd-backup", "UPDATE_SELBST_BAUEN": "upd-selbst", "UPDATE_QUELLE": "upd-quelle", "LOG_LEVEL": "log-level",
-    "LOG_TIMEZONE": "log-timezone", "LOG_RETENTION_DAYS": "log-retention", "KRYPTO_LOG_RETENTION_DAYS": "krypto-retention",
+    "LOG_TIMEZONE": "log-timezone", "LOG_RETENTION_DAYS": "log-retention", "NACHWEIS_RETENTION_DAYS": "nachweis-retention", "KRYPTO_LOG_RETENTION_DAYS": "krypto-retention",
     "AENDERUNGEN_RETENTION_DAYS": "aenderungen-retention", "WEBUI_HINTER_TLS_PROXY": "hinter-tls-proxy",
     "WEBUI_VERTRAUTE_PROXYS": "vertraute-proxys-feld", "LE_AUTO_RENEW": "le-auto-renew", "LE_RENEW_DAYS": "le-renew-days",
     "DNS01_WARTEN_S": "DNS01_WARTEN_S", "VERFASSEN_HINWEIS_PC": "verfassen-hinweis-pc",

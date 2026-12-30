@@ -333,7 +333,7 @@ NAMEN = {
     "REINJECT_MODE": "Betriebsart", "SIGN_INTERNAL_ONLY_MAIL": "Rein interne Mails signieren", "SENT_ITEMS_UPDATE": "Gesendete Elemente",
     "INTERN_BEHAELT": "Banner und Disclaimer in internen Mails", "ANTWORT_LETZTES_WORT": "Antworten: letztes Wort",
     "PUBLIC_HOSTNAME": "Außenadresse", "CLIENT_ID": "App-ID", "CLIENT_SECRET": "App-Geheimnis", "SSO_SESSION_SECRET": "Schlüssel der Sitzungen", "TENANT_ID": "Tenant-ID",
-    "KEYVAULT_URL": "Key Vault", "LOG_LEVEL": "Log-Stufe", "LOG_RETENTION_DAYS": "Log-Aufbewahrung",
+    "KEYVAULT_URL": "Key Vault", "LOG_LEVEL": "Log-Stufe", "LOG_RETENTION_DAYS": "Log-Aufbewahrung", "NACHWEIS_RETENTION_DAYS": "Aufbewahrung des Mailprotokolls",
     "KRYPTO_LOG_RETENTION_DAYS": "Krypto/Fehler-Aufbewahrung", "AENDERUNGEN_RETENTION_DAYS": "Aufbewahrung des Änderungsprotokolls",
     "LOG_TIMEZONE": "Log-Zeitzone", "HUB_API_KEY": "Zugang zum Hub", "HUB_BASE_URL": "Adresse des Hubs",
     "HUB_CUSTOMER_EMAIL": "Konto beim Hub", "LICENSE_KEY": "Lizenzschlüssel", "EWS_ORGANISATIONEN": "Lokale Exchange-Organisation",
