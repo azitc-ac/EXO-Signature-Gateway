@@ -27,6 +27,7 @@ SEITE = VORLAGEN / "_betrieb_waechter.html"
 
 # Vorlage -> onclick-Handler, deren Knopf blau sein darf ("*" = ganze Seite).
 PRIMARY_ERLAUBT = {
+    "_sicherung.html": {"sichEin"},           # Sicherung einschalten; danach steht das Formular nicht mehr da
     "login.html": "*",                        # Anmelden
     "setup.html": "*",                        # Einrichtungsassistent: jeder Schritt
     "base.html": {"_rcOpen", "_rcConfirm"},   # neue Rechtstexte ansehen/zustimmen

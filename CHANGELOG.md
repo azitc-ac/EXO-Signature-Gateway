@@ -5,6 +5,15 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.20.0-beta.6 — 2026-12-30 — Automatische Sicherung
+
+- **Einstellungen → Betrieb → Automatische Sicherung:** Das Gateway legt jeden Tag ein Backup an, verschlüsselt es mit deinem Kennwort und bringt es an einen anderen Ort: in dein OneDrive, deine Dropbox oder einen Ordner. Es bleiben die letzten 30 Tage und je Monat eine, zwölf Monate lang. Ab Werk ist das ausgeschaltet.
+- **Geprüft statt nur hochgeladen:** Eine Sicherung zählt erst, wenn sie unversehrt am Ziel liegt. „Rücksicherung proben“ holt die neueste und öffnet sie mit dem Kennwort, das du eintippst. Am laufenden Stand ändert sich nichts.
+- **Störung:** Scheitert eine Sicherung, versucht es das Gateway stündlich wieder und zeigt eine Aufgabe. Fehlen am Ziel Sicherungen, die es nicht selbst aufgeräumt hat, meldet es auch das.
+- **Backup wiederherstellen** nimmt auch die verschlüsselten Dateien der automatischen Sicherung an.
+
+**Zu tun:** Nichts. Willst du die Sicherung nutzen, schalte sie ein und bewahre das Kennwort außerhalb des Servers auf. Ohne es lässt sich keine Sicherung öffnen.
+
 ## v1.20.0-beta.5 — 2026-12-30 — Zertifikatsdateien gleich mit den richtigen Rechten
 
 - **S/MIME-Zertifikate:** Nach einer Verlängerung waren die öffentlichen Zertifikatsdateien für andere Benutzer des Servers lesbar, bis der nächste Start es korrigierte und eine Warnung ins Protokoll schrieb. Private Schlüssel waren nie betroffen. Jetzt entstehen alle Dateien gleich mit engen Rechten.

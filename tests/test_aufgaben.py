@@ -330,6 +330,7 @@ def test_links_zeigen_auf_vorhandene_anker(link):
              "/settings/routing": "settings_routing.html"}[pfad]
     text = (vorlagen / datei).read_text("utf-8")        # samt der Teilvorlagen der Seite
     text += "".join((vorlagen / n).read_text("utf-8") for n in re.findall(r'include "(_(?:betrieb|mailfluss|karte)_\w+\.html)"', text))
+    text += (vorlagen / "_sicherung.html").read_text("utf-8") if '"_sicherung.html"' in text else ""
     assert f'id="{anker}"' in text
 
 

@@ -57,6 +57,8 @@
   <div id="backup-dl-result" style="display:none;margin-top:10px"></div>
 </div>
 
+{% include "_sicherung.html" %}
+
 <!-- ── Backup wiederherstellen ─────────────────────────────────────────────── -->
 <div class="settings-card" id="wiederherstellen" style="margin-bottom:20px">
   <h2>Backup wiederherstellen</h2>
@@ -74,7 +76,7 @@
   </p>
 
   <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:12px">
-    <input type="file" id="backup-file-input" aria-label="Backup-Datei" accept=".zip,.gwbak"
+    <input type="file" id="backup-file-input" aria-label="Backup-Datei" accept=".zip,.gwbak,.sicherung"
            onchange="backupInhaltLaden()">
     <span id="backup-inspect-spinner" hidden></span>
   </div>

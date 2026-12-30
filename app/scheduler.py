@@ -1382,6 +1382,7 @@ LAUF_NAMEN = {
     "addin_hinweis": "Outlook-Add-ins zum Hochladen melden",
     "run_daily": "Tagesbericht und Tagesprüfungen",
     "update_pruefung": "nach Updates sehen",
+    "sicherung": "Automatische Sicherung",
     "log_stufe": "Log-Stufe DEBUG nach 24 Stunden beenden",
     "refresh_mailbox_cache": "Postfachliste aktualisieren",
     "refresh_smtp_acl": "Zugriffsliste der Microsoft-Adressen",
@@ -1425,13 +1426,18 @@ _abgebrochen: dict[str, tuple[float, str]] = {}
 NUR_NOTBETRIEB_ERLAUBT = frozenset({
     "_run_daily", "_refresh_smtp_acl", "_poll_hub_orders", "_hub_nachfassen", "_retry_held_deliveries", "_sync_notbetrieb",
     "_direktversand_probe", "_dkim_wechsel", "_plattenplatz", "_zert_bedingungen",
-    "_portal_zustellung", "_update_pruefung", "_log_stufe",
+    "_portal_zustellung", "_update_pruefung", "_log_stufe", "_sicherung",
 })
 NUR_NOTBETRIEB_RUHT = frozenset({
     "_refresh_mailbox_cache", "_refresh_mailbox_health", "_vorbereitung_pruefen", "_regelzustand_pruefen",
     "_refresh_onprem_mailusers", "_refresh_domaenen", "_teams_katalog", "_addin_katalog", "_addin_hinweis", "_app_bereich", "_benachrichtigungsgruppe", "_rechte", "_gruppen", "_sync_ooo", "_owa_signatur", "_ews_bereich",
     "_dynamische_gruppen", "_dmarc_berichte", "_ketten_nachtragen", "_ca_mails_nachholen",
 })
+
+
+def _sicherung() -> None:
+    import gateway_sicherung
+    gateway_sicherung.takt()
 
 
 def _job(name: str, fn) -> None:
@@ -1538,6 +1544,7 @@ def _loop() -> None:
             if time.monotonic() - _last_update_run > _UPDATE_INTERVAL:
                 _job('_update_pruefung', _update_pruefung)
             _job('_log_stufe', _log_stufe)
+            _job('_sicherung', _sicherung)
             if time.monotonic() - _last_ketten_run > _KETTEN_INTERVAL:
                 _job('_ketten_nachtragen', _ketten_nachtragen)
         except Exception as exc:

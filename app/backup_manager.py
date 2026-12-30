@@ -35,6 +35,8 @@ from pathlib import Path
 
 import config
 
+import sicherung
+
 import secure_io
 
 log = logging.getLogger(__name__)
@@ -119,7 +121,8 @@ NICHT_GESICHERTE_DATENBANKEN = {
     "mailbox_health.db": "Postfach-Gesundheit, der nächste Prüflauf (alle 30 Minuten) erzeugt sie neu",
 }
 # markierung_bekannt.json gilt nur für die Postfächer DIESES Tenants und baut sich von selbst neu auf.
-_EXCLUDE_DATA_FILES = {"settings.bak", "markierung_bekannt.json"} | {n + z for n in NICHT_GESICHERTE_DATENBANKEN
+SICHERUNG_DATEI = "sicherung.json"      # Zugang der automatischen Sicherung (gateway_sicherung)
+_EXCLUDE_DATA_FILES = {SICHERUNG_DATEI, "settings.bak", "markierung_bekannt.json"} | {n + z for n in NICHT_GESICHERTE_DATENBANKEN
                                           for z in ("", "-wal", "-shm", "-journal")}
 
 
@@ -768,8 +771,15 @@ def upload_uebernehmen(quelle, passwort: str = "") -> Path:
         with open(roh, "wb") as f:
             shutil.copyfileobj(quelle, f, 1 << 20)
         with open(roh, "rb") as f:
-            verschluesselt = f.read(len(MAGIE)) == MAGIE
-        if verschluesselt:
+            kopf = f.read(max(len(MAGIE), len(sicherung.MAGIE)))
+        if kopf.startswith(sicherung.MAGIE):                 # Datei der automatischen Sicherung
+            if not passwort:
+                raise PasswortFehler("Diese Sicherung ist verschlüsselt. Gib ihr Kennwort ein.")
+            try:
+                sicherung.entschluesseln(roh, klar, passwort)
+            except sicherung.SicherungFehler as exc:
+                raise PasswortFehler(str(exc)) from None
+        elif kopf.startswith(MAGIE):
             _entschluesseln_datei(roh, klar, passwort)
             roh.unlink(missing_ok=True)
         else:

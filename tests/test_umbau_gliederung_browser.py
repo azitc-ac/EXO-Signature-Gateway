@@ -286,3 +286,28 @@ def test_neuer_gateway_name_meldet_auch_die_anzeigenamen(einstellungen, seite, a
     assert rufe == [{"alt": "Alt"}] and einstellungen.get("GATEWAY_NAME") == "Neu"
     assert text in pg.inner_text("#gateway-name-result")
     assert pg.locator("#gateway-name-btn").is_disabled(), "gespeichert, also nichts mehr zu sichern"
+
+
+def test_automatische_sicherung_einschalten(einstellungen, seite, monkeypatch, tmp_path):  # noqa: F811
+    import gateway_sicherung
+    import sicherung_ziele
+    daten, ziel = tmp_path / "daten", tmp_path / "ziel"
+    daten.mkdir(), ziel.mkdir()
+    monkeypatch.setattr(gateway_sicherung.backup_manager, "DATA_DIR", daten)
+    monkeypatch.setattr(sicherung_ziele.Ordner, "pruefen", lambda self: self.ordner.mkdir(parents=True, exist_ok=True))
+    pg = seite("/settings/betrieb", breite=393)
+    pg.wait_for_function("() => !document.getElementById('sich-formular').hidden")
+    pg.click("#sich-ein-btn")
+    assert "Verbinden" in pg.inner_text("#sich-msg"), "ohne Verbindung geht nichts hinaus"
+    pg.select_option("#sich-ziel", "ordner")
+    pg.fill("#sich-ordner", str(ziel))
+    for feld in ("#sich-kennwort", "#sich-kennwort2"):
+        pg.fill(feld, "ein langes Kennwort")
+    pg.click("#sich-ein-btn")
+    assert "Haken" in pg.inner_text("#sich-msg")
+    pg.check("#sich-verwahrt")
+    pg.click("#sich-ein-btn")
+    pg.wait_for_function("() => document.getElementById('sich-msg').innerText.includes('Eingeschaltet')", timeout=20000)
+    assert len(list(ziel.rglob("*.sicherung"))) == 1 and pg.is_visible("#sich-jetzt") and not pg.is_visible("#sich-ein-btn")
+    assert pg.get_attribute("#sich-stand", "data-zustand") == "ok"
+    assert pg.evaluate("document.documentElement.scrollWidth <= innerWidth")

@@ -177,4 +177,6 @@ def test_kein_abruf_aus_zertifikaten_am_waechter_vorbei():
             assert not re.search(r"httpx\.(get|Client|stream|AsyncClient)|urlopen|requests\.get", text), p.name
             assert "ausgang.holen(" in text, p.name
         if "follow_redirects=True" in text:
-            assert p.name == "trust_store.py", f"{p.name}: Weiterleitungen ungeprüft"
+            # sicherung_ziele: OneDrive leitet das Herunterladen der eigenen Datei auf Microsofts Speicher um; der Inhalt ist
+            # verschlüsselt und wird geprüft.
+            assert p.name in ("trust_store.py", "sicherung_ziele.py"), f"{p.name}: Weiterleitungen ungeprüft"

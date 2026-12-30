@@ -984,6 +984,18 @@ def _benachrichtigung() -> dict:
                   f"{len(empf)} Empfänger über {absender}")
 
 
+def _automatische_sicherung() -> dict:
+    """Läuft die eingeschaltete Sicherung? Ohne Einrichtung kein Punkt: Sie ist eine Wahl, keine Pflicht."""
+    import gateway_sicherung
+    name = "Automatische Sicherung"
+    if not gateway_sicherung.eingerichtet() or not gateway_sicherung.stand()["ein"]:
+        return _punkt(name, ENTFAELLT, "Nicht eingeschaltet.")
+    text = gateway_sicherung.stoerung()
+    if text:
+        return _punkt(name, OFFEN, text, "Einstellungen → Betrieb → Automatische Sicherung ansehen.")
+    return _punkt(name, OK, "Die letzte Sicherung liegt am Ziel und ist geprüft.")
+
+
 def _verteilerliste_extern() -> dict:
     """Nimmt die Verteilerliste der Admins Mail von außen an? Ohne den Haken weist sie die Mails des Hubs ab. Wer ihn bewusst
     weglässt (gespeichert oder „So lassen“), wird nicht mehr gefragt."""
@@ -2015,7 +2027,7 @@ def _quell_ip_liste_leer() -> dict:
 PRUEFUNGEN = (_aussenadresse, _tls, _listener_zertifikate, _tls_neustart, _anmeldung, _naa, _exchange,
               _postfaecher, _signaturvorlage, _nachrichten_vorgabe, _neue_preisliste, _portal_zustellung, _vorlage_standard_doppelt, _rueckweg, _regel_empfaenger, _regel_kennung,
               _regel_auto_ausnahme, _gateway_name_passt, _eingang_connector_altlast, _eingang_connector_fehlt, _implicit_anmeldung,
-              _rechte_fehlen, _app_bereich, _gruppen_bezuege, _aenderungsprotokoll, _absender_unbestaetigt, _addin_rollen, _addin_bereitgestellt, _addin_fassung, _addin_umstieg, _addin_knopf_fassung, _addin_senden_fassung, _addin_senden_bereitgestellt, _ews_anbindung, _ews_zuordnung, _ews_bereich, _ews_gruppe, _ews_kontowechsel, _dynamische_gruppen_stand, _richtlinien_ruhend, _waechter_code, _key_vault_zugriff, _benachrichtigung, _verteilerliste_extern, _anmeldenachweis,
+              _rechte_fehlen, _app_bereich, _gruppen_bezuege, _aenderungsprotokoll, _absender_unbestaetigt, _addin_rollen, _addin_bereitgestellt, _addin_fassung, _addin_umstieg, _addin_knopf_fassung, _addin_senden_fassung, _addin_senden_bereitgestellt, _ews_anbindung, _ews_zuordnung, _ews_bereich, _ews_gruppe, _ews_kontowechsel, _dynamische_gruppen_stand, _richtlinien_ruhend, _waechter_code, _key_vault_zugriff, _benachrichtigung, _automatische_sicherung, _verteilerliste_extern, _anmeldenachweis,
               _smime_schluessel, _vertragsbedingungen, _erneuerung_unentschieden,
               _ablauf_ohne_erneuerung, _postfach_abgleich, _erneuerung_gescheitert,
               _admin_passwort, _update_dienst, _fair_use, _wartende_zertifikate, _tls_rueckweg, _direktversand_probe, _dmarc_berichte,

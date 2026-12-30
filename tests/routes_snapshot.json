@@ -2254,6 +2254,55 @@
     "name": "api_zertifikat_abbau"
   },
   {
+    "pfad": "/api/sicherung/ausschalten",
+    "methoden": [
+      "POST"
+    ],
+    "name": "api_sicherung_ausschalten"
+  },
+  {
+    "pfad": "/api/sicherung/einschalten",
+    "methoden": [
+      "POST"
+    ],
+    "name": "api_sicherung_einschalten"
+  },
+  {
+    "pfad": "/api/sicherung/jetzt",
+    "methoden": [
+      "POST"
+    ],
+    "name": "api_sicherung_jetzt"
+  },
+  {
+    "pfad": "/api/sicherung/probe",
+    "methoden": [
+      "POST"
+    ],
+    "name": "api_sicherung_probe"
+  },
+  {
+    "pfad": "/api/sicherung/stand",
+    "methoden": [
+      "GET"
+    ],
+    "name": "api_sicherung_stand"
+  },
+  {
+    "pfad": "/api/sicherung/verbinden",
+    "methoden": [
+      "POST"
+    ],
+    "name": "api_sicherung_verbinden"
+  },
+  {
+    "pfad": "/api/sicherung/verbunden",
+    "methoden": [
+      "POST"
+    ],
+    "name": "api_sicherung_verbunden"
+  },
+  {
     "pfad": "/api/smime/aussteller",
     "methoden": [
       "GET"

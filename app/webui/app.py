@@ -136,6 +136,7 @@ from webui.routen import anmeldung as _routen_anmeldung
 from webui.routen import settings as _routen_settings
 from webui.routen import vorlagen as _routen_vorlagen        # noqa: E402
 from webui.routen import setup as _routen_setup              # noqa: E402
+from webui.routen import sicherung as _routen_sicherung      # noqa: E402
 from webui.routen import smime as _routen_smime              # noqa: E402
 from webui.routen import waechter as _routen_waechter        # noqa: E402
 from webui.routen import campaigns as _routen_campaigns      # noqa: E402
@@ -168,7 +169,7 @@ ROUTENMODULE = [_routen_addin, _routen_backup, _routen_hub, _routen_mailboxes,
                 _routen_addin_verfassen, _routen_addin_probe, _routen_addin_senden, _routen_addin_info,
                 _routen_notbetrieb,
                 _routen_notfall, _routen_mail_routing, _routen_dmarc,
-                _routen_azure_dns]
+                _routen_azure_dns, _routen_sicherung]
 
 for _modul in ROUTENMODULE:
     app.include_router(_modul.router)

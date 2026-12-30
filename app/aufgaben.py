@@ -164,6 +164,8 @@ AUFGABEN: tuple[Aufgabe, ...] = (
     # Post von außen mit eigener Absenderadresse, durch die Echtheitsprüfung gefallen: wartet auf eine Entscheidung.
     Aufgabe("absender-unbestaetigt", "Mails mit nicht bestätigtem Absender prüfen",
             abnahme._absender_unbestaetigt, "/log/warteschlange", seit="1.17.77", link_text="Zur Warteschlange"),
+    Aufgabe("sicherung", "Automatische Sicherung prüfen", abnahme._automatische_sicherung, "/settings/betrieb#sicherung", dringend=True,
+            link_text="Zur Sicherung"),
     Aufgabe("verteilerliste-hub", "Verteilerliste der Admins für Mail von außen öffnen",
             abnahme._verteilerliste_extern, "/settings#notif-dg-external", seit="1.20.0-beta.4", link_text="Zur Einstellung"),
     # Das neue Verfassen-Add-in kommt nirgends an: Solange bleibt das neue Knopf-Add-in zurückgehalten.
