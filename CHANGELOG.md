@@ -5,6 +5,45 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.19.0 — 2026-12-30 — Stabil-Release: Zusammenfassung seit v1.18.0
+
+v1.19.0 ist das nächste Stabil-Release nach v1.18.0 und entspricht inhaltlich v1.19.0-beta.21. Schwerpunkte:
+
+- **Neu: Outlook-Add-ins klar aufgeteilt.** „Signatur einfügen“ setzt die Signatur beim Schreiben und hat einen eigenen Knopf für eine andere. „Meine Abwesenheit & Signatur“ öffnet die eigenen Einstellungen, „S/MIME-Optionen“ verschlüsselt und signiert. Alle haben neue Symbole. Bis ein Postfach die neuen Fassungen hat, arbeitet es mit den bisherigen weiter (v1.19.0-beta.2).
+- **Neu: Eine Aufgabe zum Hochladen der Add-ins.** Ein Banner und ein Knopf führen durch beide Schritte, dazu kommt einmal eine E-Mail, nach sieben Tagen eine Erinnerung. „Verteilung prüfen“ zeigt, welche Postfächer die neue Fassung schon haben (v1.19.0-beta.6, v1.19.0-beta.7, v1.19.0-beta.9).
+- **Neu: Updates auch ohne GitHub.** Antwortet GitHub nicht, holt das Gateway Updates von exogateway.zarenko.net, mit derselben Signaturprüfung. Die Quelle wählst du unter *Einstellungen → Betrieb* (v1.19.0-beta.7, v1.19.0-beta.18).
+- **Neu: Backup vor dem Update.** „Jetzt aktualisieren“ lädt zuerst ein Backup herunter, auf Wunsch mit Passwort. Das Update startet erst, wenn es gespeichert ist (v1.19.0-beta.17).
+- **Neu: Postfach ausscheiden.** Verlässt jemand die Firma, erledigt „Postfächer → Bearbeiten → Ausscheiden …“ alle Schritte und zeigt vorher, was passiert. Zertifikate und Schlüssel bleiben, damit alte Mails lesbar sind (v1.18.13, v1.18.15).
+- **Neu: Rechnungen im Gateway.** Unter *Einstellungen → Lizenz & Konto* stehen alle Rechnungen und Gutschriften als PDF. Offene bezahlst du von dort (v1.19.0-beta.21).
+- **Neu: Eigene Seite für Portal-Nachrichten.** Mitarbeiter sehen unter „Meine verschlüsselten Portal-Nachrichten“, was gelesen, beantwortet und bis wann es abrufbar ist. Der Link steht im Add-in „S/MIME-Optionen“ (v1.19.0-beta.1, v1.19.0-beta.3).
+- **Neu: Logo und Firmenname** stehen in den Mails an die Administration, in Outlook in der richtigen Größe und Schrift (v1.19.0-beta.7, v1.19.0-beta.11, v1.19.0-beta.13).
+- **Vertraulichkeit.** Hing an einer Mail eine Kalenderdatei (`.ics`), hielt das Gateway sie für einen Termin und gab sie unverändert weiter, ohne Signatur und trotz S/MIME-Regel „Verschlüsseln“ offen. Jetzt gelten für solche Mails dieselben Regeln wie für jede andere. Betroffen sind auch frühere Fassungen, darunter 1.17.1 (v1.18.4).
+- **Störungen bei Microsoft.** Die Oberfläche bleibt bedienbar, wenn Microsoft nicht erreichbar ist, und Mails warten nicht mehr auf den Abruf der Postfachliste (v1.19.0-beta.12, v1.19.0-beta.14). Das SMTP-Relay nimmt nach einem Neustart sofort Post von Geräten an (v1.19.0-beta.15).
+- **Zertifikate von CASTLE.** Netz- und Serverfehler beenden eine Bestellung nicht mehr, und sie wartet, bis die Antwort zugestellt ist. Bisher konnte ein Postfach danach ohne Zertifikat dastehen (v1.18.1, v1.18.3, v1.18.5).
+- **S/MIME mit Azure Key Vault.** Der Status steht je Zertifikat, und Mails an ein früheres Zertifikat lassen sich sicher öffnen (v1.18.27). Schlüssel mit elliptischen Kurven bleiben auf dem Gateway, weil Key Vault damit nicht entschlüsseln kann (v1.19.0-beta.15).
+- **Zertifikat eingerichtet: eine Mail statt zwei.** Sie nennt die Zertifizierungsstelle und enthält deren Originale (v1.18.28). Ein neues Zertifikat erscheint von selbst auf der S/MIME-Seite (v1.18.22).
+- **Interne Signatur.** Sie hat eigene Haken unter „Quelle der Bausteine“ und lässt sich getrennt von der normalen wählen. Deine bisherige Einstellung bleibt (v1.18.7, v1.18.14).
+- **Neue Installationen.** Die Signatur kommt ab Werk vom Outlook-Add-in, und die Einrichtung fragt, was Add-in und Gateway setzen. Bestehende Installationen bleiben, wie sie sind (v1.18.16).
+- **Protokolle.** Das Mailprotokoll nennt das benutzte Zertifikat (v1.18.23). Das Änderungsprotokoll sagt, woher ein Zertifikat kommt und wer zugestimmt hat (v1.18.8, v1.18.9, v1.18.10). Fehler der Weboberfläche stehen mit Grund im Protokoll (v1.19.0-beta.20). DEBUG endet nach 24 Stunden von selbst (v1.19.0-beta.16).
+- **Hilfeseite für Mitarbeiter.** `/self/hilfe` öffnet sich nur noch nach der Anmeldung mit einem Microsoft-Konto deiner Firma (v1.18.6).
+- **Notfall-Webmail.** Mails von dort bekommen Signatur, Banner und Disclaimer immer vom Gateway (v1.18.17).
+- **Speichern.** Was du änderst, während das Speichern noch läuft, geht nicht mehr verloren (v1.18.1).
+- **Konfiguration importieren.** Dateien aus älteren Fassungen werden wie bei einem Update umgestellt (v1.18.18).
+- **Update nach Wahl.** Mit „Immer auf diesem Rechner bauen“ lädt das Gateway nie ein fertiges Abbild (v1.18.24).
+- **Lange Mails.** Listen mit Text aus der Signatur halten den Versand nicht mehr auf (v1.18.29).
+- **Vertragstexte.** Hub-Nutzungsbedingungen 3.4, Preisliste 1.8, Zahlungsbedingungen für den Rechnungskauf 1.2 und Datenschutzerklärung 1.10 liegen bei. Eine Zustimmung kommt auch dann beim Hub an, wenn er gerade nicht erreichbar war (v1.19.0-beta.19, v1.19.0-beta.21).
+- **Vorschau.** Funktionen, die noch nicht überall erprobt sind, tragen das Kennzeichen „Vorschau“ statt „Preview“ (v1.19.0-beta.13).
+
+**Zu tun:**
+- **Aktualisiere zeitnah**, wenn bei dir eine S/MIME-Regel „Verschlüsseln“ gilt, siehe „Vertraulichkeit“.
+- **Outlook-Add-ins:** Lade die neuen Fassungen hoch. Die Aufgabe „Neue Outlook-Add-ins hochladen“ führt dich hin. „Meine Abwesenheit & Signatur“ folgt spätestens 72 Stunden nach „Signatur einfügen“, das Gateway meldet sich dann. Outlook braucht danach bis zu 3 Tage.
+- **Mit Hub-Anbindung:** Stimme den Hub-Nutzungsbedingungen 3.4 zu, sobald die Aufgabe erscheint. Bis dahin gibt es Zertifikate noch 60 Tage, neue Lizenzen und eine neue Karte erst danach.
+- **Interne Signatur genutzt:** Sieh unter *Einstellungen → Signatur → Quelle der Bausteine* nach, ob beide Haken so stehen, wie du es willst.
+- **Link zur Hilfeseite weitergegeben:** Leute ohne Microsoft-Konto deiner Firma können sie nicht mehr öffnen. Schick ihnen die Angaben auf anderem Weg.
+- **Mails zu Zertifikaten nach dem Betreff sortiert:** Passe deine Regel an. Der Betreff heißt nur noch bei einer automatischen Erneuerung „S/MIME-Zertifikat erneuert“, sonst „Neues S/MIME-Zertifikat“.
+- **Firewall mit beschränktem Ausgang:** Gib für die zweite Update-Quelle exogateway.zarenko.net und exogatewayupdates.blob.core.windows.net auf Port 443 frei.
+- **Empfohlen:** Trag unter *Einstellungen → S/MIME → Firmenname und Logo* beides ein.
+
 ## v1.19.0-beta.21 — 2026-12-30 — Rechnungen im Gateway ansehen; Passwort für das Backup an beiden Stellen gleich
 
 - **Rechnungen ansehen:** *Einstellungen → Lizenz & Konto → Zahlungsmittel und Rechnungen* zeigt alle Rechnungen und Gutschriften mit Datum, Betrag und PDF. Zahlst du auf Rechnung, steht dabei, was offen oder überfällig ist, und „Bezahlen“ öffnet die Seite dafür.
