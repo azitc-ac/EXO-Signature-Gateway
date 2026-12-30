@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.20.0-beta.5 — 2026-12-30 — Zertifikatsdateien gleich mit den richtigen Rechten
+
+- **S/MIME-Zertifikate:** Nach einer Verlängerung waren die öffentlichen Zertifikatsdateien für andere Benutzer des Servers lesbar, bis der nächste Start es korrigierte und eine Warnung ins Protokoll schrieb. Private Schlüssel waren nie betroffen. Jetzt entstehen alle Dateien gleich mit engen Rechten.
+
+**Zu tun:** Nichts.
+
 ## v1.20.0-beta.4 — 2026-12-30 — Kürzere Adressen für Benachrichtigungen, Verteilerliste offen für den Hub
 
 - **Neue Namen:** Legt das Gateway die Verteilerliste und das Absenderpostfach neu an, schlägt es kurze Adressen vor: `admin.exogw` („<Gateway-Name> - Admins“) und `noreply.exogw` („<Gateway-Name> - Mitteilungen“). Name und Adresse kannst du vorher ändern. Ist eine Adresse schon vergeben, sagt das Gateway es und legt nichts an. Vorhandene Listen und Postfächer behalten ihre Namen.

@@ -447,7 +447,7 @@ def _kette_schreiben(slot_dir: Path, blatt, zertifikate) -> int:
         zwischen.append(c)
     if not zwischen:
         return 0
-    (slot_dir / KETTE).write_bytes(b"".join(c.public_bytes(Encoding.PEM) for c in zwischen))
+    secure_io.write_secret_bytes(slot_dir / KETTE, b"".join(c.public_bytes(Encoding.PEM) for c in zwischen))
     (slot_dir / KETTE_VERSUCHT).unlink(missing_ok=True)
     return len(zwischen)
 
@@ -622,7 +622,7 @@ def store_p12_slot(email: str, p12_bytes: bytes, password: str = "", andere_adre
         _migrate_legacy(email)
     slot_dir = user_dir / "certs" / slot
     slot_dir.mkdir(parents=True, exist_ok=True)
-    (slot_dir / "cert.pem").write_bytes(cert.public_bytes(Encoding.PEM))
+    secure_io.write_secret_bytes(slot_dir / "cert.pem", cert.public_bytes(Encoding.PEM))
     _kette_schreiben(slot_dir, cert, kette)
     secure_io.write_secret_bytes(
         slot_dir / "key.pem",
@@ -661,7 +661,7 @@ def import_signing_pem(email: str, cert_pem: bytes, key_pem: bytes) -> None:
     slot = _slot_id(cert)
     slot_dir = slot_ordner(email, slot, schreiben=True)
     slot_dir.mkdir(parents=True, exist_ok=True)
-    (slot_dir / "cert.pem").write_bytes(cert_pem)
+    secure_io.write_secret_bytes(slot_dir / "cert.pem", cert_pem)
     if key_pem:
         secure_io.write_secret_bytes(slot_dir / "key.pem", key_pem)
     (eigener_ordner(email) / "default").write_text(slot)
@@ -967,7 +967,7 @@ def store_pem_slot(email: str, cert_chain_pem: bytes, key_pem: bytes) -> dict:
         _migrate_legacy(email)
     slot_dir = user_dir / "certs" / slot
     slot_dir.mkdir(parents=True, exist_ok=True)
-    (slot_dir / "cert.pem").write_bytes(leaf_pem)
+    secure_io.write_secret_bytes(slot_dir / "cert.pem", leaf_pem)
     try:
         alle = x509.load_pem_x509_certificates(cert_chain_pem)
     except Exception:                                          # noqa: BLE001
@@ -1041,7 +1041,7 @@ def store_recipient_cert(email: str, cert_pem: bytes, *, herkunft: str) -> dict:
                 return _cert_info(cert, email.lower().strip())
         except Exception:
             pass  # korrupte gespeicherte Cert → überschreiben
-    (user_dir / "cert.pem").write_bytes(cert_pem)
+    secure_io.write_secret_bytes(user_dir / "cert.pem", cert_pem)
     herkunft_setzen(email, herkunft)
     import stats
     stats.increment("certs_harvested")
