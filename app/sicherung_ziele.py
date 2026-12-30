@@ -25,7 +25,9 @@ import httpx
 APP_ORDNER = "EXO Signature Sicherung"
 STUECK = 10 * 1024 * 1024                    # OneDrive verlangt Vielfache von 320 KiB, Dropbox von 4 MiB bei gleichzeitigen Teilen
 VERSUCHE = 5
-_NATIV = "https://login.microsoftonline.com/common/oauth2/nativeclient"
+# Feste Seite, die den Code zum Kopieren zeigt. Er kommt hinter „#“ an und erreicht damit keinen Server. Microsofts eigene
+# Seite dafür (…/oauth2/nativeclient) leitet nach drei Sekunden weiter, der Code ist dann weg.
+_RUECKSPRUNG = "https://exogateway.zarenko.net/verbunden"
 _GRAPH = "https://graph.microsoft.com/v1.0"
 _DBX_API, _DBX_INHALT = "https://api.dropboxapi.com/2", "https://content.dropboxapi.com/2"
 
@@ -33,7 +35,7 @@ ANBIETER = {
     "onedrive": {"name": "OneDrive", "client_id": "548f8ecb-3325-477f-8a6f-b4d52dceb1e7",
                  "anmelden": "https://login.microsoftonline.com/organizations/oauth2/v2.0/authorize",
                  "token": "https://login.microsoftonline.com/organizations/oauth2/v2.0/token",
-                 "zusatz": {"redirect_uri": _NATIV, "scope": "offline_access Files.ReadWrite.AppFolder", "prompt": "select_account"}},
+                 "zusatz": {"redirect_uri": _RUECKSPRUNG, "response_mode": "fragment", "scope": "offline_access Files.ReadWrite.AppFolder", "prompt": "select_account"}},
     "dropbox": {"name": "Dropbox", "client_id": "nwzpl7kd8d6a6hw", "anmelden": "https://www.dropbox.com/oauth2/authorize",
                 "token": "https://api.dropboxapi.com/oauth2/token", "zusatz": {"token_access_type": "offline"}},
 }
@@ -70,11 +72,12 @@ def anmeldung_beginnen(art: str) -> tuple[str, str]:
 
 
 def code_aus(eingabe: str) -> str:
-    """Der Code selbst oder die ganze Adresse der leeren Seite, auf der die Anmeldung endet."""
+    """Der Code selbst oder die ganze Adresse, auf der die Anmeldung endet."""
     t = (eingabe or "").strip()
     if "://" not in t:
         return t
-    angaben = urllib.parse.parse_qs(urllib.parse.urlparse(t).query)
+    adresse = urllib.parse.urlparse(t)
+    angaben = urllib.parse.parse_qs(adresse.query or adresse.fragment)
     if angaben.get("error"):
         raise Zielfehler("Die Anmeldung wurde abgebrochen oder abgelehnt. Es wurde nichts verbunden.")
     return (angaben.get("code") or [""])[0]
@@ -98,7 +101,7 @@ def anmeldung_abschliessen(art: str, eingabe: str, pruefwert: str) -> str:
     code = code_aus(eingabe)
     if not code or not pruefwert:
         raise Zielfehler("Der Code fehlt. Beginne die Anmeldung noch einmal und füge ein, was danach im Browser steht.")
-    mehr = {"redirect_uri": _NATIV} if art == "onedrive" else {}
+    mehr = {"redirect_uri": _RUECKSPRUNG} if art == "onedrive" else {}
     dauer = _token(art, {"grant_type": "authorization_code", "code": code, "code_verifier": pruefwert, **mehr}).get("refresh_token") or ""
     if not dauer:
         raise Zielfehler("Der Anbieter hat keinen dauerhaften Zugang erteilt. Verbinde das Ziel neu.", neu_verbinden=True)

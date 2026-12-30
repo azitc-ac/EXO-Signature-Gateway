@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.20.0-beta.7 — 2026-12-30 — Automatische Sicherung: OneDrive lässt sich verbinden
+
+- **OneDrive verbinden:** Nach der Anmeldung verschwand der Code nach drei Sekunden aus der Adresszeile, das Verbinden gelang deshalb kaum. Jetzt zeigt eine Seite den Code mit dem Knopf „Code kopieren“. Er bleibt in deinem Browser und wird an keinen Server geschickt.
+
+**Zu tun:** Nichts.
+
 ## v1.20.0-beta.6 — 2026-12-30 — Automatische Sicherung
 
 - **Einstellungen → Betrieb → Automatische Sicherung:** Das Gateway legt jeden Tag ein Backup an, verschlüsselt es mit deinem Kennwort und bringt es an einen anderen Ort: in dein OneDrive, deine Dropbox oder einen Ordner. Es bleiben die letzten 30 Tage und je Monat eine, zwölf Monate lang. Ab Werk ist das ausgeschaltet.

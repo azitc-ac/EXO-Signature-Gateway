@@ -191,6 +191,9 @@ def test_ordner_auf_derselben_platte_und_fehlender_ordner_werden_abgelehnt(tmp_p
 def test_code_aus_adresse_oder_direkt():
     assert z.code_aus("  abc-1 ") == "abc-1"
     assert z.code_aus("https://login.microsoftonline.com/common/oauth2/nativeclient?code=M.C5%2Bx&session_state=1") == "M.C5+x"
+    assert z.code_aus("https://exogateway.zarenko.net/verbunden#code=M.C5%2Bx&session_state=1") == "M.C5+x"
+    adresse, _ = z.anmeldung_beginnen("onedrive")
+    assert "response_mode=fragment" in adresse and "nativeclient" not in adresse, "der Code erreicht keinen Server"
     with pytest.raises(z.Zielfehler):
         z.code_aus("https://login.microsoftonline.com/common/oauth2/nativeclient?error=access_denied")
 
