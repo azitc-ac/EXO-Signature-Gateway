@@ -1170,7 +1170,9 @@ async function nbLdapSpeichern() {
     NOTBETRIEB_LDAP_CA: feldWert('nb-ldap-ca'),
   };
   if (EWS_ORGS.length > 1) felder.EWS_ONPREM_NAME = feldWert('nb-org-name');
-  wacheFertig('nb-ldap-btn', await savePartial(ewsFelder(felder), 'nb-ldap-result'));
+  const ok = await savePartial(ewsFelder(felder), 'nb-ldap-result');
+  if (ok && felder.EWS_ONPREM_NAME) ewsOrgBeschriften(felder.EWS_ONPREM_NAME);
+  wacheFertig('nb-ldap-btn', ok);
 }
 
 async function nbAnmeldungTesten() {

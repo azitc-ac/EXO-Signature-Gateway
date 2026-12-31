@@ -276,7 +276,7 @@ function mailAuf(knopf, nr) {
   if (offen) { zeile.nextElementSibling.remove(); return; }
   const e = _mails[nr], paar = (name, wert) => wert ? '<dt>' + name + '</dt><dd>' + wert + '</dd>' : '';
   // Die interne Kennung trifft alle Protokollzeilen genau dieser Mail, die Message-ID auch Doppel.
-  const suchwort = e.kennung ? 'mail:' + e.kennung : (e.message_id || '');
+  const suchwort = e.kennung ? 'mail:' + e.kennung.slice(0, 8) : (e.message_id || '');  // im Protokoll steht die kurze
   const tr = document.createElement('tr');
   tr.className = 'mail-details';
   tr.innerHTML = '<td colspan="6"><dl>'

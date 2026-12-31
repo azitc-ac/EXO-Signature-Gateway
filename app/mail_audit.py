@@ -151,7 +151,7 @@ def log_event(
                     json.dumps(smime[:smime_spur.HOECHSTENS] + ([{"weitere": len(smime) - smime_spur.HOECHSTENS}]
                                                                 if len(smime) > smime_spur.HOECHSTENS else []),
                                ensure_ascii=False) if smime else None,
-                    (kennung if kennung is not None else mail_trace.get()) or None,
+                    (kennung if kennung is not None else mail_trace.lang()) or None,
                 ),
             )
     except Exception as exc:

@@ -420,6 +420,8 @@ async function saveEwsOnprem() {
     EWS_ONPREM_CA: feldWert('ews-ca'),
     ...(kw.value ? {EWS_ONPREM_KENNWORT: kw.value} : {}),
   }), null, 'settings:ews');
+  if (ok) ewsOrgBeschriften(name ? feldWert(name) : '',
+                            !!(url && feldWert('ews-konto') && (kw.value || kw.placeholder.indexOf('gespeichert') === 0)));
   if (ok && kw.value) { kw.value = ''; kw.placeholder = 'gespeichert — leer lassen = unverändert'; }
   wacheFertig('ews-btn', ok);
 }

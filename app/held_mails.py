@@ -302,8 +302,8 @@ def _hold(sender: str, recipients: list[str], raw_bytes: bytes,
         entry["verschluesselung_verlangt"] = True
     # Interne Kennung der Mail: Die spätere Zustellung trägt sich unter derselben in den Zustellnachweis ein.
     import mail_trace
-    if mail_trace.get():
-        entry["kennung"] = mail_trace.get()
+    if mail_trace.lang():
+        entry["kennung"] = mail_trace.lang()
     # Eigene Absenderadresse von außen: gilt auch bei der späteren Zustellung (reinject legt ab, statt zu senden).
     import absender_echt
     if absender_echt.von_aussen.get():

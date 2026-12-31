@@ -6,6 +6,16 @@ function ewsPfad(pfad) { return EWS_ORG === EWS_ERSTE ? pfad : pfad + '?org=' + 
 function orgFelder(felder, org) { return org === EWS_ERSTE ? felder : {...felder, EWS_ORGANISATION: org}; }
 function ewsFelder(felder) { return orgFelder(felder, EWS_ORG); }
 function ewsOrgZeigen(id) { location.href = {{ org_seite | tojson }} + (id === EWS_ERSTE ? '' : '?org=' + encodeURIComponent(id)) + '#' + {{ org_anker | tojson }}; }
+// Nach dem Speichern: Name und „(nicht eingerichtet)“ in der Auswahl nachführen, ohne die Seite neu zu laden.
+// `eingerichtet` wie ews_organisation.eingerichtet(): Adresse, Konto und Kennwort gesetzt; undefined = unverändert.
+function ewsOrgBeschriften(name, eingerichtet) {
+  const org = EWS_ORGS.find(o => o.id === EWS_ORG);
+  if (!org) return;
+  if (name) org.name = name;
+  if (eingerichtet !== undefined) org.eingerichtet = eingerichtet;
+  const eintrag = document.querySelector('#ews-org option[value="' + CSS.escape(EWS_ORG) + '"]');
+  if (eintrag) eintrag.textContent = org.name + (org.eingerichtet ? '' : ' (nicht eingerichtet)');
+}
 function ewsOrgWechseln(auswahl) {
   const ziel = auswahl.value;
   auswahl.value = EWS_ORG;          // bleibt der Nutzer wegen ungespeicherter Eingaben, stimmt die Anzeige

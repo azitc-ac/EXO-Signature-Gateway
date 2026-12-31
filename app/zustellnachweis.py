@@ -95,7 +95,7 @@ def eintragen(empfaenger: list[str], weg: str, ergebnis: str, *, ziel: str = "",
     """Je Empfänger eine Zeile. Ohne Kennung (keine laufende Mail, etwa ein Test der Verbindung) nichts.
     Scheitert das Schreiben, geht die Mail trotzdem weiter: nur eine Warnung."""
     import mail_audit
-    kennung = kennung if kennung is not None else mail_trace.get()
+    kennung = kennung if kennung is not None else mail_trace.lang()
     if not kennung or not mail_audit._initialised:
         return
     if weg not in WEGE or ergebnis not in ERGEBNISSE:
@@ -133,11 +133,12 @@ def fuer_mail(kennung: str):
     if not kennung:
         yield
         return
-    marke = mail_trace._current.set(kennung)
+    marken = mail_trace._lang.set(kennung), mail_trace._current.set(kennung[:8])
     try:
         yield
     finally:
-        mail_trace._current.reset(marke)
+        mail_trace._lang.reset(marken[0])
+        mail_trace._current.reset(marken[1])
 
 
 def smtp_ziel(smtp) -> str:

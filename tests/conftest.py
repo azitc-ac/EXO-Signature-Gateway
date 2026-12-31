@@ -146,6 +146,7 @@ CONTEXTVAR_VORGABEN = {
     ("policies", "ohne_addin"): False,
     ("probelauf", "_aktiv"): False,
     ("mail_trace", "_current"): "",
+    ("mail_trace", "_lang"): "",
 }
 
 

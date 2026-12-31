@@ -5,6 +5,13 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.20.0-beta.13 — 2026-12-31 — Weg dieser Mail eindeutig zugeordnet, Auswahl der Organisation nach dem Speichern aktuell
+
+- **Weg dieser Mail:** Das Gateway ordnet den Weg jetzt über eine Kennung mit 32 Zeichen der Mail zu. Die 8 Zeichen, die im technischen Protokoll vor jeder Zeile stehen, kommen bei sehr vielen aufbewahrten Mails mehrfach vor, und der Weg hätte dann Empfänger einer anderen Mail zeigen können. Im Protokoll stehen weiter die kurzen 8 Zeichen, „Im technischen Protokoll suchen“ findet die Mail wie bisher.
+- **Mehrere Exchange-Organisationen:** Nach „Speichern“ unter *Exchange lokal → Verbindung (EWS)* zeigt die Auswahl der Organisation gleich den neuen Namen und ob sie eingerichtet ist. Bisher stand dort bis zum Neuladen der Seite weiter „(nicht eingerichtet)“. Dasselbe gilt für den Namen unter *Notbetrieb → Anmeldung im Notbetrieb*.
+
+**Zu tun:** Nichts.
+
 ## v1.20.0-beta.12 — 2026-12-31 — Automatische Sicherung nach Azure, nur mit dem Recht „anlegen“
 
 - **Neues Ziel Azure Storage:** Unter *Einstellungen → Betrieb → Automatische Sicherung → Wohin* gibt es jetzt „Azure Storage (eigenes Abonnement)“. Du meldest dich einmal bei Azure an, wählst Abonnement, Ressourcengruppe und den Namen des Speicherkontos, und das Gateway legt alles an: das Speicherkonto (nur HTTPS, mindestens TLS 1.2, kein öffentlicher Zugriff, keine Kontoschlüssel), einen Container, eine App mit Zertifikat statt Geheimnis und eine eigene Rolle.

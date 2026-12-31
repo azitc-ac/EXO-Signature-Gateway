@@ -386,7 +386,7 @@ async def api_audit_suche(q: str = "", von: str = "", bis: str = "", tag: str = 
 async def api_audit_weg(kennung: str = "", _user: str = Depends(_require_admin)):
     """Zustellnachweis einer Mail (zustellnachweis.py): je Empfänger Weg, Ziel, Ergebnis und Antwort."""
     import zustellnachweis
-    if not re.fullmatch(r"[0-9a-f]{8}", kennung or ""):
+    if not re.fullmatch(r"[0-9a-f]{32}", kennung or ""):
         raise HTTPException(400, "Kennung ungültig")
     return {"ok": True, "zeilen": await asyncio.to_thread(zustellnachweis.fuer_kennung, kennung)}
 
