@@ -37,6 +37,7 @@ pytest.ini
 !offline-einspielen.sh
 !tools/abbild_holen.sh
 !tools/spiegel_holen.sh
+!tools/daten_trennung.py
 !tools/release-schluessel.pem
 !mta/
 # Azure-Weg

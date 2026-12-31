@@ -255,8 +255,8 @@ def umziehen(repo: Path, *, nur_pruefen: bool = False, _nach_verschieben=None) -
 
 def _neuer_klon(repo: Path, hinweise: list[str]) -> dict:
     """Ohne Merker: entweder vor dem Umzug, oder ein neu geklonter Programmordner neben vorhandenem <Ordner>-daten.
-    Verweis nur dort, wo im Programmordner nichts liegt, das gelten könnte: Ordner fehlt, oder er ist leer bzw. hat nur
-    .gitkeep, während das Ziel Inhalt hat (templates im frischen Klon). Ein Ordner mit Inhalt bleibt, wie er ist; sonst
+    Nur im frischen Klon (keiner der drei Ordner hat eigenen Inhalt) und nur dort, wo nichts liegt, das gelten könnte:
+    Ordner fehlt, oder er ist leer bzw. hat nur .gitkeep, während das Ziel Inhalt hat (templates im frischen Klon). Ein Ordner mit Inhalt bleibt, wie er ist; sonst
     sperrte ein abgelehnter Umzug (Fremdinhalt im Nachbarordner) jedes weitere Update."""
     daten = daten_von(repo)
 
@@ -267,6 +267,11 @@ def _neuer_klon(repo: Path, hinweise: list[str]) -> dict:
         if not p.exists():
             return True
         return _nur_platzhalter(p) and any(e.name not in PLATZHALTER for e in z.iterdir())
+    # Ein frischer Klon hat in keinem der drei Ordner eigenen Inhalt. Hat einer welchen, läuft hier eine Anlage mit ihren
+    # Daten im Programmordner: Dann wird nichts verlinkt, auch kein leerer Nachbar. Sonst zeigte templates auf eine
+    # fremde Kopie, und danach hielte der Verweis den Umzug für begonnen und sperrte jedes Update.
+    if any((repo / n).is_dir() and not (repo / n).is_symlink() and not _nur_platzhalter(repo / n) for n in ORDNER):
+        return {**stand(repo), "hinweise": hinweise}
     if not any(frei(n) for n in ORDNER):
         return {**stand(repo), "hinweise": hinweise}
     # Erst sparse (im frischen Klon nicht gesetzt), sonst ersetzte der nächste reset --hard den Verweis auf templates

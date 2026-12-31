@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.20.0-beta.35 — 2027-01-01 — Verweise nur in einem frisch angelegten Programmordner
+
+- **Daten getrennt vom Programm:** Das Wiederherstellen der Verweise beim Auschecken (beta.34) greift nur noch in einem frisch angelegten Programmordner, in dem keiner der Ordner `data/`, `certs/` und `templates/` eigene Dateien enthält. Liegen deine Daten noch im Programmordner und daneben ein älterer Ordner `<Programmordner>-daten`, etwa eine Kopie von Hand, bleibt alles unverändert: `templates/` zeigt nicht auf die alte Kopie, und Updates kommen weiter an
+
+**Zu tun:** nichts.
+
 ## v1.20.0-beta.34 — 2026-12-31 — Neu angelegter Programmordner findet die Daten wieder
 
 - **Daten getrennt vom Programm, neuer Programmordner:** Legst du den Programmordner neu an (neuer `git clone` neben dem vorhandenen `<Programmordner>-daten`), legt jetzt schon das Auschecken des Stands die Verweise auf `data/`, `certs/` und `templates/` wieder an, nicht erst der nächste Start des Update-Dienstes. Damit legt `docker compose up` danach keine leeren Ordner an. Ein Ordner im Programmordner, der schon Dateien enthält, bleibt unverändert

@@ -333,3 +333,21 @@ def test_programmordner_selbst_eingehaengt(anlage, monkeypatch):
     assert erg["zustand"] == "blockiert" and "selbst ein eingehängtes Laufwerk" in erg["text"], erg
     assert not any((anlage / n).is_symlink() for n in dt.ORDNER) and bestand(anlage) == vorher
     assert not (anlage / ".git" / dt.BEGONNEN).exists()
+
+
+def test_anlage_mit_daten_und_alter_kopie_daneben_zwei_updates(anlage):
+    """data/ mit Inhalt, templates nur .gitkeep, daneben eine alte Handkopie von data und templates. Der Umzug lehnt ab;
+    zwei Updates hintereinander dürfen weder templates auf die alte Kopie zeigen lassen noch danach blockieren."""
+    (anlage / "templates" / "vorlage.html").unlink()
+    daten = dt.daten_von(anlage.resolve())
+    for n, datei in (("data", "settings.json"), ("templates", "alt.html")):
+        (daten / n).mkdir(parents=True)
+        (daten / n / datei).write_text("alt")
+    vorher = bestand(anlage)
+    assert dt.umziehen(anlage)["zustand"] == "blockiert"
+    for stand_ in ("A", "B"):                                   # zwei Updates: Auschecken, dann „verweise“
+        git(anlage, "reset", "-q", "--hard", stand_)
+        erg = dt.verweise(anlage)
+        assert erg["zustand"] == "offen", (stand_, erg)
+        assert not any((anlage / n).is_symlink() for n in dt.ORDNER), stand_
+    assert bestand(anlage) == vorher and not (anlage / "templates" / "alt.html").exists()
