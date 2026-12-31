@@ -406,6 +406,13 @@ der Ausgabestelle sperren lassen. Mailprotokoll und Änderungsprotokoll laufen n
 4. Hat der Server eine neue öffentliche IP-Adresse, passe das DNS an und führe in der Einrichtung den Schritt für Connector und Regeln
    erneut aus. Prüfe die *Abnahme*.
 
+**Automatische Sicherung nach Azure.** Den Zugang der automatischen Sicherung enthält das Backup nicht, du richtest sie auf dem
+neuen Server neu ein. Lade vorher die jüngste Sicherung im Azure-Portal herunter (Speicherkonto → Container „sicherungen“), falls du
+sie für Schritt 2 brauchst. Die App des alten Servers erkennt das Gateway nicht als seine eigene: Lösche sie in Microsoft Entra
+(*App-Registrierungen*, Name wie unter *Automatische Sicherung* angezeigt) und lege beim Einrichten ein neues Speicherkonto an. Das
+alte Konto löschst du erst, wenn auf dem neuen die erste Sicherung angekommen ist. Das Gateway selbst kann in Azure nichts löschen;
+ein Azure-Administrator mit passender Rolle kann einzelne Sicherungen vorzeitig löschen, sie bleiben danach 14 Tage wiederherstellbar.
+
 Bis dahin stellt Exchange die Post zurück und versucht es weiter. Soll sie inzwischen ohne Signatur laufen, deaktiviere im Exchange
 Admin Center die Transportregel des Gateways und schalte sie danach wieder ein.
 
