@@ -108,6 +108,12 @@ def zustand() -> str:
     return "verwaist" if verschluesselte_reste() else "nicht_eingerichtet"
 
 
+# Ob in einer zur Seite gelegten Kopie noch Post liegt, die im Notbetrieb angenommen und nie zurückgespielt wurde, lässt
+# sich ohne ihren Schlüssel nicht feststellen. Deshalb nie „darf gelöscht werden“ ohne diese Bedingung.
+BEISEITE_HINWEIS = ("Lösch den Ordner erst, wenn du sicher bist, dass darin keine Post aus einem Notbetrieb fehlt: Mit der "
+                    "früheren Schlüsseldatei (schluessel.json oder schluessel.json.alt-…) und ihrer Passphrase wäre sie "
+                    "wieder lesbar.")
+
 # Was zu tun ist, je Zustand, der die Kopie gefährdet oder unbrauchbar macht — EINE Quelle für Aufgabe, Bereitschaft
 # und Oberfläche. Ort: EXO-Ausfallschutz → Verschlüsselung der Kopie.
 GEFAHR = {
@@ -116,10 +122,10 @@ GEFAHR = {
                     "EXO-Ausfallschutz → Verschlüsselung der Kopie → „Neue Passphrase erzeugen“ und die Passphrase ablegen."),
     "verwaist": ("Es liegt eine verschlüsselte Kopie ohne Schlüsseldatei da. Kein Schlüssel öffnet sie mehr, der Abgleich ruht.",
                  "EXO-Ausfallschutz → Verschlüsselung der Kopie → „Zur Seite legen und neu einrichten“. Die alte Kopie "
-                 "kommt in einen Ordner verwaist-<Zeit> unter data/notbetrieb; du darfst ihn löschen."),
+                 "kommt in einen Ordner verwaist-<Zeit> unter data/notbetrieb. " + BEISEITE_HINWEIS),
     "unlesbar": ("Die Kopie passt nicht zum Schlüssel und lässt sich nicht lesen. Der Abgleich ruht.",
                  "EXO-Ausfallschutz → Verschlüsselung der Kopie → „Zur Seite legen“. Die Kopie baut sich danach aus Exchange "
-                 "neu auf; die alte liegt in einem Ordner verwaist-<Zeit> unter data/notbetrieb, du darfst ihn löschen."),
+                 "neu auf; die alte liegt in einem Ordner verwaist-<Zeit> unter data/notbetrieb. " + BEISEITE_HINWEIS),
 }
 
 

@@ -931,9 +931,10 @@ async function nbVerschluesselungEinrichten(verwaist) {
   document.getElementById('nb-verschl-eingabe-block').hidden = false;
   document.getElementById('nb-verschl-zustand').textContent = 'Zustand: verschlüsselt und entsperrt.';
   showMsg('nb-verschl-msg', 'Eingerichtet. Lege die Passphrase jetzt ab, sie wird nicht noch einmal angezeigt.'
-          + (d.beiseite ? ' Die alte Kopie liegt in ' + d.beiseite.ordner + '; du darfst den Ordner löschen.' : ''), true);
+          + (d.beiseite ? ' Die alte Kopie liegt in ' + d.beiseite.ordner + '. ' + NB_BEISEITE_HINWEIS : ''), true);
 }
 
+const NB_BEISEITE_HINWEIS = {{ beiseite_hinweis | tojson }};
 // Bei ausgerufenem Notfall: Was im Notbetrieb angenommen wurde, steht in der alten Kopie und bleibt dort.
 const NB_AUSGERUFEN_WARNUNG = {{ (' Achtung, der Notfall ist ausgerufen: Mails, die das Gateway im Notbetrieb angenommen hat, bleiben in der alten Kopie und sind nicht mehr lesbar.' if ausgerufen else '') | tojson }};
 
@@ -942,8 +943,8 @@ async function nbKopieBeiseite() {
                + 'und baut sich beim nächsten Abgleich aus Exchange neu auf.' + NB_AUSGERUFEN_WARNUNG)) return;
   const d = await knopfAktion('nb-kopie-beiseite', 'Lege zur Seite…', () => postJSON('/api/notbetrieb/verschluesselung/beiseite', {}));
   if (!d.ok) { showMsg('nb-verschl-msg', 'Nicht zur Seite gelegt: ' + errText(d), false); return; }
-  showMsg('nb-verschl-msg', 'Zur Seite gelegt (' + d.mails + ' Mails) nach ' + d.ordner + '; du darfst den Ordner löschen. '
-          + 'Die Kopie baut sich beim nächsten Abgleich neu auf.', true);
+  showMsg('nb-verschl-msg', 'Zur Seite gelegt (' + d.mails + ' Mails) nach ' + d.ordner + '. Die Kopie baut sich beim nächsten '
+          + 'Abgleich neu auf. ' + NB_BEISEITE_HINWEIS, true);
   nbZustandNeuLaden();
 }
 
@@ -1096,7 +1097,9 @@ async function nbLoeschen() {
   if (!confirm('Die Kopie aller Postfächer auf diesem Gateway löschen? Verschlüsselung und Passphrase bleiben; '
                + 'die Kopie baut sich beim nächsten Abgleich aus Exchange neu auf.')) return;
   const d = await knopfAktion('nb-loeschen-btn', 'Lösche…', () => postJSON('/api/notbetrieb/loeschen', {}));
-  showMsg('nb-msg', d.ok ? 'Kopie gelöscht. Verschlüsselung und Passphrase bleiben.' : errText(d), d.ok);
+  showMsg('nb-msg', d.ok ? (d.schluessel_bleibt ? 'Kopie gelöscht. Verschlüsselung und Passphrase bleiben.'
+                            : 'Kopie gelöscht. Die Schlüsseldatei fehlt: Erzeuge unter „Verschlüsselung der Kopie“ eine neue Passphrase.')
+                     : errText(d), d.ok);
   if (d.ok && !{{ aktiv | tojson }}) { location.href = '/setup#step-mode'; return; }
   nbStand(); nbPostfaecher();
 }

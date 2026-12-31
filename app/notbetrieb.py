@@ -1572,8 +1572,10 @@ def schatten_loeschen() -> dict:
     except RuntimeError as exc:
         return {"ok": False, "error": str(exc)}
     abgleich_zuruecksetzen()
-    log.info("Notbetrieb: Kopie gelöscht (%d Mails), Schlüsseldatei bleibt", erg.get("mails", 0))
-    return {"ok": True, **erg}
+    # Im Zustand „ungesichert“ fehlt die Schlüsseldatei schon vorher: dann nicht „Passphrase bleibt“ melden.
+    bleibt = nbs.eingerichtet()
+    log.info("Notbetrieb: Kopie gelöscht (%d Mails), Schlüsseldatei %s", erg.get("mails", 0), "bleibt" if bleibt else "fehlt")
+    return {"ok": True, **erg, "schluessel_bleibt": bleibt}
 
 
 def abgleich_zuruecksetzen() -> None:

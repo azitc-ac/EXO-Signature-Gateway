@@ -5,6 +5,13 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.20.0-beta.16 — 2026-12-31 — Zur Seite gelegte Kopie erst löschen, wenn keine Post aus einem Notbetrieb fehlt
+
+- **EXO-Ausfallschutz → Verschlüsselung der Kopie:** Ob in einer zur Seite gelegten Kopie (Ordner `verwaist-<Zeit>` unter `data/notbetrieb`) noch Post liegt, die im Notbetrieb angenommen und nie zurückgespielt wurde, kann das Gateway ohne ihren Schlüssel nicht feststellen. Lösch den Ordner deshalb erst, wenn du sicher bist, dass darin keine solche Post fehlt. Mit der früheren Schlüsseldatei (`schluessel.json` oder `schluessel.json.alt-…`) und ihrer Passphrase wäre sie wieder lesbar. So steht es jetzt auch in den Hinweisen und Meldungen der Seite.
+- **„Kopie löschen“ bei fehlender Schlüsseldatei:** Die Meldung danach sagt nicht mehr „Verschlüsselung und Passphrase bleiben“, sondern dass du eine neue Passphrase erzeugen musst.
+
+**Zu tun:** Nichts.
+
 ## v1.20.0-beta.15 — 2026-12-31 — „Kopie löschen“ behält die Verschlüsselung, Zugriff der App bleibt bei Teilfehlern unverändert
 
 - **EXO-Ausfallschutz → „Kopie löschen“:** Gelöscht werden jetzt nur noch Mails und Datenbank der Kopie. Die Verschlüsselung und deine Passphrase bleiben. Bisher löschte der Knopf auch die Schlüsseldatei, während der Schlüssel im Arbeitsspeicher blieb. Die neu aufgebaute Kopie war dann nach dem nächsten Neustart mit keiner Passphrase mehr lesbar, und die Seite *EXO-Ausfallschutz* endete mit einem Fehler (HTTP 500). Wie „Kopie verwerfen“ verweigert der Knopf das Löschen, solange der Notfall ausgerufen ist oder im Notbetrieb angenommene Post noch nicht zurückgespielt ist.
@@ -12,7 +19,7 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
   - *Entsperrt, aber ohne Schlüsseldatei:* Nach dem nächsten Neustart wäre die Kopie verloren. „Neue Passphrase erzeugen“ schreibt die Schlüsseldatei neu und rettet die Kopie samt der Post, die nur dort liegt.
   - *Verschlüsselte Kopie ohne Schlüssel:* Kein Schlüssel öffnet sie mehr. „Zur Seite legen und neu einrichten“ verschiebt sie in einen Ordner `verwaist-<Zeit>` unter `data/notbetrieb` und richtet die Verschlüsselung neu ein.
   - *Kopie passt nicht zum Schlüssel:* „Zur Seite legen“ verschiebt sie ebenso, danach baut sie sich aus Exchange neu auf.
-  Zur Seite gelegt wird nur auf Knopfdruck, nie von selbst. Den Ordner `verwaist-<Zeit>` darfst du löschen. Als „passt nicht“ gilt nur der Befund „keine Datenbank“. Eine belegte Datei, ein voller Datenträger oder fehlende Rechte bleiben eigene Fehler. Die Seite bleibt in jedem dieser Zustände erreichbar, der Abgleich ruht, und die Bereitschaft nennt den Grund, statt „Prüfung gescheitert“ zu melden. Ist der Notfall ausgerufen, warnt der Knopf, dass im Notbetrieb angenommene Mails in der alten Kopie bleiben.
+  Zur Seite gelegt wird nur auf Knopfdruck, nie von selbst. Als „passt nicht“ gilt nur der Befund „keine Datenbank“. Eine belegte Datei, ein voller Datenträger oder fehlende Rechte bleiben eigene Fehler. Die Seite bleibt in jedem dieser Zustände erreichbar, der Abgleich ruht, und die Bereitschaft nennt den Grund, statt „Prüfung gescheitert“ zu melden. Ist der Notfall ausgerufen, warnt der Knopf, dass im Notbetrieb angenommene Mails in der alten Kopie bleiben.
 - **Menüpunkt *EXO-Ausfallschutz*:** Ist die Funktion aus und liegt nach „Kopie löschen“ nur noch die Schlüsseldatei da, verschwindet der Menüpunkt wieder. Schaltest du die Funktion später ein, gilt dieselbe Passphrase.
 - **Zugriff der App auf die Postfächer:** Lässt sich ein Teil der Liste nicht ermitteln (Postfächer des EXO-Ausfallschutzes, etwa bei gesperrter Kopie, oder Sende-Identitäten), ändert das Gateway in Exchange nichts mehr und nennt unter *Einrichtung → Zugriff der App* den Grund. Bisher glich es mit der verkürzten Liste ab und nahm Postfächer aus der Gruppe. Exchange verweigerte der App danach den Zugriff darauf. Der nächste vollständige Lauf gleicht wieder ab. Einschalten mit unvollständiger Liste wird verweigert. Aufheben geht weiterhin.
 

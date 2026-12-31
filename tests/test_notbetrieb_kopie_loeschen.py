@@ -180,7 +180,7 @@ def test_unlesbar_kein_500_und_zur_seite_legen_nur_auf_knopfdruck(schatten, monk
     punkte = notbetrieb_bereitschaft.pruefen(mit_netz=False)["punkte"]
     assert not any(p["name"] == "Prüfung gescheitert" for p in punkte)
     v = next(p for p in punkte if p["name"] == "Verschlüsselung der Kopie")
-    assert v["zustand"] == abnahme.OFFEN and "Zur Seite legen" in v["zu_tun"] and "löschen" in v["zu_tun"]
+    assert v["zustand"] == abnahme.OFFEN and "Zur Seite legen" in v["zu_tun"] and "Lösch den Ordner erst, wenn" in v["zu_tun"]
     a = abnahme._notbetrieb_lokal()
     assert a["zustand"] == abnahme.OFFEN and "passt nicht zum Schlüssel" in a["befund"]
     assert (notbetrieb._wurzel() / "schatten.db").is_file()
@@ -273,3 +273,23 @@ def test_probe_einmal_je_dateistand(schatten, monkeypatch, tmp_path):  # noqa: F
     monkeypatch.setattr(sqlcipher3, "connect", echt)
     _fremde_kopie_einsetzen(tmp_path)                  # neue Datei → neue Probe
     assert nbs.db_passt() is False
+
+
+def test_beiseite_gelegt_heisst_nie_ohne_bedingung_loeschen():
+    """Ob in der alten Kopie Post aus einem Notbetrieb liegt, ist ohne ihren Schlüssel nicht feststellbar."""
+    for z in ("verwaist", "unlesbar"):
+        assert nbs.BEISEITE_HINWEIS in nbs.GEFAHR[z][1]
+    assert "erst, wenn du sicher bist" in nbs.BEISEITE_HINWEIS
+    from pathlib import Path
+    seite = (Path(__file__).resolve().parent.parent / "app/webui/templates/notbetrieb.html").read_text(encoding="utf-8")
+    assert "darfst den Ordner löschen" not in seite and seite.count("NB_BEISEITE_HINWEIS") == 3
+
+
+def test_kopie_loeschen_ungesichert_meldet_fehlende_schluesseldatei(schatten):  # noqa: F811
+    _einrichten()
+    with notbetrieb._conn() as c:
+        c.execute("UPDATE mails SET zurueck='2026-12-31T00:00:00Z'")
+        c.commit()
+    (notbetrieb._wurzel() / "schluessel.json").unlink()
+    erg = notbetrieb.schatten_loeschen()
+    assert erg["ok"] and erg["schluessel_bleibt"] is False

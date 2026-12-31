@@ -137,6 +137,7 @@ async def notbetrieb_page(request: Request, _user: str = Depends(_require_admin)
             "direkt": direktversand.einstellungen(),
             "verschluesselung": (vz := notbetrieb_schluessel.zustand()),
             "gefahr": notbetrieb_schluessel.GEFAHR.get(vz),
+            "beiseite_hinweis": notbetrieb_schluessel.BEISEITE_HINWEIS,
             "passphrase_bestaetigt": notbetrieb_schluessel.passphrase_bestaetigt(),
             "klartext": notbetrieb_schluessel.klartext_stand() if notbetrieb_schluessel.kopie_vorhanden() else {},
             "onprem_ziele": {o: str(ews_organisation.wert("NOTBETRIEB_ONPREM_ZIEL", o) or "") for o in ews_organisation.alle()},
