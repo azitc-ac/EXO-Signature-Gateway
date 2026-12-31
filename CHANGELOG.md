@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.20.0-beta.19 — 2026-12-31 — Kanal Beta: Stabil-Fassung erst nach der Freigabe
+
+- **Kanal Beta:** Eine neuere Stabil-Fassung kommt erst, wenn ihr Release veröffentlicht ist und seine signierte Liste vorliegt. Ein Tag allein genügt nicht. Das gilt auch, wenn der Host selbst baut. Bis dahin bleibt es bei der Beta. Läuft auf dem Host schon eine neuere Fassung als die Beta, bleibt sie auch dann.
+
+**Zu tun:** Nichts.
+
 ## v1.20.0-beta.18 — 2026-12-31 — Kanal Beta bekommt auch die fertige Stabil-Fassung
 
 - **Kanal Beta:** Ist die jüngste Stabil-Fassung neuer als die jüngste Beta, bietet das Gateway sie im Kanal Beta an und spielt sie ein. Auf 1.20.0-beta.x folgt also 1.20.0, ohne dass du den Kanal wechselst. Der Kanal bleibt Beta, die nächste Beta kommt danach wie gewohnt. Das gilt für GitHub und für die Webseite als zweite Quelle. Geprüft wird jede Fassung gegen die Signatur ihres eigenen Kanals. Ist eine der beiden Listen nicht erreichbar oder ungültig, gilt die andere. Eine ältere Fassung als die laufende spielt das Gateway auch im Kanal Beta nie ein.

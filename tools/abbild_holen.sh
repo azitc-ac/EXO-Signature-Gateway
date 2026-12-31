@@ -7,6 +7,10 @@
 #   tools/abbild_holen.sh stand
 #       nur prüfen und „<version> <commit>“ des geprüften Beta-Stands ausgeben (stand-auschecken.sh), ohne docker
 #
+#   tools/abbild_holen.sh liste <version>
+#       nur prüfen, ob das Stabil-Release v<version> veröffentlicht ist und seine Liste gültig signiert (stand-auschecken.sh
+#       im Kanal Beta), ohne docker. Ein Tag allein ist noch keine Freigabe: Bis zum Veröffentlichen fehlt die Liste.
+#
 # Exit 0: beide Abbilder liegen unter den lokalen Namen bereit → `docker compose up -d --no-build`.
 # Exit 1: nichts verändert oder unvollständig → der Aufrufer baut lokal (`docker compose up -d --build`).
 #
@@ -16,8 +20,9 @@ set -euo pipefail
 
 VERSION="${1:-}"
 KANAL="${2:-stable}"
-NUR_STAND=""
+NUR_STAND=""; NUR_LISTE=""
 if [ "$VERSION" = stand ]; then NUR_STAND=ja; VERSION=0.0; KANAL=beta; fi
+if [ "$VERSION" = liste ]; then NUR_LISTE=ja; VERSION="${2:-}"; KANAL=stable; fi
 [[ "$VERSION" =~ ^[0-9]+(\.[0-9]+)+(-beta\.[0-9]+)?$ && "$KANAL" =~ ^(stable|beta)$ ]] || { echo "Aufruf: $0 <version> [stable|beta] (z. B. 1.17.10)" >&2; exit 1; }
 if [ "$KANAL" = beta ]; then EINTRAG=beta-abbild; else EINTRAG="v$VERSION"; fi
 
@@ -63,6 +68,10 @@ wert() { awk -v k="$1" '$1 == k { print $2; exit }' "$tmp/IMAGE-DIGESTS"; }
 # Listen ohne diese Zeile stammen von Stabil-Releases vor ihrer Einführung.
 k=$(wert kanal)
 [ "${k:-stable}" = "$KANAL" ] || { echo "IMAGE-DIGESTS gehört zum Kanal '$k', nicht zu '$KANAL'" >&2; exit 1; }
+if [ -n "$NUR_LISTE" ]; then
+  echo "$VERSION"
+  exit 0
+fi
 if [ -n "$NUR_STAND" ]; then
   commit=$(wert commit)
   [[ "$commit" =~ ^[0-9a-f]{40}$ ]] || { echo "IMAGE-DIGESTS nennt keinen Commit" >&2; exit 1; }

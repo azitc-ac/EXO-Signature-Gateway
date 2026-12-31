@@ -77,9 +77,14 @@ def github(tmp_path):
     _git("clone", "-q", "-b", "beta", str(q), str(k), cwd=tmp_path)
     _git("reset", "-q", "--hard", "HEAD~1", cwd=k)                       # hier läuft 1.20.0-beta.1
     shutil.copy(WURZEL / "stand-auschecken.sh", k / "stand-auschecken.sh")
+    # Freigabe des Stabil-Releases (tools/abbild_holen.sh liste): hier eine Liste veröffentlichter Fassungen.
+    frei = tmp_path / "freigegeben"
+    frei.write_text("1.19.0\n1.20.0\n")
+    (k / "tools").mkdir()
+    (k / "tools/abbild_holen.sh").write_text(f'#!/bin/bash\n[ "$1" = liste ] && grep -qxF "$2" "{frei}" && echo "$2"\n')
 
     class G:
-        quelle, klon = q, k
+        quelle, klon, freigegeben = q, k, frei
     G.stand = staticmethod(stand)
     return G
 
@@ -104,6 +109,19 @@ def test_github_neuere_beta_schlaegt_das_stabil_tag(github):
 
 def test_github_auf_der_stabil_fassung_geht_es_nicht_zurueck_auf_die_beta(github):
     _git("fetch", "-q", "--tags", cwd=github.klon), _git("reset", "-q", "--hard", "v1.20.0", cwd=github.klon)
+    r, v = _auschecken(github.klon)
+    assert r.returncode == 0 and v == "1.20.0", r.stdout
+
+
+def test_github_getaggt_aber_nicht_freigegeben_bleibt_die_beta(github):
+    github.freigegeben.write_text("1.19.0\n")
+    r, v = _auschecken(github.klon)
+    assert r.returncode == 0 and v == "1.20.0-beta.2" and "noch nicht freigegeben" in r.stdout, r.stdout
+
+
+def test_github_nicht_freigegebenes_tag_setzt_eine_stabil_fassung_nicht_zurueck(github):
+    _git("fetch", "-q", "--tags", cwd=github.klon), _git("reset", "-q", "--hard", "v1.20.0", cwd=github.klon)
+    _git("checkout", "-q", "freigabe", cwd=github.quelle), github.stand("1.21.0", "v1.21.0"), _git("checkout", "-q", "beta", cwd=github.quelle)
     r, v = _auschecken(github.klon)
     assert r.returncode == 0 and v == "1.20.0", r.stdout
 

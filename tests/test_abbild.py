@@ -239,3 +239,18 @@ def test_skripte_sind_ausfuehrbar_bzw_syntaktisch_gueltig():
     assert subprocess.run(["bash", "-n", str(HOLEN)]).returncode == 0
     assert subprocess.run(["sh", "-n", str(ARCHIV)]).returncode == 0
     assert subprocess.run(["bash", "-n", str(REPO / "update-watcher.sh")]).returncode == 0
+
+
+def test_liste_prueft_nur_die_freigabe_des_stabil_releases_ohne_docker(release):
+    """Kanal Beta nimmt ein Stabil-Tag erst, wenn sein Release veröffentlicht und die Liste gültig signiert ist."""
+    p = release("liste", "1.2.3")
+    assert p.returncode == 0 and p.stdout.strip() == "1.2.3" and _docker_aufrufe(release) == [], p.stderr
+    assert release("liste", "1.2.4").returncode == 1, "Tag ohne veröffentlichtes Release"
+    fremd_dir = release.tmp / "fremd"
+    fremd_dir.mkdir()
+    _, fremd = _schluessel(fremd_dir)
+    assert release("liste", "1.2.3", ABBILD_SCHLUESSEL=str(fremd)).returncode == 1
+    assert _archiv("bilder", str(release.ordner), "1.2.3", GW, MTA, "beta", COMMIT).returncode == 0
+    assert _archiv("signieren-bilder", str(release.ordner), env={"RELEASE_SIGNING_KEY": release.priv}).returncode == 0
+    assert release("liste", "1.2.3").returncode == 1, "eine Beta-Liste ist keine Freigabe der Stable"
+    assert release("liste", "").returncode == 1 and _docker_aufrufe(release) == []

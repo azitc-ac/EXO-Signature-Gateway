@@ -125,15 +125,22 @@ elif [ "$KANAL" = "main" ]; then
     echo "Der geprüfte Beta-Stand ist nicht abrufbar ($geprueft), es gilt der neueste Stand"
   fi
   neu=$(git show "$stand:VERSION" | tr -d '[:space:]')
-  # Ist die jüngste Stabil-Fassung neuer (1.20.0 folgt auf 1.20.0-beta.x), gilt ihr Tag. Der Kanal bleibt Beta; das Abbild
-  # kommt dann aus der Liste des Stabil-Releases (update-watcher.sh: Stand auf einem Stabil-Tag). Nie zurück.
+  # Ist die jüngste Stabil-Fassung neuer (1.20.0 folgt auf 1.20.0-beta.x), gilt ihr Tag — aber erst, wenn das Release
+  # veröffentlicht ist und seine Liste gültig signiert (tools/abbild_holen.sh liste), auch beim Selbstbau: Ein Tag allein
+  # ist noch keine Freigabe. Der Kanal bleibt Beta; das Abbild kommt dann aus der Liste des Stabil-Releases
+  # (update-watcher.sh: Stand auf einem Stabil-Tag). Nie zurück.
   git fetch --tags --force 2>&1 || echo "WARNUNG: git fetch --tags fehlgeschlagen — vorhandene Tags gelten"
   STABIL=$(git tag -l 'v*' | grep -E '^v[0-9]+(\.[0-9]+)+$' | sort -V | tail -1 || true)
   jetzt=$(git show HEAD:VERSION 2>/dev/null | tr -d '[:space:]' || true)
   if [ -n "$STABIL" ] && neuer "${STABIL#v}" "$neu" "${jetzt:-0}"; then
-    echo "Die Stabil-Fassung $STABIL ist neuer als die Beta v$neu, sie gilt"
-    stand="refs/tags/$STABIL"; neu="${STABIL#v}"
-  elif [ -n "$jetzt" ] && neuer "$jetzt" "$neu"; then
+    if freigabe=$(bash "$REPO/tools/abbild_holen.sh" liste "${STABIL#v}" 2>&1); then
+      echo "Die Stabil-Fassung $STABIL ist neuer als die Beta v$neu, sie gilt"
+      stand="refs/tags/$STABIL"; neu="${STABIL#v}"
+    else
+      echo "Die Stabil-Fassung $STABIL ist noch nicht freigegeben (${freigabe##*$'\n'}), sie gilt noch nicht"
+    fi
+  fi
+  if [ -n "$jetzt" ] && neuer "$jetzt" "$neu"; then
     echo "Hier läuft schon v$jetzt, neuer als die Beta v$neu: es bleibt dabei"   # etwa auf einer Stabil-Fassung
     stand=HEAD; neu="$jetzt"
   fi
