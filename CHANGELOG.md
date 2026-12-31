@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.20.0-beta.23 — 2026-12-31 — Automatische Sicherung in einen Ordner: Festschreiben mit Schreibzugriff
+
+- **Automatische Sicherung, Ziel Ordner:** Bevor die Sicherungsdatei ihren endgültigen Namen bekommt, schreibt das Gateway sie fest auf die Platte. Dafür öffnet es die Datei jetzt mit Schreibzugriff, wie es manche Dateisysteme verlangen.
+
+**Zu tun:** Nichts.
+
 ## v1.20.0-beta.22 — 2026-12-31 — Automatische Sicherung: nicht angebotenes Ziel fällt nicht still aus
 
 - **Automatische Sicherung:** Ist ein Ziel gespeichert, das diese Fassung nicht anbietet, scheitert die tägliche Sicherung mit genau diesem Grund und erscheint als Aufgabe, statt still auszufallen. Unter *Einstellungen → Betrieb → Automatische Sicherung → Ändern* wählst du ein anderes Ziel. Was am alten Ziel liegt, bleibt dort.
