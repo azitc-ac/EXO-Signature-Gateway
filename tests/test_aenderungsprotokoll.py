@@ -286,6 +286,8 @@ def test_ohne_konto_entsteht_keine_zeile(web, monkeypatch, pfad):
         kopf = {"X-Addin-Session": keks, "cookie": f"{sso.SESSION_COOKIE}={keks}; nb_sitzung={keks}"} if keks else {}
         assert c.post(pfad, json={"antwort": PROBE}, headers=kopf).status_code < 500
         assert c.post(pfad, data={"antwort": PROBE}, files=datei, headers=kopf).status_code < 500
+        if pfad == "/auth/logout":
+            assert c.get(pfad, headers=kopf, follow_redirects=False).status_code == 302
     assert zeilen() == []
 
 
@@ -447,7 +449,7 @@ def test_hochladen_ueber_den_link_nennt_das_postfach(web, monkeypatch):
     assert {e["wer"] for e in zeilen()} == {"eva@firma.at (über den Link zum Hochladen)"}
 
 
-@pytest.mark.parametrize("weg", ["keks", "outlook"])
+@pytest.mark.parametrize("weg", ["keks", "outlook", "link"])
 def test_abmelden_steht_einmal_mit_konto_da(web, weg):
     import sso
     c, zeilen = web
@@ -455,7 +457,11 @@ def test_abmelden_steht_einmal_mit_konto_da(web, weg):
     c.cookies.clear()
     kopf = {"X-Addin-Session": merkmal} if weg == "outlook" else {"cookie": f"{sso.SESSION_COOKIE}={merkmal}"}
     for _ in range(3):                                        # danach ist die Sitzung beendet
-        assert c.post("/auth/logout", headers=kopf).json() == {"ok": True}
+        if weg == "link":                                     # Menüeintrag „Abmelden“ in base.html: GET
+            r = c.get("/auth/logout", headers=kopf, follow_redirects=False)
+            assert r.status_code == 302 and r.headers["location"].startswith("/auth/login")
+        else:
+            assert c.post("/auth/logout", headers=kopf).json() == {"ok": True}
     (e,) = zeilen()
     assert (e["was"], e["wer"]) == ("Abgemeldet", ADMIN)
 

@@ -751,12 +751,18 @@ def _sitzung_beenden(request: Request) -> dict | None:
     return wem
 
 
-@router.post("/auth/logout")
-async def auth_logout(request: Request):
-    """Sitzung beenden: Keks und, aus Outlook oder Teams, das mitgeschickte Merkmal."""
+async def _abmelden(request: Request) -> None:
+    """Sitzung beenden und, wenn es eine gab, „Abgemeldet“ mit Konto ins Änderungsprotokoll. Ein Weg für POST (Outlook,
+    Teams, Seite) und den Link im Menü (GET); ohne Sitzung entsteht keine Zeile."""
     if wem := _sitzung_beenden(request):
         aenderungsprotokoll.wer(str(wem.get("u") or ""), str(wem.get("r") or ""))
         await asyncio.to_thread(aenderungsprotokoll.merke, "Zugang", "Abgemeldet")
+
+
+@router.post("/auth/logout")
+async def auth_logout(request: Request):
+    """Sitzung beenden: Keks und, aus Outlook oder Teams, das mitgeschickte Merkmal."""
+    await _abmelden(request)
     resp = JSONResponse({"ok": True})
     resp.delete_cookie(sso_mod.SESSION_COOKIE)
     return resp
@@ -766,7 +772,7 @@ async def auth_logout_get(request: Request, hinweis: str = ""):
     """Clear session cookie and redirect to login. `hinweis` (nur bekannte
     Kennungen, siehe login.html) erscheint dort als Meldung — etwa nach dem
     Kennwortwechsel, damit die Abmeldung nicht kommentarlos geschieht."""
-    _sitzung_beenden(request)
+    await _abmelden(request)
     ziel = "/auth/login?hinweis=" + ("kennwort" if hinweis == "kennwort" else "abgemeldet")
     resp = RedirectResponse(ziel, status_code=302)
     resp.delete_cookie(sso_mod.SESSION_COOKIE)

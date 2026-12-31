@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.20.0-beta.33 — 2026-12-31 — Abmelden über das Menü im Änderungsprotokoll
+
+- **Änderungsprotokoll:** Abmelden über den Eintrag „Abmelden“ im Menü steht jetzt mit dem Konto als „Abgemeldet“ im Änderungsprotokoll, wie schon das Abmelden aus Outlook, Teams und dem Mitarbeiterbereich. Ohne bestehende Sitzung entsteht keine Zeile
+
+**Zu tun:** nichts.
+
 ## v1.20.0-beta.32 — 2026-12-31 — Änderungen des Gateways in Exchange im Protokoll
 
 - **Protokoll:** Ergänzt die Postfach-Prüfung von selbst ein fehlendes Mitglied der Verteilerliste oder den fehlenden Vollzugriff für IMAP, steht das jetzt als INFO-Zeile mit Postfach und Änderung im Protokoll. Bisher stand es nur im Prüfergebnis. Ebenso nennt die Zugriffsbeschränkung der App jedes Postfach, das sie in ihre Gruppe aufnimmt oder daraus entfernt, auch wenn Exchange die Liste in einem Sammelaufruf setzt
