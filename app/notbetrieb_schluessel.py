@@ -281,6 +281,12 @@ def neue_passphrase() -> str:
 
 # ── Einrichten / Entsperren ──────────────────────────────────────────────────
 
+def _bald_abgleichen() -> None:
+    """Kopie gerade lesbar geworden: der Abgleich soll nicht bis zum nächsten Viertelstundentakt warten."""
+    import scheduler
+    scheduler.notbetrieb_bald()
+
+
 def _geaendert() -> None:
     """Nach jedem Wechsel von Schlüssel, Schlüsseldatei oder Kopie: Sammelpunkt und Banner lesen zehn Sekunden lang
     einen Zwischenstand (aufgaben._TTL_S). Ohne das zeigte die Seite direkt nach dem Entsperren noch „gesperrt“."""
@@ -318,6 +324,7 @@ def einrichten() -> dict:
         _umschlaege_schreiben(daten)
         _dek = dek
         _geaendert()
+        _bald_abgleichen()
         migrieren()
     return {"passphrase": passphrase, **({"beiseite": beiseite} if beiseite else {})}
 
@@ -332,6 +339,7 @@ def entsperren(passphrase: str) -> bool:
         except Exception:                                         # noqa: BLE001 — falsche Passphrase
             return False
         _geaendert()
+        _bald_abgleichen()
         migrieren()
         return True
 

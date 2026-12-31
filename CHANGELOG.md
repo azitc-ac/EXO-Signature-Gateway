@@ -5,6 +5,13 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.20.0-beta.25 — 2026-12-31 — Notfall-Anmeldung: Postfach aus Entra, auch mit einer Organisation
+
+- **Notfall-Anmeldung, Postfach:** Weicht die Microsoft-Adresse vom Konto im lokalen Active Directory ab (etwa UPN im Active Directory mit lokaler Domäne, kein Feld `mail`, Postfach unter der Microsoft-Adresse), gelang die Anmeldung, danach hieß es aber „zu diesem Konto gibt es kein Postfach in Exchange Online“. Jetzt öffnet das Gateway das Postfach, das Entra zu genau dem angemeldeten Konto kennt, mit Adresse, `DOMÄNE\name` und UPN. Das Feld `mail` im Active Directory zählt dann nicht mehr. Wer dort schreiben darf, kann sich damit kein fremdes Postfach geben. Kennt Entra das Konto nicht, gilt wie bisher `mail` aus dem Active Directory.
+- **Notbetrieb → Bereitschaft:** Solange die Kontenliste noch nicht aus Entra gelesen ist, steht unter „Konten für die Anmeldung“, was das heißt: Mit einer abweichenden Microsoft-Adresse kommt bis dahin „Name oder Kennwort falsch“. Nach dem Einrichten oder Entsperren der Kopie liest das Gateway sie im nächsten Takt, nicht erst nach bis zu 15 Minuten.
+
+**Zu tun:** Nichts.
+
 ## v1.20.0-beta.24 — 2026-12-31 — Automatische Sicherung: ohne Anmeldung nur die Anmeldung
 
 - **Automatische Sicherung:** Ohne Anmeldung antwortet jede Schnittstelle der automatischen Sicherung mit der Anmeldung, auch für ein Ziel, das diese Fassung nicht anbietet. Bisher verriet die Antwort ohne Anmeldung, dass es das Ziel nicht gibt.

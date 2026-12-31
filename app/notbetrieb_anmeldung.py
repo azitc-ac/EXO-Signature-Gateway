@@ -35,8 +35,13 @@ den eingetragenen Domänennamen. Ist es nicht eindeutig, gibt es keinen Bind. De
 fragen gäbe Kennwörter der einen Firma an die andere und zählte dort Fehlversuche auf gleichnamige Konten.
 
 Danach entscheidet die SID: Das angemeldete Konto muss das sein, das Entra zu diesem Postfach kennt. `mail` im AD zählt
-nicht, sonst gäbe sich jemand mit Schreibrecht in Verzeichnis B ein Postfach der Firma A. Mit nur einer Organisation
-bleibt es beim bisherigen Weg; ein Widerspruch steht dort nur im Protokoll.
+nicht, sonst gäbe sich jemand mit Schreibrecht in Verzeichnis B ein Postfach der Firma A.
+
+Das gilt auch mit nur EINER Organisation (`_kandidaten`): Kennt Entra die SID des angemeldeten Kontos, zählen allein die
+Adressen, die Entra dazu nennt, auch bei DOMÄNE\\name und UPN. Bei einem Widerspruch kein Rückfall auf `mail` aus dem AD,
+sonst bekäme jemand mit Schreibrecht im AD über dieses Feld ein fremdes Postfach. Wurde eine Adresse eingegeben, muss
+die SID zu dem Konto passen, das Entra zu ihr kennt. Nur wenn Entra die SID nicht kennt (Kontenliste nie gelesen,
+Konto nur im lokalen AD), zählen mail, proxyAddresses und UPN aus dem AD.
 
 ⚠️ LEERES KENNWORT
 ------------------
@@ -212,12 +217,13 @@ def _kandidaten(eintrag: dict, org: str, erwartet: dict | None) -> list[str]:
     sid = _sid_text((roh[0] if roh else "") if isinstance(roh, list) else roh)
     konto = notbetrieb.ad_konto_nach_sid(sid) if sid else None
     entra = [a for a in (konto["mail"], konto["upn"]) if a] if konto else []
-    if not ews_organisation.mehrere():
-        bisher = _postfach_aus(eintrag)
-        if entra and not set(entra) & set(bisher):
-            log.warning("Notbetrieb-Anmeldung: Das AD nennt für dieses Konto %s, Entra %s", ", ".join(bisher[:2]), ", ".join(entra))
-        return bisher
-    if (not konto or organisation_der_domaene(konto["domaene"]) != org
+    mehrere = ews_organisation.mehrere()
+    if not mehrere and not konto:
+        return _postfach_aus(eintrag)                  # Entra kennt die SID nicht (nie gelesen, nur lokales Konto)
+    if not mehrere and not set(entra) & set(bisher := _postfach_aus(eintrag)):
+        log.warning("Notbetrieb-Anmeldung: Das AD nennt für dieses Konto %s, es gilt Entra: %s", ", ".join(bisher[:2]) or "nichts",
+                 ", ".join(entra))
+    if (not konto or (mehrere and organisation_der_domaene(konto["domaene"]) != org)
             or (erwartet is not None and erwartet["sid"] != konto["sid"])):
         log.warning("Notbetrieb-Anmeldung: Das angemeldete Konto (%s) ist nicht das, das Entra zu diesem Namen kennt%s",
                     sid or "ohne SID", ews_organisation.zusatz(org))
@@ -424,7 +430,7 @@ def anmelden(benutzer: str, passwort: str, quelle: str = "") -> dict:
     try:
         org, erwartet = _organisation(benutzer)
         konto = _ldap_pruefen(benutzer, passwort, einstellungen(org), sid=(ziel or {}).get("sid", ""))
-        kandidaten = _kandidaten(konto, org, erwartet)
+        kandidaten = _kandidaten(konto, org, erwartet or ziel)
     except AnmeldeFehler as exc:
         if not isinstance(exc, NichtGeprueft):
             for s in drossel:

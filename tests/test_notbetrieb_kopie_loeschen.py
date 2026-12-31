@@ -342,3 +342,25 @@ def test_jeder_zustandswechsel_verwirft_den_zwischenstand_der_aufgaben(schatten,
          "bestaetigen": lambda: nbs.passphrase_bestaetigen(pw), "beiseite": nbs.zur_seite_legen,
          "verwerfen": nbs.verwerfen, "vergessen": nbs.vergessen}[schritt]()
     assert a._zwischen is None
+
+
+@pytest.mark.parametrize("schritt", ["einrichten", "entsperren"])
+def test_lesbar_geworden_stoesst_den_abgleich_gleich_an(schatten, schritt, monkeypatch):  # noqa: F811
+    """Sonst wartet das erste Lesen der Kontenliste bis zum nächsten Viertelstundentakt; bis dahin scheitert die
+    Anmeldung mit einer abweichenden Microsoft-Adresse."""
+    import scheduler
+    pw = None if schritt == "einrichten" else _einrichten()
+    if pw:
+        _neu_starten()
+    monkeypatch.setattr(scheduler, "_last_notbetrieb_run", 12345.0)
+    nbs.einrichten() if schritt == "einrichten" else nbs.entsperren(pw)
+    assert scheduler._last_notbetrieb_run == scheduler._NIE
+
+
+def test_falsche_passphrase_stoesst_nichts_an(schatten, monkeypatch):  # noqa: F811
+    import scheduler
+    _einrichten()
+    _neu_starten()
+    monkeypatch.setattr(scheduler, "_last_notbetrieb_run", 12345.0)
+    assert not nbs.entsperren("falsch")
+    assert scheduler._last_notbetrieb_run == 12345.0

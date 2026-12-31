@@ -143,9 +143,11 @@ def _ad_konten() -> dict:
     mehrere = ews_organisation.mehrere()
     if ab is None and mehrere:
         return _p(name, abnahme.OFFEN, "Noch nicht aus Entra gelesen. Bei mehreren Organisationen kann sich bis dahin niemand anmelden.",
-                  "Das geschieht mit dem nächsten Abgleich, alle 15 Minuten, sobald die Kopie entsperrt ist.")
+                  "Das geschieht mit dem nächsten Abgleich, sobald die Kopie entsperrt ist.")
     if ab is None:
-        return _p(name, abnahme.ENTFAELLT, "Noch nicht gelesen, das geschieht mit dem täglichen Abruf der Profile.")
+        return _p(name, abnahme.ENTFAELLT, "Noch nicht aus Entra gelesen. Bis dahin meldet sich nur an, wer seinen Windows-Namen oder die "
+                  "UPN im lokalen AD eingibt. Mit einer abweichenden Microsoft-Adresse heißt es „Name oder Kennwort falsch“.",
+                  "Das geschieht mit dem nächsten Abgleich, sobald die Kopie entsperrt ist.")
     # Verzeichnis unbekannt: bei mehreren Organisationen gibt es dort keinen Bind, bei einer scheitert er vermutlich.
     fremd = {d: z for d, z in ab["domaenen"].items()
              if not ((o := notbetrieb_anmeldung.organisation_der_domaene(d)) and notbetrieb_anmeldung.eingerichtet(o))}

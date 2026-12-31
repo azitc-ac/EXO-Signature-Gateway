@@ -99,3 +99,47 @@ def test_mehrere_firmen_adresse_bindet_mit_sid_und_pruefung_bleibt(firmen):  # n
     # Nach dem Bind entscheidet weiter die SID-Prüfung (test_notbetrieb_organisationen).
     firmen.konten["dc.sued.local"]["max@sued.example"][1]["objectSid"] = [SID["erika"]]
     assert nba.anmelden("max@sued.example", "geheim-c")["error"] == nba.NICHT_ABGEGLICHEN
+
+
+@pytest.fixture
+def ohne_mail(eine):
+    """Das Konto hat im AD die UPN max@nord.local und kein `mail`; das Postfach heißt in Exchange Online
+    max@nord.example. Nur Entra kennt diese Zuordnung (über die SID)."""
+    konto = eine.konten["dc.nord.local"]["max@nord.local"][1]
+    konto["mail"], konto["userPrincipalName"] = [], ["max@nord.local"]
+    return eine
+
+
+@pytest.mark.parametrize("name", ["max@nord.example", "NORD\\max", "max@nord.local"])
+def test_abweichende_adresse_oeffnet_das_postfach_aus_entra(ohne_mail, name):
+    erg = nba.anmelden(name, "geheim-a")
+    assert erg["ok"] and erg["postfach"] == "max@nord.example", erg
+
+
+def test_mail_im_ad_zeigt_auf_ein_fremdes_postfach_es_gilt_das_eigene(ohne_mail):
+    """Wer im AD `mail` setzen darf, trägt dort die Adresse eines anderen Postfachs ein. Entra kennt das Konto: kein
+    Rückfall auf `mail`."""
+    konto = ohne_mail.konten["dc.nord.local"]["max@nord.local"][1]
+    konto["mail"], konto["proxyAddresses"] = ["erika@sued.example"], ["SMTP:erika@sued.example"]
+    for name in ("NORD\\max", "max@nord.local", "max@nord.example"):
+        erg = nba.anmelden(name, "geheim-a")
+        assert erg["ok"] and erg["postfach"] == "max@nord.example", (name, erg)
+
+
+def test_sid_unbekannt_dann_wie_bisher_aus_dem_ad(eine):
+    """Entra kennt die SID nicht (Konto nur im lokalen AD oder Kontenliste nie gelesen): mail aus dem AD."""
+    with notbetrieb._conn() as conn:
+        conn.execute("DELETE FROM ad_konten WHERE sid=?", (SID["max"].lower(),))
+        conn.commit()
+    erg = nba.anmelden("NORD\\max", "geheim-a")
+    assert erg["ok"] and erg["postfach"] == "max@nord.example", erg
+
+
+def test_karte_nennt_die_folge_der_fehlenden_kontenliste(eine):
+    import notbetrieb_bereitschaft as nbb
+    with notbetrieb._conn() as conn:
+        conn.execute("DELETE FROM meta WHERE k='ad_konten_gelesen'")
+        conn.commit()
+    p = nbb._ad_konten()
+    assert p["zustand"] == "entfaellt", "nie gelesen ist kein Befund"
+    assert "Microsoft-Adresse" in p["befund"] and "Name oder Kennwort falsch" in p["befund"], p

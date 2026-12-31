@@ -90,6 +90,13 @@ _OOO_INTERVAL = 10 * 60                # zentrale Abwesenheitsnotiz normalisiere
                                        # häufiges Pollen unschädlich für Exchanges Dedup
 _last_notbetrieb_run: float = _NIE      # monotonic; _NIE = nie gelaufen (triggers run on first tick)
 _NOTBETRIEB_INTERVAL = 15 * 60         # Schatten nachführen (Graph-Delta, nur Änderungen)
+
+
+def notbetrieb_bald() -> None:
+    """Nach Einrichten oder Entsperren der Kopie: Abgleich im nächsten Takt statt nach bis zu 15 Minuten. Er liest beim
+    ersten Mal auch die Kontenliste aus Entra, ohne die eine abweichende Microsoft-Adresse nicht anmelden kann."""
+    global _last_notbetrieb_run
+    _last_notbetrieb_run = _NIE
 _NOTBETRIEB_RECHTE_INTERVAL = 24 * 60 * 60  # Postfachrechte (EXO-PowerShell) täglich
 
 

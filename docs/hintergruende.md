@@ -139,7 +139,7 @@ Synchronisieren zwei getrennte Active Directorys in denselben Microsoft-365-Tena
 
 Vor jeder Anmeldung bestimmt das Gateway, zu welcher Firma das Konto gehört. Bei einer E-Mail-Adresse nimmt es die Angabe aus Entra, die es einmal am Tag liest. Bei `DOMÄNE\name` zählen die eingetragenen Domänennamen. Gefragt wird nur das Verzeichnis dieser Firma. Ist die Zuordnung nicht eindeutig, wird kein Kennwort gesendet. Bei einem Namen ohne Domäne bekommt die Person einen Hinweis, bei einer unbekannten oder mehrdeutigen Adresse dieselbe Meldung wie bei einem falschen Kennwort.
 
-Nach der Anmeldung muss die Kennung (SID) des Kontos zu der passen, die Entra für das Postfach kennt. Eine Adresse, die jemand im Active Directory der anderen Firma einträgt, öffnet deshalb kein fremdes Postfach.
+Nach der Anmeldung muss die Kennung (SID) des Kontos zu der passen, die Entra für das Postfach kennt. Eine Adresse, die jemand im Active Directory der anderen Firma einträgt, öffnet deshalb kein fremdes Postfach. Das gilt auch mit nur einer Firma: Kennt Entra das angemeldete Konto, öffnet das Gateway das Postfach, das Entra dazu nennt, nicht das aus dem Feld `mail` im Active Directory.
 
 Die Bereitschaft nennt AD-Domänen, zu denen kein Verzeichnis eingetragen ist, und prüft jeden Domänencontroller.
 

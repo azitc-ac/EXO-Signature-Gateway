@@ -172,13 +172,14 @@ def test_domaene_gehoert_zur_naechsthoeheren_oder_zu_keiner(firmen):
     assert f("werk.nord.local") == "2" and f("nord") is None, "genauer gewinnt, doppelt vergeben gilt nicht"
 
 
-def test_eine_organisation_bleibt_beim_bisherigen_weg(firmen, caplog):
-    """Auch ohne Angaben aus Entra. Ein Widerspruch steht nur im Protokoll."""
+def test_eine_organisation_entra_vor_mail_im_ad(firmen, caplog):
+    """Auch mit einer Organisation gilt die Adresse, die Entra zur SID kennt, nicht `mail` aus dem AD. Ohne Angaben aus
+    Entra bleibt es bei mail/UPN aus dem AD."""
     firmen.nb[eo.KEY_WEITERE] = {}
     firmen.konten["dc.nord.local"]["max@nord.example"][1]["mail"] = ["erika@sued.example"]
     firmen.konten["dc.nord.local"]["max@nord.example"][1]["userPrincipalName"] = []
-    assert nba.anmelden("max@nord.example", "geheim-a")["postfach"] == "erika@sued.example"
-    assert "Entra max@nord.example" in caplog.text
+    assert nba.anmelden("max@nord.example", "geheim-a")["postfach"] == "max@nord.example"
+    assert "es gilt Entra: max@nord.example" in caplog.text
     with notbetrieb._conn() as conn:
         conn.execute("DELETE FROM ad_konten")
     assert nba.anmelden("max@nord.example", "geheim-a")["ok"]
