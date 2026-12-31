@@ -178,6 +178,12 @@ def umziehen(repo: Path, *, nur_pruefen: bool = False, _nach_verschieben=None) -
     if daten.exists() and not daten.is_dir():
         return _blockiert(repo, f"{daten} ist kein Ordner. Es wurde nichts verschoben.", hinweise)
     geraet = _geraet(repo)
+    punkte = set(_einhaengepunkte())
+    for q in (repo, daten):
+        if (q.is_dir() or q == repo) and os.path.realpath(q) in punkte:
+            return _blockiert(repo, f"{q} ist selbst ein eingehängtes Laufwerk. Verschieben zwischen Programmordner und "
+                                    "Nachbarordner ginge dort nicht; es wurde nichts verschoben, das Gateway läuft "
+                                    "unverändert weiter.", hinweise)
     if _geraet(repo.parent) != geraet or (daten.is_dir() and _geraet(daten) != geraet):
         return _blockiert(repo, f"{daten} liegt auf einem anderen Dateisystem als der Programmordner. Verschieben wäre dort "
                                 "Kopieren; das macht der Update-Dienst nicht. Es wurde nichts verschoben, das Gateway läuft "
@@ -247,15 +253,48 @@ def umziehen(repo: Path, *, nur_pruefen: bool = False, _nach_verschieben=None) -
     return {**s, "hinweise": hinweise}
 
 
+def _neuer_klon(repo: Path, hinweise: list[str]) -> dict:
+    """Ohne Merker: entweder vor dem Umzug, oder ein neu geklonter Programmordner neben vorhandenem <Ordner>-daten.
+    Verweis nur dort, wo im Programmordner nichts liegt, das gelten könnte: Ordner fehlt, oder er ist leer bzw. hat nur
+    .gitkeep, während das Ziel Inhalt hat (templates im frischen Klon). Ein Ordner mit Inhalt bleibt, wie er ist; sonst
+    sperrte ein abgelehnter Umzug (Fremdinhalt im Nachbarordner) jedes weitere Update."""
+    daten = daten_von(repo)
+
+    def frei(n: str) -> bool:
+        p, z = repo / n, daten / n
+        if p.is_symlink() or not z.is_dir() or z.is_symlink():
+            return False
+        if not p.exists():
+            return True
+        return _nur_platzhalter(p) and any(e.name not in PLATZHALTER for e in z.iterdir())
+    if not any(frei(n) for n in ORDNER):
+        return {**stand(repo), "hinweise": hinweise}
+    # Erst sparse (im frischen Klon nicht gesetzt), sonst ersetzte der nächste reset --hard den Verweis auf templates
+    h = sparse_setzen(repo)
+    if h:
+        hinweise.append(h)
+    for n in ORDNER:
+        if not frei(n):                         # nach read-tree erneut: .gitkeep kann weg sein
+            continue
+        p = repo / n
+        if p.is_dir():
+            for e in p.iterdir():
+                e.unlink()
+            p.rmdir()
+        _verweis_anlegen(repo, n)
+        hinweise.append(f"{p} zeigt wieder auf {daten / n}.")
+    return {**stand(repo), "hinweise": hinweise}
+
+
 def verweise(repo: Path) -> dict:
     """Nach jedem Auschecken. Vor dem Umzug (Merker BEGONNEN fehlt) unverändert in Ordnung. Danach: fehlender Verweis →
     anlegen; echter Ordner nur mit .gitkeep (git hat den Verweis ersetzt) → entfernen, Verweis; echter Ordner mit
     anderem Inhalt → blockiert, nichts anfassen."""
     repo = repo.resolve()
     daten = daten_von(repo)
-    if not _begonnen(repo):
-        return {**stand(repo), "hinweise": []}
     hinweise: list[str] = []
+    if not _begonnen(repo):
+        return _neuer_klon(repo, hinweise)
     for n in ORDNER:
         p, z = repo / n, daten / n
         if _verweis_ok(repo, n):

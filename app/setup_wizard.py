@@ -1601,7 +1601,6 @@ def _dienstprinzipal_id(app_id: str) -> str:
     return treffer[0]["id"]
 
 
-@tenant_schreiben
 def gruppen_aenderungen(ausgabe: str) -> list[tuple[str, str]]:
     """[(hinzu|weg, Adresse)] aus der Ausgabe von Sync-DgMitglieder (dg_mitglieder.ps1): „[OK] Added: …“ und
     „[OK] Removed: …“, im Einzelweg wie im Sammelaufruf."""
@@ -1613,6 +1612,7 @@ def gruppen_aenderungen(ausgabe: str) -> list[tuple[str, str]]:
     return aus
 
 
+@tenant_schreiben
 def _app_bereich_lauf(app_id: str, tenant_domain: str, members: list[str], entfernen: bool = False) -> dict:
     """Skript ausführen und den gemeldeten Zustand merken (app_bereich.merken)."""
     import app_bereich

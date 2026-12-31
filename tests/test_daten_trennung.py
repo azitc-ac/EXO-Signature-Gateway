@@ -296,3 +296,40 @@ def test_datei_statt_ordner_wird_nicht_ersetzt(anlage, name):
     erg = dt.umziehen(anlage)
     assert erg["zustand"] == "blockiert", erg
     assert (anlage / name).read_text() == "wichtig"
+
+
+def test_neuer_klon_neben_vorhandenen_daten_bekommt_die_verweise(anlage, tmp_path):
+    """Programmordner gelöscht und neu geklont: kein Merker, keine Verweise, templates nur mit .gitkeep. „verweise“
+    legt alle drei an, sparse vorher, damit reset --hard den Verweis auf templates hält."""
+    import shutil
+    vorher = bestand(anlage)
+    assert dt.umziehen(anlage)["zustand"] == "getrennt"
+    quelle = tmp_path / "quelle.git"
+    git(tmp_path, "clone", "-q", "--bare", str(anlage), str(quelle))
+    shutil.rmtree(anlage)
+    git(tmp_path, "clone", "-q", str(quelle), str(anlage))
+    assert not (anlage / "data").exists() and (anlage / "templates" / ".gitkeep").exists()
+    erg = dt.verweise(anlage)
+    assert erg["zustand"] == "getrennt", erg
+    assert bestand(anlage) == vorher
+    git(anlage, "reset", "-q", "--hard", "origin/HEAD")
+    git(anlage, "checkout", "-q", "-f", "A")
+    assert all((anlage / n).is_symlink() for n in dt.ORDNER) and bestand(anlage) == vorher
+
+
+def test_neuer_klon_leerer_ziel_ordner_wird_nicht_verlinkt(anlage):
+    """Ohne Merker: templates mit nur .gitkeep und leerem Ziel bleibt (nichts, worauf es sich lohnt zu zeigen)."""
+    daten = dt.daten_von(anlage.resolve())
+    (daten / "templates").mkdir(parents=True)
+    (anlage / "templates" / "vorlage.html").unlink()
+    assert dt.verweise(anlage)["zustand"] == "offen"
+    assert not (anlage / "templates").is_symlink()
+
+
+def test_programmordner_selbst_eingehaengt(anlage, monkeypatch):
+    monkeypatch.setattr(dt, "_einhaengepunkte", lambda: ["/", os.path.realpath(anlage)])
+    vorher = bestand(anlage)
+    erg = dt.umziehen(anlage)
+    assert erg["zustand"] == "blockiert" and "selbst ein eingehängtes Laufwerk" in erg["text"], erg
+    assert not any((anlage / n).is_symlink() for n in dt.ORDNER) and bestand(anlage) == vorher
+    assert not (anlage / ".git" / dt.BEGONNEN).exists()
