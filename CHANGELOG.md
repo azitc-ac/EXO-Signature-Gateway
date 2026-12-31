@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.20.0-beta.14 — 2026-12-31 — S/MIME-Optionen: Links öffnen in Outlook für Windows im Browser
+
+- **Add-in „S/MIME-Optionen“:** „Meine verschlüsselten Portal-Nachrichten“, „Hilfe“ und die übrigen Links mit neuem Fenster öffnen in Outlook für Windows (klassisch) jetzt im Browser. Bisher öffnete Outlook sie in einem eigenen Fenster, das hinter das Verfassen-Fenster rutschte, sobald man dort klickte; jeder weitere Klick öffnete ein zusätzliches Fenster dahinter. Am Link steht danach „(im Browser geöffnet)“. In Outlook im Web und im neuen Outlook bleibt es beim neuen Browser-Tab.
+
+**Zu tun:** Nichts.
+
 ## v1.20.0-beta.13 — 2026-12-31 — Weg dieser Mail eindeutig zugeordnet, Auswahl der Organisation nach dem Speichern aktuell
 
 - **Weg dieser Mail:** Das Gateway ordnet den Weg jetzt über eine Kennung mit 32 Zeichen der Mail zu. Die 8 Zeichen, die im technischen Protokoll vor jeder Zeile stehen, kommen bei sehr vielen aufbewahrten Mails mehrfach vor, und der Weg hätte dann Empfänger einer anderen Mail zeigen können. Im Protokoll stehen weiter die kurzen 8 Zeichen, „Im technischen Protokoll suchen“ findet die Mail wie bisher.

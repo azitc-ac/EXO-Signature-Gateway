@@ -81,6 +81,7 @@
   .hinweis.ok   { background: var(--ok-g);   border: 1px solid var(--ok-r);   color: var(--ok-t); }
   .fuss { color: var(--blass); font-size: 11px; text-align: center; margin-top: 8px; }
   .fuss a { color: var(--gedaempft); }
+  .link-offen { color: var(--gedaempft); margin-left: 6px; }
   [hidden] { display: none !important; }
   /* Reiter: Abwesenheit · Signatur · Signatur ab der zweiten Mail. Im schmalen
      Aufgabenbereich (≈ 290 px Inhalt) passen alle drei in eine Zeile. */
@@ -571,6 +572,39 @@ function keineSig(text) {
     });
   }
   function el(id) { return document.getElementById(id); }
+
+  // Links mit neuem Fenster im Aufgabenbereich: Outlook (Windows, klassisch) öffnet sie in einem eigenen Fenster,
+  // das hinter das Verfassen-Fenster rutscht, sobald man dort klickt, und jeder weitere Klick öffnet ein
+  // zusätzliches. Microsoft empfiehlt für fremde Seiten Office.context.ui.openBrowserWindow (Anforderung
+  // OpenBrowserWindowApi 1.1, in Outlook im Web und im neuen Outlook nicht vorhanden — dort öffnet der Browser
+  // ohnehin einen Tab). Am Link steht danach, dass die Seite im Browser offen ist.
+  function linksImBrowser() {
+    var geht = false;
+    try {
+      geht = Office.context.requirements.isSetSupported('OpenBrowserWindowApi', '1.1')
+             && typeof Office.context.ui.openBrowserWindow === 'function';
+    } catch (e) { geht = false; }
+    if (!geht) return;
+    document.addEventListener('click', function (ev) {
+      var a = ev.target && ev.target.closest ? ev.target.closest('a[target="_blank"]') : null;
+      if (!a || !/^https?:/i.test(a.href)) return;
+      ev.preventDefault();
+      var hinweis = a.nextElementSibling && a.nextElementSibling.classList.contains('link-offen')
+        ? a.nextElementSibling : null;
+      if (!hinweis) {
+        hinweis = document.createElement('span');
+        hinweis.className = 'link-offen';
+        hinweis.setAttribute('role', 'status');
+        a.insertAdjacentElement('afterend', hinweis);
+      }
+      try {
+        Office.context.ui.openBrowserWindow(a.href);
+        hinweis.textContent = '(im Browser geöffnet)';
+      } catch (e) {
+        hinweis.textContent = '(ließ sich nicht öffnen: ' + ((e && e.message) || e) + ')';
+      }
+    }, true);
+  }
   function zeigeFehler(t) { el('fehler').textContent = t; el('fehler').hidden = false; el('lade').hidden = true; }
   // Anmeldung abgeschlossen (Office-Dialog oder Teams): Token merken, neu laden.
   function angemeldet(token) {
@@ -1317,7 +1351,7 @@ function keineSig(text) {
       var addinWache = setTimeout(function () {
         if (!gestartet) { zeigeFehler(ADDIN_KEINE_ANTWORT); el('im-browser').hidden = false; }
       }, TAB_WARTEZEIT_MS);
-      Office.onReady(function () { clearTimeout(addinWache); officeDesign(); start(); });
+      Office.onReady(function () { clearTimeout(addinWache); officeDesign(); linksImBrowser(); start(); });
     } else {
       zeigeFehler('Die Office-Bibliothek konnte nicht geladen werden.');
       el('im-browser').hidden = false;
