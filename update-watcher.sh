@@ -129,7 +129,7 @@ trennung_kopieren() {
   install -m 0600 "$REPO/tools/daten_trennung.py" "$TRENNUNG" 2>/dev/null || cp "$REPO/tools/daten_trennung.py" "$TRENNUNG" || true
 }
 trennung_status() {   # $1 = Ausgabe des Werkzeugs; die letzte Zeile ist JSON
-  printf '%s\n' "${1##*$'\n'}" | ablegen "$TRENNUNG_STATUS"
+  printf '%s\n' "${1##*$'\n'}" | ablegen "$TRENNUNG_STATUS" || true    # fehlt data/, bleibt es beim Protokoll
 }
 verweise_pruefen() {  # vor jedem Start; Exit 1 = nicht starten. Vor dem Umzug in Ordnung.
   local erg
@@ -142,29 +142,62 @@ verweise_pruefen() {  # vor jedem Start; Exit 1 = nicht starten. Vor dem Umzug i
 
 # Einmal je Installation, beim ersten Start dieses Dienstes nach dem Update auf die Fassung, die ihn mitbringt: data/,
 # certs/ und templates/ ziehen nach <Ordner>-daten/, im Programmordner bleiben Verweise. Die Container halten dafür an.
-# Scheitert die Vorprüfung (anderes Dateisystem, Ordner mit Inhalt am Ziel), wird nichts verschoben, das Gateway läuft
-# weiter, und die Oberfläche zeigt die Aufgabe. Ein abgebrochener Lauf wird beim nächsten Start fortgesetzt.
+# Scheitert die Vorprüfung (anderes Dateisystem, eingehängtes Laufwerk, Ordner mit Inhalt am Ziel), wird nichts
+# verschoben, das Gateway läuft weiter, und die Oberfläche zeigt die Aufgabe. Ein abgebrochener Lauf wird beim nächsten
+# Start fortgesetzt.
+#
+# TRENNUNG_LIEF steht in .git/, bevor die Container anhalten, und geht erst nach einem gesunden Start weg. Bricht der
+# Dienst nach dem Anhalten ab, sieht der nächste Lauf sonst keinen laufenden Container mehr (compose ps zeigt nur
+# laufende), und wegen restart: unless-stopped holte auch ein Neustart des Hosts das Gateway nicht zurück.
+TRENNUNG_LIEF=$REPO/.git/daten_trennung.lief
 daten_trennen() {
-  local erg lief="" n
+  local erg
   [ -f "$TRENNUNG" ] || return 0
   erg=$(python3 -I "$TRENNUNG" stand "$REPO" 2>&1) || true
-  case "${erg##*$'\n'}" in *'"zustand": "getrennt"'*) trennung_status "$erg"; return 0 ;; esac
-  # Erst prüfen, dann anhalten: Was die Vorprüfung ablehnt (Ordner mit Inhalt am Ziel, anderes Dateisystem), lässt das
-  # laufende Gateway unberührt. Es arbeitet mit den Daten, die es beim Start eingebunden hat.
+  case "${erg##*$'\n'}" in
+    *'"zustand": "getrennt"'*) trennung_status "$erg"; nach_umzug_starten; return 0 ;;
+  esac
+  # Erst prüfen, dann anhalten: Was die Vorprüfung ablehnt, lässt das laufende Gateway unberührt.
   if ! erg=$(python3 -I "$TRENNUNG" pruefen "$REPO" 2>&1); then
     echo "Daten getrennt vom Programm: ${erg%%$'\n'*}" >&2
     trennung_status "$erg"
+    nach_umzug_starten                 # hielt ein abgebrochener früherer Lauf es an, kommt es so zurück
     return 0
   fi
-  [ -z "$(container_von "$DIENST")" ] || lief=ja
-  [ -z "$lief" ] || (cd "$REPO" && "${DC[@]}" stop) >/dev/null 2>&1 || true
+  [ -z "$(container_von "$DIENST")" ] || : > "$TRENNUNG_LIEF"
+  [ ! -f "$TRENNUNG_LIEF" ] || (cd "$REPO" && "${DC[@]}" stop) >/dev/null 2>&1 || true
   erg=$(python3 -I "$TRENNUNG" umziehen "$REPO" 2>&1) || true
   echo "Daten getrennt vom Programm: ${erg%%$'\n'*}" >&2
   trennung_status "$erg"
-  # Nur starten, wenn jeder Ordner da ist (echt oder als Verweis): Sonst legte Docker ihn leer an, und das Gateway
-  # begänne von vorn.
-  for n in data certs templates; do [ -d "$REPO/$n" ] || lief=""; done
-  [ -z "$lief" ] || (cd "$REPO" && "${DC[@]}" up -d --no-build) >/dev/null 2>&1 || true
+  nach_umzug_starten
+}
+
+trennung_start_status() {   # $1 = Satz; Zustand für Abnahme und Aufgabe
+  python3 -I -c 'import json,sys; print(json.dumps({"zustand": "start_gescheitert", "text": sys.argv[1], "hinweise": []}, ensure_ascii=False))' "$1" \
+    | ablegen "$TRENNUNG_STATUS" || true
+}
+
+# Startet das Gateway wieder, wenn dieser Dienst es für den Umzug angehalten hat — und prüft, dass es gesund läuft.
+nach_umzug_starten() {
+  local aus versuch satz
+  [ -f "$TRENNUNG_LIEF" ] || return 0
+  # Nur starten, wenn die Verweise stimmen: Fehlt nach begonnenem Umzug ein Ordner samt Ziel, blockiert „verweise“,
+  # sonst legte Docker ihn leer an, und das Gateway begänne von vorn. Den Grund nennt der Zustand des Werkzeugs.
+  if ! aus=$(verweise_pruefen); then
+    echo "Das Gateway wurde nach dem Umzug der Daten nicht gestartet: ${aus%%$'\n'*}" >&2; return 0
+  fi
+  for versuch in 1 2 3; do
+    # Ohne Fassung: Es läuft dasselbe Abbild wie vor dem Anhalten, und das muss nicht die Fassung im Baum sein.
+    if aus=$( (cd "$REPO" && "${DC[@]}" up -d --no-build) 2>&1) && gesund_und_version ""; then
+      rm -f "$TRENNUNG_LIEF"
+      echo "Daten getrennt vom Programm: Gateway wieder gestartet (Versuch $versuch)." >&2
+      return 0
+    fi
+    echo "Daten getrennt vom Programm: Start nach dem Umzug, Versuch $versuch nicht gesund: ${aus##*$'\n'}" >&2
+  done
+  satz="Das Gateway startete nach dem Umzug der Daten nicht gesund (3 Versuche). Sieh auf dem Host nach: docker compose logs $DIENST"
+  echo "$satz" >&2
+  trennung_start_status "$satz"
 }
 
 do_git_update() {
@@ -216,11 +249,11 @@ gesund() {
 
 # Läuft binnen HEALTH_FRIST_S die erwartete Fassung, und ist der Container „healthy“? Dass die Befehle
 # durchliefen, sagt darüber nichts.
-gesund_und_version() {   # $1 = erwartete Fassung
+gesund_und_version() {   # $1 = erwartete Fassung, leer = nur gesund
   local ende=$(( $(date +%s) + HEALTH_FRIST_S ))
   while :; do
     write_heartbeat
-    if gesund && [ "$(laufende_version)" = "$1" ]; then return 0; fi
+    if gesund && { [ -z "$1" ] || [ "$(laufende_version)" = "$1" ]; }; then return 0; fi
     [ "$(date +%s)" -lt "$ende" ] || return 1
     sleep "$HEALTH_TAKT_S"
   done

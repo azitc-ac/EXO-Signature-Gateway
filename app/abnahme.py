@@ -523,6 +523,9 @@ def _daten_getrennt() -> dict:
         zustand, text = None, ""
     if zustand == "getrennt":
         return _punkt(name, OK, text)
+    if zustand == "start_gescheitert":
+        return _punkt(name, OFFEN, text, "Sieh auf dem Host nach, warum das Gateway nicht startet, und starte danach den "
+                                         "Update-Dienst neu: sudo systemctl restart exo-gateway-updater")
     if zustand == "blockiert":
         return _punkt(name, OFFEN, text + " Das Gateway läuft mit den Daten im Programmordner weiter.",
                       "Behebe den genannten Grund auf dem Host und starte danach den Update-Dienst neu: "

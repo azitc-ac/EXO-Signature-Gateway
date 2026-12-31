@@ -588,6 +588,13 @@ Beides lädst du einmal im Microsoft 365 Admin Center unter *Integrierte Apps* h
 | `./certs/` | `/app/certs/` | TLS-Zertifikat (`cert.pem`, `key.pem`) |
 | `./data/` | `/app/data/` | Einstellungen, S/MIME-Zertifikate, ACME-Daten |
 
+Ab 1.20.0 sind `./templates`, `./certs` und `./data` im Programmordner Verweise
+auf den Nachbarordner `<Programmordner>-daten/`, in den der Update-Dienst sie
+einmalig verschiebt. Ein Update oder ein Wechsel auf eine ältere Fassung tauscht
+damit nur das Programm. Die Sicherung unter *Update & Backup* ist davon nicht
+betroffen. Sicherst du den Host selbst, nimm `<Programmordner>-daten/` dazu:
+`tar` und die meisten Sicherungswerkzeuge folgen Verweisen nicht.
+
 ---
 
 ## Datenspeicherung & Aufbewahrung
@@ -644,4 +651,5 @@ Ein Container, mehrere Bausteine (Code unter `app/`, Web-Routen unter
   Postfach-Gesundheit).
 
 Alle veränderlichen Zustände liegen unter `data/` (Einstellungen, Zertifikate,
-ACME-Daten, Audit-Log) und `templates/` (Signaturvorlagen).
+ACME-Daten, Audit-Log) und `templates/` (Signaturvorlagen), ab 1.20.0 im
+Nachbarordner `<Programmordner>-daten/` (siehe *Volumes*).

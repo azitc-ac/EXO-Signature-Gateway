@@ -222,3 +222,77 @@ def test_startzeile_bei_nicht_beschreibbarem_datenordner(tmp_path):
         ordner.chmod(0o700)
     assert "nicht beschreibbar" in satz and "Verweis data" in satz
     assert "fehlt" in main.datenordner_pruefen(str(tmp_path / "gibt-es-nicht"))
+
+
+def test_abgelehnter_umzug_sperrt_keine_updates(anlage):
+    """Fremdinhalt am Ziel: Der Umzug wird abgelehnt und hat nie begonnen. Dann darf „verweise“ nach dem Auschecken
+    nicht blockieren, sonst käme kein Update mehr an."""
+    daten = dt.daten_von(anlage.resolve())
+    (daten / "data").mkdir(parents=True)
+    (daten / "data" / "anderes.json").write_text("{}")
+    assert dt.umziehen(anlage)["zustand"] == "blockiert"
+    git(anlage, "reset", "-q", "--hard", "A")
+    erg = dt.verweise(anlage)
+    assert erg["zustand"] == "offen", erg
+    assert (anlage / "data" / "settings.json").exists() and (daten / "data" / "anderes.json").exists()
+
+
+def test_eingehaengtes_laufwerk_wird_nicht_verschoben(anlage, monkeypatch):
+    """certs ist ein eigenes Laufwerk (laut mountinfo, auch bind auf demselben Dateisystem): nichts verschieben, auch
+    data nicht. Ein rename scheiterte dort mit EBUSY, und data wäre dann schon umgezogen."""
+    certs = os.path.realpath(anlage / "certs")
+    monkeypatch.setattr(dt, "_einhaengepunkte", lambda: ["/", certs])
+    vorher = bestand(anlage)
+    erg = dt.umziehen(anlage, nur_pruefen=True)
+    assert erg["zustand"] == "blockiert" and "eingehängtes Laufwerk" in erg["text"], erg
+    assert dt.umziehen(anlage)["zustand"] == "blockiert"
+    assert not any((anlage / n).is_symlink() for n in dt.ORDNER) and bestand(anlage) == vorher
+
+
+def test_laufwerk_tiefer_in_data_wird_erkannt(anlage, monkeypatch):
+    tief = os.path.realpath(anlage / "data" / "mta")
+    monkeypatch.setattr(dt, "_einhaengepunkte", lambda: ["/", tief])
+    assert dt.umziehen(anlage)["zustand"] == "blockiert"
+    assert not (anlage / "data").is_symlink()
+
+
+def test_rename_scheitert_mitten_im_umzug_updates_laufen(anlage, monkeypatch):
+    """Scheitert das Verschieben des zweiten Ordners trotzdem (EBUSY), liegt certs noch im Programmordner und nur dort.
+    Dann gilt der Ordner, und „verweise“ blockiert kein Update."""
+    echt = os.rename
+
+    def rename(a, b):
+        if str(a).endswith("/certs"):
+            raise OSError(16, "Device or resource busy")
+        echt(a, b)
+    monkeypatch.setattr(dt.os, "rename", rename)
+    with pytest.raises(OSError):
+        dt.umziehen(anlage)
+    monkeypatch.setattr(dt.os, "rename", echt)
+    assert (anlage / "data").is_symlink() and not (anlage / "certs").is_symlink()
+    assert dt.verweise(anlage)["zustand"] != "blockiert"
+    assert dt.umziehen(anlage)["zustand"] == "getrennt"
+    assert (anlage / "certs" / "key.pem").read_text() == "KEY"
+
+
+def test_sparse_abbruch_vor_read_tree_wird_nachgeholt(anlage):
+    """Brach ein Lauf zwischen git config und read-tree ab, steht templates/.gitkeep ohne skip-worktree im Index."""
+    datei = anlage / ".git" / "info" / "sparse-checkout"
+    datei.parent.mkdir(parents=True, exist_ok=True)
+    datei.write_text(dt.SPARSE_INHALT)
+    git(anlage, "config", "core.sparseCheckout", "true")
+    assert git(anlage, "ls-files", "-v", "templates/.gitkeep").stdout.startswith("H ")
+    assert dt.umziehen(anlage)["zustand"] == "getrennt"
+    assert git(anlage, "ls-files", "-v", "templates/.gitkeep").stdout.startswith("S "), "read-tree nicht nachgeholt"
+    git(anlage, "reset", "-q", "--hard", "A")
+    assert (anlage / "templates").is_symlink()
+
+
+@pytest.mark.parametrize("name", list(dt.ORDNER))
+def test_datei_statt_ordner_wird_nicht_ersetzt(anlage, name):
+    import shutil
+    shutil.rmtree(anlage / name)
+    (anlage / name).write_text("wichtig")
+    erg = dt.umziehen(anlage)
+    assert erg["zustand"] == "blockiert", erg
+    assert (anlage / name).read_text() == "wichtig"

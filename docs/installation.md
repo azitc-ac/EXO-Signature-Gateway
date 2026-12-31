@@ -426,6 +426,16 @@ bash stand-auschecken.sh release && docker compose up -d --build
 Die Bind-Mounts `data/`, `certs/`, `templates/` bleiben erhalten → Konfiguration
 und Zertifikat überstehen das Update. (Alternativ per Web-UI: *Einstellungen → Betrieb*.)
 
+**Daten neben dem Programmordner (ab 1.20.0):** Der Update-Dienst verschiebt
+`data/`, `certs/` und `templates/` einmalig in den Nachbarordner
+`<Programmordner>-daten/` (bei `/opt/exo-gateway` also `/opt/exo-gateway-daten/`).
+Im Programmordner bleiben Verweise mit den alten Namen; `docker-compose.yml` und
+die Befehle oben bleiben gleich. Liegt einer der Ordner auf einem eigenen Laufwerk
+oder der Nachbarordner auf einem anderen Dateisystem, verschiebt der Dienst nichts,
+und die Aufgabe „Programm und Daten auf dem Host trennen“ nennt den Grund.
+Sicherst du den Host selbst (`tar`, Sicherung von Ordnern einer VM), nimm
+`<Programmordner>-daten/` dazu: Solche Werkzeuge folgen Verweisen meist nicht.
+
 In der Weboberfläche wählst du unter *Einstellungen → Betrieb* den Kanal:
 
 | Kanal | Stand | Für |

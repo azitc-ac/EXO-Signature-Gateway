@@ -94,7 +94,7 @@ AUFGABEN: tuple[Aufgabe, ...] = (
     Aufgabe("update-dienst", "Update-Dienst auf dem Host einrichten",
             abnahme._update_dienst, "/settings/betrieb#update", seit="1.14.5"),
     Aufgabe("daten-getrennt", "Programm und Daten auf dem Host trennen",
-            abnahme._daten_getrennt, "/settings/betrieb#update", seit="1.20.0-beta.30"),
+            abnahme._daten_getrennt, "/settings/betrieb#update", seit="1.20.0-beta.31"),
     Aufgabe("tls-zertifikat", "TLS-Zertifikat beziehen oder erneuern",
             abnahme._tls, "/setup#step-le", dringend=True),
     Aufgabe("listener-zertifikate", "Ablaufendes Zertifikat des SMTP-Listeners erneuern",

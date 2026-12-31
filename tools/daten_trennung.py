@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -29,6 +30,51 @@ SPARSE_KENNUNG = "# EXO Signature Gateway: templates/.gitkeep nicht auschecken (
 SPARSE_INHALT = f"{SPARSE_KENNUNG}\n/*\n!/templates/.gitkeep\n"
 # Was in einem echten Ordner im git-Ordner stehen darf, ohne dass er als „mit Inhalt“ gilt
 PLATZHALTER = {".gitkeep"}
+# Gesetzt vor dem ersten Eingriff (sparse, Verschieben). Erst danach prüft „verweise“ streng: Die bloße Existenz von
+# <Ordner>-daten sagt nichts (ein abgelehnter Umzug lässt sie mit Fremdinhalt stehen, und dann muss jedes Update laufen).
+BEGONNEN = "daten_trennung.begonnen"
+
+
+def _begonnen(repo: Path) -> bool:
+    return (repo / ".git" / BEGONNEN).exists() or any(
+        (repo / n).is_symlink() and os.readlink(repo / n) == _verweis_ziel(repo, n) for n in ORDNER)
+
+
+def _einhaengepunkte() -> list[str]:
+    """Einhängepunkte laut /proc/self/mountinfo (Feld 5, Leerzeichen als \\040). Fängt auch bind-Mounts auf demselben
+    Dateisystem, die st_dev nicht zeigt. Ohne /proc (macOS) leer, dann bleibt der Vergleich von st_dev."""
+    try:
+        zeilen = Path("/proc/self/mountinfo").read_text(encoding="utf-8", errors="replace").splitlines()
+    except OSError:
+        return []
+    punkte = []
+    for z in zeilen:
+        f = z.split(" ")
+        if len(f) > 4:
+            punkte.append(re.sub(r"\\([0-7]{3})", lambda m: chr(int(m.group(1), 8)), f[4]))
+    return punkte
+
+
+def _eingehaengt_in(p: Path) -> str:
+    """Ist p selbst oder etwas darunter ein Einhängepunkt? → der Punkt, sonst ''. Ein rename scheiterte dort mit EBUSY,
+    oder es verschöbe nur den leeren Ordner unter dem Laufwerk."""
+    try:
+        echt = os.path.realpath(p)
+    except OSError:
+        return ""
+    for m in _einhaengepunkte():
+        if m == echt or m.startswith(echt.rstrip("/") + "/"):
+            return m
+    try:
+        geraet = _geraet(p)
+        for wurzel, ordner, _ in os.walk(p):
+            for o in ordner:
+                q = Path(wurzel) / o
+                if not q.is_symlink() and _geraet(q) != geraet:
+                    return str(q)
+    except OSError:
+        pass
+    return ""
 
 
 def daten_von(repo: Path) -> Path:
@@ -73,6 +119,11 @@ def sparse_setzen(repo: Path) -> str:
     an = _git(repo, "config", "--get", "core.sparseCheckout").stdout.strip().lower() == "true"
     if an:
         if datei.is_file() and datei.read_text(encoding="utf-8").startswith(SPARSE_KENNUNG):
+            # Unseres. read-tree trotzdem: Brach ein Lauf zwischen git config und read-tree ab, stünde templates/.gitkeep
+            # sonst weiter ohne skip-worktree im Index, und reset --hard ersetzte den Verweis.
+            r = _git(repo, "read-tree", "-mu", "HEAD")
+            if r.returncode:
+                raise RuntimeError(f"git read-tree -mu HEAD: {r.stderr.strip()}")
             return ""
         return ("In diesem Programmordner ist schon ein eigenes sparse-checkout eingerichtet. Es bleibt unverändert; "
                 "templates/.gitkeep kann deshalb nach einem Wechsel auf eine ältere Fassung wieder auftauchen. Die Prüfung "
@@ -138,6 +189,14 @@ def umziehen(repo: Path, *, nur_pruefen: bool = False, _nach_verschieben=None) -
                               hinweise)
         if z.is_symlink() or (z.exists() and not z.is_dir()):
             return _blockiert(repo, f"{z} ist kein Ordner. Es wurde nichts verschoben.", hinweise)
+        if not p.is_symlink() and p.exists() and not p.is_dir():
+            return _blockiert(repo, f"{p} ist eine Datei, kein Ordner. Es wurde nichts verschoben.", hinweise)
+        for q in (p, z):
+            if q.is_dir() and not q.is_symlink():
+                m = _eingehaengt_in(q) or ("" if _geraet(q) == geraet else str(q))
+                if m:
+                    return _blockiert(repo, f"{m} ist ein eingehängtes Laufwerk. Das verschiebt der Update-Dienst nicht; "
+                                            "es wurde nichts verschoben, das Gateway läuft unverändert weiter.", hinweise)
         if p.is_dir() and not p.is_symlink() and z.is_dir() and not _nur_platzhalter(p):
             leer_z = not any(z.iterdir())
             if not leer_z:
@@ -145,6 +204,7 @@ def umziehen(repo: Path, *, nur_pruefen: bool = False, _nach_verschieben=None) -
                                         "wurde nichts verschoben.", hinweise)
     if nur_pruefen:
         return {**stand(repo), "hinweise": hinweise}
+    (repo / ".git" / BEGONNEN).write_text("", encoding="utf-8")
     # Erst sparse, dann verschieben (siehe Kopf)
     h = sparse_setzen(repo)
     if h:
@@ -188,17 +248,21 @@ def umziehen(repo: Path, *, nur_pruefen: bool = False, _nach_verschieben=None) -
 
 
 def verweise(repo: Path) -> dict:
-    """Nach jedem Auschecken. Vor dem Umzug (kein <Ordner>-daten) unverändert in Ordnung. Danach: fehlender Verweis →
+    """Nach jedem Auschecken. Vor dem Umzug (Merker BEGONNEN fehlt) unverändert in Ordnung. Danach: fehlender Verweis →
     anlegen; echter Ordner nur mit .gitkeep (git hat den Verweis ersetzt) → entfernen, Verweis; echter Ordner mit
     anderem Inhalt → blockiert, nichts anfassen."""
     repo = repo.resolve()
     daten = daten_von(repo)
-    if not daten.is_dir():
+    if not _begonnen(repo):
         return {**stand(repo), "hinweise": []}
     hinweise: list[str] = []
     for n in ORDNER:
         p, z = repo / n, daten / n
         if _verweis_ok(repo, n):
+            continue
+        if p.is_dir() and not p.is_symlink() and not (z.exists() or z.is_symlink()):
+            # Noch nicht umgezogen (Umzug unterbrochen oder hier abgelehnt): Die Daten liegen nur hier, also gilt dieser
+            # Ordner. Das Gateway startet damit; der nächste Start des Update-Dienstes setzt den Umzug fort.
             continue
         if not z.is_dir():
             return _blockiert(repo, f"{z} fehlt. Ohne diesen Ordner startet das Gateway nicht.", hinweise)
