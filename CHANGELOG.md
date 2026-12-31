@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.20.0-beta.26 — 2026-12-31 — Automatische Sicherung: Rücksicherung proben ohne Unix-Dateirechte
+
+- **Automatische Sicherung, OneDrive und Dropbox:** „Rücksicherung proben“ holt die Sicherung jetzt auch auf Systemen ohne Unix-Dateirechte vom Ziel. Dort scheiterte das bisher mit einem internen Fehler.
+
+**Zu tun:** Nichts.
+
 ## v1.20.0-beta.25 — 2026-12-31 — Notfall-Anmeldung: Postfach aus Entra, auch mit einer Organisation
 
 - **Notfall-Anmeldung, Postfach:** Weicht die Microsoft-Adresse vom Konto im lokalen Active Directory ab (etwa UPN im Active Directory mit lokaler Domäne, kein Feld `mail`, Postfach unter der Microsoft-Adresse), gelang die Anmeldung, danach hieß es aber „zu diesem Konto gibt es kein Postfach in Exchange Online“. Jetzt öffnet das Gateway das Postfach, das Entra zu genau dem angemeldeten Konto kennt, mit Adresse, `DOMÄNE\name` und UPN. Das Feld `mail` im Active Directory zählt dann nicht mehr. Wer dort schreiben darf, kann sich damit kein fremdes Postfach geben. Kennt Entra das Konto nicht, gilt wie bisher `mail` aus dem Active Directory.
