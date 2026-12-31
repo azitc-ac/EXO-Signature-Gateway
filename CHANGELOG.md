@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.20.0-beta.32 — 2026-12-31 — Änderungen des Gateways in Exchange im Protokoll
+
+- **Protokoll:** Ergänzt die Postfach-Prüfung von selbst ein fehlendes Mitglied der Verteilerliste oder den fehlenden Vollzugriff für IMAP, steht das jetzt als INFO-Zeile mit Postfach und Änderung im Protokoll. Bisher stand es nur im Prüfergebnis. Ebenso nennt die Zugriffsbeschränkung der App jedes Postfach, das sie in ihre Gruppe aufnimmt oder daraus entfernt, auch wenn Exchange die Liste in einem Sammelaufruf setzt
+
+**Zu tun:** nichts.
+
 ## v1.20.0-beta.31 — 2026-12-31 — Daten getrennt vom Programm
 
 - **Neu: Die Daten liegen neben dem Programmordner, nicht mehr darin.** Beim ersten Start nach diesem Update zieht der Update-Dienst des Hosts `data/`, `certs/` und `templates/` in den Nachbarordner `<Programmordner>-daten/` um, zum Beispiel von `/opt/exo-gateway/data` nach `/opt/exo-gateway-daten/data`. Im Programmordner bleiben Verweise mit den alten Namen, deshalb ändern sich `docker-compose.yml` und die Sicherung unter *Update & Backup* nicht, und auch eine ältere Fassung findet die Daten nach einem Wechsel zurück. Die Container halten dafür kurz an. Verschoben wird nur innerhalb desselben Dateisystems, kopiert wird nichts. Bricht der Umzug ab, setzt ihn der nächste Start fort

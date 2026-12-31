@@ -10,6 +10,7 @@ import texte
 import asyncio
 import base64
 import logging
+import re
 import subprocess
 import tempfile
 from pathlib import Path
@@ -1601,6 +1602,17 @@ def _dienstprinzipal_id(app_id: str) -> str:
 
 
 @tenant_schreiben
+def gruppen_aenderungen(ausgabe: str) -> list[tuple[str, str]]:
+    """[(hinzu|weg, Adresse)] aus der Ausgabe von Sync-DgMitglieder (dg_mitglieder.ps1): „[OK] Added: …“ und
+    „[OK] Removed: …“, im Einzelweg wie im Sammelaufruf."""
+    aus = []
+    for zeile in (ausgabe or "").splitlines():
+        m = re.search(r"\[OK\] (Added|Removed): (\S+)", zeile)
+        if m:
+            aus.append(("hinzu" if m.group(1) == "Added" else "weg", m.group(2)))
+    return aus
+
+
 def _app_bereich_lauf(app_id: str, tenant_domain: str, members: list[str], entfernen: bool = False) -> dict:
     """Skript ausführen und den gemeldeten Zustand merken (app_bereich.merken)."""
     import app_bereich
@@ -1633,6 +1645,9 @@ def _app_bereich_lauf(app_id: str, tenant_domain: str, members: list[str], entfe
         app_bereich.merken(ok, output, members)
         (log.info if ok else log.error)(
             "App-Access-Policy-Sync rc=%d (%d Postfächer im Scope)", proc.returncode, len(members))
+        for art, adresse in gruppen_aenderungen(output):
+            log.info("Zugriffsbeschränkung der App: %s %s Gruppe %s", adresse,
+                     "aufgenommen in" if art == "hinzu" else "entfernt aus", app_bereich.gruppe())
         return {"ok": ok, "output": output}
     except Exception as exc:
         log.error("App-Access-Policy-Sync Fehler: %s", exc)

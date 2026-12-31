@@ -33,7 +33,9 @@ _AUDIT_MAX = 200
 # ── Audit log ─────────────────────────────────────────────────────────────────
 
 def _append_audit(action: str, mailbox: str, detail: str) -> None:
-    """Append one entry to GATEWAY_AUDIT_LOG (rolling 200)."""
+    """Append one entry to GATEWAY_AUDIT_LOG (rolling 200). Gerufen nur, wenn die Prüfung in Exchange selbst etwas
+    geändert hat; das steht deshalb auch als INFO im Protokoll, nicht nur im Prüfergebnis."""
+    log.info("Postfach-Prüfung hat in Exchange geändert: %s — %s", mailbox, detail)
     entry = {
         "ts": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "action": action,

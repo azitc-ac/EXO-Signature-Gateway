@@ -95,6 +95,9 @@ function Sync-DgMitglieder {
             Update-DistributionGroupMember -Identity $Identity -Members @($sollMenge) @umgehen -Confirm:$false -ErrorAction Stop
             $sammel = 'ja'
             Write-Host "[OK] Sammelaufruf: $($sollMenge.Count) Mitglieder gesetzt (+$($hinzu.Count) / -$($weg.Count))" -ForegroundColor Green
+            # Je Adresse wie im Einzelweg, damit der Aufrufer jede Aenderung nennen kann
+            foreach ($m in $hinzu) { Write-Host "[OK] Added: $m" -ForegroundColor Green }
+            foreach ($m in $weg) { Write-Host "[OK] Removed: $m" -ForegroundColor Green }
             $hinzu = @(); $weg = @()
         } catch {
             $sammel = 'gescheitert'
