@@ -253,7 +253,7 @@ AUFGABEN: tuple[Aufgabe, ...] = (
             abnahme._eingang_connector_altlast, "/setup#exo-eingang-connector",
             seit="1.17.198", laeuft=_eingang_connector_laeuft),
     # Zurück auf SMTP, und der Connector fehlt: Die Post käme nicht mehr zu Exchange zurück.
-    Aufgabe("eingang-connector-fehlt", "Eingangs-Connector in Exchange anlegen",
+    Aufgabe("eingang-connector-fehlt", "Eingangs-Connector in Exchange in Ordnung bringen",
             abnahme._eingang_connector_fehlt, "/setup#step-7", dringend=True, laeuft=_eingang_connector_laeuft),
 )
 

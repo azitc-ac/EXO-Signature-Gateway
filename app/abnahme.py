@@ -1202,8 +1202,14 @@ def _eingang_connector_fehlt() -> dict:
     g = ec.gemerkt()
     if not g:
         return _punkt(name, OK, "Bei der Einrichtung angelegt.")
+    zu_tun = "Einrichtung → EXO Outbound Connector + Transport Rule → „Connector neu einrichten“."
     if g.get("zustand") != ec.KEINER:
-        return _punkt(name, OK, f"„{g.get('name')}“ ist da.")
+        if g.get("aus"):
+            return _punkt(name, OFFEN, f"„{g.get('name')}“ ist in Exchange ausgeschaltet. Exchange erkennt das Gateway dann nicht.", zu_tun)
+        if (falsch := ec.zertifikat_fehlt()):
+            return _punkt(name, OFFEN, f"„{g.get('name')}“ erwartet ein Zertifikat für {falsch[0]}, das Gateway verwendet eines für "
+                          f"{', '.join(falsch[1][:3])}. Exchange erkennt das Gateway dann nicht und kann seine Mails abweisen.", zu_tun)
+        return _punkt(name, OK, f"„{g.get('name')}“ ist da" + (" und passt zum Zertifikat." if g.get("zertifikat") else "."))
     return _punkt(name, OFFEN,
                   f"In Exchange gibt es keinen Connector „{g.get('name')}“. Ohne ihn lehnt Exchange Post ab, die das "
                   "Gateway zurückgibt. Hast du den Gateway-Namen geändert, heißt er noch wie früher.",

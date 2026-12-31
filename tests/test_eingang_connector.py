@@ -241,3 +241,24 @@ def test_skript_entfernt_nur_den_eigenen(skript):
     assert d["ok"] and [c["Name"] for c in rest] == ["Relay - Inbound"]
     d, rest = skript([{**EIGEN, "Comment": "von Hand"}, anderer], (), "-Aktion", "entfernen")
     assert d["ok"] is False and len(rest) == 2
+
+
+# ── Modus SMTP: passt der Connector zum Zertifikat? ──────────────────────────
+
+@pytest.mark.parametrize("antwort, namen, offen", [
+    ({"zertifikat": "gw.firma.example"}, {"gw.firma.example"}, ""), ({"zertifikat": "GW.firma.example"}, {"*.firma.example"}, ""),
+    ({"zertifikat": "*.firma.example"}, {"gw.firma.example"}, ""),
+    ({"zertifikat": "alt.firma.example"}, {"gw.firma.example"}, "erwartet ein Zertifikat für alt.firma.example"),
+    ({"zertifikat": "gw.firma.example", "aus": True}, {"gw.firma.example"}, "ausgeschaltet"),
+    ({"zertifikat": ""}, {"gw.firma.example"}, ""),                              # Exchange nennt keinen Namen: nichts behaupten
+    ({"zertifikat": "alt.firma.example"}, set(), "")])                           # Zertifikat nicht lesbar: ebenso
+def test_smtp_connector_passt_zum_zertifikat(lage, monkeypatch, antwort, namen, offen):
+    import smtp_cert
+    settings_store.update({"REINJECT_MODE": "smtp"})
+    aufrufe = lage({**DA, **antwort})
+    monkeypatch.setattr(smtp_cert, "zert_namen", lambda pfad: namen)
+    ec.nachsehen(taeglich=True)
+    assert len(aufrufe) == 1 and aufrufe[0][1]["-Ip"] == "", "täglich, ohne Nachrichtenverfolgung"
+    p = abnahme._eingang_connector_fehlt()
+    assert (p["zustand"] == abnahme.OFFEN) is bool(offen) and offen in p["befund"], p
+    assert not offen or "neu einrichten" in p["zu_tun"]

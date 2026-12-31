@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.20.0-beta.9 — 2026-12-31 — Modus SMTP: Passt der Eingangs-Connector zum Zertifikat?
+
+- **Neue Prüfung im Modus SMTP:** Exchange erkennt das Gateway am TLS-Zertifikat. Passt der Name im Eingangs-Connector nicht mehr dazu, etwa nach einem neuen Hostnamen, oder ist der Connector ausgeschaltet, kann Exchange Mails abweisen. Das Gateway sieht jetzt täglich nach und zeigt dann eine Aufgabe.
+
+**Zu tun:** Nichts.
+
 ## v1.20.0-beta.8 — 2026-12-30 — Automatische Sicherung: Grund einer abgelehnten Anmeldung im Protokoll
 
 - **Verbinden abgelehnt:** Lehnt OneDrive oder Dropbox die Anmeldung ab, steht der Grund jetzt im technischen Protokoll.

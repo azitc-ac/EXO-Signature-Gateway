@@ -115,12 +115,26 @@ def pruefen() -> dict:
         return {"zustand": UNBEKANNT, "grund": fehler, "name": name()}
     zustand, grund = _bewerten(d, ip)
     befund = {"zustand": zustand, "grund": grund, "name": name(), "ip": ip, "treffer": int(d.get("treffer") or 0),
-              "letzter": str(d.get("letzter") or ""), "geprueft": _jetzt(), "fassung": config.VERSION}
+              "letzter": str(d.get("letzter") or ""), "geprueft": _jetzt(), "fassung": config.VERSION,
+              "zertifikat": str(d.get("zertifikat") or ""), "aus": bool(d.get("aus"))}
     if zustand == KEINER and gemerkt().get("entfernt"):
         befund["entfernt"] = gemerkt()["entfernt"]
     settings_store.force_update({KEY: befund})
     _aufgaben_neu()
     return befund
+
+
+def zertifikat_fehlt() -> tuple[str, list[str]] | None:
+    """(Name, den der Connector erwartet; Namen im Zertifikat des Gateways), wenn keiner davon passt. Der Name kommt aus dem
+    gemerkten Befund, das Zertifikat wird jedes Mal gelesen: So fällt auch ein gerade getauschtes auf."""
+    import config
+    import smtp_cert
+    from notbetrieb_bereitschaft import _name_passt
+    soll = gemerkt().get("zertifikat") or ""
+    namen = sorted(smtp_cert.zert_namen(config.SMTP_TLS_CERT))
+    if not soll or not namen or _name_passt(namen, soll):
+        return None
+    return soll, namen
 
 
 def _aufgaben_neu() -> None:
@@ -186,13 +200,15 @@ def nach_moduswechsel(vorher: str) -> None:
 
 def nachsehen(taeglich: bool = False) -> None:
     """Start (einmal je Fassung) und Tageslauf (solange ein Connector da ist, dessen Lage sich noch ändern kann).
-    Nur in den Graph-Modi. Wirft nie."""
+    Im Modus SMTP täglich: Ein neues Zertifikat oder eine Änderung im Admin Center fällt sonst erst auf, wenn Exchange die
+    Post des Gateways nicht mehr zuordnet. Wirft nie."""
     import config
     global _laeuft
     g = gemerkt()
-    if settings_store.reinject_mode() not in GRAPH_MODI or not settings_store.get("EXO_CONNECTOR_CREATED"):
+    modus = settings_store.reinject_mode()
+    if modus not in ("smtp", *GRAPH_MODI) or not settings_store.get("EXO_CONNECTOR_CREATED"):
         return
-    faellig = g.get("zustand") in (BENUTZT, UNKLAR) if taeglich else g.get("fassung") != config.VERSION
+    faellig = (modus == "smtp" or g.get("zustand") in (BENUTZT, UNKLAR)) if taeglich else g.get("fassung") != config.VERSION
     if not (faellig or not g):
         return
     try:

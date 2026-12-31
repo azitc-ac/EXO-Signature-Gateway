@@ -44,7 +44,8 @@ try {
         return
     }
 
-    $aus = @{ ok = $true; found = $true; vermerk = $vermerk; treffer = 0; letzter = ''; gelesen = 0; gesamt = 0; ohne_details = 0 }
+    $aus = @{ ok = $true; found = $true; vermerk = $vermerk; treffer = 0; letzter = ''; gelesen = 0; gesamt = 0; ohne_details = 0
+        zertifikat = "$($c.TlsSenderCertificateName)"; aus = ($c.Enabled -eq $false) }
     if ($vermerk -and $Ip) {
         $bis = (Get-Date).ToUniversalTime()
         $mails = @(Get-MessageTraceV2 -StartDate $bis.AddDays(-$Tage) -EndDate $bis -FromIP $Ip -ResultSize 5000 -ErrorAction Stop |
