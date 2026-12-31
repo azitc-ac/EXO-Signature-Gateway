@@ -56,7 +56,7 @@ async function firmaSpeichern() {
   wacheFertig('firma-btn', ok);
   // Welche Domänen keiner Firma gehören, hängt an allen Firmen: die Zeile darüber gleich nachführen, nicht erst beim Neuladen.
   if (!ok || !document.getElementById('firmen-stand')) return;
-  const d = await getJSON('/api/firmen/stand');
+  const d = await knopfAktion('firma-btn', '', () => getJSON('/api/firmen/stand'), {gesperrtLassen: true});
   if (d.ok) statusZeigen('firmen-stand', d.zustand, d.text);
 }
 </script>
