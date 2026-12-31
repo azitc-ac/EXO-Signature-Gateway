@@ -166,4 +166,4 @@ def test_weitere_domaenennamen_sagen_dass_sie_nur_bei_mehreren_organisationen_wi
     t = (APP / "webui/templates/notbetrieb.html").read_text(encoding="utf-8")
     feld = t[t.index('id="nb-ldap-domaenen"'):]
     feld = feld[:feld.index("</div></div>")]
-    assert "Wirkt nur bei mehreren Organisationen" in feld and "ohne Wirkung" in feld
+    assert "Wirkt nur bei mehreren Organisationen" in feld

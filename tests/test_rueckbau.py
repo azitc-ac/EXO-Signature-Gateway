@@ -43,7 +43,9 @@ def test_gruppen_und_connectoren_gleich_wie_einrichtung(einstellungen):
         assert name in {_ps(v) for v in re.findall(r'"(\$(?:gw|grpScope)[^"]*)"', SKRIPT)}, name
     # Dieselben Bildungen in der Einrichtung (keine eigene Erfindung im Skript)
     quelle = (Path(__file__).resolve().parents[1] / "app" / "setup_wizard.py").read_text(encoding="utf-8")
-    assert 'f"{gateway_name} - App Scope"' in quelle
+    import app_bereich
+    assert app_bereich.gruppe() == f"{GW} - App Scope"
+    assert '"-GroupName", app_bereich.gruppe()' in quelle
     assert 'f"{gateway_name} - Outbound"' in quelle
     assert '"$GroupName - RBAC Scope"' in (Path(__file__).resolve().parents[1] / "app" / "scripts"
                                          / "setup_app_access_policy.ps1").read_text(encoding="utf-8")

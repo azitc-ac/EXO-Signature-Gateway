@@ -5,7 +5,7 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
-## v1.20.0-beta.28 — 2026-12-31 — Rolle „Nur EXO-Ausfallschutz“, Firmen und kleinere Anzeigen
+## v1.20.0-beta.29 — 2026-12-31 — Rolle „Nur EXO-Ausfallschutz“, Firmen und kleinere Anzeigen
 
 - **Rolle „Nur EXO-Ausfallschutz“, Assistent:** Die Schritte Connector und Transportregeln, S/MIME-Regeln, IMAP, Bausteine, Outlook-Add-in und Key Vault erscheinen in dieser Rolle nicht mehr. Das Gateway bearbeitet dort keine Post und ändert nichts im Tenant, die Schritte hätten nur mit einer Ablehnung geendet. Die Nummern laufen ohne sie durch.
 - **Rolle „Nur EXO-Ausfallschutz“, Umfang „Nur die im Gateway aktivierten“:** Es zählt der Haken „Aktiviert“ unter *Postfächer*. Bisher zählten nur Postfächer mit Signatur oder S/MIME. In dieser Rolle hat keines eine, und der Abgleich lief mit null Postfächern.

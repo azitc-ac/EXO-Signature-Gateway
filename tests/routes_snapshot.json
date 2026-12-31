@@ -854,6 +854,13 @@
     "name": "api_ews_organisation_zuordnen"
   },
   {
+    "pfad": "/api/firmen/stand",
+    "methoden": [
+      "GET"
+    ],
+    "name": "api_firmen_stand"
+  },
+  {
     "pfad": "/api/gruppen/dynamisch",
     "methoden": [
       "GET"
