@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.20.0-beta.24 — 2026-12-31 — Automatische Sicherung: ohne Anmeldung nur die Anmeldung
+
+- **Automatische Sicherung:** Ohne Anmeldung antwortet jede Schnittstelle der automatischen Sicherung mit der Anmeldung, auch für ein Ziel, das diese Fassung nicht anbietet. Bisher verriet die Antwort ohne Anmeldung, dass es das Ziel nicht gibt.
+
+**Zu tun:** Nichts.
+
 ## v1.20.0-beta.23 — 2026-12-31 — Automatische Sicherung in einen Ordner: Festschreiben mit Schreibzugriff
 
 - **Automatische Sicherung, Ziel Ordner:** Bevor die Sicherungsdatei ihren endgültigen Namen bekommt, schreibt das Gateway sie fest auf die Platte. Dafür öffnet es die Datei jetzt mit Schreibzugriff, wie es manche Dateisysteme verlangen.
