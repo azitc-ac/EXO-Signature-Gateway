@@ -237,6 +237,7 @@ def _beiseite() -> dict:
                 q.replace(ziel / q.name)
         _probe.clear()
         notbetrieb.abgleich_zuruecksetzen()
+        _geaendert()
     log.warning("notbetrieb: unlesbare Kopie zur Seite gelegt nach %s (%d Mails)", ziel, mails)
     return {"ordner": str(ziel), "mails": mails}
 
@@ -246,6 +247,7 @@ def vergessen() -> None:
     global _dek
     with _lock:
         _dek = None
+    _geaendert()
 
 
 def _umschlaege() -> dict:
@@ -279,9 +281,17 @@ def neue_passphrase() -> str:
 
 # ── Einrichten / Entsperren ──────────────────────────────────────────────────
 
+def _geaendert() -> None:
+    """Nach jedem Wechsel von Schlüssel, Schlüsseldatei oder Kopie: Sammelpunkt und Banner lesen zehn Sekunden lang
+    einen Zwischenstand (aufgaben._TTL_S). Ohne das zeigte die Seite direkt nach dem Entsperren noch „gesperrt“."""
+    import aufgaben
+    aufgaben.vergessen()
+
+
 def _umschlaege_schreiben(daten: dict) -> None:
     secure_io.ensure_dir(_wurzel())
     secure_io.write_secret_json(_pfad(), daten)
+    _geaendert()
 
 
 def _neuer_datenschluessel() -> bytes:
@@ -307,6 +317,7 @@ def einrichten() -> dict:
         daten = {"version": 1, "passphrase": _mit_passphrase_umhuellen(dek, passphrase)}
         _umschlaege_schreiben(daten)
         _dek = dek
+        _geaendert()
         migrieren()
     return {"passphrase": passphrase, **({"beiseite": beiseite} if beiseite else {})}
 
@@ -320,6 +331,7 @@ def entsperren(passphrase: str) -> bool:
             _dek = _passphrase_oeffnen(_umschlaege()["passphrase"], passphrase)
         except Exception:                                         # noqa: BLE001 — falsche Passphrase
             return False
+        _geaendert()
         migrieren()
         return True
 
@@ -531,6 +543,7 @@ def verwerfen(passphrase_verloren: bool = False) -> dict:
             import time
             _pfad().replace(_pfad().with_name(f"schluessel.json.alt-{int(time.time())}"))
         stand = klartext_pruefen()
+        _geaendert()
     log.warning("notbetrieb: Kopie verworfen (%d Mails, Datenbank %s%s)", n_mails, "ja" if hatte_db else "nein",
                 ", Passphrase verloren, Schlüsseldatei zur Seite gelegt" if passphrase_verloren else "")
     return {"mails": n_mails, "datenbank": hatte_db, "stand": stand}

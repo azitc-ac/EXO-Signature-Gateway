@@ -312,3 +312,33 @@ def test_verwaist_protokoll_verlangt_keine_passphrase(schatten):  # noqa: F811
     with pytest.raises(nbs.Gesperrt) as e:
         nbs.datenbank_schluessel()
     assert "Passphrase" not in str(e.value) and "zur Seite legen" in str(e.value)
+
+
+def _zwischenstand():
+    import aufgaben
+    aufgaben._zwischen = (__import__("time").monotonic(), [{"kennung": "alt"}])
+    return aufgaben
+
+
+@pytest.mark.parametrize("schritt", ["einrichten", "entsperren", "neue_passphrase", "bestaetigen", "beiseite", "verwerfen", "vergessen"])
+def test_jeder_zustandswechsel_verwirft_den_zwischenstand_der_aufgaben(schatten, schritt):  # noqa: F811
+    """Sonst zeigen Sammelpunkt und Banner bis zu zehn Sekunden den alten Zustand, auch nach dem Neuladen."""
+    if schritt == "einrichten":
+        a = _zwischenstand()
+        nbs.einrichten()
+    else:
+        pw = _einrichten()
+        if schritt in ("entsperren", "beiseite"):
+            _neu_starten()
+        if schritt == "beiseite":
+            (notbetrieb._wurzel() / "schluessel.json").unlink()
+            assert nbs.zustand() == "verwaist"
+        if schritt == "verwerfen":
+            with notbetrieb._conn() as c:
+                c.execute("UPDATE mails SET zurueck='2026-12-31T00:00:00Z'")
+                c.commit()
+        a = _zwischenstand()
+        {"entsperren": lambda: nbs.entsperren(pw), "neue_passphrase": nbs.passphrase_neu_setzen,
+         "bestaetigen": lambda: nbs.passphrase_bestaetigen(pw), "beiseite": nbs.zur_seite_legen,
+         "verwerfen": nbs.verwerfen, "vergessen": nbs.vergessen}[schritt]()
+    assert a._zwischen is None

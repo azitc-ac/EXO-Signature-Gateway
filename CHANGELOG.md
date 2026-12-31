@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.20.0-beta.21 — 2026-12-31 — Ausfallschutz: Banner sofort nach dem Entsperren aktuell
+
+- **EXO-Ausfallschutz:** Nach dem Entsperren, Einrichten, Zur-Seite-Legen, Verwerfen oder einer neuen Passphrase zeigen Sammelpunkt und Banner sofort den neuen Zustand. Bisher konnten sie bis zu zehn Sekunden lang den alten zeigen, auch nach dem Neuladen der Seite, etwa noch „Passphrase eingeben“, während die Karte schon „Kopie passt nicht zum Schlüssel“ sagte.
+
+**Zu tun:** Nichts.
+
 ## v1.20.0-beta.20 — 2026-12-31 — Ausfallschutz: Hinweise je Zustand der Kopie
 
 - **Aufgabe „Kopie des EXO-Ausfallschutzes wieder sichern“:** Der Titel nennt keinen festen Weg mehr. Was zu tun ist, steht je nach Zustand im Text: neue Passphrase erzeugen, wenn die Schlüsseldatei fehlt, oder die Kopie zur Seite legen, wenn sie zu keinem Schlüssel passt.
