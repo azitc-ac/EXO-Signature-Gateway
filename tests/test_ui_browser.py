@@ -1777,9 +1777,11 @@ def _mb_serverantwort(zeilen):
         q = {k: v[0] for k, v in parse_qs(urlparse(route.request.url).query).items()}
         treffer = mbroute.filter_zeilen(zeilen, q.get("q", ""), q.get("typ", ""), q.get("sig", ""),
                                         q.get("smime", ""), q.get("ausnahme") == "true",
-                                        q.get("ruhend") == "true", q.get("aktiv") == "true")
+                                        q.get("ruhend") == "true", q.get("aktiv") == "true",
+                                        q.get("abteilung", ""))
         je, nr = int(q.get("je_seite", 100)), int(q.get("seite", 1))
         route.fulfill(json={"ok": True, "mailboxes": treffer[(nr - 1) * je: nr * je], "gesamt": len(zeilen),
+                            "abteilungen": sorted({z["abteilung"] for z in zeilen if z.get("abteilung")}),
                             "treffer": len(treffer), "seite": nr, "je_seite": je,
                             "seiten": max(1, -(-len(treffer) // je))})
     return antwort
@@ -1821,6 +1823,52 @@ def test_postfachfilter_signatur_und_smime(seite):
     pg.select_option("#mb-smime-filter", "aus")
     pg.wait_for_function("() => document.querySelector('#mb-tbody tr')?.dataset.search?.startsWith('c@')")
     assert _mb_adressen(pg) == ["c@contoso.example"]
+    pg.context.close()
+
+
+_MB_ABT = [{"email": "max@firma.example", "name": "Max Mustermann", "type": "user", "sig": True, "smime": False,
+            "abteilung": "Vertrieb"},
+           {"email": "erika@firma.example", "name": "Erika Musterfrau", "type": "user", "sig": False, "smime": False,
+            "abteilung": "Vertrieb"},
+           {"email": "tom@firma.example", "name": "Tom Beispiel", "type": "user", "sig": True, "smime": False,
+            "abteilung": "Technik"},
+           {"email": "info@firma.example", "name": "Info", "type": "shared", "sig": False, "smime": False}]
+
+
+@pytest.mark.parametrize("breite,thema", [(1280, "light"), (1280, "dark"), (393, "light")])
+def test_postfachliste_abteilung_spalte_und_filter(seite, breite, thema):
+    """Abteilung unter dem Namen (ohne Eintrag keine Zeile) und Filter danach, zusammen mit Suche und Signaturfilter;
+    die Sammelaktion schickt den Filter mit."""
+    pg = _mb_seite_oeffnen(seite, _MB_ABT, breite=breite, thema=thema)
+    zellen = pg.evaluate("""() => Array.from(document.querySelectorAll('#mb-tbody td.mb-postfach')).map(td => {
+        const a = td.querySelector('[data-feld=abteilung]'); return a ? a.textContent : null; })""")
+    assert zellen == ["Vertrieb", "Vertrieb", "Technik", None]
+    pg.click("#mb-filter-knopf")
+    assert pg.evaluate("() => Array.from(document.getElementById('mb-abt-filter').options).map(o => o.text)") \
+        == ["Abteilung: alle", "Abteilung: keine", "Abteilung: Technik", "Abteilung: Vertrieb"]
+    pg.select_option("#mb-abt-filter", "Vertrieb")
+    pg.wait_for_function("() => document.querySelectorAll('#mb-tbody tr').length === 2")
+    assert _mb_adressen(pg) == ["max@firma.example", "erika@firma.example"]
+    assert pg.inner_text("#mb-filter-knopf").startswith("Filter (1)")
+    assert pg.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1"), "Seite läuft über"
+    ziel = os.environ.get("DURCHSICHT_DIR")
+    if ziel:
+        Path(ziel).mkdir(parents=True, exist_ok=True)
+        pg.screenshot(path=str(Path(ziel) / f"abteilung_{thema}_{breite}.png"), full_page=False)
+    pg.select_option("#mb-sig-filter", "an")
+    pg.wait_for_function("() => document.querySelectorAll('#mb-tbody tr').length === 1")
+    assert _mb_adressen(pg) == ["max@firma.example"]
+    pg.select_option("#mb-sig-filter", "")
+    pg.select_option("#mb-abt-filter", "(ohne)")
+    pg.wait_for_function("() => document.querySelector('#mb-tbody tr')?.dataset.search?.startsWith('info@')")
+    assert pg.locator("#mb-tbody tr").count() == 1
+    pg.context.close()
+
+
+def test_postfachliste_ohne_abteilungen_keine_auswahl(seite):
+    pg = _mb_seite_oeffnen(seite, _MB_DREI)
+    assert pg.locator("#mb-abt-filter").is_hidden()
+    assert pg.locator("#mb-tbody [data-feld=abteilung]").count() == 0
     pg.context.close()
 
 

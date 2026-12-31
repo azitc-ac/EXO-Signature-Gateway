@@ -5,6 +5,14 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.20.0-beta.36 — 2027-01-01 — Postfachliste: Spalte und Filter „Abteilung“
+
+- **Abteilung in der Postfachliste:** Unter dem Namen des Postfachs steht seine Abteilung aus Entra (Feld *Abteilung*), sofern dort eine eingetragen ist. Unter *Filter* wählst du eine Abteilung oder „Abteilung: keine“. Der Filter wirkt zusammen mit der Suche und den anderen Filtern, und eine Sammelaktion für „alle Postfächer“ erfasst nur die gefilterten. So schaltest du zum Beispiel alle im Vertrieb ein, ohne dafür eine dynamische Gruppe anzulegen
+- Das Gateway liest die Abteilungen beim Öffnen der Liste und höchstens einmal je Stunde. *Aktualisieren* liest sofort neu. Kennt Entra keine einzige Abteilung, erscheint die Auswahl nicht
+- E-Mail-Adresse und Anzeigename in der Liste werden jetzt als Text dargestellt. Spitze Klammern in einem Anzeigenamen konnten die Zeile bisher verfälschen
+
+**Zu tun:** nichts. Das Gateway nutzt dafür dasselbe Recht wie für die Signaturvariablen.
+
 ## v1.20.0-beta.35 — 2027-01-01 — Verweise nur in einem frisch angelegten Programmordner
 
 - **Daten getrennt vom Programm:** Das Wiederherstellen der Verweise beim Auschecken (beta.34) greift nur noch in einem frisch angelegten Programmordner, in dem keiner der Ordner `data/`, `certs/` und `templates/` eigene Dateien enthält. Liegen deine Daten noch im Programmordner und daneben ein älterer Ordner `<Programmordner>-daten`, etwa eine Kopie von Hand, bleibt alles unverändert: `templates/` zeigt nicht auf die alte Kopie, und Updates kommen weiter an

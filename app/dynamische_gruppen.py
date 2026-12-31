@@ -497,15 +497,16 @@ def zuordnen(nutzer: list[dict], mc: dict, exo: list[dict]) -> dict:
     return {"nutzer": zugeordnet, "typen": typen, "ohne_treffer": ohne}
 
 
-async def _alle_nutzer() -> list[dict]:
+async def _alle_nutzer(felder: str | None = None) -> list[dict]:
     """Alle Nutzer des Tenants, seitenweise. Wirft bei JEDEM Fehler — ein halber
-    Abruf darf nie als guter Stand gelten."""
+    Abruf darf nie als guter Stand gelten. `felder`: eigenes $select (sonst die
+    Felder der Signaturvariablen)."""
     import httpx
     import graph_client
     token = await graph_client._acquire_token_async()
     if not token:
         raise RuntimeError("kein Graph-Token")
-    felder_sel = graph_client._build_select_fields() + ",proxyAddresses,id"
+    felder_sel = felder or (graph_client._build_select_fields() + ",proxyAddresses,id")
     url = f"{graph_client.GRAPH}/users"
     params: dict | None = {"$select": felder_sel, "$top": "999"}
     headers = {"Authorization": f"Bearer {token}"}
@@ -522,6 +523,54 @@ async def _alle_nutzer() -> list[dict]:
             if not url:
                 return nutzer
     raise RuntimeError(f"Graph /users: mehr als {_MAX_SEITEN} Seiten")
+
+
+# ── Abteilung je Adresse (Spalte und Filter der Postfachliste) ────────────────
+# Eigener Sammelabruf mit nur vier Feldern, nicht der Schnappschuss: Der enthält
+# nur Postfächer aus MAILBOX_CONFIG und entsteht nur, wenn es dynamische Gruppen
+# gibt. Abgerufen wird nur, wenn jemand die Liste ansieht, höchstens einmal je
+# Stunde: ⌈Nutzer/999⌉ Aufrufe (5000 Nutzer = 6).
+ABTEILUNG_TTL_S = 3600.0
+_ABTEILUNG_FEHLER_TTL_S = 300.0
+_ABTEILUNG_FELDER = "mail,userPrincipalName,proxyAddresses,department"
+_abteilung: dict = {"karte": {}, "bis": 0.0, "task": None}
+
+
+def abteilung_karte(nutzer: list[dict]) -> dict[str, str]:
+    """Adresse (klein) → Abteilung, nur Nutzer mit Abteilung. Rein."""
+    karte: dict[str, str] = {}
+    for adr, u in _nutzer_index(nutzer).items():
+        wert = str(u.get("department") or "").strip()
+        if wert:
+            karte[adr] = wert
+    return karte
+
+
+async def _abteilungen_holen() -> dict[str, str]:
+    try:
+        karte = abteilung_karte(await _alle_nutzer(_ABTEILUNG_FELDER))
+        _abteilung.update(karte=karte, bis=time.monotonic() + ABTEILUNG_TTL_S)
+    except Exception as exc:                                    # noqa: BLE001
+        log.warning("Abteilungen aus Entra nicht lesbar, alter Stand bleibt: %s", exc)
+        _abteilung["bis"] = time.monotonic() + _ABTEILUNG_FEHLER_TTL_S
+    return _abteilung["karte"]
+
+
+async def abteilungen(neu: bool = False, warten_s: float = 8.0) -> dict[str, str]:
+    """Adresse (klein) → Abteilung. Wartet höchstens `warten_s` auf einen Abruf;
+    dauert er länger, läuft er weiter und die nächste Anfrage hat das Ergebnis."""
+    t = _abteilung.get("task")
+    if t is not None and t.get_loop() is not asyncio.get_running_loop():
+        t = None                 # Aufgabe einer beendeten Ereignisschleife: nicht darauf warten
+    if t is None or t.done():
+        if not neu and time.monotonic() < _abteilung["bis"]:
+            return _abteilung["karte"]
+        t = asyncio.ensure_future(_abteilungen_holen())
+        _abteilung["task"] = t
+    try:
+        return await asyncio.wait_for(asyncio.shield(t), warten_s)
+    except asyncio.TimeoutError:
+        return _abteilung["karte"]
 
 
 def _exo_liste() -> list[dict]:

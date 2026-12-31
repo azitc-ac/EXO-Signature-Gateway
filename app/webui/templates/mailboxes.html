@@ -393,6 +393,11 @@ async function ankerAnwenden() {
         <option value="an">S/MIME aktiviert</option>
         <option value="aus">S/MIME nicht aktiviert</option>
       </select>
+      <select id="mb-abt-filter" onchange="filterMailboxes()" aria-label="Nach Abteilung filtern" hidden
+              style="padding:5px 8px;border:1px solid #d1d5db;border-radius:4px;font-size:13px">
+        <option value="">Abteilung: alle</option>
+        <option value="(ohne)">Abteilung: keine</option>
+      </select>
       <label class="checkbox-label" style="font-size:13px;margin:0"
              title="Nur Postfächer, bei denen mindestens eine Vorlage (Signatur, Antwort-, interne Signatur, Banner, Disclaimer, Abwesenheit, Add-in-Auswahl) bewusst von der Vorgabe abweicht. Festgelegte Vorlagen zählen nicht.">
         <input type="checkbox" id="mb-ausnahme-filter" onchange="filterMailboxes()"> nur Abweichungen
@@ -1250,6 +1255,7 @@ async function _postfaecherLaden(silent) {
       return _postfaecherLaden(silent);
     }
     _mbData = data.mailboxes || [];
+    _mbAbteilungenFuellen(data.abteilungen || []);
     _hybridAbwesenheit = data.hybrid_abwesenheit === true;
     await loadPolicies();       // policy selects must be filled before row rendering reads them
     // Status-Spalte immer zeigen: /api/mailboxes liefert den letzten
@@ -1719,8 +1725,11 @@ function renderMailboxTable(mailboxes) {
     // Das Gateway schickt dann unsigniert — sichtbar machen, nicht nur im Protokoll.
     var _zert = (mb.health_checks || {}).smime_cert;
     if (mb.smime && _zert && _zert.status === 'error') badge += '<span class="mb-marke" data-marke="fehler" title="' + SMIME_OHNE_ZERT_TIPP + '">S/MIME ohne Zertifikat</span>';
-    tdEmail.innerHTML = '<strong>' + mb.email + '</strong>' + badge +
-      (mb.name && mb.name !== mb.email ? '<br><span style="color:#888;font-size:11px">' + mb.name + '</span>' : '') +
+    tdEmail.innerHTML = '<strong>' + esc(mb.email) + '</strong>' + badge +
+      (mb.name && mb.name !== mb.email ? '<br><span style="color:#888;font-size:11px">' + esc(mb.name) + '</span>' : '') +
+      // Abteilung aus Entra als eigene Zeile unter dem Namen (eine eigene Spalte passt bei 1024 px nicht);
+      // ohne Eintrag keine Zeile.
+      (mb.abteilung ? '<br><span data-feld="abteilung" style="color:#888;font-size:11px">' + esc(mb.abteilung) + '</span>' : '') +
       (isResource ? '<br><span style="color:#94a3b8;font-size:10px">zählt nicht zur Lizenz</span>' : '');
 
     // Verarbeitung (verarbeitung.py) — Voraussetzung für Signatur und S/MIME.
@@ -1957,7 +1966,8 @@ function mbErweitert() {
 
 // Gesetzte Filter (Bereich „Filter“) je Browser merken — reine Bequemlichkeit,
 // deshalb localStorage: ohne Speicher (privates Fenster) gilt die Vorgabe. Der
-// Suchtext bleibt bewusst aussen vor. Gespeichert wird bei jedem Filtern, also
+// Suchtext bleibt bewusst aussen vor, ebenso die Abteilung (ihre Auswahl entsteht erst mit der
+// Antwort des Servers, der erste Abruf liefe sonst ohne sie). Gespeichert wird bei jedem Filtern, also
 // auch das Zurücksetzen.
 var MB_FILTER_SCHLUESSEL = 'exo-mb-filter';
 var MB_FILTER_FELDER = ['mb-type-filter', 'mb-sig-filter', 'mb-smime-filter', 'mb-ausnahme-filter', 'mb-ruhend-filter'];
@@ -2010,20 +2020,21 @@ var _mbSnap = {};                // Stand je Postfach nach dem Laden: gespeicher
 function _mbFilterWerte() {
   function wert(id) { return (document.getElementById(id) || {}).value || ''; }
   return {q: wert('mb-filter').trim(), typ: wert('mb-type-filter'), sig: wert('mb-sig-filter'),
-          smime: wert('mb-smime-filter'),
+          smime: wert('mb-smime-filter'), abteilung: wert('mb-abt-filter'),
           ausnahme: !!(document.getElementById('mb-ausnahme-filter') || {}).checked,
           ruhend: !!(document.getElementById('mb-ruhend-filter') || {}).checked};
 }
 function _mbFilterQuery() {
   var f = _mbFilterWerte(), teile = [];
   if (f.q) teile.push('q=' + encodeURIComponent(f.q));
-  ['typ', 'sig', 'smime'].forEach(function(k) { if (f[k]) teile.push(k + '=' + encodeURIComponent(f[k])); });
+  ['typ', 'sig', 'smime', 'abteilung'].forEach(function(k) { if (f[k]) teile.push(k + '=' + encodeURIComponent(f[k])); });
   if (f.ausnahme) teile.push('ausnahme=true');
   if (f.ruhend) teile.push('ruhend=true');
   return teile.length ? '&' + teile.join('&') : '';
 }
 function _mbFilterZuruecksetzen(f) {
-  var ids = {q: 'mb-filter', typ: 'mb-type-filter', sig: 'mb-sig-filter', smime: 'mb-smime-filter'};
+  var ids = {q: 'mb-filter', typ: 'mb-type-filter', sig: 'mb-sig-filter', smime: 'mb-smime-filter',
+             abteilung: 'mb-abt-filter'};
   Object.keys(ids).forEach(function(k) { var el = document.getElementById(ids[k]); if (el) el.value = f[k]; });
   var a = document.getElementById('mb-ausnahme-filter'); if (a) a.checked = f.ausnahme;
   var r = document.getElementById('mb-ruhend-filter'); if (r) r.checked = f.ruhend;
@@ -2063,6 +2074,20 @@ async function _mbSeiteLaden(nr) {
   var d = await _postfaecherLaden(true);
   if (d.ok) laeuftZeigen('mb-load-status', null);
   else showMsg('mb-load-status', 'Fehler: ' + d.error, false);
+}
+// Auswahl „Abteilung“: alle Abteilungen aller Postfächer (nicht nur der Seite), vom Server.
+// Ohne eine einzige Abteilung in Entra bleibt sie verborgen. Die gewählte bleibt stehen, auch wenn
+// sie aus Entra verschwindet — sonst filterte die Liste still nach etwas anderem als angezeigt.
+function _mbAbteilungenFuellen(liste) {
+  var sel = document.getElementById('mb-abt-filter');
+  if (!sel) return;
+  var gewaehlt = sel.value;
+  while (sel.options.length > 2) sel.remove(2);
+  var werte = liste.slice();
+  if (gewaehlt && gewaehlt !== '(ohne)' && werte.indexOf(gewaehlt) < 0) werte.push(gewaehlt);
+  werte.forEach(function(a) { sel.add(new Option('Abteilung: ' + a, a)); });
+  sel.value = gewaehlt;
+  sel.hidden = !werte.length && !gewaehlt;
 }
 // Aufgerufen von Suchfeld und Filtern. Das Suchfeld wartet kurz, bis die Eingabe ruht.
 function filterMailboxes() {
@@ -2277,7 +2302,7 @@ function _mbZahl(n) { return Number(n).toLocaleString('de-DE'); }
 function _mbSeitenAnzeige() {
   var f = _mbFilterWerte();
   if (!_mbFilterAngewandt) _mbFilterAngewandt = f;
-  var aktiv = [f.typ, f.sig, f.smime, f.ausnahme, f.ruhend].filter(Boolean).length;
+  var aktiv = [f.typ, f.sig, f.smime, f.abteilung, f.ausnahme, f.ruhend].filter(Boolean).length;
   var marke = document.getElementById('mb-filter-aktiv');
   if (marke) marke.textContent = aktiv ? ' (' + aktiv + ')' : '';
   var gefiltert = !!(f.q || aktiv);

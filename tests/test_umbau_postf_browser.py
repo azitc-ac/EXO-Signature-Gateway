@@ -339,11 +339,13 @@ def test_grundansicht_zeigt_abweichungen_statt_aller_spalten(seite):  # noqa: F8
     pg.context.close()
 
 
+@pytest.mark.parametrize("abt", ["", "Vertrieb Innendienst Süd"], ids=["ohne_abteilung", "mit_abteilung"])
 @pytest.mark.parametrize("fenster,grund,alle", [(1920, 1280, 1600), (1440, 1280, 1440), (1024, 960, 960)])
-def test_seite_ist_in_der_grundansicht_schmaler(seite, fenster, grund, alle):  # noqa: F811
-    """Ein Fünftel schmaler, solange die vielen Spalten zu sind; „Abweichungen“ passt dabei auf zwei Zeilen."""
+def test_seite_ist_in_der_grundansicht_schmaler(seite, fenster, grund, alle, abt):  # noqa: F811
+    """Ein Fünftel schmaler, solange die vielen Spalten zu sind; „Abweichungen“ passt dabei auf zwei Zeilen.
+    Auch mit der Spalte „Abteilung“ rollt die Tabelle nicht."""
     zeilen = [_postfach("alles", min_template="", intern_template="Kurz", banner_template="Messe", disclaimer_template="Lang",
-                        oof_template="Urlaub"), _postfach("ohne")]
+                        oof_template="Urlaub", abteilung=abt), _postfach("ohne", abteilung=abt)]
     pg = _mb_seite_oeffnen(seite, zeilen, breite=fenster)
     breite = "() => Math.round(document.querySelector('main').getBoundingClientRect().width)"
     rollt = "() => { const b = document.querySelector('.tabellen-rollbereich'); return b.scrollWidth - b.clientWidth; }"

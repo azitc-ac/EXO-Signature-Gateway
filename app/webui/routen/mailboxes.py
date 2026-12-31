@@ -211,17 +211,28 @@ def _ruhende_wahl(z: dict) -> bool:
 SCHLANKE_FELDER = ("email", "name", "config_key", "sig", "smime")
 
 
+# Filterwert „Abteilung“ für Postfächer ohne Abteilung in Entra.
+OHNE_ABTEILUNG = "(ohne)"
+
+
 def filter_zeilen(zeilen: list[dict], q: str = "", typ: str = "", sig: str = "", smime: str = "",
-                  ausnahme: bool = False, ruhend: bool = False, aktiv: bool = False) -> list[dict]:
+                  ausnahme: bool = False, ruhend: bool = False, aktiv: bool = False,
+                  abteilung: str = "") -> list[dict]:
     """Dieselben Kriterien wie `filterMailboxes()` in mailboxes.html, aber am Server.
     q: Teilstring in „Adresse Name“ (ohne Beachtung der Schreibweise); typ: Postfachtyp, Raum und Gerät
-    zusammen als „resource“; sig/smime: „an“ oder „aus“ (gespeicherter Stand)."""
+    zusammen als „resource“; sig/smime: „an“ oder „aus“ (gespeicherter Stand); abteilung: genau diese
+    Abteilung (Schreibweise egal) oder OHNE_ABTEILUNG."""
     q = (q or "").strip().lower()
+    abteilung = (abteilung or "").strip().casefold()
     aus = []
     for z in zeilen:
         t = z.get("type") or "shared"
         if q and q not in ((z.get("email") or "") + " " + (z.get("name") or "")).lower():
             continue
+        if abteilung:
+            ist = (z.get("abteilung") or "").strip().casefold()
+            if ist != ("" if abteilung == OHNE_ABTEILUNG else abteilung):
+                continue
         if typ and (("resource" if t in ("room", "equipment") else t) != typ):
             continue
         if aktiv and not (z.get("verarbeiten") or z.get("sig") or z.get("smime")):
@@ -243,7 +254,7 @@ async def api_get_mailboxes(refresh: bool = False, seite: int | None = None,
                             je_seite: int = STANDARD_JE_SEITE, q: str = "", typ: str = "",
                             sig: str = "", smime: str = "", ausnahme: bool = False,
                             ruhend: bool = False, aktiv: bool = False, schlank: bool = False,
-                            _=Depends(_require_admin)):
+                            abteilung: str = "", _=Depends(_require_admin)):
     """Postfächer — ohne `seite` die ganze Liste (wie bisher), mit `seite` (ab 1) eine Seite von
     `je_seite` Zeilen (höchstens MAX_JE_SEITE) nach Suche/Filtern.
 
@@ -264,7 +275,7 @@ async def api_get_mailboxes(refresh: bool = False, seite: int | None = None,
             c.update(revision=rev, bis=jetzt + _ZEILEN_TTL_S, daten=daten)
     else:
         daten = c["daten"]
-    treffer = filter_zeilen(daten["mailboxes"], q, typ, sig, smime, ausnahme, ruhend, aktiv)
+    treffer = filter_zeilen(daten["mailboxes"], q, typ, sig, smime, ausnahme, ruhend, aktiv, abteilung)
     je = max(1, min(int(je_seite), MAX_JE_SEITE))
     nr = max(1, int(seite))
     zeilen = treffer[(nr - 1) * je: nr * je]
@@ -284,6 +295,7 @@ async def _zeilen_bauen(refresh: bool = False) -> dict:
     ohne Cache-Wartezeit erscheint (EXO-Propagation kann trotzdem einige Minuten
     dauern)."""
     import asyncio
+    import dynamische_gruppen
     import exo_mailboxes
     import mailbox_match
     import regel_probe
@@ -302,6 +314,7 @@ async def _zeilen_bauen(refresh: bool = False) -> dict:
             for m in raw if m.get("primary")]
     config_map: dict = settings_store.get("MAILBOX_CONFIG") or {}
     health_map: dict = await asyncio.to_thread(gesundheit_store.alle)
+    abt: dict = await dynamische_gruppen.abteilungen(bool(refresh))
     bookings_map: dict = settings_store.get("USER_BOOKINGS") or {}
     # Indizes EINMAL bauen: match_sender/match_sender_key/standards je Zeile
     # bauten sie sonst jedes Mal neu — n² (bei Hunderten Postfächern Sekunden
@@ -321,6 +334,7 @@ async def _zeilen_bauen(refresh: bool = False) -> dict:
             "email": email,
             "config_key": key_idx.get(email.lower()) or email,
             "name": u["name"],
+            "abteilung": abt.get(email.lower(), ""),
             "type": u.get("type", "user"),
             "sig": cfg.get("sig", False),
             "smime": cfg.get("smime", False),
@@ -356,6 +370,7 @@ async def _zeilen_bauen(refresh: bool = False) -> dict:
                 "email": cemail,
                 "config_key": key,
                 "name": cfg.get("display_name") or cemail,
+                "abteilung": abt.get(cemail, ""),
                 # Hybrid-Eintrag bei ausgeschalteter Option: weiter als Hybrid
                 # kenntlich (Abwesenheit ohne EWS bleibt gesperrt).
                 "type": "hybrid" if cfg.get("hybrid") else "user",
@@ -386,6 +401,9 @@ async def _zeilen_bauen(refresh: bool = False) -> dict:
     result.sort(key=lambda r: _namens_schluessel(r.get("name") or r["email"]))
     import abwesenheit
     return {"mailboxes": result,
+            # Je Schreibweise einmal (der Filter vergleicht ohne Gross-/Kleinschreibung).
+            "abteilungen": sorted({r["abteilung"].casefold(): r["abteilung"]
+                                   for r in reversed(result) if r["abteilung"]}.values(), key=str.casefold),
             "hybrid_eingeschaltet": exo_mailboxes.hybrid_eingeschaltet(),
             "hybrid_aktiv": exo_mailboxes.hybrid_aktiv(),
             # Abwesenheit für Hybrid-Nutzer nur mit Anbindung an Exchange lokal (EWS).
@@ -618,7 +636,8 @@ async def api_massenaktion(body: dict, _=Depends(_require_admin)):
         gewaehlt = {str(a).lower() for a in nur or []}
         treffer = [z for z in daten["mailboxes"] if z["email"].lower() in gewaehlt] if nur is not None else filter_zeilen(daten["mailboxes"], str(f.get("q") or ""), str(f.get("typ") or ""),
                                 str(f.get("sig") or ""), str(f.get("smime") or ""),
-                                bool(f.get("ausnahme")), bool(f.get("ruhend")), bool(f.get("aktiv")))
+                                bool(f.get("ausnahme")), bool(f.get("ruhend")), bool(f.get("aktiv")),
+                                str(f.get("abteilung") or ""))
         if aktion.rsplit("_", 1)[0] in massenaktion.ZERT_FELD and aktion in massenaktion.AKTIONEN:
             return await _massen_zertifikat(treffer, aktion, body.get("vorschau") is True)
         plan = massenaktion.plane(treffer, aktion, str(body.get("spalte") or ""), body.get("wert"))

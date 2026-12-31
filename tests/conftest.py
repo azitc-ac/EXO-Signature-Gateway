@@ -402,6 +402,18 @@ def _vorlagen_der_render_attrappe():
     signature_engine.vorlage_da = echt_da
 
 
+@pytest.fixture(autouse=True)
+def _abteilungen_ohne_graph():
+    """Die Postfachliste holt Abteilungen aus Entra (dynamische_gruppen.abteilungen). In Tests gilt ein leerer,
+    frischer Stand, damit kein Abruf startet; Tests der Abteilung setzen ihn selbst."""
+    import dynamische_gruppen
+    alt = dict(dynamische_gruppen._abteilung)
+    dynamische_gruppen._abteilung.update(karte={}, bis=float("inf"), task=None)
+    yield
+    dynamische_gruppen._abteilung.clear()
+    dynamische_gruppen._abteilung.update(alt)
+
+
 @pytest.fixture(params=[1, 2], ids=["gen1", "gen2"])
 def manifest_gen(request, monkeypatch):
     """Generation der Outlook-Manifeste (addin_umstieg). Ein Test mit dieser Fixture prüft beide: die ausgelieferte und die
