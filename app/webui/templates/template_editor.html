@@ -407,6 +407,12 @@
         <button type="button" class="btn-toggle" id="vorschau-schmal-btn"
                 onclick="vorschauBreiteSetzen('schmal')">Mobil</button>
       </div>
+      <div style="display:flex;gap:0" role="group" aria-label="Farbdarstellung der Vorschau">
+        <button type="button" class="btn-toggle active" id="vorschau-hell-btn" aria-pressed="true"
+                onclick="vorschauFarbeSetzen('hell')">Hell</button>
+        <button type="button" class="btn-toggle" id="vorschau-dunkel-btn" aria-pressed="false"
+                onclick="vorschauFarbeSetzen('dunkel')">Dunkel</button>
+      </div>
     </div>
     <div id="preview-email-wrap" style="margin-bottom:8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">
       <select id="preview-email-sel" aria-label="Vorschau für Postfach" style="font-size:12px;padding:4px 8px;border:1px solid #d1d5db;border-radius:4px"
@@ -440,6 +446,11 @@
          style="min-height:120px;border:1px solid #e2e8f0;border-radius:6px;padding:16px;background:#fff;overflow:auto">
       <span style="color:#9ca3af;font-size:12px">Postfach für die Vorschau wählen</span>
     </div>
+    <p class="hint" id="vorschau-farbe-hinweis" hidden>
+      Ungefähr wie im Dunkelmodus eines Mailprogramms. Jedes rechnet Farben anders um, manche gar nicht. An der
+      Vorlage ändert sich nichts.
+      <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/HEAD/docs/hintergruende.md#vorschau-im-dunkelmodus" target="_blank" rel="noopener">Mehr dazu</a>
+    </p>
     <p class="hint" id="vorschau-breite-hinweis" style="display:none">
       375&nbsp;px — die Breite, die ein Telefon im Hochformat für den Nachrichtentext lässt.
     </p>
@@ -2127,6 +2138,27 @@ window.vorschauBreiteSetzen = function (modus) {
   try { localStorage.setItem('vorschau_breite', schmal ? 'schmal' : 'breit'); }
   catch (e) { /* privater Modus — dann eben ohne Gedächtnis */ }
 };
+
+// Hell oder Dunkel: nur die Anzeige im Rahmen (vorschauDunkelSetzen in sig_preview.js), gemerkt wie die Breite.
+window.vorschauFarbeSetzen = function (modus) {
+  const dunkel = modus === 'dunkel';
+  vorschauDunkelSetzen(document.getElementById('preview-box'), dunkel);
+  const hinweis = document.getElementById('vorschau-farbe-hinweis');
+  if (hinweis) hinweis.hidden = !dunkel;
+  [['vorschau-hell-btn', !dunkel], ['vorschau-dunkel-btn', dunkel]].forEach(function (paar) {
+    const k = document.getElementById(paar[0]);
+    if (k) { k.classList.toggle('active', paar[1]); k.setAttribute('aria-pressed', String(paar[1])); }
+  });
+  try { localStorage.setItem('vorschau_farbe', dunkel ? 'dunkel' : 'hell'); }
+  catch (e) { /* privater Modus — dann eben ohne Gedächtnis */ }
+};
+
+document.addEventListener('DOMContentLoaded', function () {
+  let farbe = 'hell';
+  try { farbe = localStorage.getItem('vorschau_farbe') || 'hell'; }
+  catch (e) { /* siehe oben */ }
+  window.vorschauFarbeSetzen(farbe);
+});
 
 document.addEventListener('DOMContentLoaded', function () {
   let gemerkt = 'breit';

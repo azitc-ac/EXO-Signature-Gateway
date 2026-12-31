@@ -52,6 +52,7 @@ ERLAUBT: dict[str, str] = {
     "js-hook": "reiner Zugriffsanker, absichtlich ohne Darstellung",
     "k-warnung": "Anker für Tests: Warnung an einer Kampagne ohne Reichweite",
     "regel-ruht": "Anker für Tests: Hinweis an einer Regel, die nicht wirkt",
+    "vorschau-dunkel": "Regel steht im <style> des Vorschau-Dokuments (sig_preview.js, _VORSCHAU_DUNKEL_CSS)",
 }
 
 # Ausnahmen der Betreiber-Anwendung stehen in deren Baum:

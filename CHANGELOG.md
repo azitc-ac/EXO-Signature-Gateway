@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.20.0-beta.37 — 2027-01-01 — Vorlagen-Vorschau auch im Dunkelmodus
+
+- **Vorschau hell oder dunkel:** Im Vorlagen-Editor schaltest du die Vorschau neben *Desktop* und *Mobil* zwischen *Hell* und *Dunkel* um. *Dunkel* zeigt ungefähr, wie ein Mailprogramm im Dunkelmodus die Signatur umrechnet: Helle Flächen werden dunkel, dunkle Schrift hell, Bilder bleiben unverändert. So siehst du etwa, ob ein Logo mit durchsichtigem Hintergrund auf dunklem Grund noch lesbar ist. Jedes Mailprogramm rechnet die Farben anders um, manche gar nicht. Prüfe deshalb im Zweifel auch im Mailprogramm selbst. Die Wahl merkt sich dein Browser. An der Vorlage ändert sich nichts
+
+**Zu tun:** nichts.
+
 ## v1.20.0-beta.36 — 2027-01-01 — Postfachliste: Spalte und Filter „Abteilung“
 
 - **Abteilung in der Postfachliste:** Unter dem Namen des Postfachs steht seine Abteilung aus Entra (Feld *Abteilung*), sofern dort eine eingetragen ist. Unter *Filter* wählst du eine Abteilung oder „Abteilung: keine“. Der Filter wirkt zusammen mit der Suche und den anderen Filtern, und eine Sammelaktion für „alle Postfächer“ erfasst nur die gefilterten. So schaltest du zum Beispiel alle im Vertrieb ein, ohne dafür eine dynamische Gruppe anzulegen

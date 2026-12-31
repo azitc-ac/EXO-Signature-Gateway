@@ -56,6 +56,23 @@ function vorschauLinksNeuerTab(doc) {
   return n;
 }
 
+/* Dunkelmodus eines Mailprogramms, angenähert: Farben umkehren und den Farbton zurückdrehen (helle Flächen werden
+ * dunkel, dunkle Schrift hell, Blau bleibt blau), Bilder doppelt umgekehrt, also unverändert. Ein Logo mit
+ * durchsichtigem Grund zeigt so, ob es auf dunklem Grund lesbar bleibt. Nur die Anzeige im Rahmen; die Vorlage bleibt.
+ * Eingeschaltet über data-vorschau-farbe="dunkel" am Kasten (vorschauDunkelSetzen). */
+// Der Grund des Dokuments (unter dem Rumpf, im Rahmen etwas höher) wird gleich dunkel gesetzt.
+const _VORSCHAU_DUNKEL_CSS = 'html.vorschau-dunkel{background:#000}'
+  + 'html.vorschau-dunkel body{filter:invert(1) hue-rotate(180deg)}'
+  + 'html.vorschau-dunkel img,html.vorschau-dunkel video{filter:invert(1) hue-rotate(180deg)}';
+
+function vorschauDunkelSetzen(box, dunkel) {
+  if (!box) return;
+  box.dataset.vorschauFarbe = dunkel ? 'dunkel' : 'hell';
+  box.querySelectorAll('iframe').forEach(rahmen => {
+    try { rahmen.contentDocument.documentElement.classList.toggle('vorschau-dunkel', !!dunkel); } catch (e) { /* noch nicht geladen */ }
+  });
+}
+
 /* `einpassen`: zu breite Signaturen verkleinern statt abschneiden. Für die schmalen Seiten der Mitarbeiter; im
  * Editor bleibt die Größe echt, dort zeigt gerade das Überstehen, was auf dem Telefon geschieht. */
 function sigVorschau(box, html, einpassen) {
@@ -65,11 +82,13 @@ function sigVorschau(box, html, einpassen) {
   rahmen.setAttribute('title', 'Signatur-Vorschau');
   rahmen.style.cssText = 'width:100%;border:0;background:#fff;display:block;min-height:60px';
   rahmen.srcdoc =
-    '<!doctype html><html><head><meta charset="utf-8">'
+    '<!doctype html><html' + ((box.dataset || {}).vorschauFarbe === 'dunkel' ? ' class="vorschau-dunkel"' : '') + '>'
+    + '<head><meta charset="utf-8">'
     + '<style>html,body{margin:0;padding:0;background:#fff;'
     + 'font-family:Calibri,Arial,sans-serif;font-size:11pt}'
     // Eigener Block: Sonst ragt der Abstand des ersten Absatzes aus dem Rumpf, und die Höhe fällt zu klein aus.
-    + 'body{display:flow-root}</style>'
+    + 'body{display:flow-root}'
+    + _VORSCHAU_DUNKEL_CSS + '</style>'
     + '</head><body>' + (html || '') + '</body></html>';
 
   box.innerHTML = '';

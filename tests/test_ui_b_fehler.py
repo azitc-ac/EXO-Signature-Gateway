@@ -16,6 +16,7 @@ import subprocess
 import sys
 import time
 from datetime import datetime, timedelta, timezone
+import os
 from pathlib import Path
 
 import pytest
@@ -341,6 +342,54 @@ def test_vorschau_folgt_dem_tippen(klient, seite):  # noqa: F811
     pg.wait_for_timeout(1200)           # das Zeichnen nach dem Laden abwarten — sonst käme der neue Text damit an
     pg.locator(".block-card input[name=text]").first.fill("Neuer Gruß")
     rahmen.get_by_text("Neuer Gruß").wait_for(timeout=8000)
+    assert _stand(verz) == vorher
+    pg.context.close()
+
+
+_LOGO_SVG = ("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='30'%3E"
+             "%3Ctext x='0' y='22' font-size='22' fill='%231f2937'%3EFIRMA%3C/text%3E%3C/svg%3E")
+
+
+@pytest.mark.parametrize("breite,thema", [(1280, "light"), (1280, "dark"), (393, "light")])
+def test_vorschau_dunkel_nur_anzeige(klient, seite, breite, thema):  # noqa: F811
+    """Umschalter „Dunkel“: Farben im Rahmen umgekehrt, Bilder unverändert, Hinweis sichtbar; bleibt beim
+    Neuzeichnen und nach dem Neuladen; an der Vorlage ändert sich nichts."""
+    c, verz = klient
+    c.post("/api/templates/Test/create", json={"kind": "signatur"})
+    c.post("/api/templates/Test/meta", json={"kind": "signatur", "blocks": [
+        {"type": "greeting", "text": "Viele Grüße"},
+        {"type": "freetext", "html": f'<p style="color:#0078d4">Max Mustermann</p><img alt="Logo" src="{_LOGO_SVG}">'}]})
+    vorher = _stand(verz)
+    pg = seite("/template?name=Test", breite=breite, thema=thema, vorher=lambda p: p.route(
+        "**/api/mailboxes/namen", lambda r: r.fulfill(json={"mailboxes": [{"email": "max@firma.at", "name": "Max"}]})))
+    rahmen = pg.frame_locator("#preview-box iframe")
+    rahmen.get_by_text("Viele Grüße").wait_for(timeout=8000)
+
+    def filter_von(sel):
+        return rahmen.locator(sel).first.evaluate("e => getComputedStyle(e).filter")
+    assert filter_von("body") == "none" and pg.locator("#vorschau-farbe-hinweis").is_hidden()
+    pg.click("#vorschau-dunkel-btn")
+    assert "invert(1)" in filter_von("body") and "invert(1)" in filter_von("img")
+    # Auch der Streifen unter dem Rumpf ist dunkel, nicht weiß
+    assert rahmen.locator("html").evaluate("e => getComputedStyle(e).backgroundColor") == "rgb(0, 0, 0)"
+    assert pg.locator("#vorschau-farbe-hinweis").is_visible()
+    assert pg.get_attribute("#vorschau-dunkel-btn", "aria-pressed") == "true"
+    assert pg.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1"), "Seite läuft über"
+    ziel = os.environ.get("DURCHSICHT_DIR")
+    if ziel:
+        Path(ziel).mkdir(parents=True, exist_ok=True)
+        pg.locator(".baukasten-vorschau").screenshot(path=str(Path(ziel) / f"vorschau_dunkel_{thema}_{breite}.png"))
+    # Neu gezeichnet (neuer Rahmen) bleibt es dunkel
+    pg.evaluate("refreshPreview()")
+    pg.wait_for_timeout(800)
+    rahmen.get_by_text("Viele Grüße").wait_for(timeout=8000)
+    assert "invert(1)" in filter_von("body")
+    pg.reload()
+    rahmen = pg.frame_locator("#preview-box iframe")
+    rahmen.get_by_text("Viele Grüße").wait_for(timeout=8000)
+    assert "invert(1)" in filter_von("body"), "die Wahl bleibt nach dem Neuladen"
+    pg.click("#vorschau-hell-btn")
+    assert filter_von("body") == "none" and pg.locator("#vorschau-farbe-hinweis").is_hidden()
     assert _stand(verz) == vorher
     pg.context.close()
 

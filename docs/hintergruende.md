@@ -509,6 +509,17 @@ Exchange kann nicht nach Connector filtern. Geprüft wird deshalb die Post, die 
 
 Stellst du wieder auf **SMTP Port 25** um, legt das Gateway einen Connector, den es selbst entfernt hat, neu an.
 
+## Vorschau im Dunkelmodus
+
+Der Umschalter *Dunkel* in der Vorlagen-Vorschau zeigt ungefähr, wie ein Mailprogramm im Dunkelmodus eine
+Signatur darstellt: Helle Flächen werden dunkel, dunkle Schrift wird hell, Farbtöne bleiben erhalten, Bilder
+bleiben unverändert. So siehst du etwa, ob ein Logo mit durchsichtigem Hintergrund auf dunklem Grund noch
+lesbar ist. Ein Logo mit hellem, nicht durchsichtigem Hintergrund bleibt dagegen ein heller Kasten.
+
+Jedes Mailprogramm rechnet die Farben anders um: Manche kehren alles um, manche nur Flächen ohne eigene Farbe,
+manche gar nichts. Prüfe deshalb im Zweifel auch im Mailprogramm selbst. Der Umschalter ändert nur die Anzeige,
+nicht die Vorlage. Die Wahl merkt sich dein Browser.
+
 ## Signatur zu groß für Outlook
 
 Diese Signatur ist für Outlooks Signaturbereich zu groß: Outlook nimmt höchstens 30.000 Zeichen. Eingebettete Bilder zählen dabei nicht mit — das Verfassen-Add-in gibt sie als Anhang mit —, zu lang ist also der Text bzw. der HTML-Aufbau.
