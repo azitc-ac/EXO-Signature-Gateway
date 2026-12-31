@@ -126,6 +126,60 @@ Fenster als „Ausfallschutz wirkt in bis zu 3 h“.
 
 Azure VMs blockieren ausgehenden Port 25. Mit `REINJECT_MODE=graph` oder `graph_plus` ist das Gateway vollständig ohne outbound Port 25 betreibbar.
 
+### Anmeldung der App nur von der Adresse deines Gateways (Conditional Access)
+
+Das Gateway meldet sich mit dem Zertifikat seiner App bei Microsoft an. Wer
+dieses Zertifikat samt Schlüssel stiehlt, kann sich damit von überall
+anmelden. Mit Conditional Access für Workload Identities lässt du die
+Anmeldung der App nur von der öffentlichen Adresse deines Gateways zu.
+Quelle für alle Angaben hier: Microsoft Learn, *Conditional Access for
+workload identities* (Stand 18.05.2026).
+
+**Voraussetzungen**
+
+- Lizenz **Workload Identities Premium**. Ohne sie lassen sich solche
+  Richtlinien weder anlegen noch ändern.
+- Eine **feste öffentliche Adresse**, mit der das Gateway nach außen geht.
+  Ändert sie sich (wechselnde Adresse beim Anschluss, Umzug, neue
+  öffentliche IP in Azure), kann sich die App nicht mehr anmelden.
+- Die Richtlinie gilt nur für **Apps, die in deinem Tenant registriert und
+  auf ihn beschränkt sind** (Single-Tenant). Das sind alle Apps, die das
+  Gateway anlegt: die Haupt-App, die Pool-Apps für viele Postfächer und,
+  falls eingerichtet, die Apps für DMARC-Berichte und für Azure DNS.
+  Managed Identities erfasst die Richtlinie nicht.
+- Die Apps müssen **einzeln** in der Richtlinie stehen. Über eine Gruppe,
+  in der die App Mitglied ist, wirkt sie nicht.
+
+**Einrichten**
+
+1. Im Entra Admin Center unter *Conditional Access → Named locations* einen
+   Ort mit der Adresse deines Gateways anlegen. Welche Adresse Microsoft
+   sieht, steht unter *Monitoring & health → Sign-in logs → Service
+   principal sign-ins* bei einer Anmeldung der Gateway-App.
+2. Neue Richtlinie: *Assignments → Workload identities*, die Apps des
+   Gateways einzeln auswählen (Objekt-ID unter *Enterprise apps*, nicht
+   unter *App registrations*). *Target resources*: alle. *Conditions →
+   Locations*: *Any location* einschließen, den Ort aus Schritt 1
+   ausschließen. *Grant*: *Block access*, das ist dort die einzige Wahl.
+3. Die Richtlinie zuerst auf **Report-only** stellen. In den Service
+   principal sign-ins zeigt der Reiter *Report-only* bei jeder Anmeldung,
+   ob die Richtlinie gesperrt hätte. Erst wenn keine Anmeldung des Gateways
+   betroffen wäre, auf **On** stellen.
+
+**Was eine Sperre bedeutet:** Sperrt die Richtlinie die App, erhält das
+Gateway keine Anmeldung bei Microsoft mehr. Dann scheitert alles, wofür es
+Graph oder Exchange Online braucht. In den Modi Graph-only und Graph++ ist
+das auch der Rückweg der Mails. Microsoft prüft die Richtlinie, wenn die App
+eine Anmeldung anfordert. Deine eigene Anmeldung in der Einrichtung
+betrifft sie nicht, weil sie nur für die Anmeldung der App gilt.
+
+**Zurück:** Die Richtlinie im Entra Admin Center ausschalten oder löschen.
+Ändert sich die Adresse deines Gateways, trage zuerst die neue Adresse im
+Ort ein und stelle erst dann um.
+
+Mit dem Gateway im laufenden Betrieb erprobt ist diese Einschränkung noch
+nicht. Prüfe deshalb mit Report-only, bevor du sie einschaltest.
+
 ---
 
 ## Re-inject-Modi
