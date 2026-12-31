@@ -5,6 +5,13 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.20.0-beta.10 — 2026-12-31 — Mailprotokoll täglich aufräumen, Sicherung im Tagesbericht
+
+- **Mailprotokoll:** Abgelaufene Einträge löscht das Gateway jetzt jeden Tag. Bisher geschah das nur beim Start, die eingestellte Frist griff bei langer Laufzeit also zu spät.
+- **Tagesbericht:** Ist die automatische Sicherung eingeschaltet, nennt er die letzte geprüfte Sicherung und warnt, wenn sie ausbleibt.
+
+**Zu tun:** Nichts.
+
 ## v1.20.0-beta.9 — 2026-12-31 — Modus SMTP: Passt der Eingangs-Connector zum Zertifikat?
 
 - **Neue Prüfung im Modus SMTP:** Exchange erkennt das Gateway am TLS-Zertifikat. Passt der Name im Eingangs-Connector nicht mehr dazu, etwa nach einem neuen Hostnamen, oder ist der Connector ausgeschaltet, kann Exchange Mails abweisen. Das Gateway sieht jetzt täglich nach und zeigt dann eine Aufgabe.

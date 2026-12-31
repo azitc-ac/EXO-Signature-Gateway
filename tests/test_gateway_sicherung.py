@@ -71,3 +71,25 @@ def test_ohne_einrichtung_passiert_nichts(client, bm, monkeypatch):  # noqa: F81
     monkeypatch.setattr(gs, "_lauf_da", None)
     gs.takt()
     assert gs._lauf_da is None and gs.stoerung() == "" and client.get("/api/sicherung/stand").json()["ein"] is False
+
+
+def test_tagesbericht_nennt_die_letzte_sicherung(an, monkeypatch):
+    import notification
+    gs = an[3]
+    zeile = notification._sicherung_row()
+    assert "Letzte Sicherung" in zeile and "geprüft, 1 am Ziel" in zeile and "#e74c3c" not in zeile
+    monkeypatch.setattr(gs, "stand", lambda: {"ein": True, "lage": "ueberfaellig", "fehler": {}, "verschwunden": {}, "letzte": {}})
+    assert "noch keine" in notification._sicherung_row() and "#e74c3c" in notification._sicherung_row()
+    monkeypatch.setattr(gs, "eingerichtet", lambda: False)
+    assert notification._sicherung_row() == "", "ohne Einrichtung keine Zeile"
+
+
+def test_mailprotokoll_wird_taeglich_aufgeraeumt(monkeypatch):
+    import fristen
+    import mail_audit
+    import scheduler
+    rufe = []
+    monkeypatch.setattr(fristen, "tage", lambda k: {"NACHWEIS_RETENTION_DAYS": 90, "KRYPTO_LOG_RETENTION_DAYS": 730}.get(k, 30))
+    monkeypatch.setattr(mail_audit, "prune_old_events", lambda **k: rufe.append(k))
+    scheduler._aufraeumen_taeglich()
+    assert rufe == [{"retention_days": 90, "langzeit_days": 730}]

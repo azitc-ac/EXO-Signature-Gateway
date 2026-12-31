@@ -5,7 +5,7 @@ Each processed SMTP transaction writes one row. The log is queried by the
 dashboard to show details behind the aggregate stats numbers.
 
 Storage: /app/data/mail_audit.db
-Retention: configurable via NACHWEIS_RETENTION_DAYS (default 90), pruned on startup.
+Retention: configurable via NACHWEIS_RETENTION_DAYS (default 90), pruned on startup and daily (scheduler).
 """
 
 import json

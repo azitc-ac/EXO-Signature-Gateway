@@ -524,6 +524,20 @@ def _direktversand_probe_row() -> str:
     return zeilen
 
 
+def _sicherung_row() -> str:
+    """Automatische Sicherung, nur wenn sie eingerichtet ist. Eine ausgebliebene fällt sonst erst auf, wenn man sie braucht."""
+    import gateway_sicherung
+    try:
+        if not gateway_sicherung.eingerichtet() or not (s := gateway_sicherung.stand())["ein"]:
+            return ""
+        letzte = _ortszeit_text(s["letzte"].get("zeit")).removeprefix("seit ")
+        text = f"{letzte}, geprüft, {s['letzte'].get('anzahl', 0)} am Ziel" if letzte else "noch keine"
+        stoerung = gateway_sicherung.stoerung()
+        return _row("Letzte Sicherung", text + (f". {stoerung}" if stoerung else ""), "#e74c3c" if stoerung else "")
+    except Exception as exc:                                    # noqa: BLE001
+        return _row("Letzte Sicherung", f"Stand nicht lesbar: {exc}", "#e74c3c")
+
+
 def _dmarc_row() -> str:
     """Zeile „DMARC-Berichte“ — IMMER, sobald ein Ziel eingetragen ist, mit
     Bezugsgröße (Zahl der Berichte). „0 Befunde“ ohne Berichte hiesse sonst
@@ -840,6 +854,7 @@ def send_daily_report(daily: dict, total: dict) -> bool:
         ooo_row,
         _direktversand_probe_row(),
         _dmarc_row(),
+        _sicherung_row(),
     ])
 
     # ── TLS cert ──

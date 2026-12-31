@@ -635,6 +635,14 @@ def _check_license_expiry() -> None:
 
 def _aufraeumen_taeglich() -> None:
     """Aufräumen ohne den Tenant anzufassen (auch in der Rolle „Nur Notbetrieb“)."""
+    # Mailprotokoll: Ohne täglichen Takt hinge die Frist davon ab, wie oft der Container neu startet.
+    try:
+        import fristen
+        import mail_audit
+        mail_audit.prune_old_events(retention_days=fristen.tage("NACHWEIS_RETENTION_DAYS"),
+                                    langzeit_days=fristen.tage("KRYPTO_LOG_RETENTION_DAYS"))
+    except Exception as exc:                                    # noqa: BLE001
+        log.warning("scheduler: Mailprotokoll nicht aufgeräumt: %s", exc)
     # Portal: Absender warnen, deren Nachricht niemand abgerufen hat, danach Abgelaufenes löschen
     try:
         import notification
