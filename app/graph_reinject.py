@@ -527,6 +527,8 @@ def _deliver_via_recipient_sendmail(
                 json=payload,
                 headers=auth_hdr,
             )
+        import zustellnachweis
+        zustellnachweis.graph(resp, rcpt_tos, "graph_empfaenger")
         if resp.status_code == 202:
             log.info("Recipient sendMail OK: from=%s to=%s", fa, rcpt_tos)
             # Umschlag-Absender ist hier der EMPFÄNGER selbst — Exchanges
@@ -602,6 +604,8 @@ def deliver_to_mailbox_mime(mail_from: str, rcpt_tos: list[str], content_bytes: 
                 content=rumpf,
                 headers=auth_hdr,
             )
+            import zustellnachweis
+            zustellnachweis.graph(resp, [recipient], "ablage_graph")
             if resp.status_code in (200, 201):
                 # Eine per MIME angelegte Nachricht ist IMMER ein Entwurf
                 # (MSGFLAG_UNSENT). Nachträglich lässt sich das nicht ändern —
@@ -719,6 +723,8 @@ def deliver_to_mailbox(mail_from: str, rcpt_tos: list[str], content_bytes: bytes
                 json=message,
                 headers=auth_hdr,
             )
+            import zustellnachweis
+            zustellnachweis.graph(resp, [recipient], "ablage_graph")
             if resp.status_code in (200, 201):
                 log.info("Graph JSON mailbox inject OK: from=%s to=%s", from_addr, recipient)
                 import oof_ablage
@@ -831,6 +837,8 @@ def _send_via_graph_unter_sperre(mail_from: str, rcpt_tos: list[str], content_by
         with httpx.Client(timeout=30) as client:
             resp = _post_with_429_retry(client, url, json=payload, headers=headers)
 
+        import zustellnachweis
+        zustellnachweis.graph(resp, rcpt_tos, "graph")
         if resp.status_code == 202:
             _sendmail_vormerken(mid, rcpt_tos, msg, mail_from, content_bytes)
             log.info("Graph re-inject OK: from=%s to=%s", from_addr, rcpt_tos)
@@ -941,6 +949,8 @@ def _send_via_graph_mime_unter_sperre(mail_from: str, rcpt_tos: list[str], conte
             markierung_bekannt.sicherstellen(client, token, from_addr)
             resp = _post_with_429_retry(client, url, content=encoded, headers=headers)
 
+        import zustellnachweis
+        zustellnachweis.graph(resp, rcpt_tos, "graph")
         if resp.status_code == 202:
             _sendmail_vormerken(mid, rcpt_tos, msg, mail_from, content_bytes)
             import gesendete_kopie

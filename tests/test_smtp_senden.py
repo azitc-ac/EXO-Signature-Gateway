@@ -51,7 +51,7 @@ def lauf(monkeypatch):
     def zustellen(abgelehnt, rcpts=(A, B, C)):
         smtp = _Smtp(abgelehnt)
         monkeypatch.setattr(reinject, "_senden",
-                            lambda f, r, c, *a, **k: smtp_senden.senden(smtp, f, r, c) and None)
+                            lambda f, r, c, *a, **k: smtp_senden.senden(smtp, f, r, c, weg="exchange_smtp") and None)
         reinject.send("absender@firma.example", list(rcpts), ROH)
         erg["smtp"] = smtp
     erg["zustellen"] = zustellen
@@ -60,7 +60,7 @@ def lauf(monkeypatch):
 
 def test_helfer_liefert_abgelehnte_normalisiert():
     ab = smtp_senden.senden(_Smtp({"B@Firma.example": (550, b"no such user")}),
-                            "x@firma.example", [A, "B@Firma.example"], ROH)
+                            "x@firma.example", [A, "B@Firma.example"], ROH, weg="exchange_smtp")
     assert ab == {"b@firma.example": (550, "no such user")}
 
 
@@ -96,7 +96,7 @@ def test_alle_angenommen_kein_ergebnis_ausser_zustellung(lauf):
 @pytest.mark.parametrize("absender,extra", [("", ""), ("<>", ""), ("x@firma.example", "Auto-Submitted: auto-replied\r\n")])
 def test_keine_meldung_an_leeren_absender_oder_automatische_post(lauf, monkeypatch, absender, extra):
     smtp = _Smtp({B: (550, b"no")})
-    monkeypatch.setattr(reinject, "_senden", lambda f, r, c, *a, **k: smtp_senden.senden(smtp, f, r, c) and None)
+    monkeypatch.setattr(reinject, "_senden", lambda f, r, c, *a, **k: smtp_senden.senden(smtp, f, r, c, weg="exchange_smtp") and None)
     reinject.send(absender, [A, B], extra.encode() + ROH)
     assert lauf["ndr"] == []                              # keine Meldung
     assert [z["recipients"] for z in lauf["audit"]] == [[B]]   # aber das Ergebnis steht im Audit
@@ -186,7 +186,7 @@ def abbruch(monkeypatch):
 
     def los(wann):
         smtp = _SmtpAbbruch(wann)
-        monkeypatch.setattr(reinject, "_senden", lambda f, r, c, *a, **k: smtp_senden.senden(smtp, f, r, c))
+        monkeypatch.setattr(reinject, "_senden", lambda f, r, c, *a, **k: smtp_senden.senden(smtp, f, r, c, weg="exchange_smtp"))
         reinject.send("absender@firma.example", [A, B], ROH)
         erg["smtp"] = smtp
     erg["los"] = los

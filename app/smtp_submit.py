@@ -235,6 +235,10 @@ def deliver_inbound_imap(rcpt_to: str, content_bytes: bytes, mail_from: str = ""
             # No flags → no \Draft → MSGFLAG_UNSENT not set → no Send button
             typ, data = imap.append("INBOX", None, None, content_bytes)
             imap.logout()
+            import zustellnachweis
+            _antwort = " ".join(d.decode("utf-8", "replace") if isinstance(d, bytes) else str(d) for d in (data or []))
+            zustellnachweis.eintragen([rcpt_to], "ablage_imap", "uebergeben" if typ == "OK" else "abgewiesen",
+                                      ziel=f"{host}:993", antwort=f"{typ} {_antwort}")
             if typ == "OK":
                 log.info("IMAP inject OK: to=%s via %s:993", rcpt_to, host)
                 # Ablage, keine Zustellung: Exchange schickt keine Abwesenheits-
@@ -318,7 +322,7 @@ def deliver_inbound(mail_from: str, rcpt_tos: list[str], content_bytes: bytes) -
                 smtp.login(user, password)
                 log.debug("SMTP submit: using basic auth for %s", user)
 
-            smtp_senden.senden(smtp, user, rcpt_tos, _rewrite_from(content_bytes, user))
+            smtp_senden.senden(smtp, user, rcpt_tos, _rewrite_from(content_bytes, user), weg="submit_587")
 
         log.info(
             "SMTP submit OK: from=%s envelope_from=%s to=%s via %s:%s",
@@ -390,7 +394,7 @@ def deliver_outbound_as_sender(sender: str, rcpt_tos: list[str],
             smtp.ehlo()
             auth_str = f"user={sender}\x01auth=Bearer {token}\x01\x01"
             smtp.auth("XOAUTH2", lambda challenge=None: auth_str, initial_response_ok=True)
-            smtp_senden.senden(smtp, sender, rcpt_tos, content_bytes)
+            smtp_senden.senden(smtp, sender, rcpt_tos, content_bytes, weg="submit_587")
         log.info("SMTP outbound-as-sender OK: from=%s to=%s via %s:%s",
                  sender, rcpt_tos, host, port)
         return True

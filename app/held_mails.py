@@ -300,6 +300,10 @@ def _hold(sender: str, recipients: list[str], raw_bytes: bytes,
     }
     if verschluesselung_verlangt:
         entry["verschluesselung_verlangt"] = True
+    # Interne Kennung der Mail: Die spätere Zustellung trägt sich unter derselben in den Zustellnachweis ein.
+    import mail_trace
+    if mail_trace.get():
+        entry["kennung"] = mail_trace.get()
     # Eigene Absenderadresse von außen: gilt auch bei der späteren Zustellung (reinject legt ab, statt zu senden).
     import absender_echt
     if absender_echt.von_aussen.get():
@@ -318,7 +322,22 @@ def _hold(sender: str, recipients: list[str], raw_bytes: bytes,
     secure_io.write_secret_json(_HELD_DIR / f"{mail_id}.json", entry)
     log.info("held_mails: stored %s (from=%s, to=%s, subject=%r)",
              mail_id, sender, recipients, subject)
+    import zustellnachweis
+    zustellnachweis.eintragen(list(recipients), "warteschlange", "aufgeschoben",
+                              antwort=_NACHWEIS_GRUND.get(reason, reason))
     return mail_id
+
+
+# Wortlaut im Zustellnachweis je Grund des Zurückhaltens.
+_NACHWEIS_GRUND = {
+    "delivery_failed": "Zustellung gescheitert, das Gateway versucht es selbst erneut",
+    "zustellstatus_unklar": "Zustellstatus unklar, wartet auf Freigabe",
+    "maintenance": "Wartungsmodus, wartet auf Freigabe",
+    "ruecklauf": "Rücklauf erkannt, wartet auf Freigabe",
+    "schleife_vermutet": "Schleife vermutet, wartet auf Freigabe",
+    "bilanz_luecke": "Empfänger ohne Ergebnis, wartet auf Freigabe",
+    "absender_unbestaetigt": "Absender nicht bestätigt, wartet auf Freigabe",
+}
 
 
 def fuers_protokoll(mail_id: str) -> str:
@@ -414,8 +433,10 @@ def zustellen(mail_id: str) -> object:
     von, an, roh = get_raw(mail_id) or ("", [], b"")
     graph_reinject.versand_vergessen(roh, an)
     eintrag = _eintrag(mail_id)
+    import zustellnachweis
     with absender_echt.gilt(absender_echt.von_aussen, bool(eintrag.get("von_aussen"))), \
-            absender_echt.gilt(absender_echt.aus_exchange, bool(eintrag.get("aus_exchange"))):
+            absender_echt.gilt(absender_echt.aus_exchange, bool(eintrag.get("aus_exchange"))), \
+            zustellnachweis.fuer_mail(str(eintrag.get("kennung") or "")):
         return gesendete_kopie.senden(lambda: reinject.send(von, an, roh, queue_on_failure=False))
 
 
@@ -505,7 +526,8 @@ def zustellung_protokollieren(mail_id: str) -> None:
         mail_audit.log_event(
             sender=d.get("from_addr", ""), recipients=list(d.get("to_addrs") or []), subject=betreff,
             message_id=(msg.get("Message-ID") or "").strip(), action="verzoegert_zugestellt",
-            error=f"nach Zustellfehler zugestellt (Versuche bis dahin: {versuche})")
+            error=f"nach Zustellfehler zugestellt (Versuche bis dahin: {versuche})",
+            kennung=d.get("kennung") or None)
     except FileNotFoundError:
         return
     except Exception as exc:                                    # noqa: BLE001

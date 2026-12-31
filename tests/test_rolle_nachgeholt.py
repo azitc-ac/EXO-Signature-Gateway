@@ -58,7 +58,7 @@ def port587(monkeypatch):
             if "SMTP.SendAsApp" not in (berechtigungen.token_rollen(antwort().split("Bearer ")[1].split("\x01")[0]) or set()):
                 raise smtplib.SMTPAuthenticationError(535, b"5.7.3 Authentication unsuccessful")
     monkeypatch.setattr(smtp_submit.smtplib, "SMTP", Smtp)
-    monkeypatch.setattr(smtp_submit.smtp_senden, "senden", lambda s, von, an, roh: gesendet.append(an))
+    monkeypatch.setattr(smtp_submit.smtp_senden, "senden", lambda s, von, an, roh, **k: gesendet.append(an))
     return gesendet
 
 

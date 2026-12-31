@@ -82,8 +82,19 @@ def unklar_grund():
     return (_laufend.get() or {}).get("unklar")
 
 
+def _code_text(antwort) -> tuple[int, str]:
+    """(code, text) aus einer smtplib-Antwort (Tupel aus Zahl und Bytes), robust gegen andere Formen."""
+    code, text = antwort if isinstance(antwort, tuple) and len(antwort) == 2 else (0, str(antwort))
+    if isinstance(text, bytes):
+        text = text.decode("utf-8", "replace")
+    try:
+        return int(code or 0), str(text)
+    except (TypeError, ValueError):
+        return 0, str(text)
+
+
 def senden(smtp, von: str, empfaenger: list[str], inhalt: bytes,
-           befehl_s: float | None = None, daten_ende_s: float | None = None) -> dict:
+           befehl_s: float | None = None, daten_ende_s: float | None = None, *, weg: str) -> dict:
     """`smtp.sendmail()` mit ausgewertetem Rückgabewert.
 
     Stellt die Wartezeit des Sockets um: `befehl_s` (Vorgabe BEFEHL_WARTE_S) bis zur Antwort 354 auf DATA,
@@ -91,10 +102,16 @@ def senden(smtp, von: str, empfaenger: list[str], inhalt: bytes,
 
     Gibt {adresse: (code, text)} der abgelehnten Empfänger zurück (leer = alle angenommen).
     Lehnt der Server alle ab, wirft `smtplib.SMTPRecipientsRefused` wie bisher.
+
+    `weg` (Schlüssel aus zustellnachweis.WEGE) ist Pflicht: Jede Antwort des Servers landet je Empfänger im
+    Zustellnachweis, die Annahme mit der Schlussantwort nach dem Datenende (darin Exchanges InternalId bzw.
+    die Queue-ID von Postfix).
     """
+    import zustellnachweis
+    ziel = zustellnachweis.smtp_ziel(smtp)
     # Phase verfolgen: Nach der Antwort 354 auf DATA ist der Inhalt unterwegs. Bricht die Verbindung danach
     # ab, ohne dass die Schlussantwort kam, ist unklar, ob die Mail angenommen wurde.
-    phase = {"daten": False}
+    phase = {"daten": False, "schluss": None}
     befehl_s = BEFEHL_WARTE_S if befehl_s is None else befehl_s
     daten_ende_s = DATA_ENDE_WARTE_S if daten_ende_s is None else daten_ende_s
     _frist(smtp, befehl_s)
@@ -102,6 +119,8 @@ def senden(smtp, von: str, empfaenger: list[str], inhalt: bytes,
     if antwort_alt is not None:
         def getreply():
             antwort = antwort_alt()
+            if phase["daten"]:
+                phase["schluss"] = antwort                # die Antwort nach dem Datenende
             if antwort and antwort[0] == 354:
                 phase["daten"] = True
                 _frist(smtp, daten_ende_s)
@@ -109,8 +128,17 @@ def senden(smtp, von: str, empfaenger: list[str], inhalt: bytes,
         smtp.getreply = getreply
     try:
         abgelehnt = smtp.sendmail(von, empfaenger, inhalt) or {}
-    except (smtplib.SMTPResponseException, smtplib.SMTPRecipientsRefused):
-        raise                               # der Server hat geantwortet: Ergebnis ist bekannt
+    except smtplib.SMTPRecipientsRefused as exc:      # der Server hat geantwortet: Ergebnis ist bekannt
+        for adresse, antwort in (exc.recipients or {}).items():
+            code, text = _code_text(antwort)
+            zustellnachweis.eintragen([str(adresse)], weg, zustellnachweis.ergebnis_aus_code(code), ziel=ziel,
+                                      antwort=f"{code} {text}")
+        raise
+    except smtplib.SMTPResponseException as exc:
+        text = exc.smtp_error.decode("utf-8", "replace") if isinstance(exc.smtp_error, bytes) else str(exc.smtp_error)
+        zustellnachweis.eintragen(list(empfaenger), weg, zustellnachweis.ergebnis_aus_code(int(exc.smtp_code or 0)),
+                                  ziel=ziel, antwort=f"{exc.smtp_code} {text}")
+        raise
     except Exception as exc:
         if phase["daten"]:
             beschreibung = f"{type(exc).__name__}: {exc}"
@@ -118,6 +146,8 @@ def senden(smtp, von: str, empfaenger: list[str], inhalt: bytes,
             if becken is not None:
                 becken["unklar"] = beschreibung
             stats.increment("zustellstatus_unklar")
+            zustellnachweis.eintragen(list(empfaenger), weg, "unklar", ziel=ziel,
+                                      antwort=f"Verbindung brach nach dem Inhalt ab: {beschreibung}")
             log.error("SMTP: Verbindung brach nach dem Senden des Inhalts ab (%s) — Zustellstatus UNKLAR "
                       "für %s; kein erneuter Versuch", beschreibung, empfaenger)
             raise ZustellstatusUnklar(beschreibung) from exc
@@ -130,10 +160,14 @@ def senden(smtp, von: str, empfaenger: list[str], inhalt: bytes,
                 pass
     ergebnis: dict = {}
     for adresse, antwort in abgelehnt.items():
-        code, text = antwort if isinstance(antwort, tuple) and len(antwort) == 2 else (0, str(antwort))
-        if isinstance(text, bytes):
-            text = text.decode("utf-8", "replace")
-        ergebnis[str(adresse).strip().lower()] = (int(code or 0), str(text))
+        code, text = _code_text(antwort)
+        ergebnis[str(adresse).strip().lower()] = (code, text)
+        zustellnachweis.eintragen([str(adresse)], weg, zustellnachweis.ergebnis_aus_code(code), ziel=ziel,
+                                  antwort=f"{code} {text}")
+    angenommen = [a for a in empfaenger if str(a).strip().lower() not in ergebnis]
+    if angenommen:
+        code, text = _code_text(phase["schluss"]) if phase["schluss"] else (250, "")
+        zustellnachweis.eintragen(angenommen, weg, "uebergeben", ziel=ziel, antwort=f"{code} {text}".strip())
     if ergebnis:
         stats.increment_um("rcpt_abgelehnt", len(ergebnis))
         log.error("SMTP: %d von %d Empfängern abgelehnt (Mail ging an die übrigen): %s",

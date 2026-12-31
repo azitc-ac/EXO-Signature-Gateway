@@ -21,6 +21,11 @@
 .mail-grund[data-art="fehler"], .mail-grund[data-art="warnung"] { color:#dc2626; }
 [data-theme="dark"] .mail-details dt, [data-theme="dark"] .mail-grund { color:#94a3b8; }
 [data-theme="dark"] .mail-grund[data-art="fehler"], [data-theme="dark"] .mail-grund[data-art="warnung"] { color:#f87171; }
+.mail-weg-inhalt { max-width:min(900px, calc(100vw - 100px)); }
+.mail-weg { list-style:none; margin:4px 0 8px; padding:0; }
+.mail-weg li { padding:6px 0; border-top:1px solid #f0f0f0; overflow-wrap:anywhere; }
+[data-theme="dark"] .mail-weg li { border-top-color:#334155; }
+.mail-weg-kopf { font-weight:600; margin:10px 0 2px; }
 .mail-filter { display:flex; gap:10px 14px; flex-wrap:wrap; align-items:flex-end; }
 .mail-filter label { display:block; margin:0 0 4px; }
 .mail-filter > div { min-width:0; }
@@ -270,6 +275,8 @@ function mailAuf(knopf, nr) {
   knopf.setAttribute('aria-expanded', String(!offen));
   if (offen) { zeile.nextElementSibling.remove(); return; }
   const e = _mails[nr], paar = (name, wert) => wert ? '<dt>' + name + '</dt><dd>' + wert + '</dd>' : '';
+  // Die interne Kennung trifft alle Protokollzeilen genau dieser Mail, die Message-ID auch Doppel.
+  const suchwort = e.kennung ? 'mail:' + e.kennung : (e.message_id || '');
   const tr = document.createElement('tr');
   tr.className = 'mail-details';
   tr.innerHTML = '<td colspan="6"><dl>'
@@ -281,8 +288,34 @@ function mailAuf(knopf, nr) {
     + paar('Empfänger', esc((e.recipients || []).join(', ')))
     + paar('Größe', e.size_bytes ? esc(ZAHL.format(Math.max(1, Math.round(e.size_bytes / 1024))) + ' KB') : '')
     + paar('Message-ID', esc(e.message_id || ''))
-    + '</dl>' + (e.message_id ? '<a href="/log#suche=' + escAttr(encodeURIComponent(e.message_id)) + '">Im technischen Protokoll suchen</a>' : '') + '</td>';
+    + '</dl>' + (e.kennung ? '<div class="mail-weg-kopf">Weg dieser Mail</div><div class="mail-weg-inhalt muted">Wird geladen …</div>' : '')
+    + (suchwort ? '<a href="/log#suche=' + escAttr(encodeURIComponent(suchwort)) + '">Im technischen Protokoll suchen</a>' : '') + '</td>';
   zeile.after(tr);
+  if (e.kennung) wegZeigen(tr.querySelector('.mail-weg-inhalt'), e.kennung);
+}
+
+// Zustellnachweis (zustellnachweis.py): je Empfänger, wohin die Mail ging und was die Gegenstelle antwortete.
+const WEG_ERGEBNIS = {uebergeben: ['übergeben', 'neutral'], aufgeschoben: ['aufgeschoben', 'warnung'],
+                      abgewiesen: ['abgewiesen', 'fehler'], unklar: ['Zustellstatus unklar', 'fehler']};
+async function wegZeigen(ort, kennung) {
+  const d = await getJSON('/api/audit/weg?kennung=' + encodeURIComponent(kennung));
+  if (!d.ok) { showMsg(ort, 'Weg nicht abrufbar: ' + errText(d), false); return; }
+  if (!d.zeilen.length) {
+    ort.textContent = 'Für diese Mail ist kein Weg festgehalten. Das Gateway hat sie nicht weitergegeben, '
+      + 'oder sie lief vor dem Update auf diese Fassung durch.';
+    return;
+  }
+  ort.classList.remove('muted');
+  ort.innerHTML = '<ul class="mail-weg">' + d.zeilen.map(z => {
+    const [wort, art] = WEG_ERGEBNIS[z.ergebnis] || [z.ergebnis, 'neutral'];
+    return '<li>' + esc(ortszeit(z.ts, true)) + ' · <strong>' + esc(z.empfaenger || '—') + '</strong> · '
+      + esc(z.weg_text) + (z.ziel ? ' (' + esc(z.ziel) + ')' : '')
+      + ' · <span class="mail-grund" data-art="' + art + '">' + esc(wort) + '</span>'
+      + (z.antwort || z.fremd ? '<div class="muted">' + esc([z.antwort, (z.antwort || '').indexOf((z.fremd || '').split(' ').pop()) < 0 ? z.fremd : '']
+        .filter(Boolean).join(' · ')) + '</div>' : '')
+      + '</li>';
+  }).join('') + '</ul><p class="hint" style="margin:0">Mit „übergeben“ endet das Wissen des Gateways: Die Gegenstelle hat '
+    + 'die Mail angenommen. Den weiteren Weg zeigt in Exchange die Nachrichtenverfolgung (Message-ID oder InternalId).</p>';
 }
 
 filterAusAdresse();

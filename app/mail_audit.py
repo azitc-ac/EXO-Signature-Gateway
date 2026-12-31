@@ -18,6 +18,7 @@ import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 import config
+import mail_trace
 import probelauf
 import smime_spur
 
@@ -77,6 +78,13 @@ def init_db() -> None:
         # Benutzte Zertifikate als JSON (smime_spur); NULL = kein S/MIME oder ältere Zeile
         if "smime" not in spalten:
             conn.execute("ALTER TABLE mail_log ADD COLUMN smime TEXT")
+        # Interne Kennung der Mail (mail_trace, „[mail:…]“ im technischen Protokoll); verknüpft mit der Tabelle
+        # `zustellung` (zustellnachweis.py). NULL = ältere Zeile.
+        if "kennung" not in spalten:
+            conn.execute("ALTER TABLE mail_log ADD COLUMN kennung TEXT")
+        conn.execute("CREATE INDEX IF NOT EXISTS idx_kennung ON mail_log(kennung)")
+        import zustellnachweis
+        zustellnachweis.init_tabelle(conn)
         conn.execute("CREATE INDEX IF NOT EXISTS idx_ts     ON mail_log(ts)")
         # (action, ts) statt action allein: Mit dem einfachen Index läse eine Abfrage „diese Aktion in diesem
         # Zeitraum“ ALLE Zeilen der Aktion. Der zusammengesetzte deckt den einfachen mit ab.
@@ -114,6 +122,7 @@ def log_event(
     relay_id: str = "",
     tls: bool | None = None,
     smime: list[dict] | None = None,
+    kennung: str | None = None,
 ) -> None:
     if not _initialised:
         log.warning("mail_audit: log_event(%s) dropped — DB not yet initialised", action)
@@ -123,8 +132,9 @@ def log_event(
         with _lock, _conn() as conn:
             conn.execute(
                 "INSERT INTO mail_log "
-                "(ts, sender, recipients, subject, message_id, action, size_bytes, processing_ms, error, relay_ip, relay_id, tls, smime) "
-                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                "(ts, sender, recipients, subject, message_id, action, size_bytes, processing_ms, error, relay_ip, relay_id, tls, smime, "
+                "kennung) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 (
                     ts,
                     sender,
@@ -141,6 +151,7 @@ def log_event(
                     json.dumps(smime[:smime_spur.HOECHSTENS] + ([{"weitere": len(smime) - smime_spur.HOECHSTENS}]
                                                                 if len(smime) > smime_spur.HOECHSTENS else []),
                                ensure_ascii=False) if smime else None,
+                    (kennung if kennung is not None else mail_trace.get()) or None,
                 ),
             )
     except Exception as exc:
@@ -615,6 +626,15 @@ def prune_old_events(retention_days: int = 90, langzeit_days: int | None = None)
                 f"DELETE FROM mail_log WHERE ts < ? AND action IN ({ph})",
                 (lang_cutoff, *LANGZEIT_ACTIONS),
             ).rowcount
+            # Zustellnachweis (zustellnachweis.py) lebt so lange wie die Zeile seiner Mail: Fehler und S/MIME
+            # behalten ihn über die Langzeitfrist, alles andere nach der normalen Frist.
+            weg = conn.execute(
+                "DELETE FROM zustellung WHERE ts < ? OR (ts < ? AND kennung NOT IN "
+                "(SELECT kennung FROM mail_log WHERE kennung IS NOT NULL))",
+                (lang_cutoff, cutoff),
+            ).rowcount
+            if weg:
+                log.info("mail_audit: %d Zeilen des Zustellnachweises gelöscht", weg)
         if deleted:
             log.info("mail_audit: pruned %d events (retention %d d, Langzeit %d d)",
                      deleted, retention_days, langzeit_days)

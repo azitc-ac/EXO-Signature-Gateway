@@ -906,7 +906,7 @@ def _send_smtp(mail_from: str, rcpt_tos: list[str], content_bytes: bytes) -> Non
             smtp.ehlo()
             if relay_user and relay_pass:
                 smtp.login(relay_user, relay_pass)
-            smtp_senden.senden(smtp, mail_from, rcpt_tos, content_bytes)
+            smtp_senden.senden(smtp, mail_from, rcpt_tos, content_bytes, weg="exchange_smtp")
         log.info("SMTP re-inject OK: from=%s to=%s via %s:%s", mail_from, rcpt_tos, smarthost, port)
     except ssl.SSLCertVerificationError as exc:
         log.error("SMTP re-inject failed: Zertifikat des Smarthosts %s nicht gültig (%s)%s",
@@ -934,7 +934,7 @@ def _an_postfix(mail_from: str, rcpt_tos: list[str], content_bytes: bytes,
     with smtplib.SMTP(host, port, timeout=30,
                       local_hostname="exo-signature-gateway") as smtp:
         smtp.ehlo()
-        smtp_senden.senden(smtp, mail_from, rcpt_tos, inhalt)
+        smtp_senden.senden(smtp, mail_from, rcpt_tos, inhalt, weg="direktversand")
     log.info("Direktversand übergeben: from=%s to=%s (%s)", mail_from, rcpt_tos, ergebnis)
 
 
@@ -1022,6 +1022,6 @@ def _relay_to_target(ziel_id: str, mail_from: str, rcpt_tos: list[str],
         # antwort_s gilt für Befehle UND Datenende (Weiterleitung an ein zweites Gateway); ohne Angabe die
         # gemeinsamen Fristen aus smtp_senden.
         smtp_senden.senden(smtp, mail_from, rcpt_tos, content_bytes,
-                           befehl_s=antwort_s, daten_ende_s=antwort_s)
+                           befehl_s=antwort_s, daten_ende_s=antwort_s, weg="weiterleitung")
     log.info("Routing re-inject OK: from=%s to=%s via Ziel %s (%s:%s)",
              mail_from, rcpt_tos, ziel_id, host, port)

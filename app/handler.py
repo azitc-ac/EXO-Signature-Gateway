@@ -691,7 +691,7 @@ def _send_ndr(original_sender: str, missing_certs: list[str] | None = None,
             smtp.ehlo()
             smtp.starttls(context=ctx)
             smtp.ehlo()
-            smtp_senden.senden(smtp, "", [original_sender], ndr_bytes)
+            smtp_senden.senden(smtp, "", [original_sender], ndr_bytes, weg="exchange_smtp")
         log.info("NDR sent to %s for missing certs: %s", original_sender, missing_certs)
     except smtp_senden.ZustellstatusUnklar as exc:
         # Kein Rückfall auf Graph: die Meldung kann angekommen sein, eine zweite wäre ein Doppel.

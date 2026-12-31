@@ -101,7 +101,7 @@ def _teilablehnung(monkeypatch):
 
     def senden(von, rcpts, inhalt, *a, **k):
         smtp = type("S", (), {"sendmail": lambda self, f, r, c: {"spaeter@extern.example": (451, b"spaeter")}})()
-        smtp_senden.senden(smtp, von, rcpts, inhalt)
+        smtp_senden.senden(smtp, von, rcpts, inhalt, weg="exchange_smtp")
     monkeypatch.setattr(reinject, "_senden", senden)
     monkeypatch.setattr(reinject, "_notfall_ausgerufen", lambda: False)
 
@@ -140,7 +140,7 @@ def test_wiederholung_mit_endgueltiger_und_vorlaeufiger_ablehnung_laesst_niemand
     def senden(von, rcpts, inhalt, *a, **k):
         smtp = type("S", (), {"sendmail": lambda self, f, r, c: {
             "hart@extern.example": (550, b"unbekannt"), "spaeter@extern.example": (451, b"spaeter")}})()
-        smtp_senden.senden(smtp, von, rcpts, inhalt)
+        smtp_senden.senden(smtp, von, rcpts, inhalt, weg="exchange_smtp")
     monkeypatch.setattr(reinject, "_senden", senden)
     monkeypatch.setattr(reinject, "_notfall_ausgerufen", lambda: False)
     meldungen, vermerkt = [], []
@@ -172,7 +172,7 @@ def test_wiederholung_nur_endgueltige_ablehnung_meldet_einmal_und_raeumt_auf(mon
 
     def senden(von, rcpts, inhalt, *a, **k):
         smtp = type("S", (), {"sendmail": lambda self, f, r, c: {"hart@extern.example": (550, b"unbekannt")}})()
-        smtp_senden.senden(smtp, von, rcpts, inhalt)
+        smtp_senden.senden(smtp, von, rcpts, inhalt, weg="exchange_smtp")
     monkeypatch.setattr(reinject, "_senden", senden)
     monkeypatch.setattr(reinject, "_notfall_ausgerufen", lambda: False)
     meldungen = []

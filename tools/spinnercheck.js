@@ -53,6 +53,7 @@ const AUSNAHMEN = {
   'dashboard.html:showPoolTab': 'Reiter der App-Auslastung',
   'dashboard.html:openPoolModal': 'öffnet den Dialog auf einem Reiter der App-Auslastung',
   'dashboard.html:showPoolDayDrill': 'Tag aufklappen; „Laden…“ steht in der Diagrammfläche',
+  'mails.html:mailAuf': 'Mail aufklappen; „Wird geladen …“ steht am Ort, der Weg der Mail lädt darunter',
   'relay.html:protokollBlaettern': 'Blättern im Protokoll',
   'template_editor.html:switchTab': 'Reiter Baukasten/HTML',
   'template_editor.html:umwandlungVerwerfen': 'wechselt den Reiter zurück',

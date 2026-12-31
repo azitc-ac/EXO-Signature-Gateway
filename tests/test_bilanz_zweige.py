@@ -61,7 +61,7 @@ def bilanz_scharf(anlage, monkeypatch):                                  # noqa:
         if zustand["wirft"]:
             raise zustand["wirft"]
         smtp = type("S", (), {"sendmail": lambda self, f, r, c: dict(zustand["abgelehnt"])})()
-        smtp_senden.senden(smtp, von, rcpts, inhalt)
+        smtp_senden.senden(smtp, von, rcpts, inhalt, weg="exchange_smtp")
         zustellungen.append((list(rcpts), inhalt))
     monkeypatch.setattr(reinject, "_senden", _senden)
 
@@ -263,7 +263,7 @@ def test_tenant_weiterleitung_teilablehnung(bilanz_scharf, monkeypatch):
 
     def _weiter(ziel, von, rcpts, inhalt, antwort_s=None):
         smtp = type("S", (), {"sendmail": lambda self, f, r, c: {OHNE_A: (550, b"unbekannt")}})()
-        smtp_senden.senden(smtp, von, rcpts, inhalt)
+        smtp_senden.senden(smtp, von, rcpts, inhalt, weg="exchange_smtp")
     monkeypatch.setattr(reinject, "_relay_to_target", _weiter)
     roh = (f"From: {ABS}\r\nTo: {MIT_A}\r\nSubject: Hallo\r\nMessage-ID: <t1@firma.example>\r\n"
            "X-MS-Exchange-CrossTenant-Id: bbbbbbbb-1111-2222-3333-444444444444\r\n"

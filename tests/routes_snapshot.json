@@ -490,6 +490,13 @@
     "name": "api_audit_suche"
   },
   {
+    "pfad": "/api/audit/weg",
+    "methoden": [
+      "GET"
+    ],
+    "name": "api_audit_weg"
+  },
+  {
     "pfad": "/api/auth/sso-url",
     "methoden": [
       "GET"

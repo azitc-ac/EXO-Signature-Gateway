@@ -14,6 +14,7 @@ from fastapi.responses import (HTMLResponse, JSONResponse, PlainTextResponse,
 
 import asyncio
 import os
+import re
 import queue as _queue_mod
 import sys
 import threading
@@ -379,6 +380,15 @@ async def api_audit_suche(q: str = "", von: str = "", bis: str = "", tag: str = 
             except ValueError:
                 e[feld] = []
     return d
+
+
+@router.get("/api/audit/weg")
+async def api_audit_weg(kennung: str = "", _user: str = Depends(_require_admin)):
+    """Zustellnachweis einer Mail (zustellnachweis.py): je Empfänger Weg, Ziel, Ergebnis und Antwort."""
+    import zustellnachweis
+    if not re.fullmatch(r"[0-9a-f]{8}", kennung or ""):
+        raise HTTPException(400, "Kennung ungültig")
+    return {"ok": True, "zeilen": await asyncio.to_thread(zustellnachweis.fuer_kennung, kennung)}
 
 
 @router.get("/api/audit/events")

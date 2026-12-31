@@ -5,6 +5,15 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.20.0-beta.11 — 2026-12-31 — Weg dieser Mail: wohin sie ging und was der Server antwortete
+- **Protokolle → Mails → Mail aufklappen:** Unter „Weg dieser Mail“ steht jetzt je Empfänger, auf welchem Weg das Gateway die Mail weitergab (Exchange über SMTP, Port 587, Microsoft Graph, Ablage im Postfach, Direktversand, Weiterleitung), an welchen Server und was dieser antwortete. Bisher hielt das Gateway nur fest, was es mit einer Mail tat, aber nicht, wohin sie danach ging.
+- **Kennung von Exchange:** Nimmt Exchange eine Mail über SMTP an, nennt es seine eigene Kennung (`InternalId`). Sie steht jetzt in der Antwort, ebenso die Message-ID. Damit findest du dieselbe Mail in der Nachrichtenverfolgung von Exchange. Bei Microsoft Graph steht die `request-id` da, die der Microsoft-Support verlangt.
+- **Je Empfänger:** Lehnt ein Server einzelne Empfänger ab, steht jeder mit seinem Code und Text da, die übrigen als „übergeben“. Liegt eine Mail in der Warteschlange, steht das ebenfalls im Weg, und ihre spätere Zustellung erscheint bei derselben Mail.
+- **„Im technischen Protokoll suchen“** sucht jetzt nach der Kennung der Mail. Das trifft genau ihre Zeilen, auch wenn dieselbe Message-ID mehrmals vorkommt.
+- Der Weg wird so lange aufbewahrt wie die Mail im Mailprotokoll. Mails von vor dem Update haben keinen.
+
+**Zu tun:** Nichts.
+
 ## v1.20.0-beta.10 — 2026-12-31 — Mailprotokoll täglich aufräumen, Sicherung im Tagesbericht
 
 - **Mailprotokoll:** Abgelaufene Einträge löscht das Gateway jetzt jeden Tag. Bisher geschah das nur beim Start, die eingestellte Frist griff bei langer Laufzeit also zu spät.

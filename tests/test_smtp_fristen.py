@@ -66,7 +66,7 @@ def test_antwort_nach_dem_datenende_darf_laenger_dauern_als_die_befehlsfrist(mon
     srv = _Server(ende_verzug=1.2)                       # länger als die Befehlsfrist, kürzer als die Datenende-Frist
     with smtplib.SMTP("127.0.0.1", srv.port, timeout=2, local_hostname="client.test") as smtp:
         smtp.ehlo()
-        assert smtp_senden.senden(smtp, "a@firma.example", ["b@firma.example"], ROH) == {}
+        assert smtp_senden.senden(smtp, "a@firma.example", ["b@firma.example"], ROH, weg="exchange_smtp") == {}
 
 
 def test_zu_langsame_antwort_nach_dem_datenende_bleibt_unklar_ohne_erneuten_versuch(monkeypatch):
@@ -76,7 +76,7 @@ def test_zu_langsame_antwort_nach_dem_datenende_bleibt_unklar_ohne_erneuten_vers
     with smtplib.SMTP("127.0.0.1", srv.port, timeout=2, local_hostname="client.test") as smtp:
         smtp.ehlo()
         with pytest.raises(smtp_senden.ZustellstatusUnklar):
-            smtp_senden.senden(smtp, "a@firma.example", ["b@firma.example"], ROH)
+            smtp_senden.senden(smtp, "a@firma.example", ["b@firma.example"], ROH, weg="exchange_smtp")
 
 
 def test_aufrufer_kann_beide_fristen_vorgeben(monkeypatch):
@@ -91,10 +91,10 @@ def test_aufrufer_kann_beide_fristen_vorgeben(monkeypatch):
         def sendmail(self, von, rcpts, inhalt):
             self.getreply()
             return {}
-    smtp_senden.senden(_Smtp(), "a@x.example", ["b@x.example"], ROH, befehl_s=7, daten_ende_s=9)
+    smtp_senden.senden(_Smtp(), "a@x.example", ["b@x.example"], ROH, befehl_s=7, daten_ende_s=9, weg="exchange_smtp")
     assert erg == [7, 9]
     erg.clear()
-    smtp_senden.senden(_Smtp(), "a@x.example", ["b@x.example"], ROH)
+    smtp_senden.senden(_Smtp(), "a@x.example", ["b@x.example"], ROH, weg="exchange_smtp")
     assert erg == [smtp_senden.BEFEHL_WARTE_S, smtp_senden.DATA_ENDE_WARTE_S]
 
 
