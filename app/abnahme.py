@@ -1899,6 +1899,8 @@ def _notbetrieb_passphrase() -> dict:
     if not notbetrieb.funktion_aktiv():
         return _punkt(name, ENTFAELLT, "Der EXO-Ausfallschutz (Vorschau) ist aus.")
     z = nbs.zustand()
+    if z in nbs.GEFAHR:
+        return _punkt(name, ENTFAELLT, "Siehe „Kopie des EXO-Ausfallschutzes ist lesbar“.")
     if z == "nicht_eingerichtet":
         return _punkt(name, ENTFAELLT, "Verschlüsselung der Kopie noch nicht eingerichtet (siehe „EXO-Ausfallschutz ist bereit“).")
     if z == "gesperrt":
@@ -1910,6 +1912,23 @@ def _notbetrieb_passphrase() -> dict:
                       "EXO-Ausfallschutz → Verschlüsselung der Kopie → Passphrase eingeben und „Passphrase bestätigen“; "
                       "ist sie nicht mehr auffindbar: „Neue Passphrase erzeugen“ und ablegen.")
     return _punkt(name, OK, "Die Kopie ist entsperrt, die Passphrase ist bestätigt.")
+
+
+def _notbetrieb_kopie_lesbar() -> dict:
+    """Passen Kopie, Schlüssel und Schlüsseldatei zusammen (notbetrieb_schluessel.GEFAHR)? Auch bei ausgeschalteter
+    Funktion: Dann liegen Daten da, die verloren gehen oder zu keinem Schlüssel mehr passen. Nur lokal; die Probe der
+    Datenbank läuft einmal je Prozess und Dateistand."""
+    name = "Kopie des EXO-Ausfallschutzes ist lesbar"
+    import notbetrieb_schluessel as nbs
+    try:
+        z = nbs.zustand()
+    except Exception as exc:                 # noqa: BLE001 — belegt, voll, E/A: kein Befund über die Kopie
+        return _punkt(name, UNBEKANNT, f"Nicht prüfbar: {str(exc)[:120]}", "Erneut versuchen; der Grund steht im Protokoll.")
+    if z in nbs.GEFAHR:
+        return _punkt(name, OFFEN, *nbs.GEFAHR[z])
+    if z == "nicht_eingerichtet":
+        return _punkt(name, ENTFAELLT, "Keine verschlüsselte Kopie.")
+    return _punkt(name, OK, "Kopie, Schlüssel und Schlüsseldatei passen zusammen.")
 
 
 def _notbetrieb_kopie_verschluesselt() -> dict:
@@ -1934,7 +1953,8 @@ def _notbetrieb_kopie_verschluesselt() -> dict:
                                  "Kopie. Oder dort „Kopie verwerfen“ (sie baut sich aus Exchange neu auf).",
            "gesperrt": "EXO-Ausfallschutz → Verschlüsselung der Kopie → Passphrase eingeben; danach wird der Rest "
                        "verschlüsselt.",
-           "entsperrt": "Der nächste Takt verschlüsselt den Rest. Bleibt es so, steht der Grund im Protokoll."}[z]
+           "entsperrt": "Der nächste Takt verschlüsselt den Rest. Bleibt es so, steht der Grund im Protokoll.",
+           **{k: v[1] for k, v in nbs.GEFAHR.items()}}[z]
     return _punkt(name, OFFEN, f"Unverschlüsselte Dateien der Kopie (Mails und Datenbank) auf dem Datenträger: {n}.", tun)
 
 
@@ -2040,7 +2060,8 @@ PRUEFUNGEN = (_aussenadresse, _tls, _listener_zertifikate, _tls_neustart, _anmel
               _smime_regeln_stand,
               _bestand_durchsicht, _castle_ohne_freigabe, _ausnahmen_wirkungslos, _tenant_herkunft, _quell_ip_liste, _exo_erkennung,
               _tenant_ohne_kennung_anhaltend, _quell_ip_liste_leer, _graph_rueckfall,
-              _csp_berichte, _notbetrieb_lokal, _debug_aufzeichnung, _notbetrieb_passphrase, _notbetrieb_kopie_verschluesselt, _teams_katalog_signatur, _teams_katalog_notfall)
+              _csp_berichte, _notbetrieb_lokal, _debug_aufzeichnung, _notbetrieb_passphrase, _notbetrieb_kopie_lesbar,
+              _notbetrieb_kopie_verschluesselt, _teams_katalog_signatur, _teams_katalog_notfall)
 
 
 # Modus „Add-in“ (REINJECT_MODE=addin): Nichts fließt durch das Gateway — es gibt
@@ -2081,6 +2102,7 @@ NUR_MIT_GATEWAY = {
     "_debug_aufzeichnung": "Debug-Aufzeichnung läuft",
     "_notbetrieb_passphrase": "Passphrase der Notbetrieb-Kopie",
     "_notbetrieb_kopie_verschluesselt": "Notbetrieb-Kopie verschlüsselt",
+    "_notbetrieb_kopie_lesbar": "Notbetrieb-Kopie lesbar",
     "_wartende_zertifikate": "Wartende Empfängerzertifikate",
     "_bestand_durchsicht": "Empfängerzertifikate ohne Aussteller",
     "_castle_ohne_freigabe": "Bezugsweg und Aussteller von Zertifikaten",

@@ -490,8 +490,11 @@ def zustellen(mail_from: str, rcpt_tos: list, inhalt: bytes, einreihen: bool = T
 def sichtbar() -> bool:
     """Seite und Menüpunkt: an ODER es liegt noch eine Kopie. Eine
     ausgeschaltete Funktion darf keine Daten behalten, an die niemand mehr
-    herankommt — Zurückspielen und Löschen bleiben erreichbar."""
-    return funktion_aktiv() or _wurzel().exists()
+    herankommt — Zurückspielen und Löschen bleiben erreichbar. Die
+    Schlüsseldatei allein ist keine Kopie: Sie bleibt nach „Kopie löschen“
+    bewusst liegen, damit die Passphrase beim Wiedereinschalten weiter gilt."""
+    import notbetrieb_schluessel as nbs
+    return funktion_aktiv() or nbs.kopie_vorhanden()
 
 
 # ── Fenster ─────────────────────────────────────────────────────────────────
@@ -598,6 +601,9 @@ def _conn() -> sqlite3.Connection:
     global _schema_stand
     # Fail-closed: ohne eingerichtete UND entsperrte Verschlüsselung gibt es keine Verbindung — nie still Klartext.
     notbetrieb_schluessel.datenbank_schluessel()
+    # Passt die Datei nicht zum Schlüssel, nicht mit „file is not a database“ irgendwo in der Mitte scheitern, sondern
+    # mit einem eigenen Befund, den Seite, Takt und Bereitschaft wie „gesperrt“ abfangen (KopieUnlesbar ⊂ Gesperrt).
+    notbetrieb_schluessel.db_pruefen()
     if _schema_stand is None:
         _schema_stand = _stand_berechnen()
     stand = _schema_stand
@@ -1555,18 +1561,25 @@ def postfach_uebersicht() -> list[dict]:
 
 
 def schatten_loeschen() -> dict:
-    """Den ganzen Schatten entfernen — verweigert, solange lokale Post nicht
-    zurückgespielt ist (die gäbe es sonst nirgends mehr)."""
-    offen = _bestand()["lokal_offen"]
-    if offen:
-        return {"ok": False, "lokal_offen": offen,
-                "error": f"{offen} im Notbetrieb angenommene Mails sind noch nicht zurückgespielt."}
-    with _lock:
-        if _wurzel().exists():
-            shutil.rmtree(_wurzel())
+    """„Kopie löschen“: Mails und Datenbank entfernen, über DENSELBEN Weg wie „Kopie verwerfen“
+    (notbetrieb_schluessel.verwerfen). Die Schlüsseldatei bleibt: Der Datenschlüssel liegt nur im Speicher, und
+    löschte man ihre Umschläge, wäre die neu aufgebaute Kopie nach dem nächsten Neustart mit keiner Passphrase mehr
+    lesbar. Verweigert bei ausgerufenem Notfall und solange lokale Post nicht zurückgespielt ist (die gäbe es sonst
+    nirgends mehr)."""
+    import notbetrieb_schluessel as nbs
+    try:
+        erg = nbs.verwerfen()
+    except RuntimeError as exc:
+        return {"ok": False, "error": str(exc)}
+    abgleich_zuruecksetzen()
+    log.info("Notbetrieb: Kopie gelöscht (%d Mails), Schlüsseldatei bleibt", erg.get("mails", 0))
+    return {"ok": True, **erg}
+
+
+def abgleich_zuruecksetzen() -> None:
+    """Stand des letzten Abgleichs vergessen, nachdem die Kopie entfernt oder zur Seite gelegt wurde: Der nächste
+    Abgleich baut sie vollständig neu auf (die Delta-Marken lagen in der Datenbank)."""
     settings_store.force_update({_LAST_KEY: None})
-    log.info("Notbetrieb: Schatten gelöscht")
-    return {"ok": True}
 
 
 # ── Platzbedarf: Was wäre, wenn ─────────────────────────────────────────────

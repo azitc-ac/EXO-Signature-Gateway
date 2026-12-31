@@ -37,7 +37,8 @@ PRIMARY_ERLAUBT = {
     "_zustimmung.html": {"zustimmungBestaetigen"},   # Zustimmung zu Rechtstexten
     "smime.html": {"sammelStarten"},          # Sammelbestellung auslösen
     "settings_signature.html": {"bausteinquelleSpeichern"},   # Rückfrage: Bestätigen (Dialog)
-    "notbetrieb.html": {"nbVerschluesselungEinrichten", "nbDirektEinrichten"},   # Einrichtungsschritte der Rolle „Nur Notbetrieb“
+    "notbetrieb.html": {"nbVerschluesselungEinrichten", "nbDirektEinrichten",   # Einrichtungsschritte der Rolle „Nur Notbetrieb“
+                        "nbPassphraseNeu"},       # nur im Zustand „ungesichert“ blau: der einzige Weg, die Kopie zu retten
     "mailboxes.html": {"mbFrageAntwort", "mbMassenAnwenden"},     # Rückfrage beim Blättern: „Speichern und weiter“ (Dialog)
 }
 # Eigenes Stylesheet, lädt style.css nicht — dort gelten deren Klassen.

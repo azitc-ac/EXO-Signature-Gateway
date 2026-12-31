@@ -34,8 +34,17 @@ def stand() -> dict:
 
 
 def _soll() -> list[str]:
+    """Wirft setup_wizard.UmfangUnvollstaendig, wenn ein Teil der Liste fehlt — dann wird nichts abgeglichen."""
     import setup_wizard
     return setup_wizard._app_scope_adressen()
+
+
+def _soll_oder_grund() -> tuple[list[str] | None, str]:
+    import setup_wizard
+    try:
+        return _soll(), ""
+    except setup_wizard.UmfangUnvollstaendig as exc:
+        return None, str(exc)
 
 
 def _anzahl(postfaecher) -> str:
@@ -75,18 +84,24 @@ def faellig(jetzt: float | None = None) -> bool:
     alter = jetzt - float(s.get("zeit") or 0)
     if not s.get("ok"):
         return alter > WIEDERHOLEN_S
-    return alter > TAKT_S or s.get("soll") != _soll()
+    soll, _grund = _soll_oder_grund()
+    # Unvollständig: fällig, damit der Lauf den Grund festhält (ohne Exchange anzufassen, run_app_access_policy_sync).
+    return alter > TAKT_S or soll is None or s.get("soll") != soll
 
 
 def fehlend() -> list[str]:
-    return sorted(set(_soll()) - set(stand().get("mitglieder") or []))
+    soll, _grund = _soll_oder_grund()
+    return sorted(set(soll if soll is not None else (stand().get("soll") or [])) - set(stand().get("mitglieder") or []))
 
 
 def schalten(ein: bool) -> dict:
     """{ok, text}. Der Schalter folgt dem Zustand im Tenant, nicht dem Wunsch."""
     import setup_wizard
     if ein:
-        if not _soll():
+        soll, grund = _soll_oder_grund()
+        if soll is None:
+            return {"ok": False, "text": "Nicht eingeschränkt: " + grund}
+        if not soll:
             return {"ok": False, "text": "Noch kein Postfach aktiviert. Eine leere Liste sperrte jeden Zugriff."}
         settings_store.update({SCHALTER: True})
         r = setup_wizard.app_scope_nachziehen()
@@ -116,6 +131,9 @@ def bewerten() -> tuple[str, str, str]:
     if not s:
         return "unbekannt", "Eingeschaltet, noch nicht geprüft.", ""
     weg = "Einrichtung → Zugriff der App → „Jetzt abgleichen“."
+    _soll_liste, grund = _soll_oder_grund()
+    if grund:
+        return "offen", grund, weg
     if not s.get("ok"):
         return "offen", "Der letzte Abgleich ist gescheitert: " + (s.get("text") or "ohne Angabe"), weg
     if not s.get("policy"):
@@ -135,4 +153,6 @@ def bewerten() -> tuple[str, str, str]:
 def karte() -> dict:
     """Für die Einrichtungsseite; ohne Abfrage bei Microsoft."""
     zustand, befund, zu_tun = bewerten()
-    return {"an": an(), "zustand": zustand, "befund": befund, "zu_tun": zu_tun, "anzahl": len(_soll())}
+    soll, _grund = _soll_oder_grund()
+    return {"an": an(), "zustand": zustand, "befund": befund, "zu_tun": zu_tun,
+            "anzahl": len(soll if soll is not None else (stand().get("soll") or []))}

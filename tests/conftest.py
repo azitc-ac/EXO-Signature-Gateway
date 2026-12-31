@@ -341,13 +341,38 @@ def pytest_configure(config):
 
 
 @pytest.fixture(autouse=True)
-def notbetrieb_schluessel_frei():
+def notbetrieb_schluessel_frei(monkeypatch):
     """Die Kopie des Ausfallschutzes ist verschlüsselt (notbetrieb_schluessel): Tests arbeiten mit einem
-    Wegwerf-Datenschlüssel im Speicher. Wer das Sperren prüft, ruft `vergessen()` selbst."""
+    Wegwerf-Datenschlüssel im Speicher. Wer das Sperren prüft, ruft `vergessen()` selbst.
+
+    Der Wegwerf-Schlüssel gilt als eingerichtet (sonst wäre jeder Test im Zustand `ungesichert`: Schlüssel im
+    Speicher, Schlüsseldatei fehlt), ohne die teure Passphrase-Ableitung je Test. Ruft ein Test `einrichten()`,
+    übernimmt er den Wegwerf-Schlüssel als Datenschlüssel: Was der Test vorher angelegt hat, bleibt lesbar."""
     import os
 
     import notbetrieb_schluessel as nbs
-    nbs._dek = os.urandom(32)
+    frei = os.urandom(32)
+    nbs._dek = frei
+    eingerichtet, einrichten = nbs.eingerichtet, nbs.einrichten
+    wegwerf = {"dek": frei}            # nach einrichten() gilt der Schlüssel als echt: Datei fehlt → ungesichert
+    monkeypatch.setattr(nbs, "eingerichtet", lambda: eingerichtet() or (wegwerf["dek"] is not None and nbs._dek is frei))
+    umschlaege = nbs._umschlaege
+    monkeypatch.setattr(nbs, "_umschlaege",
+                        lambda: umschlaege() if eingerichtet() or wegwerf["dek"] is None else {"version": 1})
+
+    def _einrichten(*a, **k):
+        if not (wegwerf["dek"] is not None and nbs._dek is frei):
+            return einrichten(*a, **k)
+        # Übernehmen: Was mit dem Wegwerf-Schlüssel angelegt wurde, ist mit ihm lesbar und kein Rest, der zur
+        # Seite muss (das gilt nur für Reste eines VERLORENEN Schlüssels).
+        nbs._dek, wegwerf["dek"] = None, None
+        monkeypatch.setattr(nbs, "_neuer_datenschluessel", lambda: frei)
+        reste, nbs.verschluesselte_reste = nbs.verschluesselte_reste, lambda: False
+        try:
+            return einrichten(*a, **k)
+        finally:
+            nbs.verschluesselte_reste = reste
+    monkeypatch.setattr(nbs, "einrichten", _einrichten)
     yield
     nbs._dek = None
 

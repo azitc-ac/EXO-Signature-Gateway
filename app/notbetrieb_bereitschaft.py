@@ -49,6 +49,8 @@ def _verschluesselung() -> dict:
     z = nbs.zustand()
     if z == "entsperrt":
         return _p("Verschlüsselung der Kopie", abnahme.OK, "Kopie verschlüsselt, Schlüssel entpackt (Passphrase).")
+    if z in nbs.GEFAHR:
+        return _p("Verschlüsselung der Kopie", abnahme.OFFEN, *nbs.GEFAHR[z])
     if z == "gesperrt":
         return _p("Verschlüsselung der Kopie", abnahme.OFFEN,
                   "Kopie gesperrt: Der Datenschlüssel ist nicht entpackt, der Abgleich ruht.",
@@ -408,6 +410,8 @@ def pruefen(mit_netz: bool = True) -> dict:
               _onprem, _hybrid, _kontakte, _zweitfaktor, lambda: _rueckweg(st), abnahme._tls):
         try:
             punkte.append(f())
+        except notbetrieb_schluessel.Gesperrt:
+            pass        # gesperrt oder unlesbar: Der Punkt „Verschlüsselung der Kopie“ nennt Grund und Ausweg
         except Exception as exc:                                    # noqa: BLE001
             punkte.append(_p("Prüfung gescheitert", abnahme.UNBEKANNT, str(exc)[:150]))
     return {"punkte": punkte, "bereit": all(p["zustand"] in (abnahme.OK, abnahme.ENTFAELLT) for p in punkte)}

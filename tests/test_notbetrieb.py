@@ -226,11 +226,12 @@ def test_aufbewahrung_loescht_alte_exchange_kopien(nb, graph):
 def test_loeschen_verweigert_bei_offener_lokaler_post(nb, graph):
     notbetrieb.lokal_ablegen("a@firma.at", "inbox", MIME)
     erg = notbetrieb.schatten_loeschen()
-    assert erg["ok"] is False and erg["lokal_offen"] == 1
-    assert (Path(config.DATA_DIR) / "notbetrieb").exists()
+    assert erg["ok"] is False and "1 im Notbetrieb entstandene" in erg["error"]
+    assert (Path(config.DATA_DIR) / "notbetrieb" / "schatten.db").exists()
     notbetrieb.zurueckspielen()
     assert notbetrieb.schatten_loeschen()["ok"] is True
-    assert not (Path(config.DATA_DIR) / "notbetrieb").exists()
+    assert not (Path(config.DATA_DIR) / "notbetrieb" / "schatten.db").exists()
+    assert not notbetrieb.sichtbar() or notbetrieb.funktion_aktiv()
     assert nb["_NOTBETRIEB_LAST"] is None
 
 

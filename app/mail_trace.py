@@ -15,7 +15,7 @@ import uuid
 _current: contextvars.ContextVar[str] = contextvars.ContextVar("mail_trace_id", default="")
 # Volle Kennung (32 Hex) für alles, was Zeilen verschiedener Tabellen einer Mail zuordnet (mail_log ↔ zustellung,
 # Warteschlange). Die 8 Zeichen im Protokoll reichen zum Suchen, als Schlüssel nicht: Bei 32 Bit gibt es ab einigen
-# hunderttausend aufbewahrten Mails Doppelte, und „Weg dieser Mail“ zeigte dann die Empfänger einer fremden.
+# hunderttausend aufbewahrten Mails Doppelte, und eine Zuordnung über sie träfe dann auch Zeilen einer anderen Mail.
 _lang: contextvars.ContextVar[str] = contextvars.ContextVar("mail_kennung", default="")
 
 

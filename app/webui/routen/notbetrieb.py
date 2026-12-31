@@ -135,7 +135,8 @@ async def notbetrieb_page(request: Request, _user: str = Depends(_require_admin)
             "nur_rolle": settings_store.nur_notbetrieb(),
             "direkt_domain": next(iter(settings_store.get("DKIM_DOMAINS") or {}), ""),
             "direkt": direktversand.einstellungen(),
-            "verschluesselung": notbetrieb_schluessel.zustand(),
+            "verschluesselung": (vz := notbetrieb_schluessel.zustand()),
+            "gefahr": notbetrieb_schluessel.GEFAHR.get(vz),
             "passphrase_bestaetigt": notbetrieb_schluessel.passphrase_bestaetigt(),
             "klartext": notbetrieb_schluessel.klartext_stand() if notbetrieb_schluessel.kopie_vorhanden() else {},
             "onprem_ziele": {o: str(ews_organisation.wert("NOTBETRIEB_ONPREM_ZIEL", o) or "") for o in ews_organisation.alle()},
@@ -199,6 +200,16 @@ async def api_kopie_verwerfen(request: Request, _user: str = Depends(_require_ad
     except RuntimeError as exc:
         return JSONResponse({"ok": False, "error": str(exc)}, status_code=409)
     return JSONResponse({"ok": True, **erg}, headers={"Cache-Control": "no-store"})
+
+
+@router.post("/api/notbetrieb/verschluesselung/beiseite")
+async def api_verschluesselung_beiseite(_user: str = Depends(_require_admin)):
+    """Unlesbare Kopie zur Seite legen (notbetrieb_schluessel.zur_seite_legen) — nur im Zustand verwaist/unlesbar."""
+    try:
+        erg = await asyncio.to_thread(notbetrieb_schluessel.zur_seite_legen)
+    except RuntimeError as exc:
+        return JSONResponse({"ok": False, "error": str(exc)}, status_code=409)
+    return JSONResponse({"ok": True, **erg})
 
 
 @router.post("/api/notbetrieb/verschluesselung/pruefen")

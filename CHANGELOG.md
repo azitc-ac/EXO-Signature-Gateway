@@ -5,6 +5,19 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.20.0-beta.15 — 2026-12-31 — „Kopie löschen“ behält die Verschlüsselung, Zugriff der App bleibt bei Teilfehlern unverändert
+
+- **EXO-Ausfallschutz → „Kopie löschen“:** Gelöscht werden jetzt nur noch Mails und Datenbank der Kopie. Die Verschlüsselung und deine Passphrase bleiben. Bisher löschte der Knopf auch die Schlüsseldatei, während der Schlüssel im Arbeitsspeicher blieb. Die neu aufgebaute Kopie war dann nach dem nächsten Neustart mit keiner Passphrase mehr lesbar, und die Seite *EXO-Ausfallschutz* endete mit einem Fehler (HTTP 500). Wie „Kopie verwerfen“ verweigert der Knopf das Löschen, solange der Notfall ausgerufen ist oder im Notbetrieb angenommene Post noch nicht zurückgespielt ist.
+- **Drei neue Zustände unter *Verschlüsselung der Kopie*, jeder mit seinem Ausweg:**
+  - *Entsperrt, aber ohne Schlüsseldatei:* Nach dem nächsten Neustart wäre die Kopie verloren. „Neue Passphrase erzeugen“ schreibt die Schlüsseldatei neu und rettet die Kopie samt der Post, die nur dort liegt.
+  - *Verschlüsselte Kopie ohne Schlüssel:* Kein Schlüssel öffnet sie mehr. „Zur Seite legen und neu einrichten“ verschiebt sie in einen Ordner `verwaist-<Zeit>` unter `data/notbetrieb` und richtet die Verschlüsselung neu ein.
+  - *Kopie passt nicht zum Schlüssel:* „Zur Seite legen“ verschiebt sie ebenso, danach baut sie sich aus Exchange neu auf.
+  Zur Seite gelegt wird nur auf Knopfdruck, nie von selbst. Den Ordner `verwaist-<Zeit>` darfst du löschen. Als „passt nicht“ gilt nur der Befund „keine Datenbank“. Eine belegte Datei, ein voller Datenträger oder fehlende Rechte bleiben eigene Fehler. Die Seite bleibt in jedem dieser Zustände erreichbar, der Abgleich ruht, und die Bereitschaft nennt den Grund, statt „Prüfung gescheitert“ zu melden. Ist der Notfall ausgerufen, warnt der Knopf, dass im Notbetrieb angenommene Mails in der alten Kopie bleiben.
+- **Menüpunkt *EXO-Ausfallschutz*:** Ist die Funktion aus und liegt nach „Kopie löschen“ nur noch die Schlüsseldatei da, verschwindet der Menüpunkt wieder. Schaltest du die Funktion später ein, gilt dieselbe Passphrase.
+- **Zugriff der App auf die Postfächer:** Lässt sich ein Teil der Liste nicht ermitteln (Postfächer des EXO-Ausfallschutzes, etwa bei gesperrter Kopie, oder Sende-Identitäten), ändert das Gateway in Exchange nichts mehr und nennt unter *Einrichtung → Zugriff der App* den Grund. Bisher glich es mit der verkürzten Liste ab und nahm Postfächer aus der Gruppe. Exchange verweigerte der App danach den Zugriff darauf. Der nächste vollständige Lauf gleicht wieder ab. Einschalten mit unvollständiger Liste wird verweigert. Aufheben geht weiterhin.
+
+**Zu tun:** Zeigt der Sammelpunkt „Kopie des EXO-Ausfallschutzes retten oder zur Seite legen“, folge dem Link dorthin. Hast du „Kopie löschen“ früher benutzt und das Gateway seitdem nicht neu gestartet, erzeuge dort eine neue Passphrase und lege sie ab. Sonst ist nichts zu tun.
+
 ## v1.20.0-beta.14 — 2026-12-31 — S/MIME-Optionen: Links öffnen in Outlook für Windows im Browser
 
 - **Add-in „S/MIME-Optionen“:** „Meine verschlüsselten Portal-Nachrichten“, „Hilfe“ und die übrigen Links mit neuem Fenster öffnen in Outlook für Windows (klassisch) jetzt im Browser. Bisher öffnete Outlook sie in einem eigenen Fenster, das hinter das Verfassen-Fenster rutschte, sobald man dort klickte; jeder weitere Klick öffnete ein zusätzliches Fenster dahinter. Am Link steht danach „(im Browser geöffnet)“. In Outlook im Web und im neuen Outlook bleibt es beim neuen Browser-Tab.

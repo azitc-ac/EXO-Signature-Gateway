@@ -26,6 +26,7 @@ import logging
 import os
 import secrets
 import threading
+import time
 from pathlib import Path
 
 from cryptography.hazmat.primitives import hashes
@@ -48,6 +49,17 @@ _dek: bytes | None = None
 
 class Gesperrt(RuntimeError):
     """Die Kopie ist verschlüsselt und der Datenschlüssel liegt nicht im Speicher."""
+
+
+class KopieUnlesbar(Gesperrt):
+    """Die Datenbank der Kopie passt nicht zum Schlüssel (SQLCipher: „file is not a database“). Unterklasse von
+    `Gesperrt`, damit jede Stelle, die eine gesperrte Kopie schon abfängt (Seite, Takt, Bereitschaft, 423 statt 500),
+    auch diesen Fall abfängt. Nur dieser eine Befund: belegt, gesperrt, voll, E/A-Fehler oder fehlendes Leserecht
+    bleiben eigene Fehler — sonst legte jemand wegen einer kurzen Störung eine gesunde Kopie zur Seite."""
+
+
+UNLESBAR = ("Die Kopie des Ausfallschutzes passt nicht zum Schlüssel und lässt sich nicht lesen. Lege sie unter "
+            "EXO-Ausfallschutz → Verschlüsselung der Kopie zur Seite, dann baut sie sich aus Exchange neu auf.")
 
 
 def _wurzel() -> Path:
@@ -77,10 +89,150 @@ def entsperrt() -> bool:
 
 
 def zustand() -> str:
-    """`nicht_eingerichtet` | `gesperrt` | `entsperrt` — EINE Quelle für Aufgabe, Abnahme und Oberfläche."""
+    """EINE Quelle für Aufgabe, Abnahme und Oberfläche:
+
+    * `nicht_eingerichtet` — keine Schlüsseldatei, keine verschlüsselten Reste.
+    * `gesperrt` — Schlüsseldatei da, Datenschlüssel nicht im Speicher (nach jedem Start).
+    * `entsperrt` — Schlüssel im Speicher, Schlüsseldatei da, die Datenbank passt (oder es gibt noch keine).
+    * `ungesichert` — Schlüssel im Speicher, aber die Schlüsseldatei fehlt: Nach dem nächsten Neustart wäre die
+      Kopie verloren. Ausweg: „Neue Passphrase erzeugen“ (passphrase_neu_setzen schreibt die Datei neu).
+    * `verwaist` — verschlüsselte Reste (NBE1-Mails, schatten.db ohne SQLite-Kopf), aber weder Schlüsseldatei
+      noch Schlüssel: Kein Schlüssel öffnet sie mehr. Ausweg: zur Seite legen (auch über „Einrichten“).
+    * `unlesbar` — Schlüssel und Schlüsseldatei da, aber die Datenbank passt nicht dazu. Ausweg: zur Seite legen."""
     if entsperrt():
-        return "entsperrt"            # der Schlüssel ist nur nach Einrichten oder Entsperren im Speicher
-    return "gesperrt" if eingerichtet() else "nicht_eingerichtet"
+        if not eingerichtet():
+            return "ungesichert"
+        return "unlesbar" if db_passt() is False else "entsperrt"
+    if eingerichtet():
+        return "gesperrt"
+    return "verwaist" if verschluesselte_reste() else "nicht_eingerichtet"
+
+
+# Was zu tun ist, je Zustand, der die Kopie gefährdet oder unbrauchbar macht — EINE Quelle für Aufgabe, Bereitschaft
+# und Oberfläche. Ort: EXO-Ausfallschutz → Verschlüsselung der Kopie.
+GEFAHR = {
+    "ungesichert": ("Die Schlüsseldatei der Kopie fehlt. Der Schlüssel liegt nur noch im Arbeitsspeicher: Nach dem nächsten "
+                    "Neustart wäre die Kopie mit keiner Passphrase mehr lesbar.",
+                    "EXO-Ausfallschutz → Verschlüsselung der Kopie → „Neue Passphrase erzeugen“ und die Passphrase ablegen."),
+    "verwaist": ("Es liegt eine verschlüsselte Kopie ohne Schlüsseldatei da. Kein Schlüssel öffnet sie mehr, der Abgleich ruht.",
+                 "EXO-Ausfallschutz → Verschlüsselung der Kopie → „Zur Seite legen und neu einrichten“. Die alte Kopie "
+                 "kommt in einen Ordner verwaist-<Zeit> unter data/notbetrieb; du darfst ihn löschen."),
+    "unlesbar": ("Die Kopie passt nicht zum Schlüssel und lässt sich nicht lesen. Der Abgleich ruht.",
+                 "EXO-Ausfallschutz → Verschlüsselung der Kopie → „Zur Seite legen“. Die Kopie baut sich danach aus Exchange "
+                 "neu auf; die alte liegt in einem Ordner verwaist-<Zeit> unter data/notbetrieb, du darfst ihn löschen."),
+}
+
+
+def verschluesselte_reste() -> bool:
+    """Liegen verschlüsselte Dateien der Kopie da? Bricht beim ersten Fund ab."""
+    w = _wurzel()
+    db = w / "schatten.db"
+    try:
+        if db.is_file() and db.stat().st_size:
+            with open(db, "rb") as f:
+                if f.read(16) != SQLITE_KOPF:
+                    return True
+        for p in (w / "mime").rglob("*.eml") if (w / "mime").is_dir() else []:
+            with open(p, "rb") as f:
+                if f.read(4) == MAGIE:
+                    return True
+    except OSError:
+        return False
+    return False
+
+
+# Ergebnis der Probe je Datei (Gerät, Inode) und Schlüssel: einmal je Prozess und Dateistand. Ersetzt wird die
+# Datei immer mit neuem Inode (migrieren, zur Seite legen, Wiederherstellung von Hand); Schreiben in dieselbe
+# Datei ändert nicht, zu welchem Schlüssel sie gehört.
+_probe: dict = {}
+
+
+def _schluessel_marke() -> str:
+    import hashlib
+    return hashlib.sha256(b"nbe-probe" + (_dek or b"")).hexdigest()[:16]
+
+
+def db_passt() -> bool | None:
+    """True: die Datenbank öffnet mit dem Schlüssel im Speicher. False: sie passt nicht dazu („file is not a
+    database“). None: nichts zu prüfen (keine Datei, Klartext-Altbestand, kein Schlüssel). Andere Fehler beim Öffnen
+    (belegt, voll, E/A, Rechte) werden NICHT als „passt nicht“ gewertet, sondern weitergereicht."""
+    db = _wurzel() / "schatten.db"
+    if _dek is None:
+        return None
+    try:
+        st = db.stat()
+    except FileNotFoundError:
+        return None
+    if not st.st_size:
+        return None
+    with open(db, "rb") as f:
+        if f.read(16) == SQLITE_KOPF:
+            return None
+    marke = (st.st_dev, st.st_ino, _schluessel_marke())
+    if marke in _probe:
+        return _probe[marke]
+    import sqlcipher3
+    con = sqlcipher3.connect(str(db))
+    try:
+        con.execute(f"PRAGMA key = \"x'{datenbank_schluessel()}'\"")
+        con.execute("SELECT count(*) FROM sqlite_master").fetchone()
+        passt = True
+    except sqlcipher3.DatabaseError as exc:
+        if not _passt_nicht(exc):
+            raise
+        passt = False
+    finally:
+        con.close()
+    _probe.clear()
+    _probe[marke] = passt
+    return passt
+
+
+def _passt_nicht(exc: Exception) -> bool:
+    """Genau der Befund „Datei ist keine (mit diesem Schlüssel lesbare) Datenbank“ (SQLITE_NOTADB)."""
+    import sqlcipher3
+    return (isinstance(exc, sqlcipher3.DatabaseError) and not isinstance(exc, sqlcipher3.OperationalError)
+            and "file is not a database" in str(exc))
+
+
+def db_pruefen() -> None:
+    """Vor jedem Öffnen der Kopie (notbetrieb._conn): passt sie nicht zum Schlüssel → `KopieUnlesbar`."""
+    if db_passt() is False:
+        raise KopieUnlesbar(UNLESBAR)
+
+
+def zur_seite_legen() -> dict:
+    """Unlesbare Kopie (Zustand `verwaist` oder `unlesbar`) nach `notbetrieb/verwaist-<Zeit>/` verschieben — nie
+    löschen: Mails, die nur dort lagen, bleiben erhalten, falls sich der passende Schlüssel doch noch findet. Die
+    Schlüsseldatei bleibt, wo sie ist. Danach baut der Abgleich die Kopie aus Exchange neu auf. → {ordner, mails}"""
+    with _lock:
+        z = zustand()
+        if z not in ("verwaist", "unlesbar"):
+            raise RuntimeError("Die Kopie ist lesbar: Zur Seite gelegt wird nur eine Kopie, die zu keinem Schlüssel passt.")
+        return _beiseite()
+
+
+def _beiseite() -> dict:
+    import notbetrieb
+    w = _wurzel()
+    ziel = w / f"verwaist-{time.strftime('%Y%m%d-%H%M%S')}"
+    n = 0
+    while ziel.exists():
+        n += 1
+        ziel = w / f"verwaist-{time.strftime('%Y%m%d-%H%M%S')}-{n}"
+    with notbetrieb._lock:
+        secure_io.ensure_dir(ziel)
+        mails = sum(1 for _ in (w / "mime").rglob("*.eml")) if (w / "mime").is_dir() else 0
+        if (w / "mime").is_dir():
+            (w / "mime").replace(ziel / "mime")
+        for zusatz in ("", "-wal", "-shm", "-journal"):
+            q = w / f"schatten.db{zusatz}"
+            if q.exists():
+                q.replace(ziel / q.name)
+        _probe.clear()
+        notbetrieb.abgleich_zuruecksetzen()
+    log.warning("notbetrieb: unlesbare Kopie zur Seite gelegt nach %s (%d Mails)", ziel, mails)
+    return {"ordner": str(ziel), "mails": mails}
 
 
 def vergessen() -> None:
@@ -126,21 +278,31 @@ def _umschlaege_schreiben(daten: dict) -> None:
     secure_io.write_secret_json(_pfad(), daten)
 
 
+def _neuer_datenschluessel() -> bytes:
+    return os.urandom(32)
+
+
 def einrichten() -> dict:
     """Erzeugt den Datenschlüssel, umhüllt ihn und schaltet die Kopie frei. Gibt `{passphrase}` zurück —
     die Passphrase wird NUR hier sichtbar. Bereits Eingerichtetes wird nie überschrieben (die Kopie wäre sonst
-    unlesbar)."""
+    unlesbar). Liegen verschlüsselte Reste ohne Schlüssel da (`verwaist`), kommen sie VOR dem neuen Schlüssel zur
+    Seite — sonst lägen unlesbare Dateien neben neuen, und die Seite scheiterte an der alten Datenbank. Der Knopf
+    sagt das vorher."""
     global _dek
     with _lock:
         if eingerichtet():
             raise RuntimeError("Die Verschlüsselung ist bereits eingerichtet")
-        dek = os.urandom(32)
+        if _dek is not None:
+            raise RuntimeError("Der Schlüssel der Kopie ist noch im Speicher: Erzeuge eine neue Passphrase, statt neu "
+                               "einzurichten, sonst ist die Kopie verloren.")
+        beiseite = _beiseite() if verschluesselte_reste() else None
+        dek = _neuer_datenschluessel()
         passphrase = neue_passphrase()
         daten = {"version": 1, "passphrase": _mit_passphrase_umhuellen(dek, passphrase)}
         _umschlaege_schreiben(daten)
         _dek = dek
         migrieren()
-    return {"passphrase": passphrase}
+    return {"passphrase": passphrase, **({"beiseite": beiseite} if beiseite else {})}
 
 
 def entsperren(passphrase: str) -> bool:
@@ -178,15 +340,16 @@ def passphrase_neu_setzen() -> str:
     """Neue Passphrase für den vorhandenen Datenschlüssel — nur im entsperrten Zustand (sonst gibt es den Schlüssel
     nicht, den sie umhüllen soll). Ersetzt NUR den Passphrase-Umschlag und setzt „bestätigt“ zurück; alle anderen
     Einträge der Datei (auch ein früherer Key-Vault-Umschlag) bleiben unverändert. Die neue Passphrase steht nur
-    im Rückgabewert."""
+    im Rückgabewert. Im Zustand `ungesichert` (Schlüssel im Speicher, Datei fehlt) schreibt sie die Datei neu und
+    rettet so die Kopie über den nächsten Neustart."""
     global _dek
     with _lock:
-        if not eingerichtet():
-            raise RuntimeError("Die Verschlüsselung ist noch nicht eingerichtet")
         if _dek is None:
+            if not eingerichtet():
+                raise RuntimeError("Die Verschlüsselung ist noch nicht eingerichtet")
             raise RuntimeError("Die Kopie ist gesperrt: Erst die bisherige Passphrase eingeben")
         passphrase = neue_passphrase()
-        daten = _umschlaege()
+        daten = _umschlaege() if eingerichtet() else {"version": 1}
         daten["passphrase"] = _mit_passphrase_umhuellen(_dek, passphrase)
         daten["passphrase_bestaetigt"] = None
         _umschlaege_schreiben(daten)
@@ -331,6 +494,9 @@ def verwerfen(passphrase_verloren: bool = False) -> dict:
     import shutil
     import notbetrieb
     with _lock:
+        if zustand() in ("verwaist", "unlesbar"):
+            raise RuntimeError("Die Kopie passt zu keinem Schlüssel: Lege sie zur Seite (EXO-Ausfallschutz → "
+                               "Verschlüsselung der Kopie), statt sie zu verwerfen.")
         if notbetrieb.ausgerufen():
             raise RuntimeError("Der Notfall ist ausgerufen: Die Kopie wird gebraucht und nicht verworfen.")
         if passphrase_verloren and zustand() != "gesperrt":

@@ -224,6 +224,10 @@ AUFGABEN: tuple[Aufgabe, ...] = (
             abnahme._debug_aufzeichnung, "/debug#obs-aufzeichnung", dringend=True),
     Aufgabe("notbetrieb-passphrase", "Passphrase für die Kopie des EXO-Ausfallschutzes eingeben und bestätigen",
             abnahme._notbetrieb_passphrase, "/notbetrieb#nb-verschl-karte", dringend=True, seit="1.17.21"),
+    # Schlüsseldatei fehlt bei entsperrter Kopie (nach dem nächsten Neustart verloren), verschlüsselte Reste ohne
+    # Schlüssel, oder Kopie passt nicht zum Schlüssel: dringend, sonst geht im Notfall Post verloren.
+    Aufgabe("notbetrieb-kopie-lesbar", "Kopie des EXO-Ausfallschutzes retten oder zur Seite legen",
+            abnahme._notbetrieb_kopie_lesbar, "/notbetrieb#nb-verschl-karte", dringend=True, seit="1.20.0-beta.15"),
     Aufgabe("notbetrieb-kopie-verschluesselt", "Kopie des EXO-Ausfallschutzes verschlüsseln",
             abnahme._notbetrieb_kopie_verschluesselt, "/notbetrieb#nb-verschl-karte", dringend=True, seit="1.17.20"),
     # Teams-Apps: neue Paketfassung, im Katalog noch die alte. Aus dem

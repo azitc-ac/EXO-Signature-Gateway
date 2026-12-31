@@ -280,6 +280,7 @@ ROUTEN: dict[str, R | str] = {
     "POST /api/notbetrieb/verschluesselung/entsperren": R(NOTF, "Kopie entsperrt"),
     "POST /api/notbetrieb/verschluesselung/neue-passphrase": R(NOTF, "Neue Passphrase erzeugt"),
     "POST /api/notbetrieb/verschluesselung/pruefen": _VORSCHAU,
+    "POST /api/notbetrieb/verschluesselung/beiseite": R(NOTF, "Unlesbare Kopie zur Seite gelegt"),
     "POST /api/notbetrieb/anmeldung-test": _VORSCHAU,
     "POST /api/notbetrieb/direktversand/pruefen": _VORSCHAU,
     "POST /api/notbetrieb/onprem-probe": R(NOTF, "Weg zum lokalen Exchange geprüft"),

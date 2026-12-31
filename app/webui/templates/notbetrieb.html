@@ -4,7 +4,12 @@
 {% block content %}
 <h1>EXO-Ausfallschutz {{ preview_marke('ausfallschutz') }}</h1>
 
-{% if aktiv and verschluesselung == 'gesperrt' %}
+{% if gefahr %}
+<div class="alert error" id="nb-gefahr-zeile" style="margin-bottom:14px">
+  <strong>{{ gefahr[0] }}</strong>
+  <a href="#nb-verschl-karte" style="color:inherit;font-weight:700">{% if verschluesselung == 'ungesichert' %}Neue Passphrase erzeugen{% else %}Zur Seite legen{% endif %}</a>
+</div>
+{% elif aktiv and verschluesselung == 'gesperrt' %}
 <div class="alert error" id="nb-gesperrt-zeile" style="margin-bottom:14px">
   <strong>Die Kopie ist gesperrt.</strong> Der Abgleich ruht, und im Notfall wäre nichts lesbar.
   <a href="#nb-verschl-karte" style="color:inherit;font-weight:700">Passphrase eingeben</a>
@@ -97,8 +102,17 @@
   <p id="nb-verschl-zustand" style="margin:8px 0">
     {% if verschluesselung == 'entsperrt' %}<strong>Zustand:</strong> verschlüsselt und entsperrt{% if passphrase_bestaetigt %}, Passphrase bestätigt{% else %}, Passphrase noch nicht bestätigt{% endif %}.
     {% elif verschluesselung == 'gesperrt' %}<strong>Zustand:</strong> gesperrt — Passphrase eingeben.
+    {% elif verschluesselung == 'ungesichert' %}<strong>Zustand:</strong> entsperrt, aber ohne Schlüsseldatei.
+    {% elif verschluesselung == 'verwaist' %}<strong>Zustand:</strong> verschlüsselte Kopie ohne Schlüssel.
+    {% elif verschluesselung == 'unlesbar' %}<strong>Zustand:</strong> Kopie passt nicht zum Schlüssel.
     {% else %}<strong>Zustand:</strong> noch nicht eingerichtet.{% endif %}
   </p>
+  {% if gefahr %}
+  <div id="nb-gefahr-box" style="margin:8px 0;background:#fef2f2;border:1px solid #fca5a5;border-radius:6px;padding:10px;color:#991b1b">
+    {{ gefahr[0] }} {{ gefahr[1] }}
+    {% if verschluesselung == 'unlesbar' %}<div style="margin-top:8px"><button class="btn danger btn-sm" id="nb-kopie-beiseite" onclick="nbKopieBeiseite()">Zur Seite legen</button></div>{% endif %}
+  </div>
+  {% endif %}
   {% if klartext and klartext.anzahl %}
   <div id="nb-klartext-box" style="margin:8px 0;background:#fef2f2;border:1px solid #fca5a5;border-radius:6px;padding:10px;color:#991b1b">
     <strong>Unverschlüsselte Dateien der Kopie auf dem Datenträger: {{ klartext.anzahl }}.</strong>
@@ -118,6 +132,8 @@
   {% endif %}
   {% if verschluesselung == 'nicht_eingerichtet' %}
   <button class="btn primary btn-sm" id="nb-verschl-einrichten" onclick="nbVerschluesselungEinrichten()">Einrichten</button>
+  {% elif verschluesselung == 'verwaist' %}
+  <button class="btn primary btn-sm" id="nb-verschl-einrichten" onclick="nbVerschluesselungEinrichten(true)">Zur Seite legen und neu einrichten</button>
   {% endif %}
   <div id="nb-verschl-passphrase-box" hidden style="margin-top:10px;background:#fffbeb;border:1px solid #fcd34d;border-radius:6px;padding:10px">
     <strong>Passphrase — wird nur jetzt angezeigt.</strong> Drucke sie aus oder lege sie an einem sicheren Ort ab.
@@ -125,7 +141,10 @@
     <div style="font-family:monospace;font-size:16px;margin:8px 0;user-select:all" id="nb-verschl-passphrase"></div>
     <label class="checkbox-label"><input type="checkbox" id="nb-verschl-abgelegt" onchange="nbPassphraseAbgelegt(this)"> Ich habe die Passphrase ausgedruckt bzw. abgelegt</label>
   </div>
-  <div id="nb-verschl-eingabe-block" style="margin-top:10px" {% if verschluesselung == 'nicht_eingerichtet' %}hidden{% endif %}>
+  {% if verschluesselung == 'ungesichert' %}
+  <div style="margin-top:10px"><button class="btn primary btn-sm" id="nb-verschl-neu" onclick="nbPassphraseNeu()">Neue Passphrase erzeugen</button></div>
+  {% endif %}
+  <div id="nb-verschl-eingabe-block" style="margin-top:10px" {% if verschluesselung in ('nicht_eingerichtet', 'verwaist', 'ungesichert', 'unlesbar') %}hidden{% endif %}>
     <div class="settings-row">
       <label for="nb-verschl-eingabe">Passphrase</label>
       <div class="settings-control"><input type="password" id="nb-verschl-eingabe" data-enter="nb-verschl-entsperren,nb-verschl-bestaetigen" autocomplete="off"></div>
@@ -900,13 +919,32 @@ function nbPassphraseAnzeigen(passphrase) {
   document.getElementById('nb-verschl-passphrase-box').hidden = false;
 }
 
-async function nbVerschluesselungEinrichten() {
+async function nbVerschluesselungEinrichten(verwaist) {
+  if (verwaist && !confirm('Die alte Kopie lässt sich mit keinem Schlüssel mehr öffnen. Sie kommt in einen Ordner verwaist-<Zeit> '
+                           + 'unter data/notbetrieb (nicht gelöscht), danach richtest du die Verschlüsselung neu ein und die Kopie '
+                           + 'baut sich aus Exchange neu auf.' + NB_AUSGERUFEN_WARNUNG)) return;
   const d = await knopfAktion('nb-verschl-einrichten', 'Richte ein…', () => postJSON('/api/notbetrieb/verschluesselung/einrichten', {}));
   if (!d.ok) { showMsg('nb-verschl-msg', 'Einrichten fehlgeschlagen: ' + errText(d), false); return; }
+  const gefahr = document.getElementById('nb-gefahr-box');
+  if (gefahr) gefahr.hidden = true;
   nbPassphraseAnzeigen(d.passphrase);
   document.getElementById('nb-verschl-eingabe-block').hidden = false;
   document.getElementById('nb-verschl-zustand').textContent = 'Zustand: verschlüsselt und entsperrt.';
-  showMsg('nb-verschl-msg', 'Eingerichtet. Lege die Passphrase jetzt ab, sie wird nicht noch einmal angezeigt.', true);
+  showMsg('nb-verschl-msg', 'Eingerichtet. Lege die Passphrase jetzt ab, sie wird nicht noch einmal angezeigt.'
+          + (d.beiseite ? ' Die alte Kopie liegt in ' + d.beiseite.ordner + '; du darfst den Ordner löschen.' : ''), true);
+}
+
+// Bei ausgerufenem Notfall: Was im Notbetrieb angenommen wurde, steht in der alten Kopie und bleibt dort.
+const NB_AUSGERUFEN_WARNUNG = {{ (' Achtung, der Notfall ist ausgerufen: Mails, die das Gateway im Notbetrieb angenommen hat, bleiben in der alten Kopie und sind nicht mehr lesbar.' if ausgerufen else '') | tojson }};
+
+async function nbKopieBeiseite() {
+  if (!confirm('Die Kopie passt nicht zum Schlüssel. Sie kommt in einen Ordner verwaist-<Zeit> unter data/notbetrieb (nicht gelöscht) '
+               + 'und baut sich beim nächsten Abgleich aus Exchange neu auf.' + NB_AUSGERUFEN_WARNUNG)) return;
+  const d = await knopfAktion('nb-kopie-beiseite', 'Lege zur Seite…', () => postJSON('/api/notbetrieb/verschluesselung/beiseite', {}));
+  if (!d.ok) { showMsg('nb-verschl-msg', 'Nicht zur Seite gelegt: ' + errText(d), false); return; }
+  showMsg('nb-verschl-msg', 'Zur Seite gelegt (' + d.mails + ' Mails) nach ' + d.ordner + '; du darfst den Ordner löschen. '
+          + 'Die Kopie baut sich beim nächsten Abgleich neu auf.', true);
+  nbZustandNeuLaden();
 }
 
 function nbPassphraseAbgelegt(kasten) {
@@ -932,6 +970,12 @@ async function nbVerschluesselungEntsperren() {
     () => postJSON('/api/notbetrieb/verschluesselung/entsperren', {passphrase: feldWert('nb-verschl-eingabe')}));
   if (!d.ok) { showMsg('nb-verschl-msg', errText(d), false); return; }
   document.getElementById('nb-verschl-eingabe').value = '';
+  if (d.zustand === 'unlesbar') {
+    // Die Passphrase stimmt, aber die Datenbank gehört zu einem anderen Schlüssel: kein „Entsperrt“ melden.
+    showMsg('nb-verschl-msg', 'Die Passphrase stimmt, aber die Kopie passt nicht zu diesem Schlüssel. Lege sie zur Seite.', false);
+    nbZustandNeuLaden();
+    return;
+  }
   document.getElementById('nb-verschl-zustand').textContent = 'Zustand: verschlüsselt und entsperrt.';
   showMsg('nb-verschl-msg', 'Entsperrt. Der Abgleich läuft beim nächsten Takt weiter.', true);
   nbZustandNeuLaden();
@@ -952,6 +996,11 @@ async function nbPassphraseNeu() {
   const d = await knopfAktion('nb-verschl-neu', 'Erzeuge…', () => postJSON('/api/notbetrieb/verschluesselung/neue-passphrase', {}));
   if (!d.ok) { showMsg('nb-verschl-msg', 'Nicht erzeugt: ' + errText(d), false); return; }
   nbPassphraseAnzeigen(d.passphrase);
+  // Im Zustand „ungesichert“ war das Eingabefeld ausgeblendet: Jetzt gibt es wieder eine Schlüsseldatei zum Bestätigen.
+  document.getElementById('nb-verschl-eingabe-block').hidden = false;
+  const gefahr = document.getElementById('nb-gefahr-box'), zeile = document.getElementById('nb-gefahr-zeile');
+  if (gefahr) gefahr.hidden = true;
+  if (zeile) zeile.hidden = true;
   showMsg('nb-verschl-msg', 'Neue Passphrase erzeugt. Lege sie jetzt ab und bestätige sie danach mit „Passphrase bestätigen“.', true);
 }
 
@@ -1044,9 +1093,10 @@ async function nbZurueck() {
 }
 
 async function nbLoeschen() {
-  if (!confirm('Die Kopie aller Postfächer auf diesem Gateway löschen?')) return;
+  if (!confirm('Die Kopie aller Postfächer auf diesem Gateway löschen? Verschlüsselung und Passphrase bleiben; '
+               + 'die Kopie baut sich beim nächsten Abgleich aus Exchange neu auf.')) return;
   const d = await knopfAktion('nb-loeschen-btn', 'Lösche…', () => postJSON('/api/notbetrieb/loeschen', {}));
-  showMsg('nb-msg', d.ok ? 'Kopie gelöscht.' : errText(d), d.ok);
+  showMsg('nb-msg', d.ok ? 'Kopie gelöscht. Verschlüsselung und Passphrase bleiben.' : errText(d), d.ok);
   if (d.ok && !{{ aktiv | tojson }}) { location.href = '/setup#step-mode'; return; }
   nbStand(); nbPostfaecher();
 }

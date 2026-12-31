@@ -1487,7 +1487,12 @@ def run_rule_split_setup(app_id: str, tenant_domain: str,
         return {"ok": False, "output": str(exc)}
 
 
-def _app_scope_adressen() -> list[str]:
+class UmfangUnvollstaendig(RuntimeError):
+    """Ein Teil der Postfachliste für die Zugriffsbeschränkung ließ sich nicht ermitteln. Dann wird in Exchange NICHTS
+    geändert: Eine verkürzte Liste nähme Postfächer aus der Gruppe, und Exchange sperrte den Zugriff darauf (403)."""
+
+
+def _app_scope_adressen(streng: bool = True) -> list[str]:
     """Postfächer, auf die das Gateway per Graph/IMAP zugreift — Grundlage der
     ApplicationAccessPolicy-Scope-Gruppe (Least Privilege): **verarbeitete**
     Postfächer (verarbeitung.verarbeitet — schon ab dem Haken „Aktiviert“, damit
@@ -1517,8 +1522,11 @@ def _app_scope_adressen() -> list[str]:
         try:
             import notbetrieb
             adr.update(a.strip().lower() for _k, a in notbetrieb._postfaecher() if "@" in a)
-        except Exception as exc:            # noqa: BLE001 — Scope ist best-effort
+        except Exception as exc:            # noqa: BLE001 — jeder Fehler: Liste wäre zu kurz
             log.warning("App-Scope: Postfächer des Notbetriebs nicht ermittelt: %s", exc)
+            if streng:
+                raise UmfangUnvollstaendig("Die Postfächer des EXO-Ausfallschutzes ließen sich nicht ermitteln "
+                                           f"({str(exc)[:160]}). Die Liste in Exchange bleibt unverändert.") from exc
     # DMARC-Berichte werden aus diesem Postfach gelesen. Nur bei erkanntem
     # POSTFACH — eine Microsoft-365-Gruppe nimmt die Policy nicht an.
     dz = settings_store.get("_DMARC_ZIEL") or {}
@@ -1534,8 +1542,11 @@ def _app_scope_adressen() -> list[str]:
             a = (i.get("adresse") or "").strip().lower()
             if a and "@" in a:
                 adr.add(a)
-    except Exception:                       # noqa: BLE001 — Scope ist best-effort
-        pass
+    except Exception as exc:                # noqa: BLE001 — jeder Fehler: Liste wäre zu kurz
+        log.warning("App-Scope: Sende-Identitäten nicht ermittelt: %s", exc)
+        if streng:
+            raise UmfangUnvollstaendig("Die Sende-Identitäten ließen sich nicht ermitteln "
+                                       f"({str(exc)[:160]}). Die Liste in Exchange bleibt unverändert.") from exc
     # Exchange führt Gruppenmitglieder unter der Hauptadresse; eingetragen sein kann überall auch ein Alias.
     import exo_mailboxes
     return sorted({exo_mailboxes.hauptadresse(a) for a in adr})
@@ -1549,7 +1560,16 @@ def run_app_access_policy_sync(app_id: str, tenant_domain: str) -> dict:
     darf das Speichern der Postfächer nicht scheitern lassen."""
     if settings_store.get("APP_ACCESS_POLICY_ENABLED") is not True:
         return {"ok": True, "output": "nicht aktiviert — übersprungen"}
-    return _app_bereich_lauf(app_id, tenant_domain, _app_scope_adressen())
+    import app_bereich
+    try:
+        members = _app_scope_adressen()
+    except UmfangUnvollstaendig as exc:
+        # Kein Skriptlauf: Die Mitglieder in Exchange bleiben, wie sie sind. Der Grund steht im Stand (Karte, Abnahme,
+        # Aufgabe); der Takt versucht es nach einer Stunde erneut, und der erste vollständige Lauf gleicht ab.
+        log.warning("App-Access-Policy-Sync ausgesetzt: %s", exc)
+        app_bereich.merken(False, str(exc), app_bereich.stand().get("soll") or [])
+        return {"ok": False, "output": str(exc)}
+    return _app_bereich_lauf(app_id, tenant_domain, members)
 
 
 @tenant_schreiben
@@ -1559,7 +1579,8 @@ def run_app_access_policy_entfernen() -> dict:
     tenant = settings_store.get("TENANT_DOMAIN") or ""
     if not (app_id and tenant):
         return {"ok": False, "output": "App-ID oder Tenant fehlt"}
-    return _app_bereich_lauf(app_id, tenant, _app_scope_adressen(), entfernen=True)
+    # Beim Aufheben trägt die Liste nichts (das Skript entfernt Regel und Gruppe), sie darf daher unvollständig sein.
+    return _app_bereich_lauf(app_id, tenant, _app_scope_adressen(streng=False), entfernen=True)
 
 
 def _dienstprinzipal_id(app_id: str) -> str:

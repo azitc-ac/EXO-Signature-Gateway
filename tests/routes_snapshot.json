@@ -1421,6 +1421,13 @@
     "name": "api_verschluesselung"
   },
   {
+    "pfad": "/api/notbetrieb/verschluesselung/beiseite",
+    "methoden": [
+      "POST"
+    ],
+    "name": "api_verschluesselung_beiseite"
+  },
+  {
     "pfad": "/api/notbetrieb/verschluesselung/einrichten",
     "methoden": [
       "POST"

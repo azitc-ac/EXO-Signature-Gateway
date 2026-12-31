@@ -1212,11 +1212,12 @@ def _sync_notbetrieb() -> None:
         import notbetrieb
         if notbetrieb.funktion_aktiv():
             import notbetrieb_schluessel
-            if notbetrieb_schluessel.zustand() != "entsperrt":
-                # Fail-closed: ohne Datenschlüssel wird nichts geschrieben, auch nicht im Klartext. Die Aufgabe
-                # „Notbetrieb bereit machen“ nennt den Grund (Bereitschaft → Verschlüsselung).
-                log.info("scheduler: Notbetrieb-Abgleich ruht — Kopie %s",
-                         "nicht eingerichtet" if notbetrieb_schluessel.zustand() == "nicht_eingerichtet" else "gesperrt")
+            z = notbetrieb_schluessel.zustand()
+            if z not in ("entsperrt", "ungesichert"):
+                # Fail-closed: ohne Datenschlüssel wird nichts geschrieben, auch nicht im Klartext; eine unlesbare
+                # Kopie wird nicht angefasst. Die Aufgaben nennen Grund und Ausweg (notbetrieb_schluessel.GEFAHR).
+                (log.warning if z in notbetrieb_schluessel.GEFAHR else log.info)(
+                    "scheduler: Notbetrieb-Abgleich ruht — Kopie %s", z.replace("_", " "))
                 return
             # Rechte zuerst: Sie bestimmen, welche geteilten Postfächer mit in
             # den Schatten kommen. Täglich reicht — im Störfall gilt ohnehin der
