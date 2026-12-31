@@ -2268,6 +2268,41 @@
     "name": "api_sicherung_ausschalten"
   },
   {
+    "pfad": "/api/sicherung/azure/anlegen",
+    "methoden": [
+      "POST"
+    ],
+    "name": "api_sicherung_azure_anlegen"
+  },
+  {
+    "pfad": "/api/sicherung/azure/anmelden",
+    "methoden": [
+      "POST"
+    ],
+    "name": "api_sicherung_azure_anmelden"
+  },
+  {
+    "pfad": "/api/sicherung/azure/einloesen",
+    "methoden": [
+      "POST"
+    ],
+    "name": "api_sicherung_azure_einloesen"
+  },
+  {
+    "pfad": "/api/sicherung/azure/rechte",
+    "methoden": [
+      "POST"
+    ],
+    "name": "api_sicherung_azure_rechte"
+  },
+  {
+    "pfad": "/api/sicherung/azure/stand",
+    "methoden": [
+      "GET"
+    ],
+    "name": "api_sicherung_azure_stand"
+  },
+  {
     "pfad": "/api/sicherung/einschalten",
     "methoden": [
       "POST"

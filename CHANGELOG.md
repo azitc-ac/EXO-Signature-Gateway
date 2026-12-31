@@ -5,6 +5,17 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.20.0-beta.12 — 2026-12-31 — Automatische Sicherung nach Azure, nur mit dem Recht „anlegen“
+
+- **Neues Ziel Azure Storage:** Unter *Einstellungen → Betrieb → Automatische Sicherung → Wohin* gibt es jetzt „Azure Storage (eigenes Abonnement)“. Du meldest dich einmal bei Azure an, wählst Abonnement, Ressourcengruppe und den Namen des Speicherkontos, und das Gateway legt alles an: das Speicherkonto (nur HTTPS, mindestens TLS 1.2, kein öffentlicher Zugriff, keine Kontoschlüssel), einen Container, eine App mit Zertifikat statt Geheimnis und eine eigene Rolle.
+- **Nur anlegen:** Die Rolle erlaubt der App genau eines, nur auf diesem Container: neue Dateien anlegen. Lesen, überschreiben, auflisten und löschen kann sie nicht. Wer den Server übernimmt, kann deshalb keine Sicherung zerstören. Gleich nach dem Anlegen probiert das Gateway das aus und zeigt, ob die App mehr darf als nötig. „Rechte prüfen“ wiederholt das jederzeit.
+- **Aufräumen übernimmt Azure:** Eine Löschregel entfernt Sicherungen nach der Frist, die du wählst (Vorgabe 90 Tage). Gelöschte bleiben 14 Tage wiederherstellbar. Die Regel „30 Tage und 12 Monate“ der anderen Ziele gilt hier nicht.
+- **Unversehrt angekommen:** Azure prüft beim Anlegen die Prüfsumme und lehnt eine veränderte Datei ab. Eine Sicherung darf höchstens 5000 MB groß sein.
+- **Rücksicherung:** Weil das Gateway nichts lesen darf, entfällt „Rücksicherung proben“ für dieses Ziel. Lade eine Sicherung im Azure-Portal herunter und spiele sie unter *Backup wiederherstellen* ein.
+- **Zertifikat der App:** Es gilt ein Jahr. Das Gateway erneuert es 30 Tage vor Ablauf selbst. Gelingt das nicht, erscheint eine Aufgabe.
+
+**Zu tun:** Nichts. Das neue Ziel ist freiwillig.
+
 ## v1.20.0-beta.11 — 2026-12-31 — Weg dieser Mail: wohin sie ging und was der Server antwortete
 - **Protokolle → Mails → Mail aufklappen:** Unter „Weg dieser Mail“ steht jetzt je Empfänger, auf welchem Weg das Gateway die Mail weitergab (Exchange über SMTP, Port 587, Microsoft Graph, Ablage im Postfach, Direktversand, Weiterleitung), an welchen Server und was dieser antwortete. Bisher hielt das Gateway nur fest, was es mit einer Mail tat, aber nicht, wohin sie danach ging.
 - **Kennung von Exchange:** Nimmt Exchange eine Mail über SMTP an, nennt es seine eigene Kennung (`InternalId`). Sie steht jetzt in der Antwort, ebenso die Message-ID. Damit findest du dieselbe Mail in der Nachrichtenverfolgung von Exchange. Bei Microsoft Graph steht die `request-id` da, die der Microsoft-Support verlangt.

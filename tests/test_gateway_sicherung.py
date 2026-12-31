@@ -93,3 +93,29 @@ def test_mailprotokoll_wird_taeglich_aufgeraeumt(monkeypatch):
     monkeypatch.setattr(mail_audit, "prune_old_events", lambda **k: rufe.append(k))
     scheduler._aufraeumen_taeglich()
     assert rufe == [{"retention_days": 90, "langzeit_days": 730}]
+
+
+def test_azure_erneuern_einmal_am_tag_fehler_bleibt_sichtbar(client, bm, monkeypatch):  # noqa: F811
+    import datetime as dt
+    import azure_sicherung
+    import gateway_sicherung as gs
+    monkeypatch.setattr(gs.backup_manager, "DATA_DIR", bm.DATA_DIR)
+    bald = (dt.date.today() + dt.timedelta(days=5)).isoformat()
+    gs.speichern({"ziel": "azure", "ein": True, "kennwort": WORT, "azure": {"konto": "k", "zertifikat": "PEM", "bis": bald}})
+    rufe = []
+
+    def scheitert(a, heute):
+        rufe.append(heute)
+        raise azure_sicherung.Fehler("Microsoft lehnt ab")
+    monkeypatch.setattr(azure_sicherung, "erneuern", scheitert)
+    gs.azure_erneuern()
+    gs.azure_erneuern()                                         # derselbe Tag: kein zweiter Versuch
+    assert len(rufe) == 1
+    assert gs.laden()["azure"]["erneuern_fehler"] == "Microsoft lehnt ab"
+    monkeypatch.setattr(gs, "stand", lambda: {"ziel": "azure", "ein": True, "lage": "ok", "verschwunden": {}, "fehler": {}})
+    assert "Microsoft lehnt ab" in gs.stoerung() and "läuft am" in gs.stoerung()
+
+    monkeypatch.setattr(azure_sicherung, "erneuern", lambda a, heute: {**a, "bis": "2099-01-01"})
+    gs.azure_erneuern(dt.date.today() + dt.timedelta(days=1))
+    a = gs.laden()["azure"]
+    assert a["bis"] == "2099-01-01" and "erneuern_fehler" not in a and gs.stoerung() == ""

@@ -5,6 +5,7 @@ heruntergeladene kann unverschlüsselt sein und trüge sonst den Schlüssel zu a
 """
 from __future__ import annotations
 
+import datetime as _dt
 import json
 import logging
 import os
@@ -73,7 +74,30 @@ def eingerichtet() -> bool:
         return True                                        # nicht lesbar ist eine Störung, kein „aus“
 
 
+def azure_erneuern(heute: _dt.date | None = None) -> None:
+    """Einmal am Tag: Zertifikat der Sicherungs-App rechtzeitig erneuern (azure_sicherung.erneuern). Scheitert es, steht der
+    Fehler im Zustand und in `stoerung()`; der nächste Versuch kommt am nächsten Tag."""
+    import azure_sicherung
+    heute = heute or _dt.date.today()
+    d = laden()
+    a = d.get("azure") or {}
+    if d.get("ziel") != "azure" or not a or a.get("geprueft") == heute.isoformat():
+        return
+    try:
+        neu = azure_sicherung.erneuern(a, heute) or dict(a)
+        neu.pop("erneuern_fehler", None)
+    except Exception as exc:                               # noqa: BLE001
+        log.error("Azure-Sicherung: Zertifikat der App nicht erneuert: %s", exc)
+        neu = {**a, "erneuern_fehler": str(exc)[:300]}
+    neu["geprueft"] = heute.isoformat()
+    speichern({**laden(), "azure": neu})
+
+
 def _lauf() -> None:
+    try:
+        azure_erneuern()
+    except Exception as exc:                               # noqa: BLE001
+        log.error("Azure-Sicherung: %s", exc)
     try:
         ergebnis = sicherung.lauf(anwendung())
         if ergebnis != "nicht fällig":
@@ -109,6 +133,10 @@ def stoerung() -> str:
     if weg:
         return (f"Am Ziel {'fehlt eine Sicherung' if len(weg) == 1 else f'fehlen {len(weg)} Sicherungen'}, "
                 "die das Gateway nicht selbst gelöscht hat. Sieh dort nach, wer sie entfernt hat.")
+    a = (laden().get("azure") or {}) if s.get("ziel") == "azure" else {}
+    if s["ein"] and a.get("bis") and _dt.date.fromisoformat(a["bis"]) - _dt.date.today() < _dt.timedelta(days=14):
+        return (f"Das Zertifikat der Sicherungs-App in Azure läuft am {_dt.date.fromisoformat(a['bis']):%d.%m.%Y} ab und ließ sich nicht "
+                f"erneuern ({a.get('erneuern_fehler') or 'ohne Angabe'}). Richte Azure unter Einstellungen → Betrieb → Automatische Sicherung neu ein.")
     if s["ein"] and s["lage"] not in ("ok", "aus"):
         return s["fehler"].get("text") or "Die letzte geprüfte Sicherung ist älter als zwei Tage."
     return ""
