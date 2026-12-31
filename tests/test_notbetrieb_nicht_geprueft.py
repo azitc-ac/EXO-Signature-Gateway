@@ -24,7 +24,7 @@ def gezaehlt(monkeypatch):
 @pytest.mark.parametrize("text", ["Domänencontroller nicht erreichbar.",
                                   "Die Anmeldung ist nicht richtig eingerichtet. Bitte wende dich an den Administrator."])
 def test_nicht_geprueft_zaehlt_nicht(gezaehlt, monkeypatch, text):
-    def scheitert(*a):
+    def scheitert(*a, **k):
         raise nba.NichtGeprueft(text)
     monkeypatch.setattr(nba, "_ldap_pruefen", scheitert)
     erg = nba.anmelden("max.mustermann@firma.example", "irgendein Kennwort", "10.99.0.7")
@@ -33,7 +33,7 @@ def test_nicht_geprueft_zaehlt_nicht(gezaehlt, monkeypatch, text):
 
 
 def test_abgewiesenes_kennwort_zaehlt_je_name_und_quelle(gezaehlt, monkeypatch):
-    def falsch(*a):
+    def falsch(*a, **k):
         raise nba.AnmeldeFehler("Name oder Kennwort falsch.")
     monkeypatch.setattr(nba, "_ldap_pruefen", falsch)
     erg = nba.anmelden("max.mustermann@firma.example", "irgendein Kennwort", "10.99.0.7")

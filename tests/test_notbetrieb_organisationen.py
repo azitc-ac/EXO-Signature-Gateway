@@ -21,7 +21,7 @@ class Verzeichnisse:
     """{Host: {Anmeldename: (Kennwort, Konto)}}; `gesehen` = jedes Kennwort, das hinausging, samt Host."""
 
     def __init__(self):
-        self.gesehen, self.aus = [], set()
+        self.gesehen, self.aus, self.filter = [], set(), []
         max_a = self._konto("NORD", "max", SID["max"], "max@nord.example")
         erika = self._konto("SUED", "erika", SID["erika"], "erika@sued.example")
         max_b = self._konto("SUED", "max", SID["max_b"], "max@sued.example")
@@ -29,6 +29,8 @@ class Verzeichnisse:
             "dc.nord.local": {"max@nord.example": ("geheim-a", max_a), "nord\\max": ("geheim-a", max_a)},
             "dc.sued.local": {"erika@sued.example": ("geheim-b", erika), "sued\\erika": ("geheim-b", erika),
                               "sued\\max": ("geheim-c", max_b), "max@sued.example": ("geheim-c", max_b)}}
+        # Bind mit der SID ([MS-ADTS] 5.1.1.1.1, Namensform 9): über die SID, die das Konto beim Anlegen hatte.
+        self.je_sid = {h: {k[1]["objectSid"][0].lower(): k for k in z.values()} for h, z in self.konten.items()}
 
     @staticmethod
     def _konto(domaene, name, sid, mail):
@@ -50,11 +52,13 @@ class Verzeichnisse:
 
             def bind(self):
                 welt.gesehen.append((self.host, self.user, self.password))
-                kennwort, self.konto = welt.konten[self.host].get(self.user.lower(), (None, None))
+                kennwort, self.konto = (welt.konten[self.host].get(self.user.lower())
+                                        or welt.je_sid[self.host].get(self.user.lower(), (None, None)))
                 self.result = {"result": 0 if kennwort == self.password else 49}
                 return kennwort == self.password
 
             def search(self, _basis, _filter, **_k):
+                welt.filter.append(_filter)
                 self.entries = [types.SimpleNamespace(entry_attributes_as_dict=self.konto)]
 
             def unbind(self):
@@ -98,7 +102,7 @@ def test_genau_ein_verzeichnis_sieht_das_kennwort(firmen, name, kennwort, host, 
     assert [(h, k) for h, _n, k in firmen.gesehen] == [(host, kennwort)]
 
 
-@pytest.mark.parametrize("name, meldung", [("fremd@extern.example", nba.UNKLAR), ("OST\\max", nba.UNKLAR), ("max", nba.UNKLAR)])
+@pytest.mark.parametrize("name, meldung", [("fremd@extern.example", nba.FALSCH), ("OST\\max", nba.UNKLAR), ("max", nba.UNKLAR)])
 def test_nicht_eindeutig_heisst_kein_kennwort_verlaesst_das_gateway(firmen, name, meldung):
     erg = nba.anmelden(name, "geheim-a", "198.51.100.7")
     assert not erg["ok"] and erg["error"] == meldung and firmen.gesehen == []

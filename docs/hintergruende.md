@@ -137,7 +137,7 @@ Liegen Postfächer noch auf einem eigenen Exchange-Server (gemeinsamer Namensrau
 
 Synchronisieren zwei getrennte Active Directorys in denselben Microsoft-365-Tenant, legst du die zweite Firma unter *Notbetrieb → Anmeldung im Notbetrieb → „Weitere Firma mit eigenem Active Directory“* an. Jede bekommt eigene Domänencontroller, eine eigene Basis-DN und ein eigenes Ziel für Postfächer auf dem lokalen Exchange. Eine Vertrauensstellung zwischen den Verzeichnissen ist nicht nötig.
 
-Vor jeder Anmeldung bestimmt das Gateway, zu welcher Firma das Konto gehört. Bei einer E-Mail-Adresse nimmt es die Angabe aus Entra, die es einmal am Tag liest. Bei `DOMÄNE\name` zählen die eingetragenen Domänennamen. Gefragt wird nur das Verzeichnis dieser Firma. Ist die Zuordnung nicht eindeutig, wird kein Kennwort gesendet, und die Person bekommt einen Hinweis.
+Vor jeder Anmeldung bestimmt das Gateway, zu welcher Firma das Konto gehört. Bei einer E-Mail-Adresse nimmt es die Angabe aus Entra, die es einmal am Tag liest. Bei `DOMÄNE\name` zählen die eingetragenen Domänennamen. Gefragt wird nur das Verzeichnis dieser Firma. Ist die Zuordnung nicht eindeutig, wird kein Kennwort gesendet. Bei einem Namen ohne Domäne bekommt die Person einen Hinweis, bei einer unbekannten oder mehrdeutigen Adresse dieselbe Meldung wie bei einem falschen Kennwort.
 
 Nach der Anmeldung muss die Kennung (SID) des Kontos zu der passen, die Entra für das Postfach kennt. Eine Adresse, die jemand im Active Directory der anderen Firma einträgt, öffnet deshalb kein fremdes Postfach.
 

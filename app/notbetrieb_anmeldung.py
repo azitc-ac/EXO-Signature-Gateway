@@ -14,6 +14,11 @@ ABLAUF
 1. Bind mit dem eingegebenen Namen (UPN oder DOMÄNE\\name) und Kennwort —
    NUR verschlüsselt: `ldaps://` oder `ldap://` mit StartTLS vor dem Bind.
    Ein Kennwort im Klartext über das Netz gibt es nicht.
+   Eine Microsoft-Adresse, die Entra genau EINEM AD-Konto zuordnet (`notbetrieb.ad_konto`), wird zur SID dieses
+   Kontos: Der Bind geht dann mit der SID ([MS-ADTS] 5.1.1.1.1, Namensform 9 — passt sie auf mehr als ein Objekt,
+   scheitert der Bind). So meldet sich auch an, wessen Adresse nicht die UPN im AD ist. Je Versuch gibt es genau
+   EINEN Bind, nie einen zweiten mit dem eingegebenen Namen: Ein Tippfehler zählte sonst doppelt für die
+   Kontosperre im AD.
 2. Mit derselben Verbindung das eigene Konto lesen (mail, proxyAddresses,
    userPrincipalName) und daraus das Postfach bestimmen — über das
    Rechte-Abbild (`notbetrieb_rechte.konten`), das auch die UPN kennt.
@@ -82,6 +87,7 @@ def eingerichtet(org: str | None = None) -> bool:
 
 # ── Welches Verzeichnis ist zuständig? ────────────────────────────────────────
 
+FALSCH = "Name oder Kennwort falsch."
 UNKLAR = ("Zu diesem Namen steht nicht fest, an welchem Verzeichnis du dich anmeldest. Nimm deine E-Mail-Adresse. "
           "Hilft das nicht, wende dich an die IT.")
 NICHT_VORGESEHEN = "Für deine Firma ist die Anmeldung im Notfall nicht eingerichtet. Bitte wende dich an die IT."
@@ -141,10 +147,19 @@ def _organisation(benutzer: str) -> tuple[str, dict | None]:
     if "\\" in benutzer:
         org = organisation_der_domaene(benutzer.split("\\", 1)[0])
     else:
-        konto = notbetrieb.ad_konto(benutzer)
+        konto = _ad_konto(benutzer)
         if konto is None:
-            log.warning("Notbetrieb-Anmeldung: zu %s kennt Entra kein Konto im lokalen Active Directory", benutzer)
-            raise NichtGeprueft(UNKLAR)
+            log.warning("Notbetrieb-Anmeldung: zu %s kennt Entra kein (eindeutiges) Konto im lokalen Active Directory",
+                        benutzer)
+            import notbetrieb_schluessel
+            try:
+                gelesen = notbetrieb.ad_abdeckung() is not None
+            except notbetrieb_schluessel.Gesperrt:
+                gelesen = False
+            if not gelesen or "@" not in benutzer:
+                raise NichtGeprueft(UNKLAR)        # Name ohne Domäne, Entra nie gelesen oder Kopie gesperrt
+            # Unbekannt oder mehrdeutig: dieselbe Antwort wie ein falsches Kennwort, kein Bind.
+            raise AnmeldeFehler(FALSCH)
         org = organisation_der_domaene(konto["domaene"])
     if org is None:
         log.warning("Notbetrieb-Anmeldung: %s gehört zu keiner eingetragenen Organisation%s", benutzer,
@@ -155,6 +170,39 @@ def _organisation(benutzer: str) -> tuple[str, dict | None]:
                     ews_organisation.name(org))
         raise NichtGeprueft(NICHT_VORGESEHEN)
     return org, konto
+
+
+def _ad_konto(adresse: str) -> dict | None:
+    """AD-Konto laut Entra zu einer Adresse; None, wenn unbekannt, mehrdeutig oder die Kopie nicht lesbar ist (dann
+    bleibt es beim eingegebenen Namen)."""
+    import notbetrieb
+    import notbetrieb_schluessel
+    try:
+        k = notbetrieb.ad_konto(adresse)
+    except notbetrieb_schluessel.Gesperrt:
+        return None
+    return k if k and k.get("sid") else None
+
+
+def _ziel(benutzer: str) -> dict | None:
+    """Konto, dessen SID der Bind nimmt, oder None (dann der eingegebene Name). Nur für Adressen; DOMÄNE\\name und
+    Namen ohne @ bleiben, wie sie sind."""
+    if "\\" in benutzer or "@" not in benutzer:
+        return None
+    return _ad_konto(benutzer)
+
+
+def _drossel_konto(benutzer: str, ziel: dict | None) -> str:
+    """Zähler je AD-Konto, damit Adresse, UPN und DOMÄNE\\name keine getrennten Zähler haben. Für DOMÄNE\\name gilt der
+    Name, wenn Entra ihn genau einem Konto zuordnet; sonst bleibt nur der Zähler je eingegebenem Namen."""
+    import notbetrieb
+    import notbetrieb_schluessel
+    if ziel is None and "\\" in benutzer:
+        try:
+            ziel = notbetrieb.ad_konto_nach_name(benutzer.split("\\", 1)[1])
+        except notbetrieb_schluessel.Gesperrt:
+            ziel = None
+    return f"notbetrieb-konto:{ziel['sid'].lower()}" if ziel and ziel.get("sid") else ""
 
 
 def _kandidaten(eintrag: dict, org: str, erwartet: dict | None) -> list[str]:
@@ -300,14 +348,16 @@ def _ist_konto(attribute: dict, wer: str) -> bool:
         or any(_sid_text(s) == wer for s in werte("objectSid"))
 
 
-def _ldap_pruefen(benutzer: str, passwort: str, e: dict) -> dict:
-    """Bind + eigenes Konto lesen. Gibt die Attribute zurück oder wirft."""
+def _ldap_pruefen(benutzer: str, passwort: str, e: dict, sid: str = "") -> dict:
+    """Bind + eigenes Konto lesen. Gibt die Attribute zurück oder wirft. Mit `sid` bindet die SID statt des Namens
+    (siehe ABLAUF), und gesucht wird nach ihr."""
     import ldap3
     from ldap3.core.exceptions import LDAPException
     from ldap3.utils.conv import escape_filter_chars
 
+    anmeldename = sid.upper() if sid else benutzer
     try:
-        conn = _verbinden(e, benutzer, passwort)
+        conn = _verbinden(e, anmeldename, passwort)
     except LDAPException as exc:
         log.warning("Notbetrieb-Anmeldung: LDAP-Fehler: %s", type(exc).__name__)
         raise NichtGeprueft("Domänencontroller nicht erreichbar.") from None
@@ -315,12 +365,14 @@ def _ldap_pruefen(benutzer: str, passwort: str, e: dict) -> dict:
         if not conn.bind():
             if (getattr(conn, "result", None) or {}).get("result") in _DC_GESTOERT:
                 raise NichtGeprueft("Domänencontroller nicht erreichbar.")
-            raise AnmeldeFehler("Name oder Kennwort falsch.")
+            raise AnmeldeFehler(FALSCH)
         wer = _angemeldet_als(conn)
         mit_domaene = "\\" in benutzer
         if mit_domaene and not wer:
             raise AnmeldeFehler("Die Domäne lässt sich nicht prüfen. Melde dich mit deiner E-Mail-Adresse an.")
-        if mit_domaene:
+        if sid:
+            filt = f"(objectSid={escape_filter_chars(sid.upper())})"
+        elif mit_domaene:
             filt = f"(sAMAccountName={escape_filter_chars(benutzer.split(chr(92), 1)[1])})"
         else:
             filt = f"(userPrincipalName={escape_filter_chars(benutzer)})"
@@ -358,18 +410,20 @@ def anmelden(benutzer: str, passwort: str, quelle: str = "") -> dict:
     except AnmeldeFehler as exc:
         return {"ok": False, "error": str(exc)}
     schluessel = f"notbetrieb:{benutzer.lower()}"
-    # Je Name UND je Quelladresse: sonst probiert ein Angreifer ein Kennwort an
-    # vielen Namen durch, ohne je einen einzelnen Zähler zu füllen.
-    drossel = [schluessel] + ([f"notbetrieb-ip:{quelle}"] if quelle else [])
+    if not eingerichtet():
+        return {"ok": False, "error": "Die Notbetrieb-Anmeldung ist nicht eingerichtet."}
+    ziel = _ziel(benutzer)                # dasselbe Konto, das _organisation bei mehreren Firmen als `erwartet` nimmt
+    # Je Name, je AD-Konto UND je Quelladresse: sonst probiert ein Angreifer ein Kennwort an vielen Namen durch, ohne je
+    # einen einzelnen Zähler zu füllen — oder an Adresse und Windows-Namen desselben Kontos mit doppelt so vielen Versuchen.
+    konto_schluessel = _drossel_konto(benutzer, ziel)
+    drossel = [schluessel] + ([konto_schluessel] if konto_schluessel else []) + ([f"notbetrieb-ip:{quelle}"] if quelle else [])
     for s in drossel:
         if login_drossel.gesperrt(s):
             return {"ok": False, "error": "Zu viele Fehlversuche — bitte kurz warten.",
                     "warten_s": int(login_drossel.sperr_sekunden(s))}
-    if not eingerichtet():
-        return {"ok": False, "error": "Die Notbetrieb-Anmeldung ist nicht eingerichtet."}
     try:
         org, erwartet = _organisation(benutzer)
-        konto = _ldap_pruefen(benutzer, passwort, einstellungen(org))
+        konto = _ldap_pruefen(benutzer, passwort, einstellungen(org), sid=(ziel or {}).get("sid", ""))
         kandidaten = _kandidaten(konto, org, erwartet)
     except AnmeldeFehler as exc:
         if not isinstance(exc, NichtGeprueft):
@@ -379,7 +433,8 @@ def anmelden(benutzer: str, passwort: str, quelle: str = "") -> dict:
             aenderungsprotokoll.buendeln("Zugang", "Notfall-Anmeldung abgewiesen", quelle, benutzer)
         log.info("Notbetrieb-Anmeldung abgewiesen: %s (%s)", benutzer, exc)
         return {"ok": False, "error": str(exc)}
-    login_drossel.erfolg(schluessel)
+    for s in drossel[:-1] if quelle else drossel:
+        login_drossel.erfolg(s)
     for kandidat in kandidaten:
         zugriff = notbetrieb_rechte.zugriff(kandidat)
         if zugriff:

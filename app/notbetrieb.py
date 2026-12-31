@@ -1453,6 +1453,11 @@ def ad_konto_nach_sid(sid: str) -> dict | None:
     return _ad_zeile("sid", (sid or "").strip().lower())
 
 
+def ad_konto_nach_name(name: str) -> dict | None:
+    """Zum Windows-Namen (sAMAccountName); None, wenn unbekannt oder in mehreren Domänen vergeben."""
+    return _ad_zeile("name", (name or "").strip().lower())
+
+
 def ad_abdeckung() -> dict | None:
     """Wie viele Benutzerpostfächer haben laut Entra ein Konto im lokalen AD, und in welcher Domäne?
     {nutzer, ohne, beispiele, domaenen: {Domäne: Zahl}}; None, solange das nie gelesen wurde. Wer keins hat, kann sich im Störfall nicht mit dem lokalen Kennwort anmelden."""

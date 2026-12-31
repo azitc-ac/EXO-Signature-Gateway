@@ -5,6 +5,14 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.20.0-beta.17 — 2026-12-31 — Notfall-Webseite: Anmeldung auch mit der Microsoft-Adresse
+
+- **Anmeldung im Notbetrieb:** Mitarbeiter melden sich jetzt auch mit ihrer Microsoft-Adresse an, wenn diese nicht der Anmeldename (UPN) im lokalen Active Directory ist. Ordnet Entra die Adresse genau einem Konto im Active Directory zu, meldet das Gateway dieses Konto über seine Kennung (SID) an. `DOMÄNE\name` und die UPN aus dem Active Directory gehen wie bisher. Je Versuch fragt das Gateway den Domänencontroller genau einmal. Ein Tippfehler zählt deshalb nur einmal für die Kontosperre im Active Directory.
+- **Fehlversuche je Konto:** Adresse, UPN und `DOMÄNE\name` desselben Kontos zählen auf dieselbe Sperre. Wer sich mit der Adresse vertippt hat, bekommt mit dem Windows-Namen keine weiteren Versuche.
+- **Mehrere Firmen:** Eine Adresse, die Entra keinem oder mehreren Konten zuordnet, bekommt dieselbe Meldung wie ein falsches Kennwort und zählt als Fehlversuch. Ein Kennwort wird dabei nicht gesendet. Die Prüfung nach der Anmeldung (die Kennung muss zum Postfach passen) bleibt unverändert.
+
+**Zu tun:** Nichts.
+
 ## v1.20.0-beta.16 — 2026-12-31 — Zur Seite gelegte Kopie erst löschen, wenn keine Post aus einem Notbetrieb fehlt
 
 - **EXO-Ausfallschutz → Verschlüsselung der Kopie:** Ob in einer zur Seite gelegten Kopie (Ordner `verwaist-<Zeit>` unter `data/notbetrieb`) noch Post liegt, die im Notbetrieb angenommen und nie zurückgespielt wurde, kann das Gateway ohne ihren Schlüssel nicht feststellen. Lösch den Ordner deshalb erst, wenn du sicher bist, dass darin keine solche Post fehlt. Mit der früheren Schlüsseldatei (`schluessel.json` oder `schluessel.json.alt-…`) und ihrer Passphrase wäre sie wieder lesbar. So steht es jetzt auch in den Hinweisen und Meldungen der Seite.

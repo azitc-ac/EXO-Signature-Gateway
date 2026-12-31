@@ -713,7 +713,7 @@ def ldap(nb, monkeypatch):
     notbetrieb_rechte.speichern(notbetrieb_rechte.parse(ROH))
     aufrufe = []
 
-    def pruefen(benutzer, passwort, e):
+    def pruefen(benutzer, passwort, e, sid=""):
         aufrufe.append(benutzer)
         if passwort != "richtig":
             raise nba.AnmeldeFehler("Name oder Kennwort falsch.")
@@ -739,7 +739,7 @@ def test_anmeldung_findet_postfach_ueber_primaere_proxyadresse(ldap):
 
 
 def test_angemeldet_aber_ohne_exo_postfach(ldap, monkeypatch):
-    monkeypatch.setattr(nba, "_ldap_pruefen", lambda b, p, e: {"mail": ["onprem@firma.local"]})
+    monkeypatch.setattr(nba, "_ldap_pruefen", lambda b, p, e, sid="": {"mail": ["onprem@firma.local"]})
     erg = nba.anmelden("onprem@firma.local", "richtig")
     assert erg["ok"] is False and erg["angemeldet"] is True
 
