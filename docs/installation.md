@@ -443,6 +443,8 @@ In der Weboberfläche wählst du unter *Einstellungen → Betrieb* den Kanal:
 | **Stabil** | freigegebene Versionen (Releases); gezielte Version wählbar | Betrieb (Vorgabe für neue Installationen) |
 | **Beta** | der jüngste Stand vor der Freigabe, der alle automatischen Prüfungen bestanden hat, oft mehrmals täglich | wer Neuerungen früher will |
 
+**Von 1.19.0 auf eine Beta:** Der erste Update-Lauf im Kanal *Beta* installiert eine Übergangsfassung mit der Nummer 1.17.999, auch wenn die Suche schon eine Beta anzeigt. Die Nummer wirkt älter, der Inhalt ist aber neuer als 1.19.0. Suche danach noch einmal nach Updates, dann kommt die angezeigte Beta.
+
 Von einer Beta kommst du zurück: Kanal auf *Stabil* stellen und unter *Ziel-Version* die letzte stabile Version wählen.
 
 Die Befehlszeile oben holt die letzte stabile Version. Den geprüften Beta-Stand holt `bash stand-auschecken.sh main`. Nimm nicht `git pull`: Das holt die Spitze von `main`, auch wenn deren Prüfungen noch laufen.
