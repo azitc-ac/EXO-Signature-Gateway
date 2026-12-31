@@ -56,6 +56,7 @@ _TEMPLATE_DIR = Path(__file__).parent / "templates"
 
 templates = Jinja2Templates(directory=str(_TEMPLATE_DIR))
 templates.env.globals["version"] = config.VERSION
+templates.env.globals["sicherung_azure_frei"] = lambda: __import__("sicherung_ziele").AZURE_FREI
 # Einzahl/Mehrzahl in Vorlagen: {{ wort(n, 'Postfach', 'Postfächer') }} — eine Quelle (texte.py).
 import texte as _texte  # noqa: E402
 templates.env.globals["wort"] = _texte.wort

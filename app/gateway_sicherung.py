@@ -74,6 +74,11 @@ def eingerichtet() -> bool:
         return True                                        # nicht lesbar ist eine Störung, kein „aus“
 
 
+def ziele_frei() -> bool:
+    import sicherung_ziele
+    return sicherung_ziele.AZURE_FREI
+
+
 def azure_erneuern(heute: _dt.date | None = None) -> None:
     """Einmal am Tag: Zertifikat der Sicherungs-App rechtzeitig erneuern (azure_sicherung.erneuern). Scheitert es, steht der
     Fehler im Zustand und in `stoerung()`; der nächste Versuch kommt am nächsten Tag."""
@@ -81,7 +86,7 @@ def azure_erneuern(heute: _dt.date | None = None) -> None:
     heute = heute or _dt.date.today()
     d = laden()
     a = d.get("azure") or {}
-    if d.get("ziel") != "azure" or not a or a.get("geprueft") == heute.isoformat():
+    if not ziele_frei() or d.get("ziel") != "azure" or not a or a.get("geprueft") == heute.isoformat():
         return
     try:
         neu = azure_sicherung.erneuern(a, heute) or dict(a)
@@ -133,7 +138,7 @@ def stoerung() -> str:
     if weg:
         return (f"Am Ziel {'fehlt eine Sicherung' if len(weg) == 1 else f'fehlen {len(weg)} Sicherungen'}, "
                 "die das Gateway nicht selbst gelöscht hat. Sieh dort nach, wer sie entfernt hat.")
-    a = (laden().get("azure") or {}) if s.get("ziel") == "azure" else {}
+    a = (laden().get("azure") or {}) if s.get("ziel") == "azure" and ziele_frei() else {}
     if s["ein"] and a.get("bis") and _dt.date.fromisoformat(a["bis"]) - _dt.date.today() < _dt.timedelta(days=14):
         return (f"Das Zertifikat der Sicherungs-App in Azure läuft am {_dt.date.fromisoformat(a['bis']):%d.%m.%Y} ab und ließ sich nicht "
                 f"erneuern ({a.get('erneuern_fehler') or 'ohne Angabe'}). Richte Azure unter Einstellungen → Betrieb → Automatische Sicherung neu ein.")

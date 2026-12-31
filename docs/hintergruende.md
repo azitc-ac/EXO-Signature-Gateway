@@ -522,19 +522,3 @@ Das Add-in fügt die Signatur dann nicht ein. Ob das Gateway sie beim Versand an
 **Verfügbare Variablen:** `user.displayName`, `user.givenName`, `user.surname`, `user.jobTitle`, `user.department`, `user.companyName`, `user.mail`, `user.phone`, `user.mobilePhone`, `user.officeLocation`, `user.website`, `user.bookingsUrl`, eigene Variablen als `custom_u.<Name>` / `custom_b.<Name>`, `bearbeiter.displayName` u. a.
 
 **Abwesenheitsvorlagen** zusätzlich: `oof.name`, `oof.zeitraum`, `oof.period` (Englisch: from … to …), `oof.abwesend_ab`, `oof.abwesend_bis` (nur bei geplantem Zeitraum befüllt), `oof.ankuendigung`, `oof.announcement` (fertige Zeile mit den nächsten geplanten Abwesenheiten aus dem Kalender; steht standardmäßig nur im internen Text und ist nur gefüllt, wenn die Vorlage die Variable nutzt).
-
-## Automatische Sicherung nach Azure
-
-Wählst du unter *Automatische Sicherung → Wohin* „Azure Storage“, meldest du dich einmal mit einem Konto an, das in der gewählten Ressourcengruppe Rollen vergeben darf (Besitzer, oder Mitwirkender zusammen mit Administrator für Benutzerzugriff). Das Gateway legt dann an:
-
-- **Speicherkonto:** nur HTTPS, mindestens TLS 1.2, kein öffentlicher Zugriff, keine Kontoschlüssel. Angemeldet wird nur über Microsoft Entra.
-- **Container „sicherungen“**, gelöschte Dateien bleiben 14 Tage wiederherstellbar.
-- **Löschregel:** Azure entfernt Sicherungen nach der gewählten Zahl von Tagen (Vorgabe 90). Die Regel „30 Tage und 12 Monate“ der anderen Ziele gilt hier nicht, weil das Gateway am Ziel nichts löschen darf.
-- **App „<Name des Gateways> - Sicherung“** mit einem Zertifikat statt eines Geheimnisses. Das Gateway erneuert es 30 Tage vor Ablauf selbst.
-- **Eigene Rolle** mit genau einem Recht, `Microsoft.Storage/storageAccounts/blobServices/containers/blobs/add/action`, zugewiesen nur auf den Container.
-
-Die App kann damit neue Dateien anlegen und sonst nichts: kein Lesen, kein Überschreiben, kein Auflisten, kein Löschen. Wer den Server übernimmt, kann vorhandene Sicherungen deshalb nicht zerstören. Nach dem Anlegen probiert das Gateway jede dieser Handlungen einmal aus und meldet, wenn die App mehr darf, etwa weil sie auf Ebene der Ressourcengruppe oder des Abonnements eine weitere Rolle hat. „Rechte prüfen“ wiederholt das.
-
-Azure prüft beim Anlegen die mitgeschickte Prüfsumme und lehnt eine unterwegs veränderte Datei ab. In einem Stück nimmt Azure höchstens 5000 MB an.
-
-Weil das Gateway nichts lesen darf, gibt es für dieses Ziel keine „Rücksicherung proben“. Lade eine Sicherung im Azure-Portal herunter (Speicherkonto → Container → Datei → Herunterladen) und spiele sie unter *Backup wiederherstellen* ein.

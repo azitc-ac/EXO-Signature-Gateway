@@ -100,6 +100,7 @@ def test_azure_erneuern_einmal_am_tag_fehler_bleibt_sichtbar(client, bm, monkeyp
     import azure_sicherung
     import gateway_sicherung as gs
     monkeypatch.setattr(gs.backup_manager, "DATA_DIR", bm.DATA_DIR)
+    monkeypatch.setattr(__import__("sicherung_ziele"), "AZURE_FREI", True)
     bald = (dt.date.today() + dt.timedelta(days=5)).isoformat()
     gs.speichern({"ziel": "azure", "ein": True, "kennwort": WORT, "azure": {"konto": "k", "zertifikat": "PEM", "bis": bald}})
     rufe = []
