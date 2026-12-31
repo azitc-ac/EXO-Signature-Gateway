@@ -46,6 +46,17 @@ trap besitz_angleichen EXIT
 # Den Auftrag schreibt das Gateway in data/. Was er verlangen darf, entscheidet deshalb der Host.
 # Der Zweig nightly wird nicht mehr gepflegt; ein Auftrag mit diesem Namen meint Beta.
 [ "$KANAL" != "nightly" ] || KANAL=main
+# Exit 0 nur, wenn $1 neuer ist als jede weitere Fassung; bei jedem Fehler 1. Reihenfolge wie update_core:
+# 1.18.7 < 1.19.0-beta.1 < 1.19.0
+neuer() {
+  python3 -I - "$@" <<'PY'
+import re, sys
+def reihe(v):
+    m = re.fullmatch(r"v?(\d+(?:\.\d+)*)(?:-beta\.(\d+))?", v)
+    return (tuple(map(int, m[1].split("."))), m[2] is None, int(m[2] or 0)) if m else ((), False, 0)
+sys.exit(0 if all(reihe(sys.argv[1]) > reihe(a) for a in sys.argv[2:]) else 1)
+PY
+}
 
 if [ "$KANAL" = "besitz" ]; then
   exit 0                                  # der Abgleich läuft beim Beenden
@@ -114,6 +125,18 @@ elif [ "$KANAL" = "main" ]; then
     echo "Der geprüfte Beta-Stand ist nicht abrufbar ($geprueft), es gilt der neueste Stand"
   fi
   neu=$(git show "$stand:VERSION" | tr -d '[:space:]')
+  # Ist die jüngste Stabil-Fassung neuer (1.20.0 folgt auf 1.20.0-beta.x), gilt ihr Tag. Der Kanal bleibt Beta; das Abbild
+  # kommt dann aus der Liste des Stabil-Releases (update-watcher.sh: Stand auf einem Stabil-Tag). Nie zurück.
+  git fetch --tags --force 2>&1 || echo "WARNUNG: git fetch --tags fehlgeschlagen — vorhandene Tags gelten"
+  STABIL=$(git tag -l 'v*' | grep -E '^v[0-9]+(\.[0-9]+)+$' | sort -V | tail -1 || true)
+  jetzt=$(git show HEAD:VERSION 2>/dev/null | tr -d '[:space:]' || true)
+  if [ -n "$STABIL" ] && neuer "${STABIL#v}" "$neu" "${jetzt:-0}"; then
+    echo "Die Stabil-Fassung $STABIL ist neuer als die Beta v$neu, sie gilt"
+    stand="refs/tags/$STABIL"; neu="${STABIL#v}"
+  elif [ -n "$jetzt" ] && neuer "$jetzt" "$neu"; then
+    echo "Hier läuft schon v$jetzt, neuer als die Beta v$neu: es bleibt dabei"   # etwa auf einer Stabil-Fassung
+    stand=HEAD; neu="$jetzt"
+  fi
   if [ -n "$ZIEL" ] && [ "${ZIEL#v}" != "$neu" ]; then
     echo "FEHLER: Im Kanal Beta gibt es nur den jüngsten Stand, das ist v$neu und nicht v${ZIEL#v}"
     exit 1

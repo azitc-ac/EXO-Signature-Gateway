@@ -9,6 +9,9 @@
 # Die Adresse steht hier und nicht in data/: Dort kann der Container schreiben. SPIEGEL (signiert) nennt je Architektur
 # Adresse, SHA-256 und Größe des Pakets; wo es liegt, lässt sich so ändern, ohne ein Gateway zu aktualisieren.
 # Vertraut wird dem Schlüssel des installierten Stands, nie einem mitgelieferten.
+#
+# Kanal beta nimmt das Neuere von Beta und Stabil (1.20.0 folgt auf 1.20.0-beta.x). Beide Listen werden geprüft, jede
+# gegen ihren eigenen Kanal; ist eine nicht erreichbar oder ungültig, gilt die andere.
 set -euo pipefail
 
 KANAL="${1:-}"; ZIEL="${2:-}"; LAUFEND="${3:-}"
@@ -47,14 +50,41 @@ signatur_gueltig() {   # $1 = Datei, $2 = Signatur (base64)
     && openssl pkeyutl -verify -pubin -inkey "$SCHLUESSEL" -rawin -in "$1" -sigfile "$ZIEL/.sig" >/dev/null 2>&1
 }
 
-laden "$BASIS/$ordner/SPIEGEL" "$ZIEL/SPIEGEL" 10000 60 && laden "$BASIS/$ordner/SPIEGEL.sig" "$ZIEL/SPIEGEL.sig" 10000 60 \
-  || fehler "Die Webseite ist nicht erreichbar oder bietet in diesem Kanal nichts an."
-signatur_gueltig "$ZIEL/SPIEGEL" "$ZIEL/SPIEGEL.sig" || fehler "Die Signatur der Webseite ist ungültig. Von dort wird nichts eingespielt."
+# $1 = Ordner auf der Webseite, $2 = Kanal, den die Liste nennen muss. Legt sie als $ZIEL/SPIEGEL-$2 ab; Meldung bei Fehler.
+liste_holen() {
+  local d="$ZIEL/SPIEGEL-$2"
+  laden "$BASIS/$1/SPIEGEL" "$d" 10000 60 && laden "$BASIS/$1/SPIEGEL.sig" "$d.sig" 10000 60 \
+    || { echo "Die Webseite ist nicht erreichbar oder bietet in diesem Kanal nichts an."; return 1; }
+  signatur_gueltig "$d" "$d.sig" || { echo "Die Signatur der Webseite ist ungültig. Von dort wird nichts eingespielt."; return 1; }
+  local k v c
+  k=$(awk '$1 == "kanal" { print $2; exit }' "$d"); v=$(awk '$1 == "version" { print $2; exit }' "$d")
+  c=$(awk '$1 == "commit" { print $2; exit }' "$d")
+  [ "$k" = "$2" ] || { echo "Die Liste gehört zum Kanal „$k“, nicht zu „$2“."; return 1; }
+  [[ "$v" =~ ^$FASSUNG$ && "$c" =~ ^[0-9a-f]{40}$ ]] || { echo "Die Liste der Webseite ist unvollständig."; return 1; }
+}
+fassung() { awk '$1 == "version" { print $2; exit }' "$ZIEL/SPIEGEL-$1"; }
+# Exit 0 nur, wenn $1 neuer ist als jede weitere Fassung; bei jedem Fehler 1. Reihenfolge wie update_core:
+# 1.18.7 < 1.19.0-beta.1 < 1.19.0
+neuer() {
+  python3 -I - "$@" <<'PY'
+import re, sys
+def reihe(v):
+    m = re.fullmatch(r"v?(\d+(?:\.\d+)*)(?:-beta\.(\d+))?", v)
+    return (tuple(map(int, m[1].split("."))), m[2] is None, int(m[2] or 0)) if m else ((), False, 0)
+sys.exit(0 if all(reihe(sys.argv[1]) > reihe(a) for a in sys.argv[2:]) else 1)
+PY
+}
+
+grund=$(liste_holen "$ordner" "$KANAL") && gewaehlt=$KANAL || gewaehlt=""
+if [ "$KANAL" = beta ] && stabil_grund=$(liste_holen stabil stable); then
+  if [ -z "$gewaehlt" ] || neuer "$(fassung stable)" "$(fassung beta)"; then gewaehlt=stable; fi
+fi
+[ -n "$gewaehlt" ] || fehler "$grund"
+mv "$ZIEL/SPIEGEL-$gewaehlt" "$ZIEL/SPIEGEL"; rm -f "$ZIEL"/SPIEGEL-* "$ZIEL"/SPIEGEL-*.sig
+[ "$gewaehlt" = "$KANAL" ] || echo "Die Stabil-Fassung v$(awk '$1 == "version" { print $2; exit }' "$ZIEL/SPIEGEL") ist neuer als die Beta, sie gilt"
 
 wert() { awk -v k="$1" '$1 == k { print $2; exit }' "$ZIEL/SPIEGEL"; }
-[ "$(wert kanal)" = "$KANAL" ] || fehler "Die Liste gehört zum Kanal „$(wert kanal)“, nicht zu „$KANAL“."
 version=$(wert version); commit=$(wert commit)
-[[ "$version" =~ ^$FASSUNG$ && "$commit" =~ ^[0-9a-f]{40}$ ]] || fehler "Die Liste der Webseite ist unvollständig."
 read -r _ adresse summe bytes < <(grep "^paket-$arch " "$ZIEL/SPIEGEL") || fehler "Für $arch bietet die Webseite kein Paket an."
 [[ "$adresse" =~ ^https://[A-Za-z0-9./_-]+$ || -n "${SPIEGEL_BASIS:-}" ]] && [[ "$summe" =~ ^[0-9a-f]{64}$ && "$bytes" =~ ^[0-9]{1,11}$ ]] \
   || fehler "Die Liste der Webseite ist unvollständig."

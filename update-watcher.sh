@@ -14,7 +14,7 @@ NEUSTART_DATEI="${NEUSTART_DATEI:-/run/reboot-required}"   # legt Debian an, wen
 STATUS=$REPO/data/.update-status
 HEARTBEAT=$REPO/data/.update-heartbeat
 HELFER_MARKE=$REPO/data/.update-helfer   # Stufe dieses Dienstes; die Oberfläche erkennt daran einen veralteten Dienst
-HELFER_STUFE=6                            # 2 = Betriebssystem-Inventar (app/os_inventar_host.py), 3 = Gesund-Prüfung mit Rücknahme, 4 = Neustart des Hosts, 5 = Selbstbau auf Wunsch, 6 = Webseite als zweite Quelle
+HELFER_STUFE=7                            # 2 = Betriebssystem-Inventar (app/os_inventar_host.py), 3 = Gesund-Prüfung mit Rücknahme, 4 = Neustart des Hosts, 5 = Selbstbau auf Wunsch, 6 = Webseite als zweite Quelle, 7 = Kanal Beta nimmt eine neuere Stabil-Fassung
 DIENST=signature-gateway                  # Name in docker-compose.yml
 ABBILD=exo-signature-gateway:latest
 HEALTH_FRIST_S="${HEALTH_FRIST_S:-180}"
@@ -134,6 +134,8 @@ do_git_update() {
 container_aktualisieren() {
   local ver abbild_log kanal=stable
   [ "$CHANNEL" = "release" ] || kanal=beta
+  # Kanal Beta auf einem Stabil-Tag (stand-auschecken.sh nahm die neuere Stabil-Fassung): deren signierte Liste gilt.
+  if [ "$kanal" = beta ] && git -C "$REPO" tag --points-at HEAD 2>/dev/null | grep -qE '^v[0-9]+(\.[0-9]+)+$'; then kanal=stable; fi
   ver=$(tr -d "[:space:]" < "$REPO/VERSION" 2>/dev/null || echo "")
   if [ -n "$OFFLINE_PAKET" ]; then
     docker load -i "$OFFLINE_PAKET/bilder.tar.gz"

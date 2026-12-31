@@ -5,6 +5,13 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.20.0-beta.18 — 2026-12-31 — Kanal Beta bekommt auch die fertige Stabil-Fassung
+
+- **Kanal Beta:** Ist die jüngste Stabil-Fassung neuer als die jüngste Beta, bietet das Gateway sie im Kanal Beta an und spielt sie ein. Auf 1.20.0-beta.x folgt also 1.20.0, ohne dass du den Kanal wechselst. Der Kanal bleibt Beta, die nächste Beta kommt danach wie gewohnt. Das gilt für GitHub und für die Webseite als zweite Quelle. Geprüft wird jede Fassung gegen die Signatur ihres eigenen Kanals. Ist eine der beiden Listen nicht erreichbar oder ungültig, gilt die andere. Eine ältere Fassung als die laufende spielt das Gateway auch im Kanal Beta nie ein.
+- Unter *Einstellungen → Betrieb → Gateway aktualisieren* siehst du die angebotene Fassung. Der Update-Dienst des Hosts kann das nach dem ersten Update auf diese Fassung. Bis dahin bietet die Oberfläche im Kanal Beta nur Betas an.
+
+**Zu tun:** Nichts.
+
 ## v1.20.0-beta.17 — 2026-12-31 — Notfall-Webseite: Anmeldung auch mit der Microsoft-Adresse
 
 - **Anmeldung im Notbetrieb:** Mitarbeiter melden sich jetzt auch mit ihrer Microsoft-Adresse an, wenn diese nicht der Anmeldename (UPN) im lokalen Active Directory ist. Ordnet Entra die Adresse genau einem Konto im Active Directory zu, meldet das Gateway dieses Konto über seine Kennung (SID) an. `DOMÄNE\name` und die UPN aus dem Active Directory gehen wie bisher. Je Versuch fragt das Gateway den Domänencontroller genau einmal. Ein Tippfehler zählt deshalb nur einmal für die Kontosperre im Active Directory.

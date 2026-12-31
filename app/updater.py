@@ -103,6 +103,20 @@ class _GatewayUpdater(Updater):
                 "changelog_entries": neues or [], "changelog_fehlt": neues is None}
 
     def check_update(self, channel: str, current_version: str) -> dict:
+        """Kanal Beta bietet das Neuere von Beta und Stabil an: 1.20.0 folgt auf 1.20.0-beta.x, und eine Beta-Installation
+        soll die fertige Fassung bekommen, ohne den Kanal zu wechseln. Der Kanal bleibt dabei „main“; `stabil` sagt, dass
+        der Update-Dienst das Stabil-Tag nimmt (stand-auschecken.sh, tools/spiegel_holen.sh entscheiden dasselbe selbst).
+        Fällt eine der beiden Abfragen aus, gilt die andere."""
+        if channel != "main" or stufe() < 7:              # ein älterer Update-Dienst nähme im Kanal Beta nie das Stabil-Tag
+            return self._einzeln(channel, current_version)
+        beta, stabil = self._einzeln("main", current_version), self._einzeln("release", current_version)
+        if not stabil.get("ok") or not stabil.get("latest"):
+            return beta
+        if beta.get("ok") and beta.get("latest") and _version_tuple(beta["latest"]) >= _version_tuple(stabil["latest"]):
+            return beta
+        return {**stabil, "channel": "main", "stabil": True}
+
+    def _einzeln(self, channel: str, current_version: str) -> dict:
         if quelle() == "spiegel":
             return self._download_seite(channel, current_version)
         ergebnis = self._github(channel, current_version)
@@ -142,8 +156,9 @@ TRIGGER = _updater.trigger
 STATUS = _updater.status_file
 HEARTBEAT = _updater.heartbeat
 # Wie in update-watcher.sh: ab 3 prüft der Dienst den Start und nimmt sonst zurück, ab 4 startet er den Host neu,
-# ab 5 baut er auf Wunsch immer selbst, ab 6 holt er Updates auch von der Webseite.
-HELFER_STUFE = 6
+# ab 5 baut er auf Wunsch immer selbst, ab 6 holt er Updates auch von der Webseite, ab 7 nimmt er im Kanal Beta eine neuere
+# Stabil-Fassung.
+HELFER_STUFE = 7
 
 
 def stufe() -> int:
@@ -171,7 +186,8 @@ def dienst_fehlt() -> str:
         return ""
     return ("Startet eine neue Fassung nicht, nimmt er sie nicht zurück." if stufe() < 3
             else "Er kann den Host noch nicht neu starten." if stufe() < 4
-            else "Er holt Updates nur von GitHub, nicht von der Webseite.")
+            else "Er holt Updates nur von GitHub, nicht von der Webseite." if stufe() < 6
+            else "Im Kanal Beta nimmt er keine neuere Stabil-Fassung.")
 
 
 def _verstaendlich(ergebnis: dict) -> dict:
