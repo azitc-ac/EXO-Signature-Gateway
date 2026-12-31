@@ -132,3 +132,38 @@ def test_ungueltiges_wird_mit_grund_abgelehnt(seite, felder, teil):
     c, b = seite
     r = c.post("/settings", json={"EWS_ORGANISATION": b, **felder})
     assert r.status_code == 400 and teil in r.json()["error"]
+
+
+def test_statuszeile_nach_dem_speichern_ohne_neuladen(seite):
+    """Die Seite führt die Zeile über /api/firmen/stand nach; Text und Zustand aus derselben Quelle wie beim Laden."""
+    c, b = seite
+    assert c.get("/api/firmen/stand").json() == {"ok": True, "zustand": "warnung",
+                                                 "text": "Keiner Firma zugeordnet, gelten für alle als intern: frueher.example"}
+    c.post("/settings", json={"EWS_ORGANISATION": b, "ORGANISATION_DOMAENEN": "sued.example, frueher.example"})
+    d = c.get("/api/firmen/stand").json()
+    assert d["zustand"] == "ok" and d["text"] in c.get("/settings/signature").text
+
+
+def test_bleibt_eine_firma_mit_zuordnung_bleiben_die_felder_erreichbar(seite):
+    """Nach dem Entfernen der zweiten Firma wirkt die Zuordnung nicht mehr, bliebe aber gespeichert und gälte mit der
+    nächsten Firma wieder. Solange etwas eingetragen ist, muss man sie ändern und leeren können."""
+    c, b = seite
+    eo.entfernen(b)
+    assert not eo.mehrere()
+    t = c.get("/settings/signature").text
+    assert 'id="firma-domaenen"' in t and 'value="nord.example, nord-shop.example"' in t and 'id="firmen-rest"' in t
+    assert 'id="firmen-stand"' not in t, "keine Aussage über offene Domänen, solange es nur eine Firma gibt"
+    karte = t[t.index('id="firmen"') - 200:t.index('id="firmen"')]
+    assert 'data-adv="einstellungen" style="display:none"' not in karte, "sichtbar auch ohne erweiterte Ansicht"
+    r = c.post("/settings", json={"ORGANISATION_DOMAENEN": ""})
+    assert r.json()["ok"]
+    t = c.get("/settings/signature").text
+    assert 'id="firma-domaenen"' not in t, "leer und intern: nichts mehr zu ändern, die Karte tritt zurück"
+
+
+def test_weitere_domaenennamen_sagen_dass_sie_nur_bei_mehreren_organisationen_wirken():
+    """notbetrieb_anmeldung._organisation liest die Namen nur bei mehreren Organisationen."""
+    t = (APP / "webui/templates/notbetrieb.html").read_text(encoding="utf-8")
+    feld = t[t.index('id="nb-ldap-domaenen"'):]
+    feld = feld[:feld.index("</div></div>")]
+    assert "Wirkt nur bei mehreren Organisationen" in feld and "ohne Wirkung" in feld

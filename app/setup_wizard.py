@@ -1579,7 +1579,8 @@ def run_app_access_policy_entfernen() -> dict:
     tenant = settings_store.get("TENANT_DOMAIN") or ""
     if not (app_id and tenant):
         return {"ok": False, "output": "App-ID oder Tenant fehlt"}
-    # Beim Aufheben trägt die Liste nichts (das Skript entfernt Regel und Gruppe), sie darf daher unvollständig sein.
+    # Beim Aufheben trägt die Liste nichts (das Skript entfernt Regel und Rollen; die Gruppe bleibt für ein erneutes
+    # Einschalten stehen und wirkt ohne Regel nicht), sie darf daher unvollständig sein.
     return _app_bereich_lauf(app_id, tenant, _app_scope_adressen(streng=False), entfernen=True)
 
 
@@ -1608,12 +1609,11 @@ def _app_bereich_lauf(app_id: str, tenant_domain: str, members: list[str], entfe
         text = "Skript oder Auth-Zertifikat fehlt"
         app_bereich.merken(False, text, members)
         return {"ok": False, "output": text}
-    gateway_name = settings_store.get("GATEWAY_NAME") or "EXO Signature Gateway"
     cmd = [
         "pwsh", "-NoProfile", "-NonInteractive", "-File", str(script),
         "-AppId", app_id, "-Organization", tenant_domain,
         "-CertPath", str(_AUTH_CERT_PATH),
-        "-GroupName", f"{gateway_name} - App Scope",
+        "-GroupName", app_bereich.gruppe(),
     ] + (["-Entfernen"] if entfernen else [])
     if not entfernen:
         try:

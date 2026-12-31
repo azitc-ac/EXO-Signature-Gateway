@@ -130,7 +130,7 @@ async def _run_dg_update_bg(app_id: str, tenant_domain: str,
     import verarbeitung
     try:
         # Modus „Add-in“: keine Verteilerliste, keine Regel — nichts läuft durchs Gateway.
-        result = ({"ok": True, "output": "Modus Add-in: keine Verteilerliste nötig."}
+        result = ({"ok": True, "output": "Keine Verteilerliste nötig (Modus Add-in oder Rolle „Nur Ausfallschutz“)."}
                   if not verarbeitung.braucht_gateway() else
                   await loop.run_in_executor(
                       None, lambda: setup_wizard.run_mailbox_dg_update(
@@ -151,6 +151,16 @@ async def _run_dg_update_bg(app_id: str, tenant_domain: str,
         _dg_status.update({"state": "done", "ok": False,
                            "output": f"Fehler: {e}"})
         _dg_merken(str(e) or type(e).__name__)
+
+
+async def _app_scope_bg(app_id: str, tenant_domain: str) -> None:
+    """Nur die App-Scope-Gruppe (No-op, solange die Einschränkung aus ist); best-effort wie im DG-Lauf."""
+    import setup_wizard
+    try:
+        await asyncio.get_event_loop().run_in_executor(
+            None, lambda: setup_wizard.run_app_access_policy_sync(app_id, tenant_domain))
+    except Exception as e:                                     # noqa: BLE001
+        log.warning("App-Scope-Abgleich nach dem Speichern gescheitert: %s", e)
 
 
 @router.get("/api/mailboxes/dg-status")
@@ -963,7 +973,11 @@ async def _speichern(body: dict) -> dict:
     # Das DG-Update läuft im Hintergrund (bis zu zwei Minuten EXO PowerShell) —
     # der Request kehrt sofort zurück, die Oberfläche pollt `/api/mailboxes/
     # dg-status`. So hängt weder die Seite noch der Event-Loop.
-    if body.get("update_dg") and app_id and tenant_domain:
+    if body.get("update_dg") and app_id and tenant_domain and not verarbeitung.braucht_gateway():
+        # Ohne Verteilerliste (Modus Add-in, Rolle „Nur Ausfallschutz“) nur die App-Scope-Gruppe nachführen und kein
+        # „dg_running“ melden: Die Seite schriebe sonst „Verteilerliste aktualisiert“, obwohl keine angefasst wurde.
+        asyncio.create_task(_app_scope_bg(app_id, tenant_domain))
+    elif body.get("update_dg") and app_id and tenant_domain:
         asyncio.create_task(
             _run_dg_update_bg(app_id, tenant_domain, enabled_members))
         return {"ok": True, "saved": True, "dg_running": True,

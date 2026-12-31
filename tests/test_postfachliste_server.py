@@ -93,6 +93,32 @@ def test_verteilerliste_kommt_aus_dem_endstand(speicher, monkeypatch):
         "die Verteilerliste muss ALLE Postfächer des Endstands enthalten, nicht nur die gesendete Zeile"
 
 
+@pytest.mark.parametrize("ohne_liste", ["addin_modus", "nur_notbetrieb"])
+def test_ohne_verteilerliste_kein_dg_lauf_und_keine_meldung_darueber(speicher, monkeypatch, ohne_liste):
+    """Modus Add-in, Rolle „Nur Ausfallschutz“: Es gibt keine Verteilerliste. Ohne „dg_running“ meldet die Seite nur
+    „Gespeichert.“; die App-Scope-Gruppe wird trotzdem nachgeführt."""
+    speicher["MAILBOX_CONFIG"] = _bestand(3)
+    dg, scope = [], []
+
+    async def fake_dg(*a):
+        dg.append(a)
+
+    async def fake_scope(*a):
+        scope.append(a)
+    monkeypatch.setattr(mbroute, "_run_dg_update_bg", fake_dg)
+    monkeypatch.setattr(mbroute, "_app_scope_bg", fake_scope)
+    monkeypatch.setattr(mbroute.settings_store, "get_all", lambda: {"CLIENT_ID": "x", "TENANT_DOMAIN": "t"})
+    monkeypatch.setattr(mbroute.settings_store, ohne_liste, lambda: True)
+
+    async def lauf():
+        r = await mbroute.api_save_mailboxes({"mailboxes": [_zeile(1)], "teil": True, "update_dg": True})
+        await asyncio.sleep(0.05)
+        return r
+    r = _run(lauf())
+    assert r["ok"] is True and "dg_running" not in r, r
+    assert dg == [] and scope == [("x", "t")]
+
+
 def test_vollspeichern_und_teilspeichern_liefern_dieselben_mitglieder(speicher, monkeypatch):
     speicher["MAILBOX_CONFIG"] = _bestand(20)
     mitglieder = {}

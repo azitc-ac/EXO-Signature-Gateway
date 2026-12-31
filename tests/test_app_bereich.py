@@ -50,6 +50,27 @@ def test_einschalten_und_aufheben(welt):
     assert abnahme._app_bereich()["zustand"] == abnahme.ENTFAELLT and "jedes Postfach" in abnahme._app_bereich()["befund"]
 
 
+def test_nach_dem_aufheben_sagt_die_karte_dass_die_gruppe_bleibt(welt):
+    """Das Skript lässt die Gruppe stehen (setup_app_access_policy.ps1, -Entfernen). Ohne den Satz wundert sich ein
+    Admin über eine Gruppe mit vielen Mitgliedern, die scheinbar zu nichts gehört."""
+    welt["werte"]["GATEWAY_NAME"] = "Max Gateway"
+    assert ab.karte()["gruppe_bleibt"] == "", "nie eingeschaltet: Es gibt keine Gruppe"
+    ab.schalten(True)
+    assert ab.karte()["gruppe_bleibt"] == "", "eingeschaltet: Die Gruppe wirkt"
+    welt["antwort"] = (True, _zeile(policy=False, rbac=[]))
+    r = ab.schalten(False)
+    satz = "Die Gruppe „Max Gateway - App Scope“ bleibt in Exchange bestehen und hat ohne die Regel keine Wirkung."
+    assert r["ok"] and satz in r["text"]
+    assert ab.karte()["gruppe_bleibt"] == satz
+
+
+def test_gruppenname_kommt_aus_einer_stelle(monkeypatch):
+    """Skript, Karte und Abwesenheitshinweis nennen dieselbe Gruppe."""
+    quelle = (Path(__file__).resolve().parent.parent / "app").glob("*.py")
+    stellen = [p.name for p in quelle if "- App Scope\"" in p.read_text(encoding="utf-8")]
+    assert stellen == ["app_bereich.py"], stellen
+
+
 @pytest.mark.parametrize("antwort", [(False, "Connect: AADSTS700016"), (True, "lief durch, aber ohne Stand"),
                                      (True, _zeile(policy=False))])
 def test_misslungenes_einschalten_laesst_den_schalter_aus(welt, antwort):

@@ -948,6 +948,15 @@ def test_umfang_alle_ohne_abbild_faellt_auf_aktivierte_zurueck(nb):
     assert [upn for _, upn in notbetrieb._postfaecher()] == ["a@firma.at"]
 
 
+def test_umfang_aktivierte_zaehlt_den_haken_aktiviert_auch_ohne_signatur(nb):
+    """Rolle „Nur Ausfallschutz“: Kein Postfach hat Signatur oder S/MIME, nur den Haken „Aktiviert“. Es zählt der
+    Haken."""
+    nb["NOTBETRIEB_UMFANG"] = "aktivierte"
+    nb["MAILBOX_CONFIG"] = {"guid-a": {"verarbeiten": True, "sig": False, "smime": False, "primary": "a@firma.at"},
+                            "guid-b": {"verarbeiten": False, "sig": False, "smime": False, "primary": "b@firma.at"}}
+    assert [upn for _, upn in notbetrieb._postfaecher()] == ["a@firma.at"]
+
+
 @pytest.mark.parametrize("wert, erwartet", [("aktivierte", "aktivierte"), ("alle", "alle"),
                                             ("quatsch", "alle"), (None, "alle")])
 def test_umfang_unbekannter_wert_ist_alle(nb, wert, erwartet):

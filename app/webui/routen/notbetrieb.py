@@ -237,7 +237,7 @@ async def api_direktversand_pruefen(request: Request, _user: str = Depends(_requ
     import notbetrieb_direktversand
     d = await request.json()
     erg = await asyncio.to_thread(notbetrieb_direktversand.vorabpruefung, str(d.get("domain") or ""),
-                                  str(d.get("aussen_ip") or ""))
+                                  str(d.get("aussen_ip") or ""), str(d.get("helo") or ""))
     return JSONResponse({"ok": True, **erg})
 
 

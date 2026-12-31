@@ -304,6 +304,14 @@ VARIABLEN_NAME = {
 }
 
 
+@router.get("/api/firmen/stand")
+async def api_firmen_stand(_=Depends(_require_admin)):
+    """Statuszeile „Mehrere Firmen“ nach dem Speichern, ohne die Seite neu zu laden."""
+    import intern
+    zustand, text = intern.firmen_stand()
+    return {"ok": True, "zustand": zustand, "text": text}
+
+
 @router.get("/settings/signature", response_class=HTMLResponse)
 async def settings_signature_page(request: Request, user: str = Depends(_require_admin)):
     import asyncio
@@ -322,7 +330,7 @@ async def settings_signature_page(request: Request, user: str = Depends(_require
         request=request, name="settings_signature.html",
         context={
             "ews_org": org,
-            "ews_orgs": {"mehrere": ews_organisation.mehrere(), "ohne_firma": intern.domaenen_ohne_firma(),
+            "ews_orgs": {"mehrere": ews_organisation.mehrere(), "stand": intern.firmen_stand(),
                          "liste": [{"id": o, "name": ews_organisation.name(o)} for o in ews_organisation.alle()]},
             "firma": {"domaenen": str(ews_organisation.wert("ORGANISATION_DOMAENEN", org) or ""),
                       "andere": str(ews_organisation.wert("ORGANISATION_ANDERE", org) or "")},

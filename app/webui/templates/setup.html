@@ -412,7 +412,7 @@
     <div style="border-top:1px solid #e2e8f0;padding-top:12px;margin-bottom:12px">
       <label style="display:flex;gap:8px;align-items:flex-start;cursor:pointer">
         <input type="checkbox" id="notbetrieb-wizard" style="margin-top:3px;flex-shrink:0"
-          {% if s.NOTBETRIEB_AKTIV %}checked{% endif %}>
+          {% if s.NOTBETRIEB_AKTIV %}checked{% endif %} onchange="nbHakenKoppeln(this)">
         <span style="font-size:13px">
           <strong>EXO-Ausfallschutz vorbereiten</strong>{{ preview_marke('ausfallschutz') }}
           <span style="color:#888;font-weight:normal"> — das Gateway hält eine Kopie von
@@ -430,7 +430,7 @@
       </p>
       <label style="display:flex;gap:8px;align-items:flex-start;cursor:pointer;margin:10px 0 0 26px" id="notbetrieb-nur-zeile">
         <input type="checkbox" id="notbetrieb-nur-wizard" style="margin-top:3px;flex-shrink:0"
-          {% if s.NOTBETRIEB_NUR %}checked{% endif %}>
+          {% if s.NOTBETRIEB_NUR %}checked{% endif %} onchange="nbHakenKoppeln(this)">
         <span style="font-size:13px">
           <strong>Nur EXO-Ausfallschutz</strong>
           <span style="color:#888;font-weight:normal"> — dieses Gateway ist ausschließlich der Ausfallschutz:
@@ -968,6 +968,7 @@
     <div id="app-bereich" style="margin:4px 0 12px">
       <h3 style="font-size:13px;margin:14px 0 4px">Zugriff der App auf Postfächer</h3>
       {% call statuszeile('app-bereich-stand', {'ok': 'ok', 'offen': 'warnung', 'unbekannt': 'aus', 'aus': 'aus'}[app_bereich.zustand]) %}{{ app_bereich.befund }}{% endcall %}
+      {% if app_bereich.gruppe_bleibt %}<p class="hint" id="app-bereich-gruppe" style="margin:4px 0 0">{{ app_bereich.gruppe_bleibt }}</p>{% endif %}
       <p class="hint" style="margin:6px 0 8px">
         Eingeschränkt erreicht die App nur noch die Postfächer, die das Gateway braucht{% if not app_bereich.an %} ({{ app_bereich.anzahl }}){% endif %}. Ein neu aktiviertes ist dann erst nach 30 Minuten bis gut 3 Stunden erreichbar. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/HEAD/docs/hintergruende.md#zugriff-der-app-einschränken" target="_blank" rel="noopener">Mehr dazu</a>
       </p>
@@ -2755,6 +2756,15 @@ async function markComplete(knopf, trotzdem) {
   box.scrollIntoView({block: 'center'});      // die Liste der Abnahme darüber schiebt die Rückfrage sonst aus dem Bild
 }
 
+// „Nur EXO-Ausfallschutz“ setzt den Ausfallschutz voraus: Wer ihn abwählt, wählt die Rolle mit ab; wer die Rolle
+// wählt, schaltet ihn mit ein. Am Haken sichtbar, bevor gespeichert wird.
+function nbHakenKoppeln(haken) {
+  const nb = document.getElementById('notbetrieb-wizard'), nur = document.getElementById('notbetrieb-nur-wizard');
+  if (!nb || !nur) return;
+  if (haken === nb && !nb.checked) nur.checked = false;
+  if (haken === nur && nur.checked) nb.checked = true;
+}
+
 function updateModeSelection() {
   const mode = document.querySelector('input[name="reinject-mode-wizard"]:checked')?.value || 'smtp';
   const smimeEnabled = document.getElementById('smime-enabled-wizard').checked;
@@ -2835,9 +2845,10 @@ async function saveModeSelection() {
     const abwAn = !!(abwCb && abwCb.checked);
     const nbCb = document.getElementById('notbetrieb-wizard');
     const nurCb = document.getElementById('notbetrieb-nur-wizard');
-    // „Nur Notbetrieb“ setzt den Ausfallschutz voraus und geht nicht mit dem Add-in-Modus zusammen.
-    const nurAn = !!(nurCb && nurCb.checked && mode !== 'addin');
-    const nbAn = !!((nbCb && nbCb.checked || nurAn) && mode !== 'addin');
+    // „Nur Notbetrieb“ setzt den Ausfallschutz voraus und geht nicht mit dem Add-in-Modus zusammen. Gespeichert wird,
+    // was angehakt zu sehen ist (nbHakenKoppeln hält beide Haken stimmig) — nie still ein Haken, den man abgewählt hat.
+    const nbAn = !!(nbCb && nbCb.checked && mode !== 'addin');
+    const nurAn = !!(nurCb && nurCb.checked && nbAn);
 
     const mitSmime = {{ e.smime_postfaecher|int }};
     if (mitSmime && (mode === 'graph' || mode === 'addin')

@@ -97,12 +97,13 @@ def _smime_gewaehlt() -> bool:
 
 def _verweis(schritt: str) -> str:
     """„Schritt N (Titel)“ mit der Nummer, die gerade auf der Seite steht."""
-    return setup_schritte.verweis(schritt, settings_store.reinject_mode(), _smime_gewaehlt())
+    return setup_schritte.verweis(schritt, settings_store.reinject_mode(), _smime_gewaehlt(),
+                                  settings_store.nur_notbetrieb())
 
 
 def _schrittplan(e: dict, addin: dict) -> dict:
     """Nummern, Stand und Aufklappzustand der Schritte für die Vorlage."""
-    modus, smime = settings_store.reinject_mode(), _smime_gewaehlt()
+    modus, smime, nur = settings_store.reinject_mode(), _smime_gewaehlt(), settings_store.nur_notbetrieb()
     erledigt = {s for s, ja in {
         "step-1": not e["password_change_needed"],
         "step-2": e["public_hostname"],
@@ -130,12 +131,12 @@ def _schrittplan(e: dict, addin: dict) -> dict:
 
     def sichtbar(sid: str) -> bool:
         # Ein eingetragener Key Vault bleibt erreichbar, auch wenn S/MIME gerade aus ist.
-        if sid == "step-keyvault" and settings_store.get("KEYVAULT_URL") and modus != "addin":
+        if sid == "step-keyvault" and settings_store.get("KEYVAULT_URL") and modus != "addin" and not nur:
             return True
-        return setup_schritte.sichtbar(sid, modus, smime)
+        return setup_schritte.sichtbar(sid, modus, smime, nur)
 
-    return {"nummer": setup_schritte.nummern(modus, smime), "titel": setup_schritte.TITEL, "erledigt": erledigt,
-            "offen": setup_schritte.aufgeklappt(modus, smime, erledigt | abgewaehlt, bool(e["setup_complete"])),
+    return {"nummer": setup_schritte.nummern(modus, smime, nur), "titel": setup_schritte.TITEL, "erledigt": erledigt,
+            "offen": setup_schritte.aufgeklappt(modus, smime, erledigt | abgewaehlt, bool(e["setup_complete"]), nur),
             "sichtbar": sichtbar}
 
 

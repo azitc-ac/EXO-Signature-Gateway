@@ -70,6 +70,24 @@ def test_nummern_laufen_durch_und_stehen_auf_der_karte(client, monkeypatch, modu
         assert (sid in soll) == (not versteckt and sid not in setup_schritte.OPTIONAL), (modus, sid)
 
 
+@pytest.mark.parametrize("modus", ("smtp", "graph", "graph_plus"))
+def test_nur_ausfallschutz_zeigt_keine_schritte_fuer_den_mailfluss(client, monkeypatch, modus):
+    """Rolle „Nur EXO-Ausfallschutz“: Connector, Regeln, IMAP, S/MIME, Bausteine und Add-in treffen nicht zu, die
+    Nummern laufen ohne sie lückenlos durch."""
+    monkeypatch.setattr(settings_store, "nur_notbetrieb", lambda: True)
+    html = _seite(client, monkeypatch, modus, smime=True)
+    versteckt = {sid for sid, weg in _schritte(html) if weg}
+    assert setup_schritte.NICHT_BEI_NUR_AUSFALLSCHUTZ <= versteckt, setup_schritte.NICHT_BEI_NUR_AUSFALLSCHUTZ - versteckt
+    for sid, weg in _schritte(html):
+        assert weg == (not setup_schritte.sichtbar(sid, modus, True, nur=True)), (modus, sid)
+    soll = setup_schritte.nummern(modus, True, nur=True)
+    assert list(soll.values()) == list(range(1, len(soll) + 1))
+    for sid in soll:
+        kopf = html[html.index(f'id="{sid}"'):].split('class="step-body"')[0]
+        assert f'<span class="step-badge">{soll[sid]}</span>' in kopf, sid
+    assert {"step-4", "step-10", "step-watcher"} <= set(soll)
+
+
 def test_addin_modus_blendet_den_mailfluss_aus():
     for sid in ("step-7", "step-smime", "step-imap", "step-keyvault"):
         assert not setup_schritte.sichtbar(sid, "addin"), sid

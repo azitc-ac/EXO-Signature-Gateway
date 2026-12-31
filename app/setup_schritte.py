@@ -53,36 +53,46 @@ OPTIONAL = frozenset({"step-app-pool", "step-keyvault"})
 # Nur zu sehen, wenn S/MIME gewählt ist.
 NUR_SMIME = frozenset({"step-smime", "step-keyvault"})
 
+# Betriebsrolle „Nur EXO-Ausfallschutz“ (settings_store.nur_notbetrieb): Das Gateway bearbeitet keine Post und ändert
+# nichts im Tenant. Connector, Regeln, IMAP, S/MIME, Bausteine und das Outlook-Add-in treffen dort nicht zu — die
+# Tenant-Schritte verweigert setup_wizard.tenant_schreiben ohnehin, ein Add-in neben dem des produktiven Gateways
+# verteilte zweimal dasselbe.
+NICHT_BEI_NUR_AUSFALLSCHUTZ = frozenset({"step-bausteine", "step-addin", "step-7", "step-smime", "step-imap",
+                                         "step-keyvault"})
+
 # Wer diese Schritte auslässt, kann trotzdem weitermachen: Der Name hat eine
 # brauchbare Vorgabe, das Add-in ist je nach Betriebsart freiwillig. Sind sie
 # offen, wird deshalb der nächste Schritt gleich mit aufgeklappt.
 HAELT_NICHT_AUF = frozenset({"step-gateway-name", "step-addin"})
 
 
-def sichtbar(schritt: str, modus: str, smime: bool = True) -> bool:
-    """Trifft der Schritt zu? Unbekannte Schritte: ja."""
+def sichtbar(schritt: str, modus: str, smime: bool = True, nur: bool = False) -> bool:
+    """Trifft der Schritt zu? Unbekannte Schritte: ja. `nur` = Rolle „Nur EXO-Ausfallschutz“."""
+    if nur and schritt in NICHT_BEI_NUR_AUSFALLSCHUTZ:
+        return False
     if schritt in NUR_SMIME and not smime:
         return False
     return modus in SICHTBAR.get(schritt, ALLE)
 
 
-def nummern(modus: str, smime: bool = True) -> dict[str, int]:
+def nummern(modus: str, smime: bool = True, nur: bool = False) -> dict[str, int]:
     """Fortlaufende Nummer je sichtbarem Schritt; optionale tragen keine."""
-    zaehlt = [s for s in REIHENFOLGE if s not in OPTIONAL and sichtbar(s, modus, smime)]
+    zaehlt = [s for s in REIHENFOLGE if s not in OPTIONAL and sichtbar(s, modus, smime, nur)]
     return {s: i for i, s in enumerate(zaehlt, 1)}
 
 
-def verweis(schritt: str, modus: str, smime: bool = True) -> str:
+def verweis(schritt: str, modus: str, smime: bool = True, nur: bool = False) -> str:
     """„Schritt N (Titel)“; ohne Nummer (optional, nicht zutreffend) nur der Titel."""
-    nr = nummern(modus, smime).get(schritt)
+    nr = nummern(modus, smime, nur).get(schritt)
     return f"Schritt {nr} ({TITEL[schritt]})" if nr else f"„{TITEL[schritt]}“"
 
 
-def aufgeklappt(modus: str, smime: bool, erledigt: Iterable[str], abgeschlossen: bool = False) -> set[str]:
+def aufgeklappt(modus: str, smime: bool, erledigt: Iterable[str], abgeschlossen: bool = False,
+                nur: bool = False) -> set[str]:
     """Welche Schritte offen stehen: der erste noch nicht erledigte. Hält der nicht auf, während der
     Einrichtung auch der nächste — sonst stünde man vor einem Schritt, den man gar nicht machen will."""
     fertig, offen = set(erledigt), set()
-    for s in nummern(modus, smime):
+    for s in nummern(modus, smime, nur):
         if s in fertig:
             continue
         offen.add(s)

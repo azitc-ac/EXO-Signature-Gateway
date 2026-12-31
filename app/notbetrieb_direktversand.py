@@ -19,8 +19,9 @@ def _p(name: str, zustand: str, befund: str, zu_tun: str = "") -> dict:
     return {"name": name, "zustand": zustand, "befund": befund, "zu_tun": zu_tun}
 
 
-def vorabpruefung(domain: str, aussen_ip: str = "") -> dict:
-    """{punkte, bereit}. Liest nur (Verbindung zu fremden MX ohne Mail, öffentliches DNS)."""
+def vorabpruefung(domain: str, aussen_ip: str = "", helo: str = "") -> dict:
+    """{punkte, bereit}. Liest nur (Verbindung zu fremden MX ohne Mail, öffentliches DNS). Geprüft wird, was
+    eingegeben ist (Adresse, HELO-Name), noch nicht gespeichert; leer = der gespeicherte bzw. vorgegebene Wert."""
     domain = (domain or "").strip().lower()
     ip = (aussen_ip or settings_store.get("DIREKT_AUSSEN_IP") or "").strip()
     punkte: list[dict] = []
@@ -36,18 +37,18 @@ def vorabpruefung(domain: str, aussen_ip: str = "") -> dict:
         punkte.append(_p("Absenderdomäne", abnahme.OFFEN, "Keine Domäne angegeben.",
                          "Die Domäne angeben, die im Notfall als Absender erscheint."))
     if ip and domain:
-        punkte += _dns_punkte(domain, ip)
+        punkte += _dns_punkte(domain, ip, (helo or "").strip())
     return {"punkte": punkte,
             "bereit": all(q["zustand"] in (abnahme.OK, abnahme.ENTFAELLT) for q in punkte)}
 
 
-def _dns_punkte(domain: str, ip: str) -> list[dict]:
+def _dns_punkte(domain: str, ip: str, helo: str = "") -> list[dict]:
     """SPF, PTR und HELO für die ANGEFRAGTE Adresse (noch nicht gespeichert) — mit denselben Bausteinen wie
     `direktversand.dns_pruefen`, das nur die gespeicherte Adresse kennt."""
     import dns.resolver
     import dns.reversename
     try:
-        helo = direktversand._helo() or ""
+        helo = helo or direktversand._helo() or ""
         spf_alle = [t for t in direktversand._txt(domain) if t.lower().split()[:1] == ["v=spf1"]]
         urteil = direktversand.spf_auswerten(domain, ip, helo)
     except Exception as exc:                                        # noqa: BLE001
@@ -93,4 +94,4 @@ def einrichten(domain: str, aussen_ip: str, helo: str = "") -> dict:
     direktversand.speichern({"aktiv": True, "modus": "mx", "helo": (helo or e["helo"]).strip(),
                              "aussen_ip": aussen_ip.strip(), "smarthost": e["smarthost"],
                              "smarthost_port": e["smarthost_port"], "smarthost_user": e["smarthost_user"]})
-    return {"einstellungen": direktversand.einstellungen(), "pruefung": vorabpruefung(domain, aussen_ip)}
+    return {"einstellungen": direktversand.einstellungen(), "pruefung": vorabpruefung(domain, aussen_ip, helo)}

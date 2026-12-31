@@ -1,12 +1,20 @@
 {# Mehrere Firmen in einem Tenant: Mail-Domänen und wie Post an die anderen Firmen gilt (intern.alle_intern). Erwartet s, ews_org, ews_orgs. #}
-<div{% if not ews_orgs.mehrere %} data-adv="einstellungen" style="display:none"{% endif %}>
+{# Bleibt nur eine Firma, wirkt ihre Zuordnung nicht mehr (intern._domaenen_je_firma), sie bliebe aber gespeichert und
+     gälte mit der nächsten Firma wieder. Solange etwas eingetragen ist, bleiben die Felder deshalb erreichbar. #}
+{% set nur_rest = not ews_orgs.mehrere and (firma.domaenen or firma.andere == 'extern') %}
+<div{% if not ews_orgs.mehrere and not nur_rest %} data-adv="einstellungen" style="display:none"{% endif %}>
 <div class="settings-card" id="firmen">
   <h2>Mehrere Firmen in einem Tenant{{ preview_marke('exchange-organisationen') }}</h2>
   {{ preview_hinweis('exchange-organisationen') }}
   <p class="hint" style="margin:0 0 10px">Teilen sich zwei Firmen einen Tenant, gelten Mails zwischen ihnen sonst als intern: mit interner Signatur oder ohne, und „Verschlüsseln“
     wirkt nicht. Hier stellst du je Firma ein, dass Post an die anderen wie Post nach außen behandelt wird. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/HEAD/docs/hintergruende.md#mehrere-firmen-mails-untereinander" target="_blank" rel="noopener">Mehr dazu</a></p>
-  {% if ews_orgs.mehrere %}
-  {% call statuszeile('firmen-stand', 'warnung' if ews_orgs.ohne_firma else 'ok') %}{% if ews_orgs.ohne_firma %}Keiner Firma zugeordnet, gelten für alle als intern: {{ ews_orgs.ohne_firma | join(', ') }}{% else %}Alle bekannten Domänen des Tenants sind einer Firma zugeordnet.{% endif %}{% endcall %}
+  {% if ews_orgs.mehrere or nur_rest %}
+  {% if nur_rest %}
+  <p class="hint" id="firmen-rest">Es gibt nur noch eine Firma: Die Angaben unten wirken nicht. Sie gelten wieder, sobald eine zweite Firma
+    angelegt ist. Leere sie, wenn sie dann nicht mehr stimmen.</p>
+  {% else %}
+  {% call statuszeile('firmen-stand', ews_orgs.stand[0]) %}{{ ews_orgs.stand[1] }}{% endcall %}
+  {% endif %}
   <div class="settings-row">
     <label for="ews-org">Firma</label>
     <div class="settings-control">
@@ -44,6 +52,11 @@
 {% with org_seite = "/settings/signature", org_anker = "firmen" %}{% include "_organisation_js.html" %}{% endwith %}
 <script>
 async function firmaSpeichern() {
-  wacheFertig('firma-btn', await savePartial(ewsFelder({ORGANISATION_DOMAENEN: feldWert('firma-domaenen'), ORGANISATION_ANDERE: feldWert('firma-andere')}), 'firma-result'));
+  const ok = await savePartial(ewsFelder({ORGANISATION_DOMAENEN: feldWert('firma-domaenen'), ORGANISATION_ANDERE: feldWert('firma-andere')}), 'firma-result');
+  wacheFertig('firma-btn', ok);
+  // Welche Domänen keiner Firma gehören, hängt an allen Firmen: die Zeile darüber gleich nachführen, nicht erst beim Neuladen.
+  if (!ok || !document.getElementById('firmen-stand')) return;
+  const d = await getJSON('/api/firmen/stand');
+  if (d.ok) statusZeigen('firmen-stand', d.zustand, d.text);
 }
 </script>

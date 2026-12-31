@@ -802,8 +802,8 @@ def zugriff_gemeldet() -> dict | None:
     lange = [e for e in zugriff_stand() if e["lange"]]
     if not lange:
         return None
-    # Derselbe Name wie setup_wizard.run_app_access_policy_sync ihn vergibt.
-    gruppe = f"{settings_store.get('GATEWAY_NAME') or 'EXO Signature Gateway'} - App Scope"
+    import app_bereich
+    gruppe = app_bereich.gruppe()
     return {"anzahl": len(lange), "postfaecher": [e["upn"] for e in lange[:3]], "gruppe": gruppe,
             "richtlinie": sum(e["grund"] == RICHTLINIE for e in lange),
             "zustimmung": sum(e["grund"] == ZUSTIMMUNG for e in lange),

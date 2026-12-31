@@ -72,6 +72,31 @@ def test_geprueft_wird_die_angefragte_adresse_nicht_die_gespeicherte(netz):
     assert netz["ip_gesehen"] == ["203.0.113.10"]
 
 
+def test_geprueft_wird_der_eingegebene_helo_nicht_der_gespeicherte(netz):
+    """Gespeichert (direktversand._helo) passt nicht zum PTR, eingegeben ist der richtige Name: Die Vorabprüfung muss
+    den eingegebenen nehmen, sonst meldet sie eine Abweichung, die nach dem Einrichten nicht mehr bestünde."""
+    netz["dns"] = _dns(helo="alt.firma.example")
+    assert _zustaende(nd.vorabpruefung("firma.example", "203.0.113.10"))["HELO-Name"] == abnahme.OFFEN
+    erg = nd.vorabpruefung("firma.example", "203.0.113.10", " mail.firma.example ")
+    assert _zustaende(erg)["HELO-Name"] == abnahme.OK, erg
+
+
+def test_vorabpruefung_der_seite_reicht_den_helo_durch(monkeypatch):
+    """Die Route gibt das Feld HELO an die Prüfung weiter."""
+    import asyncio
+    import json
+    from webui.routen import notbetrieb as route
+    gesehen = []
+    monkeypatch.setattr(nd, "vorabpruefung", lambda *a: gesehen.append(a) or {"punkte": [], "bereit": True})
+
+    class Anfrage:
+        async def json(self):
+            return {"domain": "firma.example", "aussen_ip": "203.0.113.10", "helo": "mail.firma.example"}
+    antwort = asyncio.run(route.api_direktversand_pruefen(Anfrage(), "admin"))
+    assert gesehen == [("firma.example", "203.0.113.10", "mail.firma.example")]
+    assert json.loads(antwort.body)["ok"] is True
+
+
 def test_gesperrter_port25_ist_offen_mit_naechstem_schritt(netz):
     netz["port25"] = {"ok": False, "error": "mx.example:25 — timed out"}
     erg = nd.vorabpruefung("firma.example", "203.0.113.10")

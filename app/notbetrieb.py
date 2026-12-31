@@ -840,16 +840,18 @@ def _postfaecher() -> list[tuple[str, str]]:
     ist, gilt die engere Auswahl — sonst stünde der Schatten bis zum ersten
     Rechte-Abgleich leer.
 
-    Umfang „aktivierte“: die im Gateway aktivierten (sig oder smime, wie der
-    Abwesenheits-Abgleich) und jedes Postfach, auf das eines von ihnen
-    Vollzugriff hat — sonst stünde ein geteiltes Postfach im Notbetrieb leer da.
+    Umfang „aktivierte“: die im Gateway aktivierten (Haken „Aktiviert“,
+    verarbeitung.verarbeitet — auch ohne Signatur: In der Rolle „Nur
+    Ausfallschutz“ hat kein Postfach eine) und jedes Postfach, auf das eines von
+    ihnen Vollzugriff hat — sonst stünde ein geteiltes Postfach im Notbetrieb leer da.
 
     Schlüssel ist der aus MAILBOX_CONFIG (Fenster-Regeln je Postfach kennen
     ihn), sonst die Adresse."""
     import notbetrieb_rechte
+    import verarbeitung
     out = []
     for key, cfg in (settings_store.get("MAILBOX_CONFIG") or {}).items():
-        if isinstance(cfg, dict) and (cfg.get("sig") or cfg.get("smime")):
+        if verarbeitung.verarbeitet(cfg):
             upn = (cfg.get("primary") or key or "").strip().lower()
             if "@" in upn:
                 out.append((key, upn))

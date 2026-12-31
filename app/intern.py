@@ -85,6 +85,14 @@ def domaenen_ohne_firma() -> list[str]:
     return sorted(d for d in _domaenen() - set(_domaenen_je_firma()) if not d.endswith(".onmicrosoft.com"))
 
 
+def firmen_stand() -> tuple[str, str]:
+    """(zustand, text) der Statuszeile „Mehrere Firmen“ — EINE Quelle für die Seite und das Nachführen nach dem Speichern."""
+    ohne = domaenen_ohne_firma()
+    if ohne:
+        return "warnung", "Keiner Firma zugeordnet, gelten für alle als intern: " + ", ".join(ohne)
+    return "ok", "Alle bekannten Domänen des Tenants sind einer Firma zugeordnet."
+
+
 def firma_pruefen(clean: dict, org: str) -> str:
     """Fehlertext oder ""; normalisiert die Felder in `clean`."""
     import ews_organisation as eo

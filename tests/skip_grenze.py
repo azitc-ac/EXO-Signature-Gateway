@@ -46,6 +46,7 @@ ERLAUBT_OHNE_BROWSER = {
     "test_addin_postfaecher.py": "Browser-Tests laufen im eigenen CI-Job mit BROWSER_PFLICHT=1",
     "test_waechter_anzeige_browser.py": "Browser-Tests laufen im eigenen CI-Job mit BROWSER_PFLICHT=1",
     "test_ausscheiden_browser.py": "Browser-Tests laufen im eigenen CI-Job mit BROWSER_PFLICHT=1",
+    "test_anzeige_nach_aktion_browser.py": "Browser-Tests laufen im eigenen CI-Job mit BROWSER_PFLICHT=1",
     "test_zertifikat_erscheint_browser.py": "Browser-Tests laufen im eigenen CI-Job mit BROWSER_PFLICHT=1",
     "test_umbau_smime_browser.py": "Browser-Tests laufen im eigenen CI-Job mit BROWSER_PFLICHT=1",
     "test_rueckmeldung_browser.py": "Browser-Tests laufen im eigenen CI-Job mit BROWSER_PFLICHT=1",

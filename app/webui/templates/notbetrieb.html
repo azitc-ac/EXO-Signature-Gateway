@@ -441,8 +441,9 @@
     <label for="nb-ldap-domaenen">Weitere Domänennamen (optional)</label>
     <div class="settings-control"><input autocapitalize="none" autocorrect="off" spellcheck="false" type="text" id="nb-ldap-domaenen" value="{{ ldap.domaenen }}"
       placeholder="CONTOSO, zweigstelle.example" style="min-width:260px">
-      <div class="hint" style="margin-top:4px">Mit Komma getrennt: der kurze Name (NetBIOS) und weitere Domänen dieses Verzeichnisses. Die Domäne der Basis-DN
-        gehört schon dazu. Bei mehreren Organisationen nötig, damit sich jemand als <code>DOMÄNE\name</code> anmelden kann.</div></div>
+      <div class="hint" style="margin-top:4px">Wirkt nur bei mehreren Organisationen: Daran erkennt das Gateway, zu welcher eine Anmeldung als
+        <code>DOMÄNE\name</code> gehört. Mit Komma getrennt: der kurze Name (NetBIOS) und weitere Domänen dieses Verzeichnisses; die Domäne der
+        Basis-DN gehört schon dazu. Mit nur einer Organisation bleibt das Feld ohne Wirkung.</div></div>
   </div>
   <div class="settings-row">
     <label for="nb-ldap-ca">CA-Zertifikat (PEM, optional)</label>
@@ -929,7 +930,7 @@ async function nbVerschluesselungEinrichten(verwaist) {
   if (gefahr) gefahr.hidden = true;
   nbPassphraseAnzeigen(d.passphrase);
   document.getElementById('nb-verschl-eingabe-block').hidden = false;
-  document.getElementById('nb-verschl-zustand').textContent = 'Zustand: verschlüsselt und entsperrt.';
+  nbZustandUnbestaetigt();
   showMsg('nb-verschl-msg', 'Eingerichtet. Lege die Passphrase jetzt ab, sie wird nicht noch einmal angezeigt.'
           + (d.beiseite ? ' Die alte Kopie liegt in ' + d.beiseite.ordner + '. ' + NB_BEISEITE_HINWEIS : ''), true);
 }
@@ -946,6 +947,13 @@ async function nbKopieBeiseite() {
   showMsg('nb-verschl-msg', 'Zur Seite gelegt (' + d.mails + ' Mails) nach ' + d.ordner + '. Die Kopie baut sich beim nächsten '
           + 'Abgleich neu auf. ' + NB_BEISEITE_HINWEIS, true);
   nbZustandNeuLaden();
+}
+
+// Nach „Einrichten“ und „Neue Passphrase erzeugen“ gilt keine Passphrase als bestätigt (Server:
+// passphrase_bestaetigt = None). Die Seite lädt dabei nicht neu, sonst wäre die angezeigte Passphrase weg.
+function nbZustandUnbestaetigt() {
+  document.getElementById('nb-verschl-zustand').innerHTML =
+    '<strong>Zustand:</strong> verschlüsselt und entsperrt, Passphrase noch nicht bestätigt.';
 }
 
 function nbPassphraseAbgelegt(kasten) {
@@ -997,6 +1005,7 @@ async function nbPassphraseNeu() {
   const d = await knopfAktion('nb-verschl-neu', 'Erzeuge…', () => postJSON('/api/notbetrieb/verschluesselung/neue-passphrase', {}));
   if (!d.ok) { showMsg('nb-verschl-msg', 'Nicht erzeugt: ' + errText(d), false); return; }
   nbPassphraseAnzeigen(d.passphrase);
+  nbZustandUnbestaetigt();
   // Im Zustand „ungesichert“ war das Eingabefeld ausgeblendet: Jetzt gibt es wieder eine Schlüsseldatei zum Bestätigen.
   document.getElementById('nb-verschl-eingabe-block').hidden = false;
   const gefahr = document.getElementById('nb-gefahr-box'), zeile = document.getElementById('nb-gefahr-zeile');

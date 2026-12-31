@@ -28,6 +28,16 @@ def an() -> bool:
     return settings_store.get(SCHALTER) is True
 
 
+def gruppe() -> str:
+    """Name der Gruppe in Exchange. EINE Stelle: das Skript bekommt ihn, Texte nennen ihn."""
+    return f"{settings_store.get('GATEWAY_NAME') or 'EXO Signature Gateway'} - App Scope"
+
+
+def _gruppe_bleibt() -> str:
+    """Nach dem Aufheben: Das Skript lässt die Gruppe für ein erneutes Einschalten stehen (setup_app_access_policy.ps1)."""
+    return f"Die Gruppe „{gruppe()}“ bleibt in Exchange bestehen und hat ohne die Regel keine Wirkung."
+
+
 def stand() -> dict:
     d = settings_store.get(STAND)
     return d if isinstance(d, dict) else {}
@@ -119,7 +129,7 @@ def schalten(ein: bool) -> dict:
         settings_store.update({SCHALTER: False})
         rest = (f" Vom Gateway nicht angetastet: {texte.zahl(s['fremd'], 'fremde Regel', 'fremde Regeln')} für diese App."
                 if s.get("fremd") else "")
-        return {"ok": True, "text": "Aufgehoben. Die App darf wieder auf alle Postfächer zugreifen." + rest}
+        return {"ok": True, "text": "Aufgehoben. Die App darf wieder auf alle Postfächer zugreifen. " + _gruppe_bleibt() + rest}
     return {"ok": False, "text": "Nicht aufgehoben: " + (s.get("text") or str(r.get("output") or "")[-300:])}
 
 
@@ -154,5 +164,7 @@ def karte() -> dict:
     """Für die Einrichtungsseite; ohne Abfrage bei Microsoft."""
     zustand, befund, zu_tun = bewerten()
     soll, _grund = _soll_oder_grund()
+    # War sie schon einmal eingeschaltet (es gibt einen Stand), steht die Gruppe noch in Exchange.
     return {"an": an(), "zustand": zustand, "befund": befund, "zu_tun": zu_tun,
-            "anzahl": len(soll if soll is not None else (stand().get("soll") or []))}
+            "anzahl": len(soll if soll is not None else (stand().get("soll") or [])),
+            "gruppe_bleibt": _gruppe_bleibt() if not an() and stand().get("zeit") else ""}

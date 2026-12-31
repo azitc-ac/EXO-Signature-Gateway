@@ -5,6 +5,20 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.20.0-beta.27 — 2026-12-31 — Rolle „Nur EXO-Ausfallschutz“, Firmen und kleinere Anzeigen
+
+- **Rolle „Nur EXO-Ausfallschutz“, Assistent:** Die Schritte Connector und Transportregeln, S/MIME-Regeln, IMAP, Bausteine, Outlook-Add-in und Key Vault erscheinen in dieser Rolle nicht mehr. Das Gateway bearbeitet dort keine Post und ändert nichts im Tenant, die Schritte hätten nur mit einer Ablehnung geendet. Die Nummern laufen ohne sie durch.
+- **Rolle „Nur EXO-Ausfallschutz“, Umfang „Nur die im Gateway aktivierten“:** Es zählt der Haken „Aktiviert“ unter *Postfächer*. Bisher zählten nur Postfächer mit Signatur oder S/MIME. In dieser Rolle hat keines eine, und der Abgleich lief mit null Postfächern.
+- **Assistent, Modus & Funktionen:** „Nur EXO-Ausfallschutz“ und „EXO-Ausfallschutz vorbereiten“ hängen jetzt sichtbar zusammen: Wer die Rolle wählt, schaltet den Ausfallschutz mit ein, wer ihn abwählt, wählt die Rolle mit ab. Bisher blieb der Ausfallschutz nach dem Speichern still eingeschaltet, wenn die Rolle angehakt blieb.
+- **Postfächer, Speichern:** Im Modus „Nur Add-in“ und in der Rolle „Nur EXO-Ausfallschutz“ steht nach dem Speichern nur „Gespeichert.“. Bisher hieß es „Verteilerliste aktualisiert“, obwohl es dort keine Verteilerliste gibt.
+- **EXO-Ausfallschutz → Direktversand, Prüfen:** Die Vorabprüfung nimmt den eingegebenen HELO-Namen, nicht den gespeicherten. Bisher meldete sie eine Abweichung vom PTR, die nach dem Einrichten nicht mehr bestanden hätte.
+- **EXO-Ausfallschutz → Verschlüsselung der Kopie:** Nach „Neue Passphrase erzeugen“ steht in der Zustandszeile „Passphrase noch nicht bestätigt“, bis du sie bestätigst. Bisher stand dort weiter „Passphrase bestätigt“.
+- **EXO-Ausfallschutz → Anmeldung, „Weitere Domänennamen“:** Der Hinweis sagt jetzt, dass das Feld nur bei mehreren Organisationen wirkt.
+- **Einstellungen → Signatur → Mehrere Firmen:** Die Statuszeile („Keiner Firma zugeordnet …“) zeigt nach dem Speichern gleich den neuen Stand, nicht erst nach dem Neuladen. Bleibt nur eine Firma übrig und ist für sie noch eine Domänenzuordnung oder „extern“ gespeichert, bleiben die Felder erreichbar, mit dem Hinweis, dass sie erst mit einer zweiten Firma wieder gelten. Bisher ließ sich die Zuordnung dann weder ändern noch leeren.
+- **Einrichtung → Zugriff der App auf Postfächer:** Nach „Einschränkung aufheben“ sagt die Karte, dass die Gruppe „… - App Scope“ in Exchange bestehen bleibt und ohne die Regel keine Wirkung hat. Sie bleibt für ein erneutes Einschalten stehen.
+
+**Zu tun:** Nichts.
+
 ## v1.20.0-beta.26 — 2026-12-31 — Automatische Sicherung: Rücksicherung proben ohne Unix-Dateirechte
 
 - **Automatische Sicherung, OneDrive und Dropbox:** „Rücksicherung proben“ holt die Sicherung jetzt auch auf Systemen ohne Unix-Dateirechte vom Ziel. Dort scheiterte das bisher mit einem internen Fehler.
