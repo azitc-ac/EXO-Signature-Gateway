@@ -18,6 +18,11 @@ __pycache__/
 # root an — und der Rechtefehler waere dauerhaft zurueck.
 templates/*
 !templates/.gitkeep
+# Nach dem Umzug der Daten (tools/daten_trennung.py) sind data, certs und templates Verweise. Muster mit Schrägstrich
+# am Ende treffen nur Ordner; ohne ihn zeigte git status die Verweise als neue Dateien.
+/data
+/certs
+/templates
 node_modules/
 .venv/
 

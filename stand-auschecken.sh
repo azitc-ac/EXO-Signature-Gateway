@@ -156,3 +156,16 @@ else
   echo "FEHLER: Unbekannter Kanal '$KANAL'"
   exit 1
 fi
+
+# Daten liegen getrennt vom Programm (tools/daten_trennung.py): Nach dem Auschecken müssen die Verweise data, certs und
+# templates noch stehen. Fehlt einer, wird er angelegt; hat git einen durch einen leeren Ordner ersetzt, ebenso. Ein Ordner
+# mit Inhalt bleibt, wie er ist, und dann startet nichts: Sonst sähe das Gateway leere Daten. Vor dem Umzug tut das nichts.
+# Die Kopie in .git/ legt der Update-Dienst an; sie gilt auch, wenn der ausgecheckte Stand das Werkzeug nicht mehr hat.
+trennung="$REPO/.git/daten_trennung.py"; [ -f "$trennung" ] || trennung="$REPO/tools/daten_trennung.py"
+if [ -f "$trennung" ]; then
+  if ! erg=$(python3 -I "$trennung" verweise "$REPO" 2>&1); then
+    echo "FEHLER: ${erg%%$'\n'*}"
+    exit 1
+  fi
+  printf '%s\n' "$erg" | sed '$d'           # Satz und Hinweise; die letzte Zeile (JSON) ist für Programme
+fi

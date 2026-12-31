@@ -507,6 +507,34 @@ def _update_dienst() -> dict:
                   deckt_nicht="ob der Dienst Updates fehlerfrei ausführt")
 
 
+def _daten_getrennt() -> dict:
+    """Liegen data/, certs/ und templates/ neben dem Programmordner statt darin (tools/daten_trennung.py, ab 1.20.0)?
+    Dann tauscht ein Update oder „Zurück“ nur das Programm. Den Zustand schreibt der Update-Dienst des Hosts in
+    data/.daten-trennung; aus dem Container lässt sich der Host-Pfad nicht sicher feststellen."""
+    import json
+    from pathlib import Path
+    import config
+    import updater
+    name = "Daten getrennt vom Programm"
+    try:
+        stand = json.loads((Path(config.DATA_DIR) / ".daten-trennung").read_text(encoding="utf-8"))
+        zustand, text = stand.get("zustand"), str(stand.get("text") or "")
+    except (OSError, ValueError, AttributeError):
+        zustand, text = None, ""
+    if zustand == "getrennt":
+        return _punkt(name, OK, text)
+    if zustand == "blockiert":
+        return _punkt(name, OFFEN, text + " Das Gateway läuft mit den Daten im Programmordner weiter.",
+                      "Behebe den genannten Grund auf dem Host und starte danach den Update-Dienst neu: "
+                      "sudo systemctl restart exo-gateway-updater")
+    if not updater.watcher_ok() or updater.stufe() < 8:
+        return _punkt(name, OFFEN, "Die Daten liegen noch im Programmordner. Das erledigt der Update-Dienst, sobald er "
+                                   "in der aktuellen Fassung läuft.",
+                      "Auf dem Host im Installationsverzeichnis: sudo bash install-update-watcher.sh")
+    return _punkt(name, OFFEN, "Der Update-Dienst hat noch keinen Zustand gemeldet. " + text,
+                  "Starte den Update-Dienst neu: sudo systemctl restart exo-gateway-updater")
+
+
 def _tls_rueckweg() -> dict:
     """Kann der Rückweg das TLS-Zertifikat der Gegenstelle prüfen (v1.10.112)?
 
@@ -2056,7 +2084,7 @@ PRUEFUNGEN = (_aussenadresse, _tls, _listener_zertifikate, _tls_neustart, _anmel
               _rechte_fehlen, _app_bereich, _gruppen_bezuege, _aenderungsprotokoll, _absender_unbestaetigt, _addin_rollen, _addin_bereitgestellt, _addin_fassung, _addin_umstieg, _addin_knopf_fassung, _addin_senden_fassung, _addin_senden_bereitgestellt, _ews_anbindung, _ews_zuordnung, _ews_bereich, _ews_gruppe, _ews_kontowechsel, _dynamische_gruppen_stand, _richtlinien_ruhend, _waechter_code, _key_vault_zugriff, _benachrichtigung, _automatische_sicherung, _verteilerliste_extern, _anmeldenachweis,
               _smime_schluessel, _vertragsbedingungen, _erneuerung_unentschieden,
               _ablauf_ohne_erneuerung, _postfach_abgleich, _erneuerung_gescheitert,
-              _admin_passwort, _update_dienst, _fair_use, _wartende_zertifikate, _tls_rueckweg, _direktversand_probe, _dmarc_berichte,
+              _admin_passwort, _update_dienst, _daten_getrennt, _fair_use, _wartende_zertifikate, _tls_rueckweg, _direktversand_probe, _dmarc_berichte,
               _smime_regeln_stand,
               _bestand_durchsicht, _castle_ohne_freigabe, _ausnahmen_wirkungslos, _tenant_herkunft, _quell_ip_liste, _exo_erkennung,
               _tenant_ohne_kennung_anhaltend, _quell_ip_liste_leer, _graph_rueckfall,

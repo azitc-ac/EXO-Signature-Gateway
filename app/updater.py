@@ -157,8 +157,8 @@ STATUS = _updater.status_file
 HEARTBEAT = _updater.heartbeat
 # Wie in update-watcher.sh: ab 3 prüft der Dienst den Start und nimmt sonst zurück, ab 4 startet er den Host neu,
 # ab 5 baut er auf Wunsch immer selbst, ab 6 holt er Updates auch von der Webseite, ab 7 nimmt er im Kanal Beta eine neuere
-# Stabil-Fassung.
-HELFER_STUFE = 7
+# Stabil-Fassung, ab 8 trennt er Programm und Daten (tools/daten_trennung.py).
+HELFER_STUFE = 8
 
 
 def stufe() -> int:
@@ -187,7 +187,8 @@ def dienst_fehlt() -> str:
     return ("Startet eine neue Fassung nicht, nimmt er sie nicht zurück." if stufe() < 3
             else "Er kann den Host noch nicht neu starten." if stufe() < 4
             else "Er holt Updates nur von GitHub, nicht von der Webseite." if stufe() < 6
-            else "Im Kanal Beta nimmt er keine neuere Stabil-Fassung.")
+            else "Im Kanal Beta nimmt er keine neuere Stabil-Fassung." if stufe() < 7
+            else "Er trennt Programm und Daten noch nicht.")
 
 
 def _verstaendlich(ergebnis: dict) -> dict:

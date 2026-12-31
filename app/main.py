@@ -16,8 +16,32 @@ from aiosmtpd.smtp import SMTP as _BaseSMTP, syntax, MISSING
 
 import fristen
 import config
-import settings_store
-import stats
+
+
+def datenordner_pruefen(ordner: str = config.DATA_DIR) -> str:
+    """Satz für das Containerprotokoll, wenn der Datenordner nicht beschreibbar ist; leer, wenn er es ist.
+
+    Fehlt auf dem Host der Verweis data im Programmordner (Daten getrennt vom Programm), legt Docker beim Start einen
+    leeren Ordner an, der root gehört. Das Gateway (appuser) brach dann mit einem PermissionError tief im Start ab. So
+    steht im Protokoll, wo zu suchen ist, und es beginnt nicht mit leeren Daten von vorn."""
+    if os.access(ordner, os.W_OK | os.X_OK):
+        return ""
+    try:
+        st = os.stat(ordner)
+        wem = f" (gehört UID {st.st_uid}, das Gateway läuft als UID {os.getuid()})"
+    except OSError:
+        wem = " (fehlt)"
+    return (f"Datenordner {ordner} nicht beschreibbar{wem}. Fehlt auf dem Host im Programmordner der Verweis data auf den "
+            "Datenordner daneben (<Programmordner>-daten/data)? Dann legt Docker einen leeren Ordner an. Das Gateway startet "
+            "nicht, damit es nicht mit leeren Daten von vorn beginnt.")
+
+
+if __name__ == "__main__" and (_satz := datenordner_pruefen()):
+    print(_satz, flush=True)
+    raise SystemExit(1)
+
+import settings_store  # noqa: E402
+import stats  # noqa: E402
 
 # Must run before webui import: webui adds a MemoryLogHandler to the root logger,
 # and logging.basicConfig() is a no-op once any handler exists on root.

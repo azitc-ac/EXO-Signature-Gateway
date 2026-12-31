@@ -13,8 +13,9 @@ HOST_STATUS=$REPO/data/.host-neustart-status
 NEUSTART_DATEI="${NEUSTART_DATEI:-/run/reboot-required}"   # legt Debian an, wenn ein Update den Neustart verlangt
 STATUS=$REPO/data/.update-status
 HEARTBEAT=$REPO/data/.update-heartbeat
+TRENNUNG_STATUS=$REPO/data/.daten-trennung   # Zustand der Trennung von Programm und Daten, für Abnahme und Aufgabe
 HELFER_MARKE=$REPO/data/.update-helfer   # Stufe dieses Dienstes; die Oberfläche erkennt daran einen veralteten Dienst
-HELFER_STUFE=7                            # 2 = Betriebssystem-Inventar (app/os_inventar_host.py), 3 = Gesund-Prüfung mit Rücknahme, 4 = Neustart des Hosts, 5 = Selbstbau auf Wunsch, 6 = Webseite als zweite Quelle, 7 = Kanal Beta nimmt eine neuere Stabil-Fassung
+HELFER_STUFE=8                            # 2 = Betriebssystem-Inventar (app/os_inventar_host.py), 3 = Gesund-Prüfung mit Rücknahme, 4 = Neustart des Hosts, 5 = Selbstbau auf Wunsch, 6 = Webseite als zweite Quelle, 7 = Kanal Beta nimmt eine neuere Stabil-Fassung, 8 = Daten getrennt vom Programm
 DIENST=signature-gateway                  # Name in docker-compose.yml
 ABBILD=exo-signature-gateway:latest
 HEALTH_FRIST_S="${HEALTH_FRIST_S:-180}"
@@ -119,6 +120,53 @@ host_neustart() {
   host_status fehler "Der Host hat den Neustart angenommen, läuft nach fünf Minuten aber noch."
 }
 
+# ── Programm und Daten getrennt (tools/daten_trennung.py) ─────────────────────────────────────────────────────────
+# Der Dienst arbeitet mit einer Kopie in .git/: Nach einem Wechsel auf einen Stand ohne das Werkzeug fehlte es sonst,
+# und .git/ erreicht der Container nicht (anders als data/).
+TRENNUNG=$REPO/.git/daten_trennung.py
+trennung_kopieren() {
+  [ -f "$REPO/tools/daten_trennung.py" ] || return 0
+  install -m 0600 "$REPO/tools/daten_trennung.py" "$TRENNUNG" 2>/dev/null || cp "$REPO/tools/daten_trennung.py" "$TRENNUNG" || true
+}
+trennung_status() {   # $1 = Ausgabe des Werkzeugs; die letzte Zeile ist JSON
+  printf '%s\n' "${1##*$'\n'}" | ablegen "$TRENNUNG_STATUS"
+}
+verweise_pruefen() {  # vor jedem Start; Exit 1 = nicht starten. Vor dem Umzug in Ordnung.
+  local erg
+  [ -f "$TRENNUNG" ] || return 0
+  if ! erg=$(python3 -I "$TRENNUNG" verweise "$REPO" 2>&1); then
+    printf '%s\n' "$erg" | sed '$d'
+    return 1
+  fi
+}
+
+# Einmal je Installation, beim ersten Start dieses Dienstes nach dem Update auf die Fassung, die ihn mitbringt: data/,
+# certs/ und templates/ ziehen nach <Ordner>-daten/, im Programmordner bleiben Verweise. Die Container halten dafür an.
+# Scheitert die Vorprüfung (anderes Dateisystem, Ordner mit Inhalt am Ziel), wird nichts verschoben, das Gateway läuft
+# weiter, und die Oberfläche zeigt die Aufgabe. Ein abgebrochener Lauf wird beim nächsten Start fortgesetzt.
+daten_trennen() {
+  local erg lief="" n
+  [ -f "$TRENNUNG" ] || return 0
+  erg=$(python3 -I "$TRENNUNG" stand "$REPO" 2>&1) || true
+  case "${erg##*$'\n'}" in *'"zustand": "getrennt"'*) trennung_status "$erg"; return 0 ;; esac
+  # Erst prüfen, dann anhalten: Was die Vorprüfung ablehnt (Ordner mit Inhalt am Ziel, anderes Dateisystem), lässt das
+  # laufende Gateway unberührt. Es arbeitet mit den Daten, die es beim Start eingebunden hat.
+  if ! erg=$(python3 -I "$TRENNUNG" pruefen "$REPO" 2>&1); then
+    echo "Daten getrennt vom Programm: ${erg%%$'\n'*}" >&2
+    trennung_status "$erg"
+    return 0
+  fi
+  [ -z "$(container_von "$DIENST")" ] || lief=ja
+  [ -z "$lief" ] || (cd "$REPO" && "${DC[@]}" stop) >/dev/null 2>&1 || true
+  erg=$(python3 -I "$TRENNUNG" umziehen "$REPO" 2>&1) || true
+  echo "Daten getrennt vom Programm: ${erg%%$'\n'*}" >&2
+  trennung_status "$erg"
+  # Nur starten, wenn jeder Ordner da ist (echt oder als Verweis): Sonst legte Docker ihn leer an, und das Gateway
+  # begänne von vorn.
+  for n in data certs templates; do [ -d "$REPO/$n" ] || lief=""; done
+  [ -z "$lief" ] || (cd "$REPO" && "${DC[@]}" up -d --no-build) >/dev/null 2>&1 || true
+}
+
 do_git_update() {
   # Die Regel je Kanal steht in stand-auschecken.sh — dieselbe, mit der die
   # Erstinstallation (cloud-init) ihren ersten Stand wählt.
@@ -185,6 +233,10 @@ zuruecknehmen() {
     aus=$(git -C "$REPO" reset --hard "$VOR_STAND" 2>&1) || ok=1
     LOG+=$'\n'"$aus"
     bash "$REPO/stand-auschecken.sh" besitz || true
+  fi
+  if ! aus=$(verweise_pruefen); then
+    LOG+=$'\n'"$aus"$'\n'"Das Gateway wird nicht gestartet, damit es keine leeren Daten sieht."
+    return 1
   fi
   [ -n "$VOR_ABBILD" ] || { LOG+=$'\n'"Das vorige Abbild ist nicht bekannt, es lief kein Gateway."; return 1; }
   docker tag "$VOR_ABBILD" "$ABBILD" || ok=1
@@ -309,6 +361,8 @@ fi
 
 write_heartbeat  # sofort beim Start schreiben, nicht erst nach 60s
 os_inventar_schreiben
+trennung_kopieren
+daten_trennen
 
 if [ -n "$OFFLINE_PAKET" ]; then
   CHANNEL=release TARGET_VERSION="$OFFLINE_VERSION"

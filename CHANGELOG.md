@@ -5,6 +5,15 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.20.0-beta.30 — 2026-12-31 — Daten getrennt vom Programm
+
+- **Neu: Die Daten liegen neben dem Programmordner, nicht mehr darin.** Beim ersten Start nach diesem Update zieht der Update-Dienst des Hosts `data/`, `certs/` und `templates/` in den Nachbarordner `<Programmordner>-daten/` um, zum Beispiel von `/opt/exo-gateway/data` nach `/opt/exo-gateway-daten/data`. Im Programmordner bleiben Verweise mit den alten Namen, deshalb ändern sich `docker-compose.yml` und die Sicherung unter *Update & Backup* nicht, und auch eine ältere Fassung findet die Daten nach einem Wechsel zurück. Die Container halten dafür kurz an. Verschoben wird nur innerhalb desselben Dateisystems, kopiert wird nichts. Bricht der Umzug ab, setzt ihn der nächste Start fort
+- **Ein Update tauscht damit nur noch das Programm.** Der Update-Dienst prüft nach jedem Wechsel des Stands, ob die Verweise stehen. Hat git einen durch einen leeren Ordner ersetzt, stellt er ihn wieder her. Steht an seiner Stelle ein Ordner mit Dateien, fasst er nichts an und startet das Gateway nicht, damit es nicht mit leeren Daten von vorn beginnt; der Grund steht im Update-Protokoll
+- **Kein Umzug, wenn er nicht sicher ist:** Liegt der Nachbarordner auf einem anderen Dateisystem oder enthält er schon Dateien, verschiebt der Update-Dienst nichts und hält auch nichts an. Das Gateway läuft mit den Daten im Programmordner weiter, und die Aufgabe „Programm und Daten auf dem Host trennen“ nennt den Grund
+- **Datenordner nicht beschreibbar:** Statt eines Abbruchs mit Traceback steht im Containerprotokoll ein Satz, was fehlt, und das Gateway startet nicht
+
+**Zu tun:** Meist nichts: Der Update-Dienst erledigt den Umzug von selbst. Zeigt *Einstellungen → Betrieb* oder die Abnahme die Aufgabe „Programm und Daten auf dem Host trennen“, behebe dort den genannten Grund und starte danach den Update-Dienst neu (`sudo systemctl restart exo-gateway-updater`). Läuft auf dem Host noch ein älterer Update-Dienst, richte ihn neu ein (`sudo bash install-update-watcher.sh` im Programmordner). Sicherst du den Programmordner auf dem Host selbst (etwa mit `tar` oder einer Sicherung der VM-Ordner), nimm `<Programmordner>-daten` dazu: Solche Werkzeuge folgen Verweisen meist nicht. Legst du den Programmordner von Hand neu an (neuer `git clone`), verschiebe den Ordner `<Programmordner>-daten` nicht; der Update-Dienst legt die Verweise beim nächsten Start wieder an.
+
 ## v1.20.0-beta.29 — 2026-12-31 — Rolle „Nur EXO-Ausfallschutz“, Firmen und kleinere Anzeigen
 
 - **Rolle „Nur EXO-Ausfallschutz“, Assistent:** Die Schritte Connector und Transportregeln, S/MIME-Regeln, IMAP, Bausteine, Outlook-Add-in und Key Vault erscheinen in dieser Rolle nicht mehr. Das Gateway bearbeitet dort keine Post und ändert nichts im Tenant, die Schritte hätten nur mit einer Ablehnung geendet. Die Nummern laufen ohne sie durch.
