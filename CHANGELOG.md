@@ -5,6 +5,13 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.20.0-beta.20 — 2026-12-31 — Ausfallschutz: Hinweise je Zustand der Kopie
+
+- **Aufgabe „Kopie des EXO-Ausfallschutzes wieder sichern“:** Der Titel nennt keinen festen Weg mehr. Was zu tun ist, steht je nach Zustand im Text: neue Passphrase erzeugen, wenn die Schlüsseldatei fehlt, oder die Kopie zur Seite legen, wenn sie zu keinem Schlüssel passt.
+- **Protokoll:** Fehlt die Schlüsseldatei einer verschlüsselten Kopie, verlangt die Meldung nicht mehr die Passphrase. Sie sagt, dass die Kopie zur Seite gelegt werden muss.
+
+**Zu tun:** Nichts.
+
 ## v1.20.0-beta.19 — 2026-12-31 — Kanal Beta: Stabil-Fassung erst nach der Freigabe
 
 - **Kanal Beta:** Eine neuere Stabil-Fassung kommt erst, wenn ihr Release veröffentlicht ist und seine signierte Liste vorliegt. Ein Tag allein genügt nicht. Das gilt auch, wenn der Host selbst baut. Bis dahin bleibt es bei der Beta. Läuft auf dem Host schon eine neuere Fassung als die Beta, bleibt sie auch dann.

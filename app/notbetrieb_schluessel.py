@@ -374,6 +374,9 @@ def pruefen_passphrase(passphrase: str) -> bool:
 
 def _schluessel() -> bytes:
     if _dek is None:
+        if not eingerichtet() and verschluesselte_reste():
+            # verwaist: Ohne Schlüsseldatei hilft keine Passphrase.
+            raise Gesperrt("Die Kopie des Ausfallschutzes hat keine Schlüsseldatei mehr — zur Seite legen")
         raise Gesperrt("Die Kopie des Ausfallschutzes ist gesperrt — Passphrase eingeben")
     return _dek
 

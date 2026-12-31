@@ -293,3 +293,22 @@ def test_kopie_loeschen_ungesichert_meldet_fehlende_schluesseldatei(schatten):  
     (notbetrieb._wurzel() / "schluessel.json").unlink()
     erg = notbetrieb.schatten_loeschen()
     assert erg["ok"] and erg["schluessel_bleibt"] is False
+
+
+def test_aufgabe_nennt_keinen_weg_der_nur_in_einem_zustand_hilft():
+    """„Zur Seite legen“ wäre bei „ungesichert“ falsch; der Schritt steht je Zustand im Text der Prüfung."""
+    import aufgaben
+    titel = next(a.titel for a in aufgaben.AUFGABEN if a.kennung == "notbetrieb-kopie-lesbar")
+    assert "Seite" not in titel and "Passphrase" not in titel
+
+
+def test_verwaist_protokoll_verlangt_keine_passphrase(schatten):  # noqa: F811
+    _einrichten()
+    _neu_starten()
+    with pytest.raises(nbs.Gesperrt, match="Passphrase eingeben"):
+        nbs.datenbank_schluessel()
+    (notbetrieb._wurzel() / "schluessel.json").unlink()
+    assert nbs.zustand() == "verwaist"
+    with pytest.raises(nbs.Gesperrt) as e:
+        nbs.datenbank_schluessel()
+    assert "Passphrase" not in str(e.value) and "zur Seite legen" in str(e.value)
