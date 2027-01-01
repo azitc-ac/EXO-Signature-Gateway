@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.20.0-beta.43 — 2027-01-01 — Portal: Mailrahmen passt auch bei Tabellen-Newslettern, Floats und Überlauf
+
+- **Portal für Empfänger ohne Zertifikat:** Die Höhe des Mailrahmens wird jetzt ohne den Rahmen selbst gemessen. Mails mit einer Tabelle über die volle Höhe (übliche Newsletter-Form) oder einem Block mit Bildschirmhöhe wuchsen sonst weiter, und Mails mit Floats, festen Höhen mit Überlauf oder absolut platziertem Inhalt bekamen einen zu kleinen Rahmen, in dem nur gescrollt werden konnte. Die Seite springt beim Messen nicht
+
+**Zu tun:** nichts.
+
 ## v1.20.0-beta.42 — 2027-01-01 — Portal: Mailrahmen wächst nicht mehr, Ersatzschrift für Mails ohne Schriftangabe
 
 - **Portal für Empfänger ohne Zertifikat:** Bei Mails, deren Inhalt die ganze Höhe einnimmt (häufig bei Vorlagen aus Newsletter-Programmen) oder die ohne DOCTYPE kommen, wurde der Rahmen um die Mail bei jeder Neuberechnung 8 px höher, und unter der Mail entstand eine lange leere Fläche. Jetzt richtet sich der Rahmen nach dem Inhalt und bleibt stehen

@@ -144,20 +144,58 @@ def _rahmen(pg):
       return {hoehe: parseFloat(f.style.height), schrift: getComputedStyle(p || d.body).fontFamily}; }""")
 
 
-@pytest.mark.parametrize("kopf", ['<html style="height:100%"><body style="height:100%;margin:0">',
-                                  '<html><body style="min-height:100vh">'])
-def test_rahmen_waechst_nicht_mit_sich_selbst(nachricht, kopf):
-    """Eine Mail, deren Körper die ganze Höhe einnimmt, darf den Rahmen nicht bei jeder Messung um 8 px
-    vergrößern."""
-    pg, _g = nachricht(html=kopf + "<p>Hallo</p></body></html>")
+LANG = "".join(f"<p>Absatz {i}</p>" for i in range(25))
+# Mailformen: (HTML, braucht der Inhalt viel Platz?). Kurze dürfen nicht wachsen, lange müssen ganz hineinpassen.
+FORMEN = {
+    "koerper_100": ('<html style="height:100%"><body style="height:100%;margin:0"><p>Hallo</p></body></html>', False),
+    "koerper_100vh": ('<html><body style="min-height:100vh"><p>Hallo</p></body></html>', False),
+    "newsletter_tabelle": ('<!DOCTYPE html><html style="height:100%"><body style="height:100%;margin:0">'
+                           '<table style="height:100%;width:100%"><tr><td>Hallo</td></tr></table></body></html>', False),
+    "quirks_tabelle": ('<html><body><table height="100%" width="100%"><tr><td>Hallo</td></tr></table></body></html>', False),
+    "kind_100vh": ('<!DOCTYPE html><html><body><div style="min-height:100vh">Hallo</div></body></html>', False),
+    "floats": ('<!DOCTYPE html><html><body><div>' + "".join(f'<div style="float:left;width:100%;height:36px">{i}</div>'
+               for i in range(25)) + '</div></body></html>', True),
+    "ueberlauf": ('<!DOCTYPE html><html><body><div style="height:40px"><div style="height:900px">Lang</div></div></body></html>', True),
+    "absolut": ('<!DOCTYPE html><html><body><div style="position:absolute;top:0;left:0;height:900px">Lang</div></body></html>', True),
+    "lang": ("<!DOCTYPE html><html><body>" + LANG + "</body></html>", True),
+    "lang_quirks": ('<html style="height:100%"><body style="height:100%;margin:0">' + LANG + "</body></html>", True),
+}
+
+_MESSEN = """() => { const f = document.querySelector('#body-content iframe'), d = f.contentDocument;
+  const unten = Math.max(...[...d.querySelectorAll('body *')].map(e => e.getBoundingClientRect().bottom), 0);
+  return {hoehe: parseFloat(f.style.height), unten: unten}; }"""
+
+
+@pytest.mark.parametrize("form", list(FORMEN))
+def test_rahmen_passt_und_bleibt_stehen(nachricht, form):
+    """Kein Wachsen bei jeder Messung (Inhalt, der den Rahmen füllt) und nichts abgeschnitten (Floats, Überlauf,
+    absolut platziert)."""
+    html, lang = FORMEN[form]
+    pg, _g = nachricht(html=html)
     pg.wait_for_timeout(600)
-    erst = _rahmen(pg)["hoehe"]
+    erst = pg.evaluate(_MESSEN)
     for _ in range(5):                      # Anlass zum erneuten Messen, wie ein nachgeladenes Bild
         pg.evaluate("() => { const d = document.querySelector('#body-content iframe').contentDocument;"
                     " d.body.style.paddingBottom = d.body.style.paddingBottom ? '' : '0px'; }")
         pg.wait_for_timeout(150)
-    dann = _rahmen(pg)["hoehe"]
-    assert dann == erst and erst < 200, (erst, dann)
+    dann = pg.evaluate(_MESSEN)
+    assert dann["hoehe"] == erst["hoehe"], (form, erst, dann)
+    if lang:
+        assert dann["unten"] >= 800 and dann["unten"] <= dann["hoehe"] < dann["unten"] + 60, (form, dann)
+    else:
+        assert dann["hoehe"] < 200, (form, dann)
+
+
+def test_messen_laesst_die_seite_stehen(nachricht):
+    """Der Rahmen geht zum Messen kurz auf 0 px; weiter unten gelesen, darf die Seite dabei nicht springen."""
+    pg, _g = nachricht(html=FORMEN["lang"][0])
+    pg.wait_for_timeout(600)
+    pg.evaluate("() => window.scrollTo(0, document.documentElement.scrollHeight)")
+    vorher = pg.evaluate("() => window.scrollY")
+    assert vorher > 100
+    pg.evaluate("() => { const d = document.querySelector('#body-content iframe').contentDocument; d.body.style.paddingBottom = '1px'; }")
+    pg.wait_for_timeout(300)
+    assert abs(pg.evaluate("() => window.scrollY") - vorher) <= 2
 
 
 def test_ersatzschrift_nur_ohne_schriftangabe(nachricht):
@@ -167,13 +205,3 @@ def test_ersatzschrift_nur_ohne_schriftangabe(nachricht):
     assert _rahmen(pg2)["schrift"].startswith("Georgia")
     pg3, _g = nachricht(html='<html><body><p style="font-family:Courier New">x</p></body></html>')
     assert "Courier New" in _rahmen(pg3)["schrift"]
-
-
-@pytest.mark.parametrize("kopf", ['<html style="height:100%"><body style="height:100%;margin:0">', "<html><body>"])
-def test_rahmen_zeigt_langen_inhalt_ganz(nachricht, kopf):
-    pg, _g = nachricht(html=kopf + "".join(f"<p>Absatz {i}</p>" for i in range(60)) + "</body></html>")
-    pg.wait_for_timeout(600)
-    m = pg.evaluate("""() => { const f = document.querySelector('#body-content iframe'), d = f.contentDocument;
-      const letzter = [...d.querySelectorAll('p')].pop();
-      return {hoehe: parseFloat(f.style.height), unten: letzter.getBoundingClientRect().bottom}; }""")
-    assert m["hoehe"] >= m["unten"] and m["hoehe"] < m["unten"] + 60, m

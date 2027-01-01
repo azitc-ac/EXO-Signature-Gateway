@@ -458,19 +458,22 @@ async function loadMessage(){
       var stil = doc.createElement('style');
       stil.textContent = 'img,table{max-width:100%!important}img{height:auto!important}';
       kopf.appendChild(stil);
-      // Gemessen wird die Ausdehnung des Inhalts, nicht die des Körpers: Mit height:100%, min-height:100vh oder
-      // im Quirks-Modus (Mail ohne DOCTYPE) füllt der Körper den Rahmen, scrollHeight wüchse mit dem Rahmen, und
-      // jede Messung legte die 8 px erneut drauf.
+      // Gemessen wird die Höhe, die der Inhalt ohne den Rahmen braucht: Der Rahmen geht zum Messen kurz auf 0 px. Mit
+      // height:100%, min-height:100vh oder im Quirks-Modus (Mail ohne DOCTYPE) füllt der Inhalt sonst den Rahmen,
+      // scrollHeight wächst mit ihm, und jede Messung legte die 8 px erneut drauf. Der Behälter behält dabei seine
+      // Höhe, damit die Seite nicht springt.
       var letzteHoehe = -1;
       var resize = function(){
         if(!doc.body) return;
-        var r = doc.createRange(); r.selectNodeContents(doc.body);
-        var cs = doc.defaultView.getComputedStyle(doc.body);
-        var h = Math.ceil(r.getBoundingClientRect().bottom + (doc.defaultView.scrollY || 0)
-                          + parseFloat(cs.marginBottom || 0) + parseFloat(cs.paddingBottom || 0));
-        if(Math.abs(h - letzteHoehe) < 2) return;
-        letzteHoehe = h;
-        iframe.style.height = (h + 8) + 'px';
+        var halt = bodyEl.style.minHeight;
+        bodyEl.style.minHeight = bodyEl.offsetHeight + 'px';
+        var vorher = iframe.style.height;
+        iframe.style.height = '0px';
+        var h = Math.max(doc.documentElement.scrollHeight || 0,
+                         doc.compatMode === 'BackCompat' ? (doc.body.scrollHeight || 0) : 0);
+        iframe.style.height = vorher;
+        if(Math.abs(h - letzteHoehe) >= 2){ letzteHoehe = h; iframe.style.height = (h + 8) + 'px'; }
+        bodyEl.style.minHeight = halt;
       };
       if(window.ResizeObserver && doc.body) new ResizeObserver(function(){ resize(); }).observe(doc.body);
       iframe.addEventListener('load', resize);
