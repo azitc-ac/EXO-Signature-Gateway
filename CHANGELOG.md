@@ -5,13 +5,20 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.20.0-beta.38 — 2027-01-01 — Abteilungsfilter nur mit gelesenen Abteilungen
+
+- **Abteilungen aus Entra nicht lesbar:** Konnte das Gateway seit dem Start die Abteilungen noch nie lesen (fehlendes Recht, Ausfall), zeigt die Liste bei einem Abteilungsfilter den Grund statt Treffern, und eine Sammelaktion mit Abteilungsfilter wird abgelehnt, ohne etwas zu ändern. Bisher hätte „Abteilung: keine“ dann alle Postfächer getroffen. Ein früher gelesener Stand gilt bei einem Fehler weiter
+- Nach Ablauf der Stunde zeigt die Liste sofort den zuletzt gelesenen Stand und liest die Abteilungen im Hintergrund neu. Gewartet wird nur bei *Aktualisieren* und beim allerersten Lesen
+
+**Zu tun:** nichts.
+
 ## v1.20.0-beta.37 — 2027-01-01 — Vorlagen-Vorschau auch im Dunkelmodus
 
 - **Vorschau hell oder dunkel:** Im Vorlagen-Editor schaltest du die Vorschau neben *Desktop* und *Mobil* zwischen *Hell* und *Dunkel* um. *Dunkel* zeigt ungefähr, wie ein Mailprogramm im Dunkelmodus die Signatur umrechnet: Helle Flächen werden dunkel, dunkle Schrift hell, Bilder bleiben unverändert. So siehst du etwa, ob ein Logo mit durchsichtigem Hintergrund auf dunklem Grund noch lesbar ist. Jedes Mailprogramm rechnet die Farben anders um, manche gar nicht. Prüfe deshalb im Zweifel auch im Mailprogramm selbst. Die Wahl merkt sich dein Browser. An der Vorlage ändert sich nichts
 
 **Zu tun:** nichts.
 
-## v1.20.0-beta.36 — 2027-01-01 — Postfachliste: Spalte und Filter „Abteilung“
+## v1.20.0-beta.36 — 2027-01-01 — Abteilung und Filter in der Postfachliste
 
 - **Abteilung in der Postfachliste:** Unter dem Namen des Postfachs steht seine Abteilung aus Entra (Feld *Abteilung*), sofern dort eine eingetragen ist. Unter *Filter* wählst du eine Abteilung oder „Abteilung: keine“. Der Filter wirkt zusammen mit der Suche und den anderen Filtern, und eine Sammelaktion für „alle Postfächer“ erfasst nur die gefilterten. So schaltest du zum Beispiel alle im Vertrieb ein, ohne dafür eine dynamische Gruppe anzulegen
 - Das Gateway liest die Abteilungen beim Öffnen der Liste und höchstens einmal je Stunde. *Aktualisieren* liest sofort neu. Kennt Entra keine einzige Abteilung, erscheint die Auswahl nicht

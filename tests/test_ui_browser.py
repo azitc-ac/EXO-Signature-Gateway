@@ -1768,8 +1768,9 @@ def test_statuszelle_einzeilig_auf_dem_telefon(seite):
         assert abs(zeichen - knopf) <= 4, zellen
 
 
-def _mb_serverantwort(zeilen):
-    """Antwort von /api/mailboxes?seite=… wie der Server sie baut (derselbe filter_zeilen)."""
+def _mb_serverantwort(zeilen, zustand=None):
+    """Antwort von /api/mailboxes?seite=… wie der Server sie baut (derselbe filter_zeilen).
+    `zustand["abteilungen_bekannt"] = False` spielt nicht lesbare Abteilungen nach (dieselbe Prüfung wie der Server)."""
     from urllib.parse import parse_qs, urlparse
     from webui.routen import mailboxes as mbroute
 
@@ -1780,7 +1781,11 @@ def _mb_serverantwort(zeilen):
                                         q.get("ruhend") == "true", q.get("aktiv") == "true",
                                         q.get("abteilung", ""))
         je, nr = int(q.get("je_seite", 100)), int(q.get("seite", 1))
-        route.fulfill(json={"ok": True, "mailboxes": treffer[(nr - 1) * je: nr * je], "gesamt": len(zeilen),
+        extra = {}
+        if mbroute._abteilung_unbekannt({"abteilungen_bekannt": (zustand or {}).get("abteilungen_bekannt", True)},
+                                        q.get("abteilung", "")):
+            treffer, extra = [], {"abteilung_unbekannt": mbroute.ABTEILUNG_UNBEKANNT}
+        route.fulfill(json={"ok": True, **extra, "mailboxes": treffer[(nr - 1) * je: nr * je], "gesamt": len(zeilen),
                             "abteilungen": sorted({z["abteilung"] for z in zeilen if z.get("abteilung")}),
                             "treffer": len(treffer), "seite": nr, "je_seite": je,
                             "seiten": max(1, -(-len(treffer) // je))})
@@ -1789,7 +1794,7 @@ def _mb_serverantwort(zeilen):
 
 def _mb_seite_oeffnen(seite, zeilen, **kw):
     pg = seite("/mailboxes", breite=kw.get("breite", 1280), thema=kw.get("thema", "light"),
-               vorher=lambda p: p.route("**/api/mailboxes?*", _mb_serverantwort(zeilen)))
+               vorher=lambda p: p.route("**/api/mailboxes?*", _mb_serverantwort(zeilen, kw.get("zustand"))))
     pg.wait_for_load_state("networkidle")
     pg.wait_for_selector("#mb-tbody tr")
     return pg
@@ -1836,7 +1841,7 @@ _MB_ABT = [{"email": "max@firma.example", "name": "Max Mustermann", "type": "use
 
 
 @pytest.mark.parametrize("breite,thema", [(1280, "light"), (1280, "dark"), (393, "light")])
-def test_postfachliste_abteilung_spalte_und_filter(seite, breite, thema):
+def test_postfachliste_abteilung_und_filter(seite, breite, thema):
     """Abteilung unter dem Namen (ohne Eintrag keine Zeile) und Filter danach, zusammen mit Suche und Signaturfilter;
     die Sammelaktion schickt den Filter mit."""
     pg = _mb_seite_oeffnen(seite, _MB_ABT, breite=breite, thema=thema)
@@ -1862,6 +1867,25 @@ def test_postfachliste_abteilung_spalte_und_filter(seite, breite, thema):
     pg.select_option("#mb-abt-filter", "(ohne)")
     pg.wait_for_function("() => document.querySelector('#mb-tbody tr')?.dataset.search?.startsWith('info@')")
     assert pg.locator("#mb-tbody tr").count() == 1
+    pg.context.close()
+
+
+def test_postfachliste_abteilungen_nicht_lesbar_zeigt_grund_statt_treffer(seite):
+    """Auswahl „Abteilung: keine“ steht noch, die Abteilungen sind aber nicht lesbar (Neustart, Entra-Fehler):
+    Die Liste zeigt den Grund, keine Zeile, die wie ein Treffer aussieht."""
+    zustand = {"abteilungen_bekannt": True}
+    pg = _mb_seite_oeffnen(seite, _MB_ABT, zustand=zustand)
+    pg.click("#mb-filter-knopf")
+    pg.select_option("#mb-abt-filter", "(ohne)")
+    pg.wait_for_function("() => document.querySelectorAll('#mb-tbody td.mb-postfach').length === 1")
+    zustand["abteilungen_bekannt"] = False
+    pg.select_option("#mb-sig-filter", "aus")       # irgendein neuer Abruf der Liste
+    pg.wait_for_function("() => document.getElementById('mb-tbody').textContent.includes('nicht lesbar')")
+    assert pg.locator("#mb-tbody td.mb-postfach").count() == 0
+    bild = os.environ.get("DURCHSICHT_DIR")
+    if bild:
+        Path(bild).mkdir(parents=True, exist_ok=True)
+        pg.screenshot(path=os.path.join(bild, "abteilung_unbekannt_light_1280.png"))
     pg.context.close()
 
 

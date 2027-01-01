@@ -408,7 +408,7 @@ def _abteilungen_ohne_graph():
     frischer Stand, damit kein Abruf startet; Tests der Abteilung setzen ihn selbst."""
     import dynamische_gruppen
     alt = dict(dynamische_gruppen._abteilung)
-    dynamische_gruppen._abteilung.update(karte={}, bis=float("inf"), task=None)
+    dynamische_gruppen._abteilung.update(karte={}, bis=float("inf"), task=None, vollstaendig=True)
     yield
     dynamische_gruppen._abteilung.clear()
     dynamische_gruppen._abteilung.update(alt)

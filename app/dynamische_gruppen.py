@@ -525,7 +525,7 @@ async def _alle_nutzer(felder: str | None = None) -> list[dict]:
     raise RuntimeError(f"Graph /users: mehr als {_MAX_SEITEN} Seiten")
 
 
-# ── Abteilung je Adresse (Spalte und Filter der Postfachliste) ────────────────
+# ── Abteilung je Adresse (Anzeige und Filter der Postfachliste) ────────────────
 # Eigener Sammelabruf mit nur vier Feldern, nicht der Schnappschuss: Der enthält
 # nur Postfächer aus MAILBOX_CONFIG und entsteht nur, wenn es dynamische Gruppen
 # gibt. Abgerufen wird nur, wenn jemand die Liste ansieht, höchstens einmal je
@@ -533,7 +533,8 @@ async def _alle_nutzer(felder: str | None = None) -> list[dict]:
 ABTEILUNG_TTL_S = 3600.0
 _ABTEILUNG_FEHLER_TTL_S = 300.0
 _ABTEILUNG_FELDER = "mail,userPrincipalName,proxyAddresses,department"
-_abteilung: dict = {"karte": {}, "bis": 0.0, "task": None}
+# „vollstaendig“: Ist je ein Abruf gelungen? Ohne ihn heißt eine leere Karte „unbekannt“, nicht „keine Abteilung“.
+_abteilung: dict = {"karte": {}, "bis": 0.0, "task": None, "vollstaendig": False}
 
 
 def abteilung_karte(nutzer: list[dict]) -> dict[str, str]:
@@ -549,16 +550,24 @@ def abteilung_karte(nutzer: list[dict]) -> dict[str, str]:
 async def _abteilungen_holen() -> dict[str, str]:
     try:
         karte = abteilung_karte(await _alle_nutzer(_ABTEILUNG_FELDER))
-        _abteilung.update(karte=karte, bis=time.monotonic() + ABTEILUNG_TTL_S)
+        _abteilung.update(karte=karte, bis=time.monotonic() + ABTEILUNG_TTL_S, vollstaendig=True)
     except Exception as exc:                                    # noqa: BLE001
         log.warning("Abteilungen aus Entra nicht lesbar, alter Stand bleibt: %s", exc)
         _abteilung["bis"] = time.monotonic() + _ABTEILUNG_FEHLER_TTL_S
     return _abteilung["karte"]
 
 
+def abteilungen_bekannt() -> bool:
+    """True, sobald ein Abruf aus Entra je gelungen ist. Bis dahin ist eine fehlende Abteilung
+    „unbekannt“: Ein Filter danach (vor allem „ohne Abteilung“) träfe sonst alle Postfächer."""
+    return bool(_abteilung.get("vollstaendig"))
+
+
 async def abteilungen(neu: bool = False, warten_s: float = 8.0) -> dict[str, str]:
-    """Adresse (klein) → Abteilung. Wartet höchstens `warten_s` auf einen Abruf;
-    dauert er länger, läuft er weiter und die nächste Anfrage hat das Ergebnis."""
+    """Adresse (klein) → Abteilung. Gibt es schon einen gelungenen Abruf, kommt nach Ablauf der
+    Stunde sofort dieser Stand, und neu gelesen wird im Hintergrund. Gewartet (höchstens `warten_s`)
+    wird nur mit `neu` („Aktualisieren“) und solange noch kein Abruf gelungen ist; dauert er länger,
+    läuft er weiter und die nächste Anfrage hat das Ergebnis."""
     t = _abteilung.get("task")
     if t is not None and t.get_loop() is not asyncio.get_running_loop():
         t = None                 # Aufgabe einer beendeten Ereignisschleife: nicht darauf warten
@@ -567,6 +576,8 @@ async def abteilungen(neu: bool = False, warten_s: float = 8.0) -> dict[str, str
             return _abteilung["karte"]
         t = asyncio.ensure_future(_abteilungen_holen())
         _abteilung["task"] = t
+    if not neu and _abteilung.get("vollstaendig"):
+        return _abteilung["karte"]          # alter, vollständiger Stand; der Abruf läuft im Hintergrund
     try:
         return await asyncio.wait_for(asyncio.shield(t), warten_s)
     except asyncio.TimeoutError:

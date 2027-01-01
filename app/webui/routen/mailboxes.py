@@ -213,6 +213,13 @@ SCHLANKE_FELDER = ("email", "name", "config_key", "sig", "smime")
 
 # Filterwert „Abteilung“ für Postfächer ohne Abteilung in Entra.
 OHNE_ABTEILUNG = "(ohne)"
+# Ohne einen gelungenen Abruf aus Entra hat jede Zeile abteilung="" — „ohne Abteilung“ träfe alle Postfächer.
+ABTEILUNG_UNBEKANNT = "Die Abteilungen aus Entra sind gerade nicht lesbar. Bitte später erneut versuchen."
+
+
+def _abteilung_unbekannt(daten: dict, abteilung) -> bool:
+    """Ein Abteilungsfilter ist gesetzt, die Abteilungen sind aber unbekannt (noch kein gelungener Abruf)."""
+    return bool(str(abteilung or "").strip()) and daten.get("abteilungen_bekannt") is not True
 
 
 def filter_zeilen(zeilen: list[dict], q: str = "", typ: str = "", sig: str = "", smime: str = "",
@@ -275,7 +282,10 @@ async def api_get_mailboxes(refresh: bool = False, seite: int | None = None,
             c.update(revision=rev, bis=jetzt + _ZEILEN_TTL_S, daten=daten)
     else:
         daten = c["daten"]
-    treffer = filter_zeilen(daten["mailboxes"], q, typ, sig, smime, ausnahme, ruhend, aktiv, abteilung)
+    # Unbekannte Abteilungen: keine falschen Treffer zeigen, sondern den Grund.
+    unbekannt = _abteilung_unbekannt(daten, abteilung)
+    treffer = [] if unbekannt else filter_zeilen(daten["mailboxes"], q, typ, sig, smime, ausnahme, ruhend, aktiv,
+                                                 abteilung)
     je = max(1, min(int(je_seite), MAX_JE_SEITE))
     nr = max(1, int(seite))
     zeilen = treffer[(nr - 1) * je: nr * je]
@@ -284,6 +294,7 @@ async def api_get_mailboxes(refresh: bool = False, seite: int | None = None,
     return {**{k: v for k, v in daten.items() if k != "mailboxes"},
             "mailboxes": zeilen,
             "gesamt": len(daten["mailboxes"]), "treffer": len(treffer),
+            **({"abteilung_unbekannt": ABTEILUNG_UNBEKANNT} if unbekannt else {}),
             "seite": nr, "je_seite": je, "seiten": max(1, -(-len(treffer) // je))}
 
 
@@ -401,6 +412,7 @@ async def _zeilen_bauen(refresh: bool = False) -> dict:
     result.sort(key=lambda r: _namens_schluessel(r.get("name") or r["email"]))
     import abwesenheit
     return {"mailboxes": result,
+            "abteilungen_bekannt": dynamische_gruppen.abteilungen_bekannt(),
             # Je Schreibweise einmal (der Filter vergleicht ohne Gross-/Kleinschreibung).
             "abteilungen": sorted({r["abteilung"].casefold(): r["abteilung"]
                                    for r in reversed(result) if r["abteilung"]}.values(), key=str.casefold),
@@ -633,6 +645,9 @@ async def api_massenaktion(body: dict, _=Depends(_require_admin)):
         if nur is not None and (not isinstance(nur, list) or len(nur) > MAX_JE_SEITE):
             raise ValueError(f"höchstens {MAX_JE_SEITE} Adressen")
         daten = await _zeilen_bauen(False)
+        if nur is None and _abteilung_unbekannt(daten, f.get("abteilung")):
+            # Vor jedem Schreiben und auch für die Vorschau: „ohne Abteilung“ träfe sonst alle Postfächer.
+            return JSONResponse({"ok": False, "error": ABTEILUNG_UNBEKANNT}, status_code=409)
         gewaehlt = {str(a).lower() for a in nur or []}
         treffer = [z for z in daten["mailboxes"] if z["email"].lower() in gewaehlt] if nur is not None else filter_zeilen(daten["mailboxes"], str(f.get("q") or ""), str(f.get("typ") or ""),
                                 str(f.get("sig") or ""), str(f.get("smime") or ""),

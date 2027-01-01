@@ -1264,6 +1264,8 @@ async function _postfaecherLaden(silent) {
     _hasHealthData = true;
     massenVorlagenListe();
     renderMailboxTable(_mbData);
+    // Abteilungsfilter gesetzt, aber die Abteilungen aus Entra sind nicht lesbar: Grund statt Treffer.
+    if (data.abteilung_unbekannt) tabelleHinweis('mb-tbody', 20, esc(data.abteilung_unbekannt), true);
     document.getElementById('th-status').hidden = false;
     document.getElementById('mb-table-wrap').style.display = '';
     // Erst NACH dem Einblenden messen: an einem `display:none`-Element sind
