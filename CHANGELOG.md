@@ -5,6 +5,14 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.20.0-beta.45 — 2027-01-01 — Gateway-Name: Meldung je nach Lage, Rückbau liest streng
+
+- **Connector neu einrichten und S/MIME-Regeln:** Stehen die Objekte nur unter dem früheren Namen in Exchange, sagt die Meldung, dass du diesen Namen wieder einträgst. Stehen sie doppelt da, unter dem eingestellten und einem früheren Namen, nennt sie die Transportregeln und Connectoren des früheren Namens einzeln: Entferne sie im Exchange Admin Center, zuerst die Regeln, dann die Connectoren, und erst, wenn der Satz unter dem eingestellten Namen vollständig und aktiv ist
+- **Rückbau:** Jedes gesuchte Objekt wird so gelesen, dass „gibt es nicht“ und „nicht lesbar“ verschieden sind. Ist eines nicht lesbar (etwa bei einer Drosselung durch Exchange), entfernt der Rückbau nichts und nennt es. Bisher galt ein Lesefehler als „nicht vorhanden“: Fehlte dadurch die eigene Transportregel in der Liste, wurde der Connector entfernt, auf den sie weiter zeigt
+- **Einstellungen → Gateway-Name:** Der Abgleich nach dem Speichern umfasst nur die Verteilerliste. Bei eingeschalteter Zugriffsbeschränkung der App legte er sonst sofort Gruppe und Richtlinie unter dem neuen Namen an
+
+**Zu tun:** nichts.
+
 ## v1.20.0-beta.44 — 2027-01-01 — Gateway-Name geändert: keine zweiten Regeln, Rückbau hält bei alten an
 
 - **Connector neu einrichten und S/MIME-Regeln:** Gibt es in Exchange schon Connectoren dieses Gateways unter einem anderen Namen (Ziel ist der eigene Hostname, Vermerk „##Managed by …“), legen beide nichts an und nennen den früheren Namen. Bisher entstanden nach einer Umbenennung neue Connectoren und Regeln neben den alten, und die alten griffen weiter

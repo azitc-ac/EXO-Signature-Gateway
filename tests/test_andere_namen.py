@@ -24,7 +24,9 @@ function Get-OutboundConnector { [CmdletBinding()] param($Identity)
     $alle = @($lage.connectoren)
     if ($Identity) { return ($alle | Where-Object { $_.Name -eq $Identity }) }
     return $alle }
-function Get-TransportRule { [CmdletBinding()] param($Identity, $ResultSize) }
+function Get-TransportRule { [CmdletBinding()] param($Identity, $ResultSize)
+    if ($Identity) { return }
+    return @($lage.regeln) }
 function Get-InboundConnector { [CmdletBinding()] param($Identity) }
 function Get-DistributionGroup { [CmdletBinding()] param($Identity) }
 function Get-DistributionGroupMember { [CmdletBinding()] param($Identity, $ResultSize) }
@@ -40,8 +42,8 @@ def _connector(name, host=HOST, vermerk=True):
     return {"Name": name, "Identity": name, "SmartHosts": [host], "Comment": "##Managed by X, last update: 2027-01-01##" if vermerk else ""}
 
 
-def _lage(tmp_path, connectoren):
-    (tmp_path / "lage.json").write_text(json.dumps({"connectoren": connectoren}), encoding="utf-8")
+def _lage(tmp_path, connectoren, regeln=()):
+    (tmp_path / "lage.json").write_text(json.dumps({"connectoren": connectoren, "regeln": list(regeln)}), encoding="utf-8")
     (tmp_path / "geschrieben.log").write_text("", encoding="utf-8")
     return {**os.environ, "ANDERE_LAGE": str(tmp_path / "lage.json"), "ANDERE_LOG": str(tmp_path / "geschrieben.log")}
 
@@ -95,7 +97,8 @@ def test_einrichtung_legt_unter_neuem_namen_nichts_an(tmp_path, datei, argumente
                        capture_output=True, text=True, timeout=120,
                        env=_lage(tmp_path, [_connector("GW Alt - Outbound")]))
     aus = p.stdout + p.stderr
-    assert p.returncode != 0 and "NAME-PASST-NICHT" in aus and "'GW Alt'" in aus, aus
+    assert p.returncode != 0 and "NAME-PASST-NICHT" in aus and "wieder 'GW Alt' ein" in aus, aus
+    assert "Rückbau" not in aus, "unter dem neuen Namen hilft der Rückbau nicht"
     assert (tmp_path / "geschrieben.log").read_text(encoding="utf-8") == "", aus
 
 
@@ -129,3 +132,31 @@ def test_ohne_andere_namen_geht_es_weiter(tmp_path, datei, argumente):
                        env=_lage(tmp_path, [_connector("GW Neu - Outbound")]))
     aus = p.stdout + p.stderr
     assert "NAME-PASST-NICHT" not in aus and "GESCHRIEBEN" in (tmp_path / "geschrieben.log").read_text(encoding="utf-8"), aus
+
+
+@pytest.mark.parametrize("datei, argumente", [
+    ("setup_exo_connector.ps1", ["-SmtpProxyHostname", HOST]),
+    ("setup_smime_rules.ps1", ["-Hostname", HOST, "-ConnectorName", "GW Neu - Outbound"]),
+])
+def test_beide_saetze_nennt_die_alten_objekte_in_reihenfolge(tmp_path, datei, argumente):
+    """Umbenannt UND mit einer früheren Fassung neu eingerichtet: Zurückstellen sperrte dann den neuen Satz. Die Meldung
+    nennt, was unter dem anderen Namen von Hand weg muss, Regeln vor Connectoren, und die Voraussetzung davor."""
+    _pwsh()
+    skript = _vorbereitet(tmp_path, datei)
+    regeln = [{"Name": "Route via GW Alt (Signatur)", "State": "Enabled", "RouteMessageOutboundConnector": "GW Alt - Outbound"},
+              {"Name": "GW Alt - SMIME Signed Inbound", "State": "Disabled", "RouteMessageOutboundConnector": "GW Alt - Outbound"},
+              {"Name": "Route via GW Neu (Signatur)", "State": "Enabled", "RouteMessageOutboundConnector": "GW Neu - Outbound"},
+              {"Name": "Kundenregel", "State": "Enabled", "RouteMessageOutboundConnector": ""}]
+    p = subprocess.run(["pwsh", "-NoProfile", "-NonInteractive", "-File", str(skript), "-AppId", "a",
+                        "-Organization", "firma.onmicrosoft.com", "-CertPath", "/x", "-GatewayName", "GW Neu", *argumente],
+                       capture_output=True, text=True, timeout=120,
+                       env=_lage(tmp_path, [_connector("GW Neu - Outbound"), _connector("GW Alt - Outbound")], regeln))
+    import ps_text
+    # So, wie die Einrichtung es anzeigt; pwsh bricht lange Fehlertexte mit „ | “ am Zeilenanfang um.
+    aus = " ".join(re.sub(r"\n\s*\|", " ", ps_text.ausgabe(p)).split())
+    assert p.returncode != 0 and "NAME-PASST-NICHT" in aus, aus
+    assert "'Route via GW Alt (Signatur)' (aktiv)" in aus and "'GW Alt - SMIME Signed Inbound' (deaktiviert)" in aus
+    assert aus.index("Route via GW Alt (Signatur)") < aus.index("Connectoren 'GW Alt - Outbound'"), "Regeln vor Connectoren"
+    assert "Route via GW Neu" not in aus and "Kundenregel" not in aus
+    assert "Exchange Admin Center" in aus and "vollständig und aktiv" in aus and "wieder 'GW Alt' ein" not in aus
+    assert (tmp_path / "geschrieben.log").read_text(encoding="utf-8") == ""

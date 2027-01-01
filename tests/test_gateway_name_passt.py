@@ -207,7 +207,9 @@ def test_namensspeichern_gleicht_die_verteilerliste_neu_ab(store, monkeypatch, e
     monkeypatch.setattr(raa, "nach_namensaenderung", lambda: None)
     gerufen = []
     monkeypatch.setattr(setup_wizard, "run_mailbox_dg_update", lambda a, t, m: gerufen.append(m) or ergebnis)
-    monkeypatch.setattr(setup_wizard, "run_app_access_policy_sync", lambda a, t: {"ok": True})
+    app_bereich = []
+    monkeypatch.setattr(setup_wizard, "run_app_access_policy_sync", lambda a, t: app_bereich.append(t) or {"ok": True})
+    settings_store.update({"APP_ACCESS_POLICY_ENABLED": True})
     wa.app.dependency_overrides[wa._require_admin] = lambda: "testadmin"
     try:
         with TestClient(wa.app) as c:
@@ -219,3 +221,4 @@ def test_namensspeichern_gleicht_die_verteilerliste_neu_ab(store, monkeypatch, e
         wa.app.dependency_overrides.clear()
     assert gerufen == [["max@firma.at"]]
     assert settings_store.get("DG_ABGLEICH_FEHLER") == danach
+    assert app_bereich == [], "Umbenennen legt keine Gruppe und Richtlinie unter dem neuen Namen an"

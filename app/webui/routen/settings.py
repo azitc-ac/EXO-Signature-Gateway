@@ -505,7 +505,7 @@ async def settings_save(request: Request, user: str = Depends(_require_admin)):
         threading.Thread(target=regel_auto_ausnahme.nach_namensaenderung, daemon=True).start()
         # Ein gemerkter gescheiterter Abgleich der Verteilerliste gilt dem Namen davor: unter dem neuen gleich neu
         # abgleichen, statt bis zum nächsten Speichern der Postfachliste den alten Befund zu zeigen.
-        _verteilerliste_abgleichen()
+        _verteilerliste_abgleichen(mit_app_bereich=False)
     if settings_store.reinject_mode() != weg_vorher and not settings_store.nur_notbetrieb():
         # Zurück zu SMTP braucht den Eingangs-Connector, in den Graph-Modi ist er eine Altlast.
         import threading
@@ -533,10 +533,11 @@ async def _gruppe_nach_addin_modus() -> str:
     return text
 
 
-def _verteilerliste_abgleichen() -> int:
+def _verteilerliste_abgleichen(mit_app_bereich: bool = True) -> int:
     """Die Verteilerliste mit den verarbeiteten Postfächern abgleichen, derselbe Hintergrundlauf wie beim Speichern der
     Postfachliste (er merkt auch DG_ABGLEICH_FEHLER). Zahl der Mitglieder, 0 = nicht angestoßen (nichts zu tun, keine
-    Anbindung, oder ein Lauf ist schon unterwegs)."""
+    Anbindung, oder ein Lauf ist schon unterwegs). `mit_app_bereich=False` nach einer Namensänderung: Der App-Scope-Lauf
+    legte sonst Gruppe und Richtlinie unter dem neuen Namen an."""
     import asyncio
     import config
     import verarbeitung
@@ -548,7 +549,7 @@ def _verteilerliste_abgleichen() -> int:
     tenant = settings_store.get("TENANT_DOMAIN") or ""
     if not (mitglieder and app_id and tenant) or mailboxes._dg_status.get("state") == "running":
         return 0
-    asyncio.create_task(mailboxes._run_dg_update_bg(app_id, tenant, mitglieder))
+    asyncio.create_task(mailboxes._run_dg_update_bg(app_id, tenant, mitglieder, mit_app_bereich=mit_app_bereich))
     return len(mitglieder)
 
 

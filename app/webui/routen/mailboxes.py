@@ -123,7 +123,9 @@ def _dg_merken(fehler: str) -> None:
 
 
 async def _run_dg_update_bg(app_id: str, tenant_domain: str,
-                            enabled_members: list[str]) -> None:
+                            enabled_members: list[str], mit_app_bereich: bool = True) -> None:
+    """`mit_app_bereich=False`: nur die Verteilerliste. Nach einer Namensänderung legte der App-Scope-Lauf sonst Gruppe
+    und Richtlinie unter dem neuen Namen an."""
     import setup_wizard
     _dg_status.update({"state": "running", "ok": None, "output": ""})
     loop = asyncio.get_event_loop()
@@ -137,12 +139,13 @@ async def _run_dg_update_bg(app_id: str, tenant_domain: str,
                           app_id, tenant_domain, enabled_members)))
         # Least Privilege: App-Scope-Gruppe mitpflegen (No-op, solange nicht
         # aktiviert). Best-effort — darf den Lauf nicht scheitern lassen.
-        try:
-            await loop.run_in_executor(
-                None, lambda: setup_wizard.run_app_access_policy_sync(
-                    app_id, tenant_domain))
-        except Exception:                                      # noqa: BLE001
-            pass
+        if mit_app_bereich:
+            try:
+                await loop.run_in_executor(
+                    None, lambda: setup_wizard.run_app_access_policy_sync(
+                        app_id, tenant_domain))
+            except Exception:                                      # noqa: BLE001
+                pass
         _dg_status.update({"state": "done", "ok": bool(result.get("ok")),
                            "output": result.get("output", "")})
         _dg_merken("" if result.get("ok") else str(result.get("output") or "ohne Angabe"))

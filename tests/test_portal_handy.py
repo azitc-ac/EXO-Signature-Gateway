@@ -157,6 +157,8 @@ FORMEN = {
                for i in range(25)) + '</div></body></html>', True),
     "ueberlauf": ('<!DOCTYPE html><html><body><div style="height:40px"><div style="height:900px">Lang</div></div></body></html>', True),
     "absolut": ('<!DOCTYPE html><html><body><div style="position:absolute;top:0;left:0;height:900px">Lang</div></body></html>', True),
+    "absolut_im_relativen": ("<!DOCTYPE html><html><body><div style='position:relative'>"
+                             "<div style='position:absolute;top:0;height:900px'>lang</div></div></body></html>", True),
     "lang": ("<!DOCTYPE html><html><body>" + LANG + "</body></html>", True),
     "lang_quirks": ('<html style="height:100%"><body style="height:100%;margin:0">' + LANG + "</body></html>", True),
 }

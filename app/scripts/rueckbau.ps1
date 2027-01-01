@@ -55,6 +55,23 @@ if ($AuchRegelnFile) { $auch += @(Get-Content -LiteralPath $AuchRegelnFile -Enco
 function Fund($typ, $name, $klasse, $grund, $entfernen, $id = $null) {
     $funde.Add([pscustomobject]@{ typ = $typ; name = $name; klasse = $klasse; grund = $grund; entfernen = $entfernen; id = $(if ($id) { [string]$id } else { [string]$name }) })
 }
+# Lesen mit Unterscheidung: Existiert das Objekt nicht, ist das ein Befund (nichts zu entfernen). Jeder andere Fehler
+# (Drosselung, fehlendes Recht, Verbindung) ist ein Hindernis: Sonst fehlte etwa die eigene Regel in der Liste, und der
+# Rückbau entfernte den Connector, auf den sie weiter zeigt. „Nicht gefunden“: Kategorie ObjectNotFound oder
+# ManagementObjectNotFoundException im Fehler.
+function Ist-NichtGefunden($fehler) {
+    if ([string]$fehler.CategoryInfo.Category -eq 'ObjectNotFound') { return $true }
+    $text = [string]$fehler.FullyQualifiedErrorId + ' ' + [string]$fehler.Exception.Message + ' ' + [string]$fehler.Exception.GetType().FullName
+    return $text.Contains('ManagementObjectNotFoundException')
+}
+function Lies([string]$was, [scriptblock]$lesen) {
+    try { return (& $lesen) }
+    catch {
+        if (Ist-NichtGefunden $_) { return $null }
+        $hindernisse.Add($was + " nicht lesbar: " + $_.Exception.Message)
+        return $null
+    }
+}
 function Hat-Vermerk([string]$text) {
     if (-not $text) { return $false }
     $a = "##Managed by $gw, last update"
@@ -88,7 +105,7 @@ try {
     # ── 1. Transportregeln ────────────────────────────────────────────────
     $regelnMitVermerk = @()
     foreach ($n in $regelnamen) {
-        $r = Get-TransportRule -Identity $n -ErrorAction SilentlyContinue
+        $r = Lies ("Transportregel '" + $n + "'") { Get-TransportRule -Identity $n -ErrorAction Stop }
         if (-not $r) { continue }
         if (Hat-Vermerk $r.Comments) {
             $regelnMitVermerk += $r
@@ -133,8 +150,8 @@ try {
     }
 
     # ── 2. Connectoren ────────────────────────────────────────────────────
-    foreach ($c in @(@{ t = 'OutboundConnector'; n = $outName; o = (Get-OutboundConnector -Identity $outName -ErrorAction SilentlyContinue) },
-                     @{ t = 'InboundConnector';  n = $inName;  o = (Get-InboundConnector  -Identity $inName  -ErrorAction SilentlyContinue) })) {
+    foreach ($c in @(@{ t = 'OutboundConnector'; n = $outName; o = (Lies ("Connector '" + $outName + "'") { Get-OutboundConnector -Identity $outName -ErrorAction Stop }) },
+                     @{ t = 'InboundConnector';  n = $inName;  o = (Lies ("Connector '" + $inName + "'") { Get-InboundConnector -Identity $inName -ErrorAction Stop }) })) {
         if (-not $c.o) { continue }
         if (Hat-Vermerk $c.o.Comment) { Fund $c.t $c.n 'Vermerk' 'Comment' $true }
         else { Fund $c.t $c.n 'Name passt, kein Vermerk' ("Comment: " + [string]$c.o.Comment) $false }
@@ -142,7 +159,7 @@ try {
 
     # ── 3. Verteilerlisten der Regeln ─────────────────────────────────────
     foreach ($n in @($dgSig, $dgSmime)) {
-        $g = Get-DistributionGroup -Identity $n -ErrorAction SilentlyContinue
+        $g = Lies ("Verteilerliste '" + $n + "'") { Get-DistributionGroup -Identity $n -ErrorAction Stop }
         if (-not $g) { continue }
         $ids = @([string]$g.Name, [string]$g.DisplayName, [string]$g.Alias, [string]$g.PrimarySmtpAddress, [string]$g.Identity)
         $verankert = @($gateDGs | Where-Object { $ids -contains $_ }).Count -gt 0
@@ -151,8 +168,8 @@ try {
     }
 
     # ── 4. App-Zugriff: Policy, Gruppe, RBAC-Scope, Rollen, Dienstprinzipal ─
-    $aap = @(Get-ApplicationAccessPolicy -ErrorAction SilentlyContinue | Where-Object { [string]$_.AppId -eq $AppId })
-    $scopeGrp = Get-DistributionGroup -Identity $grpScope -ErrorAction SilentlyContinue
+    $aap = @(Lies 'Zugriffsrichtlinien der Apps' { Get-ApplicationAccessPolicy -ErrorAction Stop } | Where-Object { $_ -and [string]$_.AppId -eq $AppId })
+    $scopeGrp = Lies ("Gruppe '" + $grpScope + "'") { Get-DistributionGroup -Identity $grpScope -ErrorAction Stop }
     foreach ($p in $aap) {
         $passt = $scopeGrp -and (@([string]$scopeGrp.Name, [string]$scopeGrp.PrimarySmtpAddress, [string]$scopeGrp.Identity, [string]$scopeGrp.DistinguishedName) -contains [string]$p.ScopeName)
         if ($passt) { Fund 'ApplicationAccessPolicy' ("$AppId → " + $p.ScopeName) 'Anker' 'App-ID dieses Gateways, Scope = eigene Gruppe' $true $p.Identity }
@@ -162,7 +179,7 @@ try {
     $sp = $null
     try { $sp = Get-ServicePrincipal -ErrorAction Stop | Where-Object { [string]$_.AppId -eq $AppId } | Select-Object -First 1 }
     catch { $hindernisse.Add("Dienstprinzipal nicht lesbar, FullAccess und Rollen wären nicht erfasst: " + $_.Exception.Message) }
-    $scope = Get-ManagementScope -Identity $rbacScope -ErrorAction SilentlyContinue
+    $scope = Lies ("Verwaltungsbereich '" + $rbacScope + "'") { Get-ManagementScope -Identity $rbacScope -ErrorAction Stop }
     $scopeVerankert = $false
     if ($scope) {
         $scopeVerankert = $scopeGrp -and ([string]$scope.RecipientFilter -eq ("MemberOfGroup -eq '" + ($scopeGrp.DistinguishedName -replace "'", "''") + "'"))
@@ -170,7 +187,7 @@ try {
         else { Fund 'ManagementScope' $rbacScope 'Name passt, kein Vermerk' ("Filter: " + [string]$scope.RecipientFilter) $false }
     }
     if ($sp) {
-        foreach ($ra in @(Get-ManagementRoleAssignment -RoleAssignee $sp.ObjectId -ErrorAction SilentlyContinue)) {
+        foreach ($ra in @(Lies 'Rollenzuweisungen der App' { Get-ManagementRoleAssignment -RoleAssignee $sp.ObjectId -ErrorAction Stop } | Where-Object { $_ })) {
             if ($scope -and [string]$ra.CustomResourceScope -eq $rbacScope) {
                 Fund 'RoleAssignment' $ra.Name 'Anker' ("Rolle " + $ra.Role + " am eigenen Scope") $true
             } else {
@@ -180,7 +197,7 @@ try {
         # FullAccess des Dienstprinzipals (Graph++ / IMAP) auf den Gateway-Postfächern
         $mbx = @($Mailboxes -split ',' | ForEach-Object { $_.Trim() } | Where-Object { $_ })
         foreach ($m in $mbx) {
-            $perm = Get-MailboxPermission -Identity $m -ErrorAction SilentlyContinue |
+            $perm = Lies ("Postfachrechte '" + $m + "'") { Get-MailboxPermission -Identity $m -ErrorAction Stop } |
                 Where-Object { [string]$_.User -eq [string]$sp.ObjectId -or [string]$_.User -eq [string]$sp.Identity -or [string]$_.User -eq [string]$sp.DisplayName }
             if ($perm) { Fund 'FullAccess' $m 'Anker' 'Dienstprinzipal der App dieses Gateways' $true }
         }
@@ -193,7 +210,7 @@ try {
     }
 
     # ── 5. Gemeinsam genutzt: nie entfernen ──────────────────────────────
-    if (Get-RemoteDomain -Identity 'Castle ACME' -ErrorAction SilentlyContinue) {
+    if (Lies "Remotedomäne 'Castle ACME'" { Get-RemoteDomain -Identity 'Castle ACME' -ErrorAction Stop }) {
         Fund 'RemoteDomain' 'Castle ACME' 'unklar' 'kann von mehreren Gateways im Tenant genutzt werden' $false
     }
 

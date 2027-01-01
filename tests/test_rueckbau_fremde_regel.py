@@ -16,28 +16,36 @@ VERMERK = f"##Managed by {GW}, last update: 2027-01-01"
 
 ATTRAPPEN = r'''
 $lage = Get-Content -Raw -LiteralPath $env:RUECKBAU_LAGE | ConvertFrom-Json
+# Nicht gefunden wie Exchange: mal über die Kategorie, mal nur im Text der Ausnahme.
+function NichtDa($id) {
+    if ($lage.nf_stil -eq 'text') {
+        throw ("|Microsoft.Exchange.Configuration.Tasks.ManagementObjectNotFoundException|The operation couldn't be performed because object '" + $id + "' couldn't be found.")
+    }
+    Write-Error -Message ("object '" + $id + "' couldn't be found") -Category ObjectNotFound
+}
+function Pruef-Lesefehler($id) { if (@($lage.lesefehler) -contains $id) { throw ("Drosselung beim Lesen von " + $id) } }
 function Import-Module { }
 function Connect-ExchangeOnline { }
 function Disconnect-ExchangeOnline { [CmdletBinding()] param($Confirm) }
 function Get-TransportRule { [CmdletBinding()] param($Identity, $ResultSize)
     $alle = @($lage.regeln)
-    if ($Identity) { return ($alle | Where-Object { $_.Name -eq $Identity }) }
+    if ($Identity) { Pruef-Lesefehler $Identity; $t = @($alle | Where-Object { $_.Name -eq $Identity }); if ($t) { return $t[0] }; NichtDa $Identity; return }
     if ($lage.regeln_fehler) { throw $lage.regeln_fehler }
     return $alle }
 function Get-OutboundConnector { [CmdletBinding()] param($Identity)
     $alle = @($lage.connectoren)
-    if ($Identity) { return ($alle | Where-Object { $_.Name -eq $Identity }) }
+    if ($Identity) { Pruef-Lesefehler $Identity; $t = @($alle | Where-Object { $_.Name -eq $Identity }); if ($t) { return $t[0] }; NichtDa $Identity; return }
     return $alle }
-function Get-InboundConnector { [CmdletBinding()] param($Identity) }
-function Get-DistributionGroup { [CmdletBinding()] param($Identity) }
+function Get-InboundConnector { [CmdletBinding()] param($Identity) Pruef-Lesefehler $Identity; NichtDa $Identity }
+function Get-DistributionGroup { [CmdletBinding()] param($Identity) Pruef-Lesefehler $Identity; NichtDa $Identity }
 function Get-ApplicationAccessPolicy { [CmdletBinding()] param() @() }
 function Get-ServicePrincipal { [CmdletBinding()] param()
     if ($lage.sp_fehler) { throw $lage.sp_fehler }
     @() }
-function Get-ManagementScope { [CmdletBinding()] param($Identity) }
+function Get-ManagementScope { [CmdletBinding()] param($Identity) Pruef-Lesefehler $Identity; NichtDa $Identity }
 function Get-ManagementRoleAssignment { [CmdletBinding()] param($RoleAssignee) @() }
 function Get-MailboxPermission { [CmdletBinding()] param($Identity) }
-function Get-RemoteDomain { [CmdletBinding()] param($Identity) }
+function Get-RemoteDomain { [CmdletBinding()] param($Identity) Pruef-Lesefehler $Identity; NichtDa $Identity }
 function Remove-TransportRule { [CmdletBinding()] param($Identity, $Confirm) "ENTFERNT Transportregel $Identity" }
 function Remove-OutboundConnector { [CmdletBinding()] param($Identity, $Confirm) "ENTFERNT Connector $Identity" }
 '''
@@ -61,7 +69,8 @@ def _regel(name, conn, aktiv=True, vermerk=""):
             "Comments": vermerk, "FromMemberOf": []}
 
 
-def _lauf(tmp_path, *, alt_aktiv=True, auch="", sp_fehler="", regeln_fehler="", ausfuehren=True, hostname=HOST):
+def _lauf(tmp_path, *, alt_aktiv=True, auch="", sp_fehler="", regeln_fehler="", ausfuehren=True, hostname=HOST,
+          lesefehler=(), nf_stil="kategorie"):
     if not shutil.which("pwsh"):
         pytest.skip("pwsh nicht installiert")
     lage = {"regeln": [_regel(f"Route via {GW} (Signatur)", f"{GW} - Outbound", vermerk=VERMERK),
@@ -70,7 +79,7 @@ def _lauf(tmp_path, *, alt_aktiv=True, auch="", sp_fehler="", regeln_fehler="", 
             "connectoren": [{"Name": f"{GW} - Outbound", "SmartHosts": [HOST], "Comment": VERMERK},
                             {"Name": "GW Alt - Outbound", "SmartHosts": [HOST.upper()], "Comment": ""},
                             {"Name": "Anderer Connector", "SmartHosts": ["mx.partner.example"], "Comment": ""}],
-            "sp_fehler": sp_fehler, "regeln_fehler": regeln_fehler}
+            "sp_fehler": sp_fehler, "regeln_fehler": regeln_fehler, "lesefehler": list(lesefehler), "nf_stil": nf_stil}
     (tmp_path / "lage.json").write_text(json.dumps(lage), encoding="utf-8")
     befehl = ["pwsh", "-NoLogo", "-NonInteractive", "-NoProfile", "-File", str(_skript(tmp_path)),
               "-GatewayName", GW, "-AppId", "app-1", "-Organization", "firma.onmicrosoft.com", "-Hostname", hostname]
@@ -126,3 +135,21 @@ def test_python_reicht_hostname_und_auswahl_durch():
     assert p[p.index("-Hostname") + 1] == "gw.firma.example"
     quelle = Path(rueckbau.__file__).read_text(encoding="utf-8")
     assert '"-AuchRegelnFile", auch]' in quelle and "ps_text.listendatei([n.strip() for n in a.auch_regel" in quelle
+
+
+@pytest.mark.parametrize("nf_stil", ["kategorie", "text"])
+def test_nicht_gefunden_ist_kein_hindernis(tmp_path, nf_stil):
+    """Die meisten gesuchten Objekte gibt es nicht (Inbound-Connector, Gruppen, Scope): das hält nicht auf."""
+    rc, aus = _lauf(tmp_path, auch="Route via GW Alt (Signatur)", nf_stil=nf_stil)
+    assert rc == 0 and "nicht lesbar" not in aus, aus
+    assert f"ENTFERNT Transportregel Route via {GW} (Signatur)" in aus
+
+
+@pytest.mark.parametrize("objekt", [f"Route via {GW} (Signatur)", f"{GW} - Outbound", f"{GW} - Enabled Mailboxes",
+                                    "Castle ACME"])
+def test_lesefehler_bei_einem_objekt_verhindert_jedes_entfernen(tmp_path, objekt):
+    """Besonders die eigene Regel: Fehlte sie wegen eines Lesefehlers in der Liste, entfernte der Rückbau den Connector,
+    auf den sie weiter zeigt."""
+    rc, aus = _lauf(tmp_path, auch="Route via GW Alt (Signatur)", lesefehler=[objekt])
+    assert rc == 3 and "nicht lesbar" in aus and objekt in aus, aus
+    assert "ENTFERNT" not in aus, aus
