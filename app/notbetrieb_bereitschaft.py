@@ -344,7 +344,7 @@ def _kontakte() -> dict:
     if notbetrieb_pim.kontakte_recht_fehlt():
         return _p("Kontakte", abnahme.OFFEN,
                   "Der App fehlt Contacts.Read — im Notfall-Webmail fehlen die persönlichen Kontakte.",
-                  "Einrichtung → Betriebsmodus → „Fehlende Berechtigungen erteilen“.")
+                  notbetrieb_pim.NACHHOLEN + ".")
     return _p("Kontakte", abnahme.OK, "Lesbar.")
 
 

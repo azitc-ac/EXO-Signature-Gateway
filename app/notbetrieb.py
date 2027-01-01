@@ -1113,7 +1113,7 @@ def _persist_last(summary: dict) -> None:
 
 def abgleich_alle() -> dict:
     """Schatten aller aktivierten Postfächer nachführen; Zählung mit Bezugsgröße."""
-    zaehlung = {"neu": 0, "entfernt": 0, "abgelaufen": 0, "fehler": 0, "postfaecher_fehler": 0}
+    zaehlung = {"neu": 0, "entfernt": 0, "abgelaufen": 0, "fehler": 0, "postfaecher_fehler": 0, "pim_fehler": 0}
     if not funktion_aktiv():
         return {"aktiv": False, **zaehlung, "postfaecher": 0}
     postfaecher = _postfaecher()
@@ -1146,19 +1146,25 @@ def abgleich_alle() -> dict:
             except Exception as exc:                               # noqa: BLE001
                 zaehlung["postfaecher_fehler"] += 1
                 log.warning("Notbetrieb: Abgleich %s fehlgeschlagen: %s", pf, exc)
-            # Kalender und Kontakte (lesend) — ein Fehler dort stört die Mail nicht.
+            # Kalender und Kontakte (lesend), jedes für sich: Scheitert der Kalender,
+            # werden die Kontakte trotzdem kopiert. Ein Fehler dort stört die Mail nicht.
             import notbetrieb_pim
             try:
                 notbetrieb_pim.kalender_abgleichen(client, token, pf, fenster["kal_zurueck"], fenster["kal_vor"])
+            except Exception as exc:                               # noqa: BLE001
+                zaehlung["pim_fehler"] += 1
+                log.warning("Notbetrieb: Kalender %s fehlgeschlagen: %s", pf, exc)
+            try:
                 notbetrieb_pim.kontakte_abgleichen(client, token, pf)
             except Exception as exc:                               # noqa: BLE001
-                zaehlung["pim_fehler"] = zaehlung.get("pim_fehler", 0) + 1
-                log.warning("Notbetrieb: Kalender/Kontakte %s fehlgeschlagen: %s", pf, exc)
+                zaehlung["pim_fehler"] += 1
+                log.warning("Notbetrieb: Kontakte %s fehlgeschlagen: %s", pf, exc)
     zaehlung["abgelaufen"] = aufbewahrung_durchsetzen()
     ergebnis = {"aktiv": True, **zaehlung, "postfaecher": len(postfaecher), **_bestand()}
-    log.info("Notbetrieb: Abgleich %s Postfächer — %s neu, %s entfernt, %s abgelaufen, %s Fehler",
+    log.info("Notbetrieb: Abgleich %s Postfächer — %s neu, %s entfernt, %s abgelaufen, %s Fehler, "
+             "%s Fehler bei Kalender/Kontakten",
              len(postfaecher), zaehlung["neu"], zaehlung["entfernt"], zaehlung["abgelaufen"],
-             zaehlung["fehler"] + zaehlung["postfaecher_fehler"])
+             zaehlung["fehler"] + zaehlung["postfaecher_fehler"], zaehlung["pim_fehler"])
     _persist_last(ergebnis)
     return ergebnis
 

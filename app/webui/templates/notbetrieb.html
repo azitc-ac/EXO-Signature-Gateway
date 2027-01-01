@@ -1073,7 +1073,8 @@ async function nbStand() {
   zeilen.push(['Letzter Abgleich', !(l && l.ts) ? nbWarnung('noch keiner')
     : esc(nbZeit(l.ts) + ' · ' + l.postfaecher + ' Postfächer') + '<br>' + (l.kein_token ? nbWarnung('kein Graph-Zugang')
       : [nbZahl(l.neu, 'neu'), nbZahl(l.entfernt, 'entfernt'), nbZahl(l.abgelaufen, 'abgelaufen'),
-         nbZahl(l.fehler + l.postfaecher_fehler, 'Fehler', true)].join(' · '))]);
+         nbZahl(l.fehler + l.postfaecher_fehler, 'Fehler', true),
+         nbZahl(l.pim_fehler || 0, 'Fehler bei Kalender/Kontakten', true)].join(' · '))]);
   nbKennzahlen(el, zeilen);
   const e = d.eingang || {};
   nbKennzahlen(document.getElementById('nb-eingang-stand'), [

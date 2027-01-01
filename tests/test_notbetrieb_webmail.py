@@ -1717,3 +1717,59 @@ def test_webmail_setzt_die_signatur_auch_wenn_sie_sonst_vom_addin_kommt(postfix,
 def test_was_niemand_setzt_bleibt_auch_im_webmail_weg(postfix, schatten):
     schatten.update(BAUSTEIN_SIG_GATEWAY=False, BAUSTEIN_SIG_ADDIN=False)
     assert _vorschau("a@firma.at", "a@firma.at", "kunde@extern.example")["zustand"] == "nichts"
+
+
+def test_kontakte_auch_wenn_kalender_scheitert(schatten, monkeypatch):
+    """Kalender und Kontakte sind getrennte Versuche: Ein 403 beim Kalender darf die Kontakte nicht überspringen,
+    und jeder Fehler zählt in pim_fehler, das der letzte Lauf mitführt."""
+    import test_notbetrieb as t
+    import notbetrieb_pim
+    schatten["MAILBOX_CONFIG"] = {"a@firma.at": {"sig": True}}
+    schatten["NOTBETRIEB_UMFANG"] = "aktivierte"
+    g = t.Graph()
+    monkeypatch.setattr(notbetrieb.httpx, "Client", g.client)
+    monkeypatch.setattr(notbetrieb.graph_client, "_acquire_token", lambda: "tok")
+    gerufen = []
+
+    def kalender(*a, **k):
+        gerufen.append("kalender")
+        raise PermissionError("403, der App fehlt Calendars.Read")
+
+    def kontakte(*a, **k):
+        gerufen.append("kontakte")
+        raise RuntimeError("HTTP 500")
+
+    monkeypatch.setattr(notbetrieb_pim, "kalender_abgleichen", kalender)
+    monkeypatch.setattr(notbetrieb_pim, "kontakte_abgleichen", kontakte)
+    gespeichert = {}
+    monkeypatch.setattr(notbetrieb, "_persist_last", lambda e: gespeichert.update(e))
+    erg = notbetrieb.abgleich_alle()
+    # je Postfach erst der Kalender, dann trotz dessen Fehler die Kontakte
+    assert gerufen and gerufen == ["kalender", "kontakte"] * (len(gerufen) // 2)
+    assert erg["pim_fehler"] == len(gerufen) and gespeichert["pim_fehler"] == len(gerufen)
+
+
+def test_pim_fehler_in_abschlusszeile_und_anzeige(schatten, monkeypatch, caplog):
+    import logging
+    import notbetrieb_pim
+    monkeypatch.setattr(notbetrieb, "_postfaecher", lambda: [])
+    with caplog.at_level(logging.INFO):
+        erg = notbetrieb.abgleich_alle()
+    assert erg["pim_fehler"] == 0
+    assert any("Fehler bei Kalender/Kontakten" in r.getMessage() for r in caplog.records)
+    html = (WURZEL / "app/webui/templates/notbetrieb.html").read_text(encoding="utf-8")
+    assert "nbZahl(l.pim_fehler || 0, 'Fehler bei Kalender/Kontakten', true)" in html
+    assert notbetrieb_pim.NACHHOLEN
+
+
+def test_kontakte_hinweis_nennt_vorhandenen_schritt(monkeypatch):
+    """Der Weg im Hinweis „Kontakte“ nennt einen Schritt, den es in der Einrichtung gibt."""
+    import notbetrieb_bereitschaft
+    import notbetrieb_pim
+    import setup_schritte
+    monkeypatch.setattr(notbetrieb_pim, "kontakte_recht_fehlt", lambda: True)
+    p = notbetrieb_bereitschaft._kontakte()
+    text = " ".join(str(v) for v in p.values())
+    titel = [t for _, _, t in setup_schritte.SCHRITTE]
+    nach = text.split("Einrichtung → ", 1)[1]
+    assert any(nach.startswith(t) or nach.startswith("Schritt " + t) for t in titel), text

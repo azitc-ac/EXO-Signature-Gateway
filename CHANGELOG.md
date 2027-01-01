@@ -5,6 +5,14 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.20.0-beta.41 — 2027-01-01 — Ausfallschutz: Kontakte auch ohne Kalender, Fehler bei Kalender und Kontakten sichtbar
+
+- **Kalender und Kontakte für den Notfall:** Scheiterte beim Abgleich der Kalender eines Postfachs (etwa weil der App Calendars.Read fehlt), wurden auch dessen Kontakte nicht kopiert. Jetzt sind es zwei getrennte Schritte, die Kontakte kommen auch ohne Kalender
+- **Anzeige:** *Notbetrieb → Letzter Abgleich* zählt die Fehler bei Kalender und Kontakten mit („Fehler bei Kalender/Kontakten“), ebenso die Abschlusszeile des Abgleichs im Protokoll. Bisher wurden sie nur einzeln protokolliert
+- **Abnahme, Prüfpunkt Kontakte:** Der Hinweis nannte einen Schritt „Betriebsmodus“, den es in der Einrichtung nicht gibt. Jetzt: *Einstellungen → Einrichtung → Schritt Modus & Funktionen → „Fehlende Berechtigungen erteilen“*
+
+**Zu tun:** nichts.
+
 ## v1.20.0-beta.40 — 2027-01-01 — Postfachprüfung meldet ein gescheitertes Hinzufügen zur Verteilerliste
 
 - **Verteilerliste:** Fehlte ein Postfach in der Verteilerliste und scheiterte das Hinzufügen, meldete die Postfachprüfung es trotzdem als Mitglied, sobald in der Fehlermeldung das Wort „member“ vorkam. Das traf auch den Fall, dass der App das nötige Exchange-Cmdlet fehlt: Die Liste blieb leer, die Prüfung grün. Jetzt zählt nur die eindeutige Meldung „already a member“ als Mitglied. Jeder andere Fehler zeigt die Prüfung unter *Postfächer* als Fehler mit dem Grund, und er steht im Protokoll
