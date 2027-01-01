@@ -316,7 +316,9 @@ def _lauf_mit_aufzeichnung(monkeypatch):
     from webui.routen import mailboxes
     gerufen = []
 
-    async def _auf(app_id, tenant, mitglieder):
+    async def _auf(app_id, tenant, mitglieder, mit_app_bereich=True):
+        # Aus dem Add-in-Modus zurück: mit App-Scope-Lauf (nur die Namensänderung lässt ihn weg).
+        assert mit_app_bereich is True
         gerufen.append(list(mitglieder))
     monkeypatch.setattr(mailboxes, "_run_dg_update_bg", _auf)
     return gerufen
