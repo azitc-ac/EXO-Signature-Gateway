@@ -633,6 +633,20 @@ def _manifest_version(inhalt: str, schluessel: str = "_ADDIN_MANIFEST_STAND",
         if nachtrag:
             settings_store.force_update({schluessel: {**stand, **nachtrag}})
         return str(stand["version"])
+    # Frühere Fassungen je Inhalt: Kehrt ein Inhalt zurück (Gateway umbenannt und zurück) und liegt seine Fassung noch im
+    # Admin Center, gilt sie wieder. Eine neue Nummer verlangte ein Hochladen, das nichts Neues brächte.
+    frueher = {k: v for k, v in (stand.get("frueher") or {}).items() if isinstance(v, dict)} \
+        if isinstance(stand.get("frueher"), dict) else {}
+    if stand.get("hash") and stand.get("version"):
+        frueher.pop(_inhalt_kennung(stand.get("hash"), stand.get("symbol")), None)
+        frueher[_inhalt_kennung(stand.get("hash"), stand.get("symbol"))] = {
+            k: v for k, v in stand.items() if k != "frueher"}
+        frueher = dict(list(frueher.items())[-_FRUEHER_HOECHSTENS:])
+    wieder = frueher.get(_inhalt_kennung(h, symbol))
+    if wieder and wieder.get("version") and _im_katalog(schluessel, str(wieder["version"])):
+        frueher.pop(_inhalt_kennung(h, symbol))
+        settings_store.force_update({schluessel: {**wieder, **extra, "frueher": frueher}})
+        return str(wieder["version"])
     neu = ".".join(_gateway_version_als_manifest().split(".")[:stellen])
     alt = stand.get("version")
     if alt and _versionstupel(alt) >= _versionstupel(neu):
@@ -650,11 +664,34 @@ def _manifest_version(inhalt: str, schluessel: str = "_ADDIN_MANIFEST_STAND",
     if grund is None:
         grund = _grund(stand, h, symbol, texte, rechte)
     eintrag = {"hash": h, "version": neu, "symbol": symbol,
-               "seit": _dt.date.today().isoformat(), **extra, "grund": grund}
+               "seit": _dt.date.today().isoformat(), **extra, "grund": grund, "frueher": frueher}
     if rechte is not None:
         eintrag["rechte_neu"] = bool(stand.get("version")) and stand.get("rechte", rechte) != rechte
     settings_store.force_update({schluessel: eintrag})
     return neu
+
+
+_FRUEHER_HOECHSTENS = 6
+
+
+def _inhalt_kennung(h, symbol) -> str:
+    return f"{h}|{symbol}"
+
+
+def _im_katalog(schluessel: str, version: str) -> bool:
+    """Liegt genau diese Fassung im Admin Center (zuletzt gelesener Katalogstand)? Nur für die Outlook-Add-ins."""
+    import addin_verteilung
+    art = next((a for a, k in _ZENTRAL_STAND.items() if k == schluessel), None)
+    if not art:
+        return False
+    ist = str(addin_verteilung.katalog(art).get("version") or "")
+
+    def ohne_nullen(v: str) -> tuple[int, ...]:
+        t = list(_versionstupel(v))
+        while t and t[-1] == 0:
+            t.pop()
+        return tuple(t)
+    return bool(ist) and ohne_nullen(ist) == ohne_nullen(version)
 
 
 def _fassung_bleibt(h: str, stand: dict, symbol: str, ohne_abdruck_veraltet: bool) -> bool:

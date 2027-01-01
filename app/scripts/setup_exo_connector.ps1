@@ -72,6 +72,10 @@ Connect-ExchangeOnline `
 
 Write-OK "Connected to Exchange Online"
 
+# Eigene Objekte unter anderem Namen: dann nichts anlegen (andere_namen.ps1).
+. (Join-Path $PSScriptRoot 'andere_namen.ps1')
+Stopp-BeiAnderemNamen $GatewayName $SmtpProxyHostname
+
 # ── Outbound Connector ────────────────────────────────────────────────────────
 Write-Step "Checking Outbound Connector..."
 

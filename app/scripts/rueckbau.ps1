@@ -30,6 +30,12 @@ param(
     # Nur zum Gegenprüfen: mit der Anmeldung eines ANDEREN Gateways im selben
     # Tenant nachsehen (lesend). Leer = mit -AppId anmelden.
     [string]$AnmeldeAppId = "",
+    # Öffentlicher Hostname des Gateways: Ziel seiner Outbound-Connectoren. Damit werden Regeln unter einem anderen
+    # Namen gefunden, die noch zu diesem Gateway leiten (etwa nach einer Umbenennung).
+    [string]$Hostname = "",
+    # Solche Regeln mitentfernen, nur ausdrücklich: Namen komma-getrennt, genau wie in der Vorschau.
+    [string]$AuchRegeln = "",
+    [string]$AuchRegelnFile = "",    # dasselbe als Datei, eine Zeile je Name (so ruft rueckbau.py auf)
     [switch]$Ausfuehren,
     [string]$Bestaetigung = ""
 )
@@ -43,6 +49,9 @@ if ($Ausfuehren -and $Bestaetigung -cne $gw) {
 }
 
 $funde = New-Object System.Collections.Generic.List[object]
+$hindernisse = New-Object System.Collections.Generic.List[string]   # solange eines besteht, wird nichts entfernt
+$auch = @($AuchRegeln -split ',' | ForEach-Object { $_.Trim() } | Where-Object { $_ })
+if ($AuchRegelnFile) { $auch += @(Get-Content -LiteralPath $AuchRegelnFile -Encoding UTF8 | ForEach-Object { $_.Trim() } | Where-Object { $_ }) }
 function Fund($typ, $name, $klasse, $grund, $entfernen, $id = $null) {
     $funde.Add([pscustomobject]@{ typ = $typ; name = $name; klasse = $klasse; grund = $grund; entfernen = $entfernen; id = $(if ($id) { [string]$id } else { [string]$name }) })
 }
@@ -90,6 +99,39 @@ try {
     }
     $gateDGs = @($regelnMitVermerk | ForEach-Object { @($_.FromMemberOf) } | ForEach-Object { [string]$_ })
 
+    # ── 1b. Regeln unter anderem Namen, die zu diesem Gateway leiten ──────
+    # Nach dem Entfernen leiteten sie an ein Gateway, das es nicht mehr gibt: Post bliebe in der Warteschlange von
+    # Exchange und käme als unzustellbar zurück. Deshalb wird dann nichts entfernt, außer sie sind ausdrücklich gewählt.
+    if (-not $Hostname.Trim()) {
+        $hindernisse.Add("Hostname des Gateways fehlt: Regeln unter anderem Namen, die zu ihm leiten, sind nicht prüfbar.")
+    } else {
+        try {
+            $zumGateway = @(Get-OutboundConnector -ErrorAction Stop | Where-Object {
+                @($_.SmartHosts | ForEach-Object { ([string]$_).Trim().ToLowerInvariant() }) -contains $Hostname.Trim().ToLowerInvariant() })
+            foreach ($c in $zumGateway) {
+                if ([string]$c.Name -ne $outName -and [string]$c.Name -ne $inName) {
+                    Fund 'OutboundConnector' ([string]$c.Name) 'anderer Name' ("Ziel " + $Hostname + ", bleibt stehen") $false
+                }
+            }
+            $connNamen = @($zumGateway | ForEach-Object { [string]$_.Name })
+            foreach ($r in @(Get-TransportRule -ResultSize Unlimited -ErrorAction Stop)) {
+                if ($regelnamen -contains [string]$r.Name) { continue }
+                if ($connNamen -notcontains [string]$r.RouteMessageOutboundConnector) { continue }
+                $wohin = "leitet über '" + $r.RouteMessageOutboundConnector + "' zu diesem Gateway"
+                if ([string]$r.State -ne 'Enabled') {
+                    Fund 'Transportregel' ([string]$r.Name) 'anderer Name, deaktiviert' $wohin ($auch -contains [string]$r.Name)
+                } elseif ($auch -contains [string]$r.Name) {
+                    Fund 'Transportregel' ([string]$r.Name) 'anderer Name, ausdrücklich gewählt' $wohin $true
+                } else {
+                    Fund 'Transportregel' ([string]$r.Name) 'anderer Name, AKTIV' $wohin $false
+                    $hindernisse.Add("Aktive Regel '" + $r.Name + "' " + $wohin + ".")
+                }
+            }
+        } catch {
+            $hindernisse.Add("Regeln und Connectoren nicht lesbar: " + $_.Exception.Message)
+        }
+    }
+
     # ── 2. Connectoren ────────────────────────────────────────────────────
     foreach ($c in @(@{ t = 'OutboundConnector'; n = $outName; o = (Get-OutboundConnector -Identity $outName -ErrorAction SilentlyContinue) },
                      @{ t = 'InboundConnector';  n = $inName;  o = (Get-InboundConnector  -Identity $inName  -ErrorAction SilentlyContinue) })) {
@@ -116,7 +158,10 @@ try {
         if ($passt) { Fund 'ApplicationAccessPolicy' ("$AppId → " + $p.ScopeName) 'Anker' 'App-ID dieses Gateways, Scope = eigene Gruppe' $true $p.Identity }
         else { Fund 'ApplicationAccessPolicy' ("$AppId → " + $p.ScopeName) 'unklar' 'App-ID dieses Gateways, Scope ist nicht die eigene Gruppe' $false $p.Identity }
     }
-    $sp = Get-ServicePrincipal -ErrorAction SilentlyContinue | Where-Object { [string]$_.AppId -eq $AppId } | Select-Object -First 1
+    # Ein Lesefehler ist nicht „kein Dienstprinzipal“: FullAccess und Rollen fehlten sonst still in der Liste.
+    $sp = $null
+    try { $sp = Get-ServicePrincipal -ErrorAction Stop | Where-Object { [string]$_.AppId -eq $AppId } | Select-Object -First 1 }
+    catch { $hindernisse.Add("Dienstprinzipal nicht lesbar, FullAccess und Rollen wären nicht erfasst: " + $_.Exception.Message) }
     $scope = Get-ManagementScope -Identity $rbacScope -ErrorAction SilentlyContinue
     $scopeVerankert = $false
     if ($scope) {
@@ -167,9 +212,17 @@ try {
     "  - DNS-Einträge, TLS-Zertifikat, S/MIME-Zertifikate (Widerruf nie automatisch), Hub-Abo"
     "  - On-Prem (Hybrid): EWS-Gruppe, Scope und Zuweisung im lokalen Exchange"
     "  - RemoteDomain 'Castle ACME', falls kein anderes Gateway sie nutzt"
+    if ($hindernisse.Count) {
+        ""
+        "NICHT ENTFERNBAR, solange das gilt:"
+        $hindernisse | ForEach-Object { "  - " + $_ }
+        "  Eine aktive Regel unter anderem Namen entfernst du mit, indem du ihren Namen ausdrücklich angibst"
+        "  (--auch-regel ""<Name>""), oder du schaltest sie vorher in Exchange ab."
+    }
     "RUECKBAU-JSON: " + (ConvertTo-Json -InputObject $funde.ToArray() -Depth 3 -Compress)
 
     if (-not $Ausfuehren) { "Vorschau — nichts geändert."; return }
+    if ($hindernisse.Count) { "Abgebrochen vor dem ersten Entfernen — nichts geändert."; exit 3 }   # finally meldet trotzdem ab
 
     # ── Entfernen in fester Reihenfolge ──────────────────────────────────
     $weg = @($funde | Where-Object { $_.entfernen })

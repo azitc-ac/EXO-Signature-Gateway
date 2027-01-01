@@ -1159,6 +1159,7 @@ def run_smime_rules_setup(
         "-ConnectorName", connector_name,
         "-LoopHeader", loop_header,
         "-LoopPattern", _loop_muster(),
+        "-Hostname", (settings_store.get("PUBLIC_HOSTNAME") or "").strip(),
     ]
 
     try:

@@ -449,6 +449,8 @@ Exchange übernimmt neue Mitglieder verzögert (bis zu ~3 h). Das Gateway prüft
 
 **Ausfallschutz** (nur mit eingerichtetem Bypass-Wächter, Einstellungen → Betrieb → Bypass-Wächter; ohne ihn wartet bei einem Ausfall jede Post in Exchange): Fällt das Gateway aus, geht die Post reiner Signatur-Postfächer unsigniert direkt hinaus. Post von S/MIME-Postfächern wartet dagegen in Exchange, damit nichts unverschlüsselt hinausgeht. Dafür steht ein S/MIME-Postfach zusätzlich in „<Gateway-Name> - SMIME Mailboxes“, und auch diese Aufnahme übernimmt Exchange verzögert. Fällt das Gateway in den ersten Stunden nach dem Einschalten von S/MIME aus, ginge die Post dieses Postfachs noch unverschlüsselt hinaus. Die Liste zeigt dieses Fenster als „Ausfallschutz wirkt in bis zu 3 h“.
 
+Signierte und verschlüsselte Post **von außen** leiten die Regeln „<Gateway-Name> - SMIME Signed Inbound“ und „<Gateway-Name> - SMIME Encrypted Inbound“ zum Gateway, damit es Zertifikate übernimmt und entschlüsselt. Der Bypass-Wächter schaltet diese Regeln nicht ab: Bei einem Ausfall wartet solche Post in Exchange, bis das Gateway wieder erreichbar ist. Dauert der Ausfall länger, als Exchange die Zustellung wiederholt, erhält der Absender eine Unzustellbarkeitsmeldung.
+
 ## Notbetrieb: Notfall-Mail auf die Geräte bringen
 
 Im Notfall installiert niemand mehr etwas — bring die Notfall-Mail vorher auf die Geräte.

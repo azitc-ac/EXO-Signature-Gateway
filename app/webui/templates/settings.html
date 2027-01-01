@@ -800,7 +800,8 @@ async function saveItKontakt() {
 let _gatewayNameStand = {{ (s.GATEWAY_NAME or 'EXO Signature Gateway')|tojson }};
 async function saveGatewayName() {
   const val = feldWert('gateway-name') || 'EXO Signature Gateway';
-  if ({{ (s.EXO_CONNECTOR_CREATED and true or false)|tojson }} && val !== {{ (s.GATEWAY_NAME or 'EXO Signature Gateway')|tojson }}
+  // Gewarnt wird nur, wenn der neue Name von dem in Exchange abweicht. Zurück zum Namen dort ist die Reparatur.
+  if ({{ (s.EXO_CONNECTOR_CREATED and true or false)|tojson }} && val !== {{ gateway_name_exchange|tojson }}
       && !confirm('Gateway-Namen ändern?\n\nIn Exchange heißen Regeln, Connectors und Verteilerlisten weiter wie bisher. Das Gateway sucht sie dann unter dem neuen Namen und findet sie nicht:\n'
         + '– Postfächer aktivieren oder ausschalten wirkt nicht mehr.\n– Prüfungen melden fehlende Regeln.\n\nMails der schon aktivierten Postfächer laufen weiter über das Gateway. Trotzdem ändern?')) return;
   const ok = await savePartial({GATEWAY_NAME: val}, 'gateway-name-result', 'settings:gatewayName');

@@ -254,10 +254,14 @@ async def settings_page(request: Request, user: str = Depends(_require_admin)):
     except Exception:
         sender_mailboxes = []
     s = settings_store.public_view()
+    import regel_auto_ausnahme
     return templates.TemplateResponse(
         request=request, name="settings.html",
         context={
             "s": s,
+            # Der Warndialog beim Umbenennen vergleicht mit dem Namen in Exchange, nicht mit dem gespeicherten.
+            "gateway_name_exchange": regel_auto_ausnahme.name_in_exchange()
+                                     or s.get("GATEWAY_NAME") or "EXO Signature Gateway",
             "active": "settings",
             "saved": request.query_params.get("saved"),
             "gateway_name": _gateway_name(),
@@ -499,6 +503,9 @@ async def settings_save(request: Request, user: str = Depends(_require_admin)):
         import threading
         import regel_auto_ausnahme
         threading.Thread(target=regel_auto_ausnahme.nach_namensaenderung, daemon=True).start()
+        # Ein gemerkter gescheiterter Abgleich der Verteilerliste gilt dem Namen davor: unter dem neuen gleich neu
+        # abgleichen, statt bis zum nächsten Speichern der Postfachliste den alten Befund zu zeigen.
+        _verteilerliste_abgleichen()
     if settings_store.reinject_mode() != weg_vorher and not settings_store.nur_notbetrieb():
         # Zurück zu SMTP braucht den Eingangs-Connector, in den Graph-Modi ist er eine Altlast.
         import threading
@@ -519,6 +526,17 @@ async def _gruppe_nach_addin_modus() -> str:
     verarbeiteten Postfächer gefüllt — derselbe Hintergrundlauf wie beim Speichern der
     Postfachliste. Connector und Regeln richtet der Assistent ein (Schritt Connector).
     Liefert den Hinweistext für die Oberfläche."""
+    text = ("Connector und Transportregeln richtest du im Schritt „Connector“ ein; "
+            "neue Mitglieder erfasst die Regel erst nach bis zu etwa drei Stunden.")
+    if zahl := _verteilerliste_abgleichen():
+        return "Die Verteilerliste wird für " + str(zahl) + " Postfach/Postfächer gefüllt. " + text
+    return text
+
+
+def _verteilerliste_abgleichen() -> int:
+    """Die Verteilerliste mit den verarbeiteten Postfächern abgleichen, derselbe Hintergrundlauf wie beim Speichern der
+    Postfachliste (er merkt auch DG_ABGLEICH_FEHLER). Zahl der Mitglieder, 0 = nicht angestoßen (nichts zu tun, keine
+    Anbindung, oder ein Lauf ist schon unterwegs)."""
     import asyncio
     import config
     import verarbeitung
@@ -528,12 +546,10 @@ async def _gruppe_nach_addin_modus() -> str:
                          if isinstance(e, dict) and verarbeitung.verarbeitet(e) and (e.get("primary") or "").strip()})
     app_id = settings_store.get("CLIENT_ID") or config.CLIENT_ID
     tenant = settings_store.get("TENANT_DOMAIN") or ""
-    text = ("Connector und Transportregeln richtest du im Schritt „Connector“ ein; "
-            "neue Mitglieder erfasst die Regel erst nach bis zu etwa drei Stunden.")
-    if mitglieder and app_id and tenant:
-        asyncio.create_task(mailboxes._run_dg_update_bg(app_id, tenant, mitglieder))
-        return "Die Verteilerliste wird für " + str(len(mitglieder)) + " Postfach/Postfächer gefüllt. " + text
-    return text
+    if not (mitglieder and app_id and tenant) or mailboxes._dg_status.get("state") == "running":
+        return 0
+    asyncio.create_task(mailboxes._run_dg_update_bg(app_id, tenant, mitglieder))
+    return len(mitglieder)
 
 
 REGEL_MESSUNG_MAX = timedelta(hours=48)

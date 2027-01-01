@@ -31,7 +31,6 @@ diese Prüfung schickt keine Testnachricht.
 from __future__ import annotations
 
 import logging
-import re
 
 log = logging.getLogger(__name__)
 
@@ -1102,9 +1101,6 @@ def _regel_empfaenger() -> dict:
     return _punkt(name, OK, f"Regel „{p['regel']}“ ohne Empfängerbedingung")
 
 
-_REGELNAME = re.compile(r"^Route via (.+?)(?: \((?:Signatur|S/MIME)\))?$")
-
-
 def _gateway_name_passt() -> dict:
     """Findet das Gateway seine Signatur-Regel unter dem eingestellten Namen? Nach einer Namensänderung stehen die Objekte
     in Exchange noch unter dem alten, und jede Postfachänderung liefe ins Leere. Liest nur den gemerkten Befund
@@ -1122,7 +1118,7 @@ def _gateway_name_passt() -> dict:
     if g["zustand"] != raa.KEINE:
         return _punkt(name, OK, f"Regel „{soll}“ gefunden.")
     andere = [str(a) for a in g.get("andere") or []]
-    frueher = next((m.group(1) for a in andere if (m := _REGELNAME.match(a))), "")
+    frueher = next((m.group(1) for a in andere if (m := raa.REGELNAME.match(a))), "")
     befund = (f"In Exchange gibt es keine Regel „{soll}“. "
               + (f"Zum Gateway leitet dort „{andere[0]}“. " if andere else "Es leitet dort auch keine andere Regel zum Gateway. ")
               + "Wer jetzt Postfächer aktiviert oder ausschaltet, ändert am Weg der Mails nichts.")

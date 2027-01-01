@@ -180,3 +180,42 @@ def test_abgleich_laeuft_mit_regel_und_vor_der_einrichtung(lauf):
     assert "neue Gruppe Neu - Enabled Mailboxes" in getan
     _r, getan = lauf("update_mailbox_dg.ps1", {}, *args)
     assert "neue Gruppe Neu - Enabled Mailboxes" in getan
+
+
+@pytest.mark.parametrize("befund, name", [
+    ({"zustand": raa.KEINE, "gesucht": "Route via Neu (Signatur)", "andere": ["Eigene", "Route via Alt & Co"]}, "Alt & Co"),
+    ({"zustand": raa.OK, "gesucht": "Route via Neu (Signatur)"}, "Neu"),
+    ({"zustand": raa.FEHLT, "gesucht": "Route via Neu"}, "Neu"),
+    ({"zustand": raa.KEINE, "gesucht": "Route via Neu (Signatur)", "andere": []}, ""),
+    ({"zustand": raa.UNBEKANNT, "gesucht": "Route via Neu (Signatur)"}, ""),
+    ({"zustand": raa.OK, "gesucht": "Eigener Regelname"}, "")])
+def test_name_in_exchange(store, befund, name):
+    settings_store.force_update({raa.KEY: befund})
+    assert raa.name_in_exchange() == name
+
+
+@pytest.mark.parametrize("ergebnis, danach", [({"ok": True, "output": ""}, ""),
+                                               ({"ok": False, "output": "REGEL-FEHLT Route via Alt"}, "REGEL-FEHLT Route via Alt")])
+def test_namensspeichern_gleicht_die_verteilerliste_neu_ab(store, monkeypatch, ergebnis, danach):
+    """Ein gescheiterter Abgleich unter dem Namen davor bleibt nicht stehen, bis jemand die Postfachliste speichert."""
+    import time
+    from starlette.testclient import TestClient
+    from webui import app as wa
+    settings_store.update({"CLIENT_ID": "app-1", "TENANT_DOMAIN": "firma.onmicrosoft.com"})
+    settings_store.force_update({"DG_ABGLEICH_FEHLER": "REGEL-FEHLT Route via Neu"})
+    settings_store.aendern("MAILBOX_CONFIG", lambda _: {"max@firma.at": {"primary": "max@firma.at", "sig": True}})
+    monkeypatch.setattr(raa, "nach_namensaenderung", lambda: None)
+    gerufen = []
+    monkeypatch.setattr(setup_wizard, "run_mailbox_dg_update", lambda a, t, m: gerufen.append(m) or ergebnis)
+    monkeypatch.setattr(setup_wizard, "run_app_access_policy_sync", lambda a, t: {"ok": True})
+    wa.app.dependency_overrides[wa._require_admin] = lambda: "testadmin"
+    try:
+        with TestClient(wa.app) as c:
+            assert c.post("/settings", json={"GATEWAY_NAME": "Alt"}).status_code == 200
+            ende = time.monotonic() + 10
+            while settings_store.get("DG_ABGLEICH_FEHLER") == "REGEL-FEHLT Route via Neu" and time.monotonic() < ende:
+                time.sleep(0.05)
+    finally:
+        wa.app.dependency_overrides.clear()
+    assert gerufen == [["max@firma.at"]]
+    assert settings_store.get("DG_ABGLEICH_FEHLER") == danach

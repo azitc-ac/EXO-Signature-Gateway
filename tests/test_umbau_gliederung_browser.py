@@ -311,3 +311,22 @@ def test_automatische_sicherung_einschalten(einstellungen, seite, monkeypatch, t
     assert len(list(ziel.rglob("*.sicherung"))) == 1 and pg.is_visible("#sich-jetzt") and not pg.is_visible("#sich-ein-btn")
     assert pg.get_attribute("#sich-stand", "data-zustand") == "ok"
     assert pg.evaluate("document.documentElement.scrollWidth <= innerWidth")
+
+
+@pytest.mark.parametrize("eingabe, warnt", [("Alt", False), ("Dritter", True)])
+def test_warnung_nur_bei_abweichung_vom_namen_in_exchange(einstellungen, seite, eingabe, warnt):  # noqa: F811
+    """Steht die Regel in Exchange noch unter „Alt“, ist „Alt“ die Reparatur und kein Grund zur Warnung."""
+    import regel_auto_ausnahme as raa
+    einstellungen.update({"GATEWAY_NAME": "Neu", "EXO_CONNECTOR_CREATED": True})
+    einstellungen.force_update({raa.KEY: {"zustand": raa.KEINE, "gesucht": "Route via Neu (Signatur)",
+                                          "andere": ["Route via Alt (Signatur)"], "fehlt": []}})
+    dialoge = []
+    pg = seite("/settings", breite=1200)
+    pg.on("dialog", lambda d: dialoge.append(d.message))      # die Fixture bestätigt jeden Dialog
+    pg.route("**/api/setup/benachrichtigung-anzeigenamen", lambda r: r.fulfill(
+        status=200, content_type="application/json", body='{"ok": true, "geaendert": 0}'))
+    pg.wait_for_function("() => document.getElementById('gateway-name-btn').disabled")
+    pg.evaluate("""(v) => { const e = document.getElementById('gateway-name'); e.value = v; e.dispatchEvent(new Event('input', {bubbles: true}));
+      return saveGatewayName(); }""", eingabe)
+    assert bool(dialoge) is warnt, dialoge
+    assert einstellungen.get("GATEWAY_NAME") == eingabe

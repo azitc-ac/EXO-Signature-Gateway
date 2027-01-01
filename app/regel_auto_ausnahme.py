@@ -27,6 +27,7 @@ Befund auch ohne Abnahme bekommt, prüft `nach_update()` einmal je Fassung.
 from __future__ import annotations
 
 import logging
+import re
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -48,6 +49,9 @@ OK = "ok"
 FEHLT = "fehlt"
 KEINE = "keine"            # keine der Gateway-Routing-Regeln gefunden
 UNBEKANNT = "unbekannt"
+
+# Regelname → Gateway-Name („Route via <Name>“, auch mit „(Signatur)“/„(S/MIME)“).
+REGELNAME = re.compile(r"^Route via (.+?)(?: \((?:Signatur|S/MIME)\))?$")
 
 
 def regelnamen() -> list[str]:
@@ -119,6 +123,19 @@ def pruefen() -> dict:
                     "Einrichtung → EXO Outbound Connector + Transport Rule → „Ausnahme ergänzen“.",
                     ", ".join(r["name"] for r in regeln if not r["ok"]))
     return befund
+
+
+def name_in_exchange() -> str:
+    """Der Gateway-Name, unter dem die Signatur-Regel laut letztem Befund in Exchange steht; '' wenn unbekannt.
+    Gefunden: der gesuchte Name. Nicht gefunden, aber eine andere Regel leitet zum Gateway: deren Name."""
+    g = gemerkt() or {}
+    if g.get("zustand") in (OK, FEHLT):
+        kandidaten = [g.get("gesucht")]
+    elif g.get("zustand") == KEINE:
+        kandidaten = list(g.get("andere") or [])
+    else:
+        return ""
+    return next((m.group(1) for k in kandidaten if (m := REGELNAME.match(str(k or "")))), "")
 
 
 def gemerkt() -> dict | None:

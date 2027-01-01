@@ -27,7 +27,9 @@ param(
     [string]$LoopHeader = "X-Sig-Applied",
     # Muster der Loop-Ausnahme: je Installation eigen (loop_detector.marker_muster).
     # Vorgabe "1" nur für Aufrufe ohne Parameter (alte Fassung).
-    [string]$LoopPattern = "1"
+    [string]$LoopPattern = "1",
+    # Öffentlicher Hostname: Ziel der eigenen Connectoren, für die Prüfung auf Objekte unter anderem Namen.
+    [string]$Hostname = ""
 )
 
 Set-StrictMode -Version Latest
@@ -61,6 +63,10 @@ Connect-ExchangeOnline `
     -ShowBanner:$false `
     -ShowProgress:$false
 Write-OK "Connected"
+
+# Eigene Objekte unter anderem Namen: dann nichts anlegen (andere_namen.ps1).
+. (Join-Path $PSScriptRoot 'andere_namen.ps1')
+Stopp-BeiAnderemNamen $GatewayName $Hostname
 
 # ── Resolve connector identity ────────────────────────────────────────────────
 Write-Step "Resolving outbound connector '$ConnectorName'..."

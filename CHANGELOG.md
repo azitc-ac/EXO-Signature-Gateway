@@ -5,6 +5,15 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.20.0-beta.44 — 2027-01-01 — Gateway-Name geändert: keine zweiten Regeln, Rückbau hält bei alten an
+
+- **Connector neu einrichten und S/MIME-Regeln:** Gibt es in Exchange schon Connectoren dieses Gateways unter einem anderen Namen (Ziel ist der eigene Hostname, Vermerk „##Managed by …“), legen beide nichts an und nennen den früheren Namen. Bisher entstanden nach einer Umbenennung neue Connectoren und Regeln neben den alten, und die alten griffen weiter
+- **Rückbau:** Leitet eine aktive Transportregel unter einem anderen Namen zu diesem Gateway, entfernt der Rückbau nichts und nennt die Regel. Sonst leitete sie nach dem Rückbau an ein Gateway, das es nicht mehr gibt, und die Post bliebe in Exchange hängen. Mitentfernen lässt sie sich nur ausdrücklich mit `--auch-regel "<Name>"`. Ebenso bricht er vor dem ersten Entfernen ab, wenn Regeln, Connectoren oder der Dienstprinzipal der App nicht lesbar sind. Bisher fehlten bei einem Lesefehler die FullAccess-Rechte und Rollen still in der Liste
+- **Einstellungen → Gateway-Name:** Die Warnung beim Speichern erscheint nur noch, wenn der neue Name von dem abweicht, unter dem die Regeln in Exchange stehen. Wer zum Namen in Exchange zurückkehrt, repariert und wird nicht mehr gewarnt. Nach dem Speichern wird die Verteilerliste gleich unter dem neuen Namen abgeglichen: Ein Fehler vom Abgleich unter dem alten Namen bleibt nicht bis zum nächsten Speichern der Postfachliste stehen
+- **Add-in-Fassung:** Kehrt das Manifest zu einem früheren Inhalt zurück (etwa nach Umbenennen und Zurückbenennen) und liegt genau dessen Fassung im Admin Center, gilt sie wieder. Bisher zählte jede Umbenennung die Fassung hoch, und die Abnahme verlangte ein Hochladen, das nichts Neues brachte
+
+**Zu tun:** nichts.
+
 ## v1.20.0-beta.43 — 2027-01-01 — Portal: Mailrahmen passt auch bei Tabellen-Newslettern, Floats und Überlauf
 
 - **Portal für Empfänger ohne Zertifikat:** Die Höhe des Mailrahmens wird jetzt ohne den Rahmen selbst gemessen. Mails mit einer Tabelle über die volle Höhe (übliche Newsletter-Form) oder einem Block mit Bildschirmhöhe wuchsen sonst weiter, und Mails mit Floats, festen Höhen mit Überlauf oder absolut platziertem Inhalt bekamen einen zu kleinen Rahmen, in dem nur gescrollt werden konnte. Die Seite springt beim Messen nicht
