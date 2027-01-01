@@ -430,3 +430,16 @@ def gateway_signiert(monkeypatch):
     import settings_store
     monkeypatch.setitem(settings_store.DEFAULTS, "BAUSTEIN_SIG_GATEWAY", True)
     monkeypatch.setitem(settings_store._data, "BAUSTEIN_SIG_GATEWAY", True)
+
+
+@pytest.hookimpl(hookwrapper=True)
+def pytest_runtest_makereport(item, call):
+    """In GitHub Actions ist pwsh installiert. Ein Test, der sich mangels pwsh überspringt, prüft dort sonst still
+    nichts (auf Rechnern ohne pwsh ist der Skip richtig): in der CI ist das ein Fehler."""
+    ausgang = yield
+    bericht = ausgang.get_result()
+    if bericht.skipped and os.environ.get("GITHUB_ACTIONS") == "true":
+        grund = str(bericht.longrepr[-1] if isinstance(bericht.longrepr, tuple) else bericht.longrepr)
+        if "pwsh" in grund.lower():
+            bericht.outcome = "failed"
+            bericht.longrepr = f"In der CI übersprungen, obwohl pwsh dort vorhanden sein muss: {grund}"
