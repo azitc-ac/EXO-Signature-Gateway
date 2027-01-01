@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.20.0-beta.46 — 2027-01-01 — Rückbau: fehlendes Cmdlet heißt „nicht lesbar“
+
+- **Rückbau:** Fehlt dem Gateway in Exchange die Rolle für ein Cmdlet (etwa zum Lesen der Verteilerlisten), galt das gesuchte Objekt bisher als „nicht vorhanden“. Jetzt ist es „nicht lesbar“, und der Rückbau entfernt nichts
+
+**Zu tun:** nichts.
+
 ## v1.20.0-beta.45 — 2027-01-01 — Gateway-Name: Meldung je nach Lage, Rückbau liest streng
 
 - **Connector neu einrichten und S/MIME-Regeln:** Stehen die Objekte nur unter dem früheren Namen in Exchange, sagt die Meldung, dass du diesen Namen wieder einträgst. Stehen sie doppelt da, unter dem eingestellten und einem früheren Namen, nennt sie die Transportregeln und Connectoren des früheren Namens einzeln: Entferne sie im Exchange Admin Center, zuerst die Regeln, dann die Connectoren, und erst, wenn der Satz unter dem eingestellten Namen vollständig und aktiv ist

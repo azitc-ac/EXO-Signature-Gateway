@@ -60,6 +60,8 @@ function Fund($typ, $name, $klasse, $grund, $entfernen, $id = $null) {
 # Rückbau entfernte den Connector, auf den sie weiter zeigt. „Nicht gefunden“: Kategorie ObjectNotFound oder
 # ManagementObjectNotFoundException im Fehler.
 function Ist-NichtGefunden($fehler) {
+    # Ein fehlendes Cmdlet (der App fehlt die Rolle) trägt ebenfalls die Kategorie ObjectNotFound: Das ist „nicht lesbar“.
+    if ($fehler.Exception -is [System.Management.Automation.CommandNotFoundException]) { return $false }
     if ([string]$fehler.CategoryInfo.Category -eq 'ObjectNotFound') { return $true }
     $text = [string]$fehler.FullyQualifiedErrorId + ' ' + [string]$fehler.Exception.Message + ' ' + [string]$fehler.Exception.GetType().FullName
     return $text.Contains('ManagementObjectNotFoundException')

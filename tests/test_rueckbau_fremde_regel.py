@@ -51,14 +51,18 @@ function Remove-OutboundConnector { [CmdletBinding()] param($Identity, $Confirm)
 '''
 
 
-def _skript(tmp_path: Path) -> Path:
+def _skript(tmp_path: Path, ohne: tuple = ()) -> Path:
     text = SKRIPT.read_text(encoding="utf-8")
     anfang = text.index("$cert = ")
     ende = text.index("try {", anfang)
     anker = "$ErrorActionPreference = 'Stop'\n"
     assert text.count(anker) == 1 and text.index(anker) < anfang
     text = text[:anfang] + text[ende:]
-    text = text.replace(anker, anker + ATTRAPPEN, 1)
+    attrappen = ATTRAPPEN
+    for cmdlet in ohne:                  # Cmdlet fehlt in der Sitzung (der App fehlt die Rolle)
+        zeile = next(z for z in attrappen.splitlines() if z.startswith(f"function {cmdlet} "))
+        attrappen = attrappen.replace(zeile + "\n", "")
+    text = text.replace(anker, anker + attrappen, 1)
     datei = tmp_path / "rueckbau_test.ps1"
     datei.write_text(text, encoding="utf-8")
     return datei
@@ -70,7 +74,7 @@ def _regel(name, conn, aktiv=True, vermerk=""):
 
 
 def _lauf(tmp_path, *, alt_aktiv=True, auch="", sp_fehler="", regeln_fehler="", ausfuehren=True, hostname=HOST,
-          lesefehler=(), nf_stil="kategorie"):
+          lesefehler=(), nf_stil="kategorie", ohne=()):
     if not shutil.which("pwsh"):
         pytest.skip("pwsh nicht installiert")
     lage = {"regeln": [_regel(f"Route via {GW} (Signatur)", f"{GW} - Outbound", vermerk=VERMERK),
@@ -81,7 +85,7 @@ def _lauf(tmp_path, *, alt_aktiv=True, auch="", sp_fehler="", regeln_fehler="", 
                             {"Name": "Anderer Connector", "SmartHosts": ["mx.partner.example"], "Comment": ""}],
             "sp_fehler": sp_fehler, "regeln_fehler": regeln_fehler, "lesefehler": list(lesefehler), "nf_stil": nf_stil}
     (tmp_path / "lage.json").write_text(json.dumps(lage), encoding="utf-8")
-    befehl = ["pwsh", "-NoLogo", "-NonInteractive", "-NoProfile", "-File", str(_skript(tmp_path)),
+    befehl = ["pwsh", "-NoLogo", "-NonInteractive", "-NoProfile", "-File", str(_skript(tmp_path, ohne)),
               "-GatewayName", GW, "-AppId", "app-1", "-Organization", "firma.onmicrosoft.com", "-Hostname", hostname]
     if auch:                                     # wie rueckbau.py: als Datei, eine Zeile je Name
         (tmp_path / "auch.txt").write_text(auch + "\n", encoding="utf-8")
@@ -153,3 +157,11 @@ def test_lesefehler_bei_einem_objekt_verhindert_jedes_entfernen(tmp_path, objekt
     rc, aus = _lauf(tmp_path, auch="Route via GW Alt (Signatur)", lesefehler=[objekt])
     assert rc == 3 and "nicht lesbar" in aus and objekt in aus, aus
     assert "ENTFERNT" not in aus, aus
+
+
+@pytest.mark.parametrize("cmdlet", ["Get-InboundConnector", "Get-DistributionGroup", "Get-ManagementScope",
+                                    "Get-RemoteDomain", "Get-ApplicationAccessPolicy"])
+def test_fehlendes_cmdlet_ist_nicht_lesbar(tmp_path, cmdlet):
+    """Ein fehlendes Cmdlet hat in PowerShell die Kategorie ObjectNotFound. Es heißt aber „nicht lesbar“, nicht „nicht da“."""
+    rc, aus = _lauf(tmp_path, auch="Route via GW Alt (Signatur)", ohne=(cmdlet,))
+    assert rc == 3 and "nicht lesbar" in aus and "ENTFERNT" not in aus, aus
