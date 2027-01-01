@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.20.0-beta.47 — 2027-01-01 — Rückbau erkennt „nicht vorhanden“ an der Meldung von Exchange Online
+
+- **Rückbau:** Ob ein gesuchtes Objekt fehlt oder nur nicht lesbar ist, erkennt der Rückbau jetzt am Fehlertyp, den Exchange Online selbst meldet. Ein fehlendes Objekt hält den Rückbau damit nicht mehr auf. Jeder andere Fehler hält ihn weiterhin vor dem ersten Entfernen an
+
+**Zu tun:** nichts.
+
 ## v1.20.0-beta.46 — 2027-01-01 — Rückbau: fehlendes Cmdlet heißt „nicht lesbar“
 
 - **Rückbau:** Fehlt dem Gateway in Exchange die Rolle für ein Cmdlet (etwa zum Lesen der Verteilerlisten), galt das gesuchte Objekt bisher als „nicht vorhanden“. Jetzt ist es „nicht lesbar“, und der Rückbau entfernt nichts

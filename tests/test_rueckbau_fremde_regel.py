@@ -16,14 +16,21 @@ VERMERK = f"##Managed by {GW}, last update: 2027-01-01"
 
 ATTRAPPEN = r'''
 $lage = Get-Content -Raw -LiteralPath $env:RUECKBAU_LAGE | ConvertFrom-Json
-# Nicht gefunden wie Exchange: mal über die Kategorie, mal nur im Text der Ausnahme.
-function NichtDa($id) {
-    if ($lage.nf_stil -eq 'text') {
-        throw ("|Microsoft.Exchange.Configuration.Tasks.ManagementObjectNotFoundException|The operation couldn't be performed because object '" + $id + "' couldn't be found.")
-    }
-    Write-Error -Message ("object '" + $id + "' couldn't be found") -Category ObjectNotFound
+# Fehlerformen wie Exchange Online: „nicht gefunden“ ist eine System.Exception mit
+# Kategorie NotSpecified; erkennbar nur am Typ der Ausnahme auf dem Server in Data['RemoteException'].
+function ExoFehler([string]$typ, [string]$text) {
+    $e = [System.Exception]::new("||" + $text)
+    $e.Data['RemoteException'] = [pscustomobject]@{ TypeName = $typ }
+    throw $e
 }
-function Pruef-Lesefehler($id) { if (@($lage.lesefehler) -contains $id) { throw ("Drosselung beim Lesen von " + $id) } }
+function NichtDa($id) {
+    ExoFehler 'Microsoft.Exchange.Configuration.Tasks.ManagementObjectNotFoundException' ("The operation couldn't be performed because object '" + $id + "' couldn't be found on 'srv'.")
+}
+function Pruef-Lesefehler($id) {
+    if (@($lage.lesefehler) -contains $id) { throw ("Drosselung beim Lesen von " + $id) }           # ohne RemoteException
+    if (@($lage.serverfehler) -contains $id) {
+        ExoFehler 'Microsoft.Exchange.Data.Storage.ConnectionFailedTransientException' ("Server nicht erreichbar: " + $id) }
+}
 function Import-Module { }
 function Connect-ExchangeOnline { }
 function Disconnect-ExchangeOnline { [CmdletBinding()] param($Confirm) }
@@ -38,7 +45,8 @@ function Get-OutboundConnector { [CmdletBinding()] param($Identity)
     return $alle }
 function Get-InboundConnector { [CmdletBinding()] param($Identity) Pruef-Lesefehler $Identity; NichtDa $Identity }
 function Get-DistributionGroup { [CmdletBinding()] param($Identity) Pruef-Lesefehler $Identity; NichtDa $Identity }
-function Get-ApplicationAccessPolicy { [CmdletBinding()] param() @() }
+# Ohne vorhandene Richtlinie meldet Exchange „nicht gefunden“ statt einer leeren Liste.
+function Get-ApplicationAccessPolicy { [CmdletBinding()] param() Pruef-Lesefehler 'AAP'; NichtDa 'OU=firma' }
 function Get-ServicePrincipal { [CmdletBinding()] param()
     if ($lage.sp_fehler) { throw $lage.sp_fehler }
     @() }
@@ -74,7 +82,7 @@ def _regel(name, conn, aktiv=True, vermerk=""):
 
 
 def _lauf(tmp_path, *, alt_aktiv=True, auch="", sp_fehler="", regeln_fehler="", ausfuehren=True, hostname=HOST,
-          lesefehler=(), nf_stil="kategorie", ohne=()):
+          lesefehler=(), serverfehler=(), ohne=()):
     if not shutil.which("pwsh"):
         pytest.skip("pwsh nicht installiert")
     lage = {"regeln": [_regel(f"Route via {GW} (Signatur)", f"{GW} - Outbound", vermerk=VERMERK),
@@ -83,7 +91,8 @@ def _lauf(tmp_path, *, alt_aktiv=True, auch="", sp_fehler="", regeln_fehler="", 
             "connectoren": [{"Name": f"{GW} - Outbound", "SmartHosts": [HOST], "Comment": VERMERK},
                             {"Name": "GW Alt - Outbound", "SmartHosts": [HOST.upper()], "Comment": ""},
                             {"Name": "Anderer Connector", "SmartHosts": ["mx.partner.example"], "Comment": ""}],
-            "sp_fehler": sp_fehler, "regeln_fehler": regeln_fehler, "lesefehler": list(lesefehler), "nf_stil": nf_stil}
+            "sp_fehler": sp_fehler, "regeln_fehler": regeln_fehler, "lesefehler": list(lesefehler),
+            "serverfehler": list(serverfehler)}
     (tmp_path / "lage.json").write_text(json.dumps(lage), encoding="utf-8")
     befehl = ["pwsh", "-NoLogo", "-NonInteractive", "-NoProfile", "-File", str(_skript(tmp_path, ohne)),
               "-GatewayName", GW, "-AppId", "app-1", "-Organization", "firma.onmicrosoft.com", "-Hostname", hostname]
@@ -141,12 +150,19 @@ def test_python_reicht_hostname_und_auswahl_durch():
     assert '"-AuchRegelnFile", auch]' in quelle and "ps_text.listendatei([n.strip() for n in a.auch_regel" in quelle
 
 
-@pytest.mark.parametrize("nf_stil", ["kategorie", "text"])
-def test_nicht_gefunden_ist_kein_hindernis(tmp_path, nf_stil):
-    """Die meisten gesuchten Objekte gibt es nicht (Inbound-Connector, Gruppen, Scope): das hält nicht auf."""
-    rc, aus = _lauf(tmp_path, auch="Route via GW Alt (Signatur)", nf_stil=nf_stil)
+def test_nicht_gefunden_ist_kein_hindernis(tmp_path):
+    """Die meisten gesuchten Objekte gibt es nicht (Inbound-Connector, Gruppen, Scope, Richtlinien): das hält nicht auf."""
+    rc, aus = _lauf(tmp_path, auch="Route via GW Alt (Signatur)")
     assert rc == 0 and "nicht lesbar" not in aus, aus
     assert f"ENTFERNT Transportregel Route via {GW} (Signatur)" in aus
+
+
+@pytest.mark.parametrize("objekt", [f"Route via {GW} (Signatur)", f"{GW} - Outbound", f"{GW} - Enabled Mailboxes",
+                                    "Castle ACME", "AAP"])
+def test_anderer_serverfehler_verhindert_jedes_entfernen(tmp_path, objekt):
+    """Ein Fehler vom Server mit anderem Typ als „nicht gefunden“ ist „nicht lesbar“."""
+    rc, aus = _lauf(tmp_path, auch="Route via GW Alt (Signatur)", serverfehler=[objekt])
+    assert rc == 3 and "nicht lesbar" in aus and "ENTFERNT" not in aus, aus
 
 
 @pytest.mark.parametrize("objekt", [f"Route via {GW} (Signatur)", f"{GW} - Outbound", f"{GW} - Enabled Mailboxes",

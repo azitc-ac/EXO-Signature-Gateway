@@ -56,15 +56,18 @@ function Fund($typ, $name, $klasse, $grund, $entfernen, $id = $null) {
     $funde.Add([pscustomobject]@{ typ = $typ; name = $name; klasse = $klasse; grund = $grund; entfernen = $entfernen; id = $(if ($id) { [string]$id } else { [string]$name }) })
 }
 # Lesen mit Unterscheidung: Existiert das Objekt nicht, ist das ein Befund (nichts zu entfernen). Jeder andere Fehler
-# (Drosselung, fehlendes Recht, Verbindung) ist ein Hindernis: Sonst fehlte etwa die eigene Regel in der Liste, und der
-# Rückbau entfernte den Connector, auf den sie weiter zeigt. „Nicht gefunden“: Kategorie ObjectNotFound oder
-# ManagementObjectNotFoundException im Fehler.
+# (Drosselung, fehlendes Recht, fehlendes Cmdlet, Verbindung) ist ein Hindernis: Sonst fehlte etwa die eigene Regel in
+# der Liste, und der Rückbau entfernte den Connector, auf den sie weiter zeigt. „Nicht gefunden“ erkennt nur der Typ
+# der Ausnahme auf dem Server (Exception.Data['RemoteException'].TypeName). Kategorie, FullyQualifiedErrorId, Typ und
+# Text sind bei Exchange Online allgemein, und ein fehlendes Cmdlet trägt die Kategorie ObjectNotFound.
+# Auch Get-ApplicationAccessPolicy ohne vorhandene Richtlinie meldet so „nicht gefunden“ statt einer leeren Liste.
+$NICHT_GEFUNDEN = 'Microsoft.Exchange.Configuration.Tasks.ManagementObjectNotFoundException'
 function Ist-NichtGefunden($fehler) {
-    # Ein fehlendes Cmdlet (der App fehlt die Rolle) trägt ebenfalls die Kategorie ObjectNotFound: Das ist „nicht lesbar“.
-    if ($fehler.Exception -is [System.Management.Automation.CommandNotFoundException]) { return $false }
-    if ([string]$fehler.CategoryInfo.Category -eq 'ObjectNotFound') { return $true }
-    $text = [string]$fehler.FullyQualifiedErrorId + ' ' + [string]$fehler.Exception.Message + ' ' + [string]$fehler.Exception.GetType().FullName
-    return $text.Contains('ManagementObjectNotFoundException')
+    $ex = $fehler.Exception
+    if ($null -eq $ex -or $null -eq $ex.Data -or -not $ex.Data.Contains('RemoteException')) { return $false }
+    $entfernt = $ex.Data['RemoteException']
+    if ($null -eq $entfernt -or -not $entfernt.PSObject.Properties['TypeName']) { return $false }
+    return [string]$entfernt.TypeName -eq $NICHT_GEFUNDEN
 }
 function Lies([string]$was, [scriptblock]$lesen) {
     try { return (& $lesen) }
