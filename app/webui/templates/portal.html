@@ -449,11 +449,30 @@ async function loadMessage(){
       var doc = iframe.contentDocument || iframe.contentWindow.document;
       doc.open(); doc.write(payload.html); doc.close();
       vorschauLinksNeuerTab(doc);
+      // Ersatzschrift nur für Mails ohne eigene Angabe: :where() hat keine Spezifität und steht vorn,
+      // jede Schriftangabe der Mail (Stilblock, Attribut, inline) geht ihr vor.
+      var ersatz = doc.createElement('style');
+      ersatz.textContent = ':where(body){font-family:-apple-system,"Segoe UI",Roboto,Arial,sans-serif}';
+      var kopf = doc.head || doc.documentElement;
+      kopf.insertBefore(ersatz, kopf.firstChild);
       var stil = doc.createElement('style');
       stil.textContent = 'img,table{max-width:100%!important}img{height:auto!important}';
-      (doc.head || doc.documentElement).appendChild(stil);
+      kopf.appendChild(stil);
+      // Gemessen wird die Ausdehnung des Inhalts, nicht die des Körpers: Mit height:100%, min-height:100vh oder
+      // im Quirks-Modus (Mail ohne DOCTYPE) füllt der Körper den Rahmen, scrollHeight wüchse mit dem Rahmen, und
+      // jede Messung legte die 8 px erneut drauf.
+      var letzteHoehe = -1;
+      var resize = function(){
+        if(!doc.body) return;
+        var r = doc.createRange(); r.selectNodeContents(doc.body);
+        var cs = doc.defaultView.getComputedStyle(doc.body);
+        var h = Math.ceil(r.getBoundingClientRect().bottom + (doc.defaultView.scrollY || 0)
+                          + parseFloat(cs.marginBottom || 0) + parseFloat(cs.paddingBottom || 0));
+        if(Math.abs(h - letzteHoehe) < 2) return;
+        letzteHoehe = h;
+        iframe.style.height = (h + 8) + 'px';
+      };
       if(window.ResizeObserver && doc.body) new ResizeObserver(function(){ resize(); }).observe(doc.body);
-      var resize = function(){ iframe.style.height = (doc.documentElement.scrollHeight||doc.body.scrollHeight) + 8 + 'px'; };
       iframe.addEventListener('load', resize);
       setTimeout(resize, 200);
     } else if(payload.text){

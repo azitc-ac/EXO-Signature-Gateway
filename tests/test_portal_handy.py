@@ -135,3 +135,45 @@ def test_knopf_in_der_mail_reagiert_auf_der_ganzen_flaeche():
     html = html if isinstance(html, str) else html[1]
     a = re.search(r'<a href="https://portal\.example\.org/portal/m/beispiel" style="([^"]+)"', html)
     assert a and "inline-block" in a[1] and "padding:14px" in a[1], html[:400]
+
+
+def _rahmen(pg):
+    pg.wait_for_selector("#body-content iframe")
+    return pg.evaluate("""() => { const f = document.querySelector('#body-content iframe'), d = f.contentDocument;
+      const p = d.querySelector('p');
+      return {hoehe: parseFloat(f.style.height), schrift: getComputedStyle(p || d.body).fontFamily}; }""")
+
+
+@pytest.mark.parametrize("kopf", ['<html style="height:100%"><body style="height:100%;margin:0">',
+                                  '<html><body style="min-height:100vh">'])
+def test_rahmen_waechst_nicht_mit_sich_selbst(nachricht, kopf):
+    """Eine Mail, deren Körper die ganze Höhe einnimmt, darf den Rahmen nicht bei jeder Messung um 8 px
+    vergrößern."""
+    pg, _g = nachricht(html=kopf + "<p>Hallo</p></body></html>")
+    pg.wait_for_timeout(600)
+    erst = _rahmen(pg)["hoehe"]
+    for _ in range(5):                      # Anlass zum erneuten Messen, wie ein nachgeladenes Bild
+        pg.evaluate("() => { const d = document.querySelector('#body-content iframe').contentDocument;"
+                    " d.body.style.paddingBottom = d.body.style.paddingBottom ? '' : '0px'; }")
+        pg.wait_for_timeout(150)
+    dann = _rahmen(pg)["hoehe"]
+    assert dann == erst and erst < 200, (erst, dann)
+
+
+def test_ersatzschrift_nur_ohne_schriftangabe(nachricht):
+    pg, _g = nachricht(html="<html><body><p>Ohne Angabe</p></body></html>")
+    assert "Arial" in _rahmen(pg)["schrift"] or "Segoe" in _rahmen(pg)["schrift"]
+    pg2, _g = nachricht(html="<html><head><style>body{font-family:Georgia,serif}</style></head><body><p>x</p></body></html>")
+    assert _rahmen(pg2)["schrift"].startswith("Georgia")
+    pg3, _g = nachricht(html='<html><body><p style="font-family:Courier New">x</p></body></html>')
+    assert "Courier New" in _rahmen(pg3)["schrift"]
+
+
+@pytest.mark.parametrize("kopf", ['<html style="height:100%"><body style="height:100%;margin:0">', "<html><body>"])
+def test_rahmen_zeigt_langen_inhalt_ganz(nachricht, kopf):
+    pg, _g = nachricht(html=kopf + "".join(f"<p>Absatz {i}</p>" for i in range(60)) + "</body></html>")
+    pg.wait_for_timeout(600)
+    m = pg.evaluate("""() => { const f = document.querySelector('#body-content iframe'), d = f.contentDocument;
+      const letzter = [...d.querySelectorAll('p')].pop();
+      return {hoehe: parseFloat(f.style.height), unten: letzter.getBoundingClientRect().bottom}; }""")
+    assert m["hoehe"] >= m["unten"] and m["hoehe"] < m["unten"] + 60, m

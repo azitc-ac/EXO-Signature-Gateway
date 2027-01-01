@@ -5,6 +5,13 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.20.0-beta.42 — 2027-01-01 — Portal: Mailrahmen wächst nicht mehr, Ersatzschrift für Mails ohne Schriftangabe
+
+- **Portal für Empfänger ohne Zertifikat:** Bei Mails, deren Inhalt die ganze Höhe einnimmt (häufig bei Vorlagen aus Newsletter-Programmen) oder die ohne DOCTYPE kommen, wurde der Rahmen um die Mail bei jeder Neuberechnung 8 px höher, und unter der Mail entstand eine lange leere Fläche. Jetzt richtet sich der Rahmen nach dem Inhalt und bleibt stehen
+- **Schrift:** Mails ohne eigene Schriftangabe erschienen in der Serifenschrift des Browsers. Jetzt bekommen sie eine Systemschrift. Schriftangaben der Mail selbst gelten wie bisher
+
+**Zu tun:** nichts.
+
 ## v1.20.0-beta.41 — 2027-01-01 — Ausfallschutz: Kontakte auch ohne Kalender, Fehler bei Kalender und Kontakten sichtbar
 
 - **Kalender und Kontakte für den Notfall:** Scheiterte beim Abgleich der Kalender eines Postfachs (etwa weil der App Calendars.Read fehlt), wurden auch dessen Kontakte nicht kopiert. Jetzt sind es zwei getrennte Schritte, die Kontakte kommen auch ohne Kalender
