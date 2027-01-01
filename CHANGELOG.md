@@ -5,6 +5,13 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.20.0-beta.40 — 2027-01-01 — Postfachprüfung meldet ein gescheitertes Hinzufügen zur Verteilerliste
+
+- **Verteilerliste:** Fehlte ein Postfach in der Verteilerliste und scheiterte das Hinzufügen, meldete die Postfachprüfung es trotzdem als Mitglied, sobald in der Fehlermeldung das Wort „member“ vorkam. Das traf auch den Fall, dass der App das nötige Exchange-Cmdlet fehlt: Die Liste blieb leer, die Prüfung grün. Jetzt zählt nur die eindeutige Meldung „already a member“ als Mitglied. Jeder andere Fehler zeigt die Prüfung unter *Postfächer* als Fehler mit dem Grund, und er steht im Protokoll
+- **Graph++, FullAccess:** Konnte das Gateway den Dienstprinzipal der App in Exchange nicht lesen oder fand es ihn nicht, wurde die Prüfung des Postfachzugriffs still übersprungen. Jetzt ist das ein Fehler mit Grund
+
+**Zu tun:** nichts. Zeigt die Postfachprüfung danach einen Fehler, steht der Grund dabei.
+
 ## v1.20.0-beta.39 — 2027-01-01 — Mehrere Firmen: Knopf nach dem Speichern; Ausfallschutz nennt fehlende Rechte
 
 - **Mehrere Firmen:** Nach dem Speichern drehte sich am Knopf weiter ein Pfeil, obwohl alles gespeichert war. Jetzt steht der Knopf danach wieder normal da, gesperrt, bis du etwas änderst. „✓ gespeichert“ bleibt wie bisher stehen

@@ -212,10 +212,17 @@ $emails = $emailsJson | ConvertFrom-Json
 $addinIds = @('{ps_text.lit(addin_ids_json)}' | ConvertFrom-Json)
 $ohneApp = @('{ps_text.lit(ohne_app_json)}' | ConvertFrom-Json)
 
-# Get SP for IMAP permission checks
+# Get SP for IMAP permission checks. Scheitert das Lesen (Cmdlet fehlt, keine Rolle) oder
+# fehlt der Dienstprinzipal, ist das in Graph++ ein Fehler, kein „übersprungen“.
 $sp = $null
+$spError = $null
 if ($checkImap -eq 1) {{
-    $sp = Get-ServicePrincipal | Where-Object {{ $_.AppId -eq '{ps_text.lit(app_id)}' }}
+    try {{
+        $sp = Get-ServicePrincipal -ErrorAction Stop | Where-Object {{ $_.AppId -eq '{ps_text.lit(app_id)}' }} | Select-Object -First 1
+        if (-not $sp) {{ $spError = "Dienstprinzipal der App in Exchange nicht gefunden" }}
+    }} catch {{
+        $spError = "Dienstprinzipal nicht lesbar: " + $_.Exception.Message
+    }}
 }}
 
 # Get current DG members
@@ -264,8 +271,10 @@ $results["_zuweisung"] = $zuweisung
 foreach ($email in $emails) {{
     $emailLow = $email.ToLower()
     $dgFixed = $false
+    $dgError = $null
     $imapPerm = $null
     $imapFixed = $false
+    $imapError = $null
 
     if ($dgFetchError) {{
         # DG fetch failed — report error, skip auto-fix attempt
@@ -289,13 +298,21 @@ foreach ($email in $emails) {{
             $dgMember = $true
             $dgFixed = $true
         }} catch {{
-            if ($_.Exception.Message -like '*already*' -or $_.Exception.Message -like '*Duplicate*' -or $_.Exception.Message -like '*member*') {{
+            # Nur die eindeutige Meldung zählt als Erfolg (wie dg_mitglieder.ps1). Ein breiteres
+            # Muster passte auch auf „Add-DistributionGroupMember ist kein Cmdlet“.
+            if ($_.Exception.Message -like '*already a member*') {{
                 $dgMember = $true
+            }} else {{
+                $dgError = [string]$_.Exception.Message
             }}
         }}
     }}
 
     # IMAP permission check
+    if ($checkImap -eq 1 -and -not $sp) {{
+        $imapPerm = $false
+        $imapError = $spError
+    }}
     if ($checkImap -eq 1 -and $sp) {{
         try {{
             $perm = Get-MailboxPermission -Identity $email -User $sp.Identity -ErrorAction Stop
@@ -314,6 +331,7 @@ foreach ($email in $emails) {{
                     $imapPerm = $true
                 }} else {{
                     $imapPerm = $false
+                    $imapError = [string]$_.Exception.Message
                 }}
             }}
         }}
@@ -352,8 +370,10 @@ foreach ($email in $emails) {{
     $results[$emailLow] = @{{
         dg_member = $dgMember
         dg_fixed = $dgFixed
+        dg_error = $dgError
         imap_perm = $imapPerm
         imap_fixed = $imapFixed
+        imap_error = $imapError
         addins = $addins
         in_liste = $inListe
     }}
@@ -409,6 +429,8 @@ Disconnect-ExchangeOnline -Confirm:$false -ErrorAction SilentlyContinue
                         "dg_fixed": bool(v.get("dg_fixed", False)),
                         "imap_perm": v.get("imap_perm"),
                         "imap_fixed": bool(v.get("imap_fixed", False)),
+                        "dg_error": v.get("dg_error"),
+                        "imap_error": v.get("imap_error"),
                         "addins": v.get("addins") if isinstance(v.get("addins"), dict) else None,
                         "in_liste": v.get("in_liste") if isinstance(v.get("in_liste"), dict) else None,
                         "error": v.get("error"),
@@ -428,6 +450,24 @@ Disconnect-ExchangeOnline -Confirm:$false -ErrorAction SilentlyContinue
         error_result = {"dg_member": False, "dg_fixed": False, "imap_perm": None, "imap_fixed": False,
                         "error": str(exc)}
         return _fehler_je_postfach(emails, error_result, klein=True)
+
+
+def _nicht_in_dg(email: str, data: dict) -> str:
+    """Detail für „nicht in der Verteilerliste“ — mit dem Grund, wenn das Hinzufügen scheiterte."""
+    grund = str(data.get("dg_error") or "").strip()
+    if not grund:
+        return "Nicht in Distribution Group"
+    log.warning("health_check: %s nicht zur Verteilerliste hinzugefügt: %s", email, grund[:300])
+    return f"Nicht in Distribution Group, Hinzufügen gescheitert: {grund}"[:300]
+
+
+def _fullaccess_fehlt(email: str, data: dict) -> str:
+    """Detail für „FullAccess fehlt“ — mit dem Grund (Dienstprinzipal nicht lesbar, Setzen gescheitert)."""
+    grund = str(data.get("imap_error") or "").strip()
+    if not grund:
+        return "FullAccess fehlt"
+    log.warning("health_check: %s FullAccess nicht prüfbar/setzbar: %s", email, grund[:300])
+    return f"FullAccess fehlt: {grund}"[:300]
 
 
 # ── Check: Outlook-Add-ins ────────────────────────────────────────────────────
@@ -1176,7 +1216,7 @@ async def run_checks_for_mailbox(email: str, exo_data: dict | None = None,
             elif dg_ok:
                 checks["dg_member"] = _make_result("ok", "Mitglied der Distribution Group")
             else:
-                checks["dg_member"] = _make_result("error", "Nicht in Distribution Group")
+                checks["dg_member"] = _make_result("error", _nicht_in_dg(email, data))
 
             if reinject_mode == "graph_plus":
                 imap_perm = data.get("imap_perm")
@@ -1188,7 +1228,7 @@ async def run_checks_for_mailbox(email: str, exo_data: dict | None = None,
                 elif imap_perm is True:
                     checks["imap_permission"] = _make_result("ok", "FullAccess vorhanden")
                 elif imap_perm is False:
-                    checks["imap_permission"] = _make_result("error", "FullAccess fehlt")
+                    checks["imap_permission"] = _make_result("error", _fullaccess_fehlt(email, data))
                 else:
                     checks["imap_permission"] = _make_result("skip", "SP nicht gefunden")
             else:
@@ -1448,7 +1488,7 @@ async def _checks_hybrid(email: str, cfg: dict, exo_data: dict | None) -> dict:
         elif data.get("dg_member"):
             checks["dg_member"] = _make_result("ok", "Mitglied der Distribution Group")
         else:
-            checks["dg_member"] = _make_result("error", "Nicht in Distribution Group")
+            checks["dg_member"] = _make_result("error", _nicht_in_dg(email, data))
     import abwesenheit
     ueber_ews = abwesenheit.ews_verfuegbar()
     for name in ("imap_permission", "graph_postfach", "abwesenheit"):
