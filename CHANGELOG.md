@@ -5,6 +5,13 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.20.0-beta.39 — 2027-01-01 — Mehrere Firmen: Knopf nach dem Speichern; Ausfallschutz nennt fehlende Rechte
+
+- **Mehrere Firmen:** Nach dem Speichern drehte sich am Knopf weiter ein Pfeil, obwohl alles gespeichert war. Jetzt steht der Knopf danach wieder normal da, gesperrt, bis du etwas änderst. „✓ gespeichert“ bleibt wie bisher stehen
+- **EXO-Ausfallschutz, Protokoll:** Verweigert Microsoft Graph beim Abgleich den Kalender oder die Kontakte eines Postfachs mit 403, nennt die Protokollzeile jetzt das fehlende Recht (Calendars.Read bzw. Contacts.Read) und wo du es nachholst: *Einstellungen → Einrichtung → Schritt Modus & Funktionen → Fehlende Berechtigungen erteilen*. Sperrt stattdessen die Zugriffsrichtlinie der App das Postfach, steht das da. Andere Fehler erscheinen wie bisher
+
+**Zu tun:** nichts.
+
 ## v1.20.0-beta.38 — 2027-01-01 — Abteilungsfilter nur mit gelesenen Abteilungen
 
 - **Abteilungen aus Entra nicht lesbar:** Konnte das Gateway seit dem Start die Abteilungen noch nie lesen (fehlendes Recht, Ausfall), zeigt die Liste bei einem Abteilungsfilter den Grund statt Treffern, und eine Sammelaktion mit Abteilungsfilter wird abgelehnt, ohne etwas zu ändern. Bisher hätte „Abteilung: keine“ dann alle Postfächer getroffen. Ein früher gelesener Stand gilt bei einem Fehler weiter

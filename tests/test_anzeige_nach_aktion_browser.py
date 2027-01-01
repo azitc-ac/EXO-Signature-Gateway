@@ -5,7 +5,7 @@
 * Assistent, Ausfallschutz: „Nur EXO-Ausfallschutz“ und „EXO-Ausfallschutz vorbereiten“ bleiben stimmig, und
   gespeichert wird, was angehakt zu sehen ist — nie still ein abgewählter Haken.
 * Mehrere Firmen: Nach dem Speichern steht „✓ gespeichert“ am Knopf, und die Statuszeile zeigt den neuen Stand
-  ohne Neuladen.
+  ohne Neuladen. Der Knopf steht danach ohne Drehsymbol da und geht mit der nächsten Änderung wieder auf.
 """
 from __future__ import annotations
 
@@ -95,4 +95,12 @@ def test_mehrere_firmen_speichern_meldet_am_knopf_und_fuehrt_die_statuszeile_nac
     pg.wait_for_function("document.getElementById('firmen-stand').dataset.zustand === 'ok'")
     assert "Alle bekannten Domänen" in stand.inner_text()
     assert "gespeichert" in pg.locator("#firma-result").inner_text(), repr(pg.locator("#firma-result").inner_text())
+    # Der Knopf steht danach wieder normal da: kein Drehsymbol, Text „Speichern“, gesperrt, weil nichts offen ist …
+    knopf = pg.locator("#firma-btn")
+    assert knopf.get_attribute("data-laeuft") is None, "Drehsymbol dreht nach dem Speichern weiter"
+    assert knopf.inner_text().strip() == "Speichern" and knopf.is_disabled()
     _bild(pg, "anzeige_firmen", "#firmen")
+    # … und geht mit der nächsten Änderung wieder auf.
+    pg.locator("#firma-domaenen").fill("nord.example")
+    pg.wait_for_function("!document.getElementById('firma-btn').disabled")
+    assert "noch nicht gespeichert" in pg.locator("#firma-result").inner_text()

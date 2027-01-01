@@ -56,7 +56,8 @@ async function firmaSpeichern() {
   wacheFertig('firma-btn', ok);
   // Welche Domänen keiner Firma gehören, hängt an allen Firmen: die Zeile darüber gleich nachführen, nicht erst beim Neuladen.
   if (!ok || !document.getElementById('firmen-stand')) return;
-  const d = await knopfAktion('firma-btn', '', () => getJSON('/api/firmen/stand'), {gesperrtLassen: true});
+  // Ohne gesperrtLassen: Danach steht der Knopf ohne Drehsymbol da, gesperrt, solange die Wache nichts Offenes sieht.
+  const d = await knopfAktion('firma-btn', '', () => getJSON('/api/firmen/stand'));
   if (d.ok) statusZeigen('firmen-stand', d.zustand, d.text);
 }
 </script>

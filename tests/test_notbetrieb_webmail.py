@@ -1022,6 +1022,66 @@ def test_kontakte_ohne_recht_vermerkt_und_takt(schatten):
     assert pim.kontakte("a@firma.at")[0]["telefon"] == ["0170"]
 
 
+class _Antwort403(_Antwort):
+    def __init__(self, text):
+        super().__init__(403, {})
+        self.text = text
+
+
+_ZUSTIMMUNG_FEHLT = '{"error":{"code":"ErrorAccessDenied","message":"Access is denied. Check credentials and try again."}}'
+_RICHTLINIE = ('{"error":{"code":"ErrorAccessDenied","message":"Access to OData is disabled: [RAOP] : Blocked by tenant '
+               'configured AppOnly AccessPolicy settings."}}')
+
+
+def test_kalender_403_nennt_das_recht_und_wo_man_es_nachholt(schatten):
+    """Protokoll „Kalender/Kontakte … fehlgeschlagen: …“ nennt bei 403 Calendars.Read und den Weg in der Oberfläche."""
+    g = _Graph({"/calendarView": _Antwort403(_ZUSTIMMUNG_FEHLT)})
+    with pytest.raises(PermissionError) as exc:
+        pim.kalender_abgleichen(g, "tok", "a@firma.at", 3, 3)
+    text = str(exc.value)                              # so steht es in notbetrieb.abgleichen im Protokoll
+    assert text.startswith("403") and "Calendars.Read" in text and pim.NACHHOLEN in text, text
+    # Sperrt statt dessen die Zugriffsrichtlinie, fehlt kein Recht — und das steht da, nicht „Calendars.Read“.
+    g = _Graph({"/calendarView": _Antwort403(_RICHTLINIE)})
+    with pytest.raises(PermissionError) as exc:
+        pim.kalender_abgleichen(g, "tok", "a@firma.at", 3, 3)
+    assert "Zugriffsrichtlinie" in str(exc.value) and "Calendars.Read" not in str(exc.value)
+
+
+def test_andere_fehler_bleiben_wie_sie_sind(schatten):
+    g = _Graph({"/calendarView": _Antwort(500, {})})
+    with pytest.raises(RuntimeError) as exc:
+        pim.kalender_abgleichen(g, "tok", "a@firma.at", 3, 3)
+    assert str(exc.value) == "HTTP 500"
+
+
+def test_kontakte_403_nennt_das_recht_und_wo_man_es_nachholt(schatten, caplog):
+    import logging
+    g = _Graph({"/contacts": _Antwort403(_ZUSTIMMUNG_FEHLT)})
+    with caplog.at_level(logging.WARNING):
+        assert pim.kontakte_abgleichen(g, "tok", "a@firma.at", jetzt=1000.0) == 0
+    zeile = next(r.getMessage() for r in caplog.records if "Kontakte von a@firma.at" in r.getMessage())
+    assert "Contacts.Read" in zeile and pim.NACHHOLEN in zeile, zeile
+
+
+def test_der_genannte_weg_steht_so_in_der_oberflaeche():
+    """„Nachholen: …“ muss auf einen echten Ort zeigen: Schritt „Modus & Funktionen“ der Einrichtung mit dem
+    Berechtigungsbaustein, der Calendars.Read und Contacts.Read prüft und den Knopf trägt."""
+    import re
+    from pathlib import Path
+    import setup_schritte
+    titel = {k: t for k, _, t in setup_schritte.SCHRITTE}
+    vorlagen = Path(__file__).resolve().parents[1] / "app" / "webui" / "templates"
+    setup = (vorlagen / "setup.html").read_text(encoding="utf-8")
+    assert f"Schritt {titel['step-mode']} →" in pim.NACHHOLEN
+    start = setup.index('id="step-mode-inhalt"')
+    ende = setup.index('class="wizard-step', start)
+    m = re.search(r'berechtigungen\("nb-wizard", "([^"]+)"\)', setup[start:ende])
+    assert m and {"Calendars.Read", "Contacts.Read"} <= set(m.group(1).split(","))
+    assert "„Fehlende Berechtigungen erteilen“" in pim.NACHHOLEN
+    assert ">Fehlende Berechtigungen erteilen<" in (vorlagen / "_berechtigungen.html").read_text(encoding="utf-8")
+    assert 'href="/setup"' in (vorlagen / "_nav_einstellungen.html").read_text(encoding="utf-8")
+
+
 def test_adresshilfe_kontakte_zuerst_dann_adressliste(schatten):
     g = _Graph({"/contacts": {"value": [{"id": "k1", "displayName": "Bernd Kunde",
                                           "emailAddresses": [{"address": "bernd@kunde.example"}]}]}})

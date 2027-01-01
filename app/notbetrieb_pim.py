@@ -50,6 +50,22 @@ def _tabellen(conn) -> None:
     """)
 
 
+# Wo ein fehlendes Recht nachgeholt wird: der Baustein _berechtigungen.html („nb-wizard“, Soll Mail.ReadWrite,
+# Calendars.Read, Contacts.Read) im Schritt „Modus & Funktionen“ (setup_schritte: step-mode) der Einrichtung.
+# Der Schritttitel ohne „…“: Er kommt aus setup_schritte, nur der Knopf steht wörtlich in der Vorlage (test_wegnamen).
+NACHHOLEN = "Einstellungen → Einrichtung → Schritt Modus & Funktionen → „Fehlende Berechtigungen erteilen“"
+
+
+def text_403(recht: str, exc: PermissionError) -> str:
+    """Protokolltext zu einem 403: das Recht, das zum Abruf gehört, und wo man es nachholt. Nennt Graph statt dessen
+    die Zugriffsrichtlinie der App (RAOP), fehlt kein Recht, und das steht da."""
+    import abwesenheit
+    fehlertext = str(exc.args[1]) if len(exc.args) > 1 else ""
+    if abwesenheit.zugriff_ursache(fehlertext) == abwesenheit.RICHTLINIE:
+        return "403, die Zugriffsrichtlinie der App sperrt dieses Postfach (nicht in ihrer Gruppe oder noch nicht übernommen)"
+    return f"403, der App fehlt {recht}. Nachholen: {NACHHOLEN}"
+
+
 def _alle_seiten(client, token: str, url: str, params: dict | None = None, kopf: dict | None = None) -> list:
     out, erste = [], True
     while url:
@@ -57,7 +73,9 @@ def _alle_seiten(client, token: str, url: str, params: dict | None = None, kopf:
                        headers={"Authorization": f"Bearer {token}", **(kopf or {})})
         erste = False
         if r.status_code != 200:
-            raise PermissionError(r.status_code) if r.status_code == 403 else RuntimeError(f"HTTP {r.status_code}")
+            if r.status_code == 403:
+                raise PermissionError(403, (getattr(r, "text", "") or "")[:500])
+            raise RuntimeError(f"HTTP {r.status_code}")
         d = r.json()
         out += d.get("value") or []
         url = d.get("@odata.nextLink") or ""
@@ -77,12 +95,15 @@ def kalender_abgleichen(client, token: str, postfach: str, zurueck: int, vor: in
     jetzt = datetime.now(timezone.utc)
     beginn = (jetzt - timedelta(days=zurueck)).replace(hour=0, minute=0, second=0, microsecond=0)
     ende = (jetzt + timedelta(days=vor + 1)).replace(hour=0, minute=0, second=0, microsecond=0)
-    termine = _alle_seiten(
-        client, token, f"{GRAPH}/users/{postfach}/calendarView",
-        params={"startDateTime": beginn.isoformat(), "endDateTime": ende.isoformat(), "$top": "200",
-                "$select": "subject,start,end,isAllDay,location,organizer,attendees,body,isCancelled,"
-                           "showAs,sensitivity,onlineMeeting,webLink"},
-        kopf={"Prefer": 'outlook.timezone="UTC", outlook.body-content-type="text"'})
+    try:
+        termine = _alle_seiten(
+            client, token, f"{GRAPH}/users/{postfach}/calendarView",
+            params={"startDateTime": beginn.isoformat(), "endDateTime": ende.isoformat(), "$top": "200",
+                    "$select": "subject,start,end,isAllDay,location,organizer,attendees,body,isCancelled,"
+                               "showAs,sensitivity,onlineMeeting,webLink"},
+            kopf={"Prefer": 'outlook.timezone="UTC", outlook.body-content-type="text"'})
+    except PermissionError as exc:
+        raise PermissionError(text_403("Calendars.Read", exc)) from None
     zeilen = []
     for t in termine:
         privat = (t.get("sensitivity") or "") in ("private", "confidential")
@@ -117,10 +138,10 @@ def kontakte_abgleichen(client, token: str, postfach: str, jetzt: float | None =
     try:
         kontakte = _alle_seiten(client, token, f"{GRAPH}/users/{postfach}/contacts", params={
             "$top": "500", "$select": "displayName,emailAddresses,businessPhones,mobilePhone,companyName,jobTitle"})
-    except PermissionError:
+    except PermissionError as exc:
         with notbetrieb._lock, notbetrieb._conn() as conn:
             conn.execute("INSERT OR REPLACE INTO meta (k, v) VALUES ('kontakte_recht_fehlt', '1')")
-        log.warning("Notbetrieb: Kontakte von %s nicht lesbar (403) — fehlt Contacts.Read?", postfach)
+        log.warning("Notbetrieb: Kontakte von %s nicht lesbar: %s", postfach, text_403("Contacts.Read", exc))
         return 0
     zeilen = [(postfach, k.get("id") or "", k.get("displayName") or "", json.dumps({
         "name": k.get("displayName") or "", "firma": k.get("companyName") or "", "titel": k.get("jobTitle") or "",
