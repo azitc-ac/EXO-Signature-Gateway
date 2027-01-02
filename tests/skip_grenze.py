@@ -78,8 +78,15 @@ ERLAUBT_OHNE_BROWSER = {
 _uebersprungen: list[tuple[str, str]] = []
 
 
+# Datei → Grund. Der Vergleich mit der Gegenseite im Hub braucht deren Quellbaum (HUB_BAUM); in der CI fehlt er,
+# in der Vorabprüfung (tools/vorab_pruefen.sh) läuft er. Nur Tests, die ausschließlich daran hängen.
+ERLAUBT_OHNE_HUB = {
+    "test_einrichtung_hub.py": "Vergleich der sieben Merkmale mit der Gegenseite im Hub (HUB_BAUM)",
+}
+
+
 def erlaubt() -> dict[str, str]:
-    return {} if os.environ.get("BROWSER_PFLICHT") == "1" else ERLAUBT_OHNE_BROWSER
+    return {} if os.environ.get("BROWSER_PFLICHT") == "1" else {**ERLAUBT_OHNE_BROWSER, **ERLAUBT_OHNE_HUB}
 
 
 def fremde(liste: list[tuple[str, str]], erlaubt_: dict[str, str]) -> list[tuple[str, str]]:
