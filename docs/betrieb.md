@@ -453,15 +453,31 @@ der Ausgabestelle sperren lassen. Mailprotokoll und Änderungsprotokoll laufen n
 
 ## Server verloren: so kommst du zurück
 
-1. Neuen Server aufsetzen wie bei der Installation (`docs/installation.md`), möglichst mit derselben Version wie im Backup.
-2. *Einstellungen → Betrieb → Backup wiederherstellen*, alles auswählen. Die Seite zeigt Herkunft und Version des Backups und warnt,
-   wenn etwas nicht passt. Danach neu starten.
-3. TLS-Zertifikat neu beziehen (*Einrichtung*), es ist nicht im Backup.
-4. Hat der Server eine neue öffentliche IP-Adresse, passe das DNS an und führe in der Einrichtung den Schritt für Connector und Regeln
-   erneut aus. Prüfe die *Abnahme*.
+1. **Neuen Server aufsetzen** wie bei der Installation (`docs/installation.md`), mit derselben Version wie im Backup. Sie steht
+   im Backup in `README.txt` unter „Version“. Bei einem Stabil-Release holst du sie mit `bash stand-auschecken.sh release <Version>`,
+   bei einer Beta mit `bash stand-auschecken.sh main <Version>`, danach `bash tools/abbild_holen.sh "$(cat VERSION)" beta`.
+   Ist das Backup älter, nimm die jüngste Version, aber nie eine ältere als im Backup.
+2. **TLS-Zertifikat zuerst.** Auf einem leeren Server öffnet sich erst der Assistent auf Port 80 (Installation, Schritt 3), die
+   Weboberfläche folgt danach. Das Zertifikat steht in keinem Backup.
+3. **Anmelden** mit dem Kennwort `admin`, auf einer VM aus der Azure-Vorlage mit dem Anfangskennwort aus dem Portal. Die
+   Einrichtung verlangt zuerst ein neues Kennwort (Schritt 1). Setz ein beliebiges: Die Rücksicherung ersetzt es durch das Kennwort
+   der alten Installation.
+4. **Backup einspielen:** in der Einrichtung über „Du migrierst dieses Gateway auf einen neuen Server …“ → *Backup
+   wiederherstellen*, oder unter *Einstellungen → Betrieb → Backup wiederherstellen*. Dort zeigt die Seite vorher Herkunft und
+   Version des Backups und warnt, wenn etwas nicht passt. Eine Datei der automatischen Sicherung holst du vom Ziel und gibst ihr
+   Kennwort ein. Danach neu starten und mit dem Kennwort der alten Installation anmelden.
+5. **Automatische Sicherung neu einrichten** unter *Einstellungen → Betrieb → Automatische Sicherung*. Ihr Zugang und ihr
+   Kennwort stehen in keinem Backup. War sie vorher an, nennt die Aufgabe „Automatische Sicherung prüfen“ das bisherige Ziel. Die
+   Sicherungen der alten Installation bleiben dort liegen. Für das Ziel „Ordner“ hängst du Platte oder Freigabe wieder in den
+   Container ein, wie auf dem alten Server.
+6. Hat der Server eine neue öffentliche IP-Adresse, passe das DNS an und führe in der Einrichtung den Schritt für Connector und
+   Regeln erneut aus. Prüfe die *Abnahme*.
 
 Bis dahin stellt Exchange die Post zurück und versucht es weiter. Soll sie inzwischen ohne Signatur laufen, deaktiviere im Exchange
 Admin Center die Transportregel des Gateways und schalte sie danach wieder ein.
+
+Sicherst du den Host selbst statt über das Backup (`tar`, Sicherung der ganzen VM), nimm `<Programmordner>-daten/` dazu: Dort
+liegen seit 1.20.0 `data/`, `certs/` und `templates/`, im Programmordner stehen nur Verweise.
 
 ## Zurück auf den Stand vor dem Update
 
