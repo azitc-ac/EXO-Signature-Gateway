@@ -94,6 +94,8 @@
     <span id="upd-backup-result" style="font-size:12px"></span>
     <p class="hint" style="margin:2px 0 0">Das Update startet erst, wenn das Backup gespeichert ist. Es enthält Schlüssel und Zugangsdaten, bewahre es sicher auf.</p>
     {{ backup_passwort('upd-backup-pw', 'upd-btn', versteckt=not s.UPDATE_BACKUP) }}
+    <p class="hint" id="upd-sicherung" hidden style="margin:6px 0 0"><span id="upd-sicherung-text"></span>
+      <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/HEAD/docs/betrieb.md#zurück-auf-den-stand-vor-dem-update" target="_blank" rel="noopener">So spielst du eine zurück</a></p>
   </div>
 
   <!-- Buttons -->
@@ -691,6 +693,8 @@ async function _updCheckWatcher() {
     ? '<span style="color:#16a34a">● Update-Dienst aktiv</span>'
     : '<span style="color:#b45309">● Update-Dienst nicht erkannt — <a href="/setup#step-watcher" style="color:#b45309">Einstellungen → Einrichtung → Update-Dienst</a></span>';
   if (!d.ok) document.getElementById('upd-btn').disabled = true;
+  document.getElementById('upd-sicherung-text').textContent = d.sicherung || '';
+  document.getElementById('upd-sicherung').hidden = !d.sicherung;
 }
 
 // --- Betriebssystem des Hosts ---

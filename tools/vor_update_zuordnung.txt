@@ -1,0 +1,89 @@
+# Sicherung vor dem Update (tools/vor_update_sicherung.py): Woher kommt ein Eintrag beim Rückspielen?
+#
+#   sicherung        aus der Sicherung. Das ist, wofür zurückgespielt wird: Einstellungen, Vorlagen, Geräte.
+#   heute            aus dem heutigen Bestand, sonst aus der Sicherung. Alles, was seit der Sicherung passiert ist oder
+#                    draußen schon gewirkt hat: Mails unterwegs, erledigte Zustellungen, Bestellungen und ihre Schlüssel,
+#                    Zustimmungen, beendete Sitzungen, erneuerte Zugänge. Der alte Stand brächte Doppeltes oder verlöre Neues.
+#   nicht_gesichert  nicht in der Sicherung (wächst nach oder ist neu abgleichbar), beim Rückspielen aus dem heutigen Bestand.
+#   einstellungen    nur settings.json: aus der Sicherung, die Geheimnisse (settings_store.SECRET_KEYS) von heute. Ein seither
+#                    erneuertes Geheimnis gilt draußen, das alte ist womöglich schon widerrufen; ein seither gelöschtes kommt
+#                    nicht wieder.
+#
+# Zu einer Datenbank gehören ihre Begleitdateien (-wal, -shm, -journal); gesichert wird eine stimmige Kopie über SQLite.
+#
+# Pfad relativ zu <daten> (data/, certs/, templates/). Nicht Aufgeführtes gilt als „heute“: Beim Rückspielen geht nie
+# etwas verloren, das es heute gibt. tests/test_vor_update_sicherung.py verlangt jeden Pfad, den der Code unter data/ anlegt.
+# Format: <pfad> <herkunft> <grund>
+
+data/settings.json                  einstellungen    Einstellungen; Geheimnisse von heute
+data/settings.bak                   heute            Vorgänger von settings.json samt Geheimnissen; aus der Sicherung kämen alte, auch gelöschte wieder
+data/geheimnis_namen.json           sicherung        Namen der Geheimnisse der gesicherten Fassung; die heutige liest das Rückspielen vom heutigen Bestand, die Anwendung schreibt sie beim Start neu
+templates                           sicherung        Signaturvorlagen samt Baukasten
+data/vorlagen-alt                   heute            Archiv alter Vorlagen, wächst nur
+data/relay_hosts.db                 sicherung        Geräteliste des Relays
+data/sende_identitaeten.json        sicherung        Sende-Identitäten, Einstellung
+data/smime_optionen.db              sicherung        S/MIME-Optionen je Postfach, Einstellung
+data/portal_logo.img                sicherung        Aussehen des Portals
+data/portal_logo.type               sicherung        Aussehen des Portals
+data/portal_bezug.bin               heute            Bezug des Portals, verschlüsselt an Zugänge gebunden
+data/accepted_domains.json          heute            Abbild aus Exchange, heute frischer
+data/exo_postfaecher.json           heute            Abbild aus Exchange, heute frischer
+data/exo_abgewiesen.json            heute            Abbild aus Exchange, heute frischer
+data/entra_schnappschuss.json       heute            Abbild aus Entra, heute frischer
+data/dynamische_gruppen_stand.json  heute            Abbild aus Exchange, heute frischer
+data/exchange_ip_ranges.json        heute            Adressbereiche von Microsoft, heute frischer
+data/trusted_roots.pem              heute            Vertrauensanker, heute frischer
+data/auth.pfx                       heute            Zugang zu Exchange; ein erneuertes Zertifikat gilt in Entra, das alte nicht mehr
+data/sicherung.json                 heute            Zugang der automatischen Sicherung; Anbieter erneuern Zugangsschlüssel
+data/smime                          heute            S/MIME-Zertifikate und Schlüssel; seither ausgestellte und bezahlte gingen sonst verloren
+data/acme                           heute            offene CASTLE-Bestellungen samt Schlüssel und Konten
+data/hub_orders                     heute            Bestellungen beim Betreiber und vorgemerkte CA-Mails
+data/sammel_festhalten.jsonl        heute            zurückgestellte Sammelbestellungen
+data/held_mails                     heute            zurückgehaltene Mails; alter Stand stellte Zugestelltes erneut zu und verlöre neu Zurückgehaltenes
+data/portal                         heute            Mails im Portal für Empfänger ohne Zertifikat
+data/portal.db                      heute            Abrufe und Zugänge des Portals
+data/eingang_schutz.json            heute            schon zugestellte Einlieferungen; alter Stand stellte erneut zu
+data/oof_ablage_antworten.json      heute            schon gesendete Abwesenheitsantworten; alter Stand sendete erneut
+data/ooo_kein_zugriff.json          heute            Zustand je Postfach
+data/mta                            heute            Direktversand: Schlüssel, Zustand, Berichte; DNS zeigt auf den heutigen DKIM-Schlüssel
+data/dkim                           heute            DKIM-Schlüssel; DNS zeigt auf den heutigen
+data/dmarc                          heute            eingegangene Berichte
+data/smtp_tls                       heute            TLS-Zertifikat des SMTP-Empfangs, womöglich seither erneuert
+data/tls_auftrag.json               heute            laufende Zertifikatsbestellung
+data/tls_dns01_pending.json         heute            laufende Zertifikatsbestellung
+data/tls_erneuerung.json            heute            Stand der Erneuerung
+certs                               heute            Zertifikat der Oberfläche, womöglich seither erneuert
+data/mail_audit.db                  nicht_gesichert  Mailprotokoll und Zustellnachweis; nur in der täglichen Sicherung. Kein Update ändert es anders als durch neue Spalten
+data/aenderungen.db                 heute            Änderungsprotokoll; Nachweis bleibt vollständig
+data/legal_consent.db               heute            Zustimmungen, Nachweis
+data/einwilligungen.json            heute            Einwilligungen, Nachweis
+data/zert_bedingungen.json          heute            angenommene Bedingungen der Zertifizierungsstellen, Nachweis
+data/rechtstexte.json               heute            angenommene Rechtstexte, Nachweis
+data/sitzungen_beendet.json         heute            beendete Sitzungen bleiben beendet
+data/selfservice_tokens.json        heute            ausgegebene und eingelöste Einladungen
+data/notbetrieb_faktoren.json       heute            zweite Faktoren der Notbetrieb-Anmeldung
+data/sig_thread.db                  heute            Stand je Unterhaltung
+data/stats.json                     heute            Zähler
+data/stats_daily.json               heute            Zähler
+data/relay_stats.db                 nicht_gesichert  Zähler des Relays, wächst nach; nur in der täglichen Sicherung
+data/csp_berichte.json              heute            eingegangene Berichte
+data/watchdog_state.json            heute            Zustand der Überwachung
+data/watchdog_watchers.json         heute            Zustand der Überwachung
+data/update_letztes.json            heute            letztes Update, wie es war
+data/update-stand.json              heute            Stand der Update-Prüfung
+data/.vor-update-sicherung          heute            Liste dieser Sicherungen für die Anzeige, schreibt der Update-Dienst
+data/.daten-trennung                heute            Zustand der Trennung von Programm und Daten
+data/logs                           nicht_gesichert  Protokolle, wachsen nach
+data/le-config                      nicht_gesichert  Let's Encrypt; sonst stellte es neu aus
+data/le-logs                        nicht_gesichert  Protokolle von Let's Encrypt
+data/le-work                        nicht_gesichert  Arbeitsordner von Let's Encrypt
+data/acme-webroot                   nicht_gesichert  Prüfdateien während einer Bestellung
+data/backup-tmp                     nicht_gesichert  Arbeitsordner des Backups
+data/notbetrieb                     nicht_gesichert  Schatten der Postfächer, von Exchange neu abgleichbar; sonst Ausfallschutz neu einrichten
+data/crl_cache                      nicht_gesichert  Sperrlisten, lädt bei Bedarf neu
+data/mta/log                        nicht_gesichert  Zustellprotokoll des Direktversands
+data/markierung_bekannt.json        nicht_gesichert  baut sich von selbst neu auf
+data/addin_laufzeit.db              nicht_gesichert  baut sich binnen eines Tages neu auf
+data/addin_ereignisse.db            nicht_gesichert  baut sich binnen eines Tages neu auf
+data/ews_zuordnung.db               nicht_gesichert  wird beim nächsten Zugriff neu geführt
+data/mailbox_health.db              nicht_gesichert  der nächste Prüflauf erzeugt sie neu

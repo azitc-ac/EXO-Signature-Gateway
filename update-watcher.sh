@@ -15,7 +15,7 @@ STATUS=$REPO/data/.update-status
 HEARTBEAT=$REPO/data/.update-heartbeat
 TRENNUNG_STATUS=$REPO/data/.daten-trennung   # Zustand der Trennung von Programm und Daten, für Abnahme und Aufgabe
 HELFER_MARKE=$REPO/data/.update-helfer   # Stufe dieses Dienstes; die Oberfläche erkennt daran einen veralteten Dienst
-HELFER_STUFE=9                            # 2 = Betriebssystem-Inventar (app/os_inventar_host.py), 3 = Gesund-Prüfung mit Rücknahme, 4 = Neustart des Hosts, 5 = Selbstbau auf Wunsch, 6 = Webseite als zweite Quelle, 7 = Kanal Beta nimmt eine neuere Stabil-Fassung, 8 = Daten getrennt vom Programm, 9 = benannte Beta
+HELFER_STUFE=10                           # 2 = Betriebssystem-Inventar (app/os_inventar_host.py), 3 = Gesund-Prüfung mit Rücknahme, 4 = Neustart des Hosts, 5 = Selbstbau auf Wunsch, 6 = Webseite als zweite Quelle, 7 = Kanal Beta nimmt eine neuere Stabil-Fassung, 8 = Daten getrennt vom Programm, 9 = benannte Beta, 10 = Sicherung vor jedem Update
 DIENST=signature-gateway                  # Name in docker-compose.yml
 ABBILD=exo-signature-gateway:latest
 HEALTH_FRIST_S="${HEALTH_FRIST_S:-180}"
@@ -26,6 +26,7 @@ SELBST_BAUEN=nein                         # ja: nie ein fertiges Abbild (Einstel
 ZURUECK=nein                              # ja: auf eine ältere benannte Beta, nur auf ausdrücklichen Wunsch (stand-auschecken.sh)
 EINMAL="${EINMAL:-}"                      # Tests: einen Auftrag bearbeiten, dann enden
 INVENTAR_TAKT=4320                        # Durchläufe à 5 s = 6 Stunden
+SICHERUNG_TAKT=17280                      # Durchläufe à 5 s = 24 Stunden: alte Sicherungen vor dem Update auch ohne Update aufräumen
 
 # data/ gehört dem Container, dieser Dienst läuft als root. Er folgt dort keinem Verweis: neue Datei anlegen (O_EXCL),
 # Rechte und Besitzer am geöffneten Deskriptor setzen, an den Zielnamen umbenennen. Ein Verweis am Ziel wird ersetzt.
@@ -347,8 +348,61 @@ update_aus_quelle() {   # CHANNEL, QUELLE und TARGET_VERSION sind gesetzt
   return "$rc"
 }
 
+# ── Sicherung vor jedem Update (tools/vor_update_sicherung.py) ───────────────────────────────────────────────────
+# Im laufenden Betrieb, die Container halten nicht an. Wie das Trennungs-Werkzeug als Kopie in .git/, samt Zuordnung:
+# Nach einem Wechsel auf einen Stand ohne das Werkzeug fehlte es sonst.
+SICHERUNG=$REPO/.git/vor_update_sicherung.py
+SICHERUNG_STATUS=$REPO/data/.vor-update-sicherung    # letzte Zeile des Werkzeugs (Liste), für die Anzeige unter Update & Backup
+SICHERUNG_SATZ=""
+sicherung_kopieren() {
+  [ -f "$REPO/tools/vor_update_sicherung.py" ] && [ -f "$REPO/tools/vor_update_zuordnung.txt" ] || return 0
+  cp "$REPO/tools/vor_update_sicherung.py" "$SICHERUNG" \
+    && cp "$REPO/tools/vor_update_zuordnung.txt" "$REPO/.git/vor_update_zuordnung.txt" \
+    || rm -f "$SICHERUNG" "$REPO/.git/vor_update_zuordnung.txt"
+}
+sicherung_liste() {   # Anzeige nachführen; fehlt data/, bleibt es beim Protokoll
+  [ -f "$SICHERUNG" ] || return 0
+  local aus; aus=$(python3 -I "$SICHERUNG" "$1" "$REPO" 2>&1) || true
+  printf '%s\n' "${aus##*$'\n'}" | ablegen "$SICHERUNG_STATUS" || true
+}
+vor_update_sichern() {   # Exit 1 = keine Sicherung, dann kein Update; SICHERUNG_SATZ sagt, was geschah
+  # Nur ein Stand ohne das Werkzeug darf ohne Sicherung aktualisieren. Liegt es im Ordner und fehlt bloß die Kopie
+  # (etwa weil die Platte beim Kopieren voll war), ist das ein Fehler.
+  if [ ! -f "$SICHERUNG" ] && [ -f "$REPO/tools/vor_update_sicherung.py" ]; then sicherung_kopieren; fi
+  if [ ! -f "$SICHERUNG" ]; then
+    if [ -f "$REPO/tools/vor_update_sicherung.py" ]; then
+      SICHERUNG_SATZ="Das Sicherungswerkzeug ließ sich nicht nach $REPO/.git/ kopieren (Platte voll oder nicht beschreibbar)."
+      return 1
+    fi
+    SICHERUNG_SATZ="Keine Sicherung vor dem Update: Dieser Update-Dienst bringt das Werkzeug erst mit."
+    return 0
+  fi
+  local aus rc=0
+  aus=$(python3 -I "$SICHERUNG" sichern "$REPO" "$VER_BEFORE" "${VOR_STAND:-unbekannt}" "$CHANNEL" "${TARGET_VERSION:-}" 2>&1) || rc=$?
+  SICHERUNG_SATZ=${aus%$'\n'*}
+  sicherung_liste liste
+  return "$rc"
+}
+
+# Update und Zurückspielen (tools/vor_update_sicherung.py) nie gleichzeitig: dieselbe Sperre in .git/. Gehalten wird sie
+# über Deskriptor 9 dieses Skripts (flock gilt für die geöffnete Datei, nicht für den Prozess, der sie setzt).
+SPERRE=$REPO/.git/vor-update.sperre
+mit_sperre() {
+  local rc=0
+  exec 9>>"$SPERRE"
+  if ! python3 -I -c 'import fcntl; fcntl.flock(9, fcntl.LOCK_EX | fcntl.LOCK_NB)' 2>/dev/null; then
+    exec 9>&-
+    VER_BEFORE=$(laufende_version); [ -n "$VER_BEFORE" ] || VER_BEFORE=$(baum_version); VER_NEU=""; LOG=""
+    gescheitert "Auf dem Host wird gerade eine Sicherung zurückgespielt. Das Update wurde nicht begonnen, es wurde nichts geändert." false "$VER_BEFORE"
+    return 1
+  fi
+  "$@" || rc=$?
+  exec 9>&-
+  return "$rc"
+}
+
 update_ausfuehren() {   # CHANNEL und TARGET_VERSION sind gesetzt
-  local aus grund VORHER_GESUND=nein
+  local aus grund vorspann VORHER_GESUND=nein
   VER_BEFORE=$(laufende_version); [ -n "$VER_BEFORE" ] || VER_BEFORE=$(baum_version)
   VER_NEU=""
   VOR_STAND=$(git -C "$REPO" rev-parse HEAD 2>/dev/null || true)
@@ -356,11 +410,19 @@ update_ausfuehren() {   # CHANNEL und TARGET_VERSION sind gesetzt
   VOR_ABBILD_MTA=$(abbild_von mta)
   if gesund; then VORHER_GESUND=ja; fi
 
+  LOG="Kanal ${CHANNEL}${TARGET_VERSION:+ (Ziel: v$TARGET_VERSION)}: Daten werden gesichert ..."
+  write_status running version_before "$VER_BEFORE"
+  if ! vor_update_sichern; then
+    LOG=""
+    gescheitert "$SICHERUNG_SATZ Ohne Sicherung kein Update. Es wurde nichts geändert." false "$VER_BEFORE"
+    return 1
+  fi
+  vorspann="${VORSPANN:+$VORSPANN$'\n'}$SICHERUNG_SATZ"
   LOG="Kanal ${CHANNEL}${TARGET_VERSION:+ (Ziel: v$TARGET_VERSION)}: wird aktualisiert..."
   write_status running version_before "$VER_BEFORE"
   LOG=""
   if aus=$(do_git_update 2>&1); then
-    LOG="${VORSPANN:+$VORSPANN$'\n'}$aus"; VER_NEU=$(baum_version)
+    LOG="$vorspann"$'\n'"$aus"; VER_NEU=$(baum_version)
     if aus=$(container_aktualisieren 2>&1); then
       LOG+=$'\n'"$aus"
       if gesund_und_version "$VER_NEU"; then
@@ -381,7 +443,7 @@ update_ausfuehren() {   # CHANNEL und TARGET_VERSION sind gesetzt
       LOG+=$'\n'"$aus"; grund="v$VER_NEU ließ sich nicht bauen oder starten."
     fi
   else
-    LOG="$aus"; grund="Der neue Stand ließ sich nicht holen."
+    LOG="$vorspann"$'\n'"$aus"; grund="Der neue Stand ließ sich nicht holen."
     # Noch nichts angefasst: Das Gateway läuft unverändert weiter.
     if [ "$(git -C "$REPO" rev-parse HEAD 2>/dev/null || true)" = "$VOR_STAND" ]; then
       gescheitert "$grund Es wurde nichts geändert." false "$VER_BEFORE"
@@ -428,11 +490,13 @@ write_heartbeat  # sofort beim Start schreiben, nicht erst nach 60s
 os_inventar_schreiben
 trennung_kopieren
 abbild_kopieren
+sicherung_kopieren
 daten_trennen
+sicherung_liste aufraeumen
 
 if [ -n "$OFFLINE_PAKET" ]; then
   CHANNEL=release TARGET_VERSION="$OFFLINE_VERSION"
-  update_ausfuehren
+  mit_sperre update_ausfuehren
   exit
 fi
 
@@ -441,6 +505,7 @@ while true; do
   _hb_counter=$(( _hb_counter + 1 ))
   if [ $(( _hb_counter % 12 )) -eq 0 ]; then write_heartbeat; fi
   if [ $(( _hb_counter % INVENTAR_TAKT )) -eq 0 ]; then os_inventar_schreiben; fi
+  if [ $(( _hb_counter % SICHERUNG_TAKT )) -eq 0 ]; then sicherung_liste aufraeumen; fi
 
   if [ -f "$RESTART_TRIGGER" ]; then
     rm -f "$RESTART_TRIGGER"
@@ -458,7 +523,7 @@ while true; do
       LOG="Der Update-Dienst hat den Auftrag übernommen."
       write_status running angenommen "$(jetzt)" channel "$CHANNEL"
       rm -f "$TRIGGER"
-      if update_aus_quelle; then
+      if mit_sperre update_aus_quelle; then
         write_heartbeat
         [ -n "$EINMAL" ] || exec "$0"          # mit der neuen Fassung dieses Skripts weiter
       fi

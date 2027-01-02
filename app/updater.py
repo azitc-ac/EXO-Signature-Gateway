@@ -204,7 +204,7 @@ HEARTBEAT = _updater.heartbeat
 # Wie in update-watcher.sh: ab 3 prüft der Dienst den Start und nimmt sonst zurück, ab 4 startet er den Host neu,
 # ab 5 baut er auf Wunsch immer selbst, ab 6 holt er Updates auch von der Webseite, ab 7 nimmt er im Kanal Beta eine neuere
 # Stabil-Fassung, ab 8 trennt er Programm und Daten (tools/daten_trennung.py), ab 9 spielt er eine benannte Beta ein.
-HELFER_STUFE = 9
+HELFER_STUFE = 10
 
 
 def stufe() -> int:
@@ -235,7 +235,8 @@ def dienst_fehlt() -> str:
             else "Er holt Updates nur von GitHub, nicht von der Webseite." if stufe() < 6
             else "Im Kanal Beta nimmt er keine neuere Stabil-Fassung." if stufe() < 7
             else "Er trennt Programm und Daten noch nicht." if stufe() < 8
-            else "Er spielt noch keine bestimmte Beta ein, nur die jüngste.")
+            else "Er spielt noch keine bestimmte Beta ein, nur die jüngste." if stufe() < 9
+            else "Er sichert die Daten vor einem Update noch nicht.")
 
 
 def _verstaendlich(ergebnis: dict) -> dict:
@@ -312,6 +313,25 @@ auftrag_schreiben = _updater._write_trigger      # weitere Aufträge an den Upda
 watcher_ok = _updater.watcher_ok
 
 LETZTES = Path(config.DATA_DIR) / "update_letztes.json"
+SICHERUNG_STAND = Path(config.DATA_DIR) / ".vor-update-sicherung"   # schreibt update-watcher.sh (Stufe 10)
+
+
+def sicherung_vor_update() -> str:
+    """Die Sicherungen des Update-Dienstes vor jedem Update, in einem Satz; "" ohne Angabe (älterer Dienst)."""
+    try:
+        d = json.loads(SICHERUNG_STAND.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return ""
+    if not isinstance(d, dict) or not d.get("ok") or not isinstance(d.get("liste"), list):
+        return ""
+    satz = (f"Vor jedem Update sichert der Update-Dienst Einstellungen und Daten auf dem Host, in {d.get('ordner', '?')}"
+            f" (höchstens {d.get('halten', '?')}, je höchstens {d.get('frist_tage', '?')} Tage alt).")
+    if not d["liste"]:
+        return satz + " Noch keine Sicherung."
+    neu = d["liste"][0] if isinstance(d["liste"][0], dict) else {}
+    m = re.fullmatch(r"(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})\d{2}", str(neu.get("zeit", "")))
+    wann = f"{m[3]}.{m[2]}.{m[1]} {m[4]}:{m[5]}" if m else "?"
+    return satz + f" Zuletzt am {wann} vor dem Update von v{neu.get('von', '?')}, {len(d['liste'])} vorhanden."
 
 
 def weg(log: str) -> str:

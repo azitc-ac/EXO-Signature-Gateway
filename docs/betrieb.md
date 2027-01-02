@@ -463,6 +463,51 @@ der Ausgabestelle sperren lassen. Mailprotokoll und Änderungsprotokoll laufen n
 Bis dahin stellt Exchange die Post zurück und versucht es weiter. Soll sie inzwischen ohne Signatur laufen, deaktiviere im Exchange
 Admin Center die Transportregel des Gateways und schalte sie danach wieder ein.
 
+## Zurück auf den Stand vor dem Update
+
+Vor jedem Update sichert der Update-Dienst die Einstellungen und Daten des Gateways auf dem Host, im laufenden Betrieb, ohne
+Auszeit. Die Sicherungen liegen neben dem Installationsordner in `<Ordner>-sicherung/` (nur root), etwa
+`/opt/exo-gateway-sicherung/`. Es bleiben höchstens drei, keine älter als 30 Tage; die jüngste bleibt immer, auch wenn sie
+älter ist. Sie enthalten auch zurückgehaltene Mails und Mails im Portal, behandle den Ordner entsprechend. *Update & Backup*
+zeigt, wann zuletzt gesichert wurde. Kann der Dienst nicht sichern (zu wenig Platz, Ordner nicht beschreibbar, Datenbank länger
+gesperrt), startet das Update nicht, und das Gateway läuft unverändert weiter.
+
+Nicht in dieser Sicherung: das Mailprotokoll, die Zähler des Relays, Protokolldateien, Zwischenspeicher und der Notbetrieb. Das
+Mailprotokoll steckt nur in der täglichen Sicherung (*Backup erstellen*).
+
+Zurückspielen, auf dem Host als root:
+
+```bash
+cd /opt/exo-gateway
+sudo python3 tools/vor_update_sicherung.py liste .
+sudo python3 tools/vor_update_sicherung.py zurueckspielen . <datei aus der Liste>
+```
+
+Vorher steht da, von welcher Fassung auf welche es geht, von wann die Sicherung ist und was seither geändert wurde und verloren
+geht. Erst nach `JA` geht es los. Dabei gilt:
+
+- **Aus der Sicherung** kommen der Stand des Programms, die Einstellungen (ohne Geheimnisse), die Vorlagen, die Geräte des Relays
+  und die Sende-Identitäten.
+- **Von heute** kommt alles, was sich im Betrieb bewegt: zurückgehaltene Mails, Zertifikate und Schlüssel, Bestellungen, das
+  Mailprotokoll, Zustimmungen. Auch die Geheimnisse in den Einstellungen bleiben auf dem heutigen Stand: ein seither erneuertes
+  gilt weiter, ein seither gelöschtes kommt nicht wieder. `.env` und `docker-compose.override.yml` im Installationsordner
+  bleiben, wie sie sind; in der Sicherung liegen sie nur zum Nachsehen.
+- Hat das Update heutige Daten beschädigt, nimmst du einzelne Bereiche ausdrücklich aus der Sicherung, etwa
+  `--aus-sicherung smime`. Was seither dort dazukam, geht dabei verloren, die Liste steht vor der Bestätigung. Für zurückgehaltene
+  Mails und offene Bestellungen fragt das Werkzeug ein zweites Mal.
+- Was sich vorab prüfen lässt (Platz, lesbare Einstellungen, derselbe Datenträger), prüft das Werkzeug, bevor es das Gateway
+  anhält. Scheitert danach etwas, bevor umgeschaltet ist, startet es das Gateway unverändert wieder.
+- Der heutige Bestand bleibt unter `*.vor-zurueck-<Zeit>` liegen. Bricht das Zurückspielen ab, geht es mit `--fortsetzen` weiter
+  oder mit `--heute` ganz zurück auf heute, samt Programmstand und Abbild. Beide halten das Gateway zuerst an. Mit leeren
+  Datenordnern startet das Gateway nie.
+- Lief die ältere Fassung nach dem Zurückspielen schon an und hat Post angenommen, nimmt `--heute` deren Stand von
+  zurückgehaltenen Mails, Portal, Bestellungen und Zertifikaten mit. Das Ergebnis nennt jeden übernommenen Bereich; der vorige
+  heutige Stand davon liegt unter `*.ersetzt-<Zeit>`. Bricht `--heute` selbst ab, führt ein erneutes `--heute` es zu Ende.
+- Mailprotokoll und Protokolle werden nur verschoben, nie gelöscht: Liegt etwas davon nach einem Abbruch noch im Stapel
+  `.zurueck-<Zeit>` neben den Daten, bleibt der Stapel liegen, und das Ergebnis nennt, was darin ist.
+- Während ein Update läuft, wartet das Zurückspielen, und umgekehrt. Danach startet das Werkzeug den Update-Dienst neu, damit er
+  zur Fassung passt.
+
 ## Umstieg von CodeTwo oder Exclaimer
 
 Übernimm das HTML unter *Signaturen → Vorlagen*. Unbekannte Platzhalter zählt die Seite einzeln auf. Die üblichen Entsprechungen:

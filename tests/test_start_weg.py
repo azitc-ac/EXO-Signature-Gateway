@@ -36,3 +36,4 @@ def test_main_laeuft_bis_zum_start_der_dienste(tmp_path, monkeypatch):
     with pytest.raises(Ende):
         main.main()
     assert "smtp" in gestartet and "_run_webui" in gestartet, gestartet
+    assert (tmp_path / "geheimnis_namen.json").exists()

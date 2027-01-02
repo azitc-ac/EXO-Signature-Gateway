@@ -216,7 +216,8 @@ async def api_watcher_status(user: str = Depends(_require_admin)):
     """Läuft der Update-Dienst des Hosts, und ist es der heutige? Auch der ältere nimmt Updates an."""
     import updater
     lebt = updater.watcher_ok()
-    return JSONResponse({"ok": lebt, "veraltet": lebt and updater.dienst_veraltet(), "fehlt": updater.dienst_fehlt()})
+    return JSONResponse({"ok": lebt, "veraltet": lebt and updater.dienst_veraltet(), "fehlt": updater.dienst_fehlt(),
+                         "sicherung": updater.sicherung_vor_update()})
 
 
 @router.get("/api/system/os")

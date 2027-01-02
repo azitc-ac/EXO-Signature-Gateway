@@ -5,6 +5,16 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.20.0-beta.60 — 2027-01-02 — Sicherung vor jedem Update
+
+- **Sicherung vor dem Update:** Der Update-Dienst sichert vor jedem Update die Einstellungen und Daten des Gateways auf dem Host, in `<Ordner>-sicherung/` neben dem Installationsordner (nur root). Das geschieht im laufenden Betrieb, ohne Auszeit; Datenbanken werden über SQLite stimmig kopiert
+- Scheitert die Sicherung (zu wenig Platz, Ordner nicht beschreibbar, Datenbank länger gesperrt), startet das Update nicht, und das Gateway läuft unverändert weiter. Dateien, die während der Sicherung verschwinden (etwa eine gerade zugestellte Mail), werden übersprungen; eine beschädigte Datenbank wird unverändert mitgenommen und gemeldet
+- Es bleiben höchstens drei Sicherungen, keine älter als 30 Tage, die jüngste immer. Aufgeräumt wird auch ohne Update einmal am Tag. *Betrieb → Updates* zeigt unter dem Backup-Schalter, wann zuletzt gesichert wurde
+- Nicht darin: Mailprotokoll, Zähler des Relays, Protokolldateien, Zwischenspeicher und Notbetrieb. Das Mailprotokoll steckt weiter in der täglichen Sicherung
+- **Zurückspielen** auf dem Host mit `tools/vor_update_sicherung.py`, beschrieben in `docs/betrieb.md` unter *Zurück auf den Stand vor dem Update*. Aus der Sicherung kommen Programmstand, Einstellungen, Vorlagen, Geräte und Sende-Identitäten; was sich im Betrieb bewegt (zurückgehaltene Mails, Zertifikate und Schlüssel, Bestellungen, Geheimnisse), bleibt auf dem heutigen Stand. Einzelne Bereiche lassen sich ausdrücklich aus der Sicherung nehmen. Vorher nennt das Werkzeug, was dabei verloren geht, und verlangt eine Bestätigung. Update und Zurückspielen laufen nie gleichzeitig. Bricht das Zurückspielen ab, geht es weiter oder ganz zurück auf heute, samt Programmstand und Abbild. Lief die ältere Fassung dabei schon an, behält der Weg zurück auf heute, was sie an Post angenommen hat, und nennt es. Mailprotokoll und Protokolle werden beim Zurückspielen nur verschoben, nie gelöscht. Das Werkzeug arbeitet mit `docker compose` und mit `docker-compose`
+
+**Zu tun:** nichts. Der Update-Dienst kommt mit dem Update.
+
 ## v1.20.0-beta.59 — 2027-01-02 — Diagnosepaket
 
 - **Diagnosepaket:** Es enthält zu Bestellungen nur noch fest vorgegebene Angaben.

@@ -636,6 +636,9 @@ def _dns01_felder() -> tuple[dict, set]:
 _DNS01_VORGABEN, DNS01_GEHEIM = _dns01_felder()
 DEFAULTS.update(_DNS01_VORGABEN)
 
+# Datei unter data/ mit den NAMEN der Geheimnisse (main.py beim Start), für tools/vor_update_sicherung.py.
+GEHEIMNIS_NAMEN = "geheimnis_namen.json"
+
 SECRET_KEYS = frozenset({
     "ADMIN_PASSWORD_HASH",        # pbkdf2-Hash des Web-UI-Passworts
     "APP_POOL",                   # Liste von {client_id, client_secret, label}

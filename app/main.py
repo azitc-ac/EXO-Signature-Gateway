@@ -1095,6 +1095,14 @@ def main() -> None:
     except Exception as exc:
         log.error("Dateirechte-Härtung fehlgeschlagen: %s", exc)
 
+    # Namen (nie Werte) der Geheimnisse für die Sicherung vor dem Update: Beim Rückspielen kommen diese Einstellungen vom
+    # heutigen Stand (tools/vor_update_sicherung.py). Die Menge entsteht erst zur Laufzeit (DNS-01-Felder).
+    try:
+        import secure_io  # noqa: PLC0415 — nur hier gebraucht; settings_store NICHT lokal importieren (wäre in main() lokal)
+        secure_io.write_secret_json(Path(config.DATA_DIR) / settings_store.GEHEIMNIS_NAMEN, sorted(settings_store.SECRET_KEYS))
+    except Exception as exc:
+        log.error("Namen der Geheimnisse nicht abgelegt: %s", exc)
+
     # Konfiguration des Postfix-Containers (Direktversand) aus den Einstellungen
     # ablegen — auch ausgeschaltet, dann steht dort „nichts hinauslassen“. Nur
     # Dateien, kein settings_store.update().
