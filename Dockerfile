@@ -82,7 +82,7 @@ RUN set -eux; \
 # ExchangeOnlineManagement'` gegenpruefen und die EXO-Verbindung testen.
 RUN pwsh -NoProfile -NonInteractive -Command \
     "Set-PSRepository PSGallery -InstallationPolicy Trusted; \
-     Install-Module ExchangeOnlineManagement -RequiredVersion 3.10.1 \
+     Install-Module ExchangeOnlineManagement -RequiredVersion 3.11.1 \
        -Force -AllowClobber -Scope AllUsers"
 
 # ── Python dependencies ───────────────────────────────────────────────────────

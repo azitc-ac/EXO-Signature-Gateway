@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.20.0-beta.55 — 2027-01-02 — Exchange-Modul 3.11.1
+
+- **Gateway-Abbild:** ExchangeOnlineManagement 3.10.1 → 3.11.1. Die Versionshinweise von Microsoft nennen für 3.11.1 nur ein zusätzliches Cmdlet für Defender for Office 365
+
+**Zu tun:** nichts.
+
 ## v1.20.0-beta.54 — 2027-01-02 — PowerShell 7.6.11
 
 - **Gateway-Abbild:** PowerShell 7.6.2 → 7.6.11, dieselbe Linie 7.6 mit den Korrekturen seither. Das Exchange-Modul verlangt ab 3.10 mindestens PowerShell 7.6
