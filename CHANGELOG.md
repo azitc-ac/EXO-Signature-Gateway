@@ -5,6 +5,14 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.20.0-beta.56 — 2027-01-02 — Python-Pakete: neuer Stand innerhalb der Linie
+
+- **Gateway-Abbild:** 23 Python-Pakete auf den neuesten Stand ihrer Linie, darunter cryptography 50.0.2 (mit OpenSSL 4.0.3), pyOpenSSL 26.5.1, msal 1.40.0, sqlcipher3 0.5.7 (SQLCipher 4.12.0, SQLite 3.51.1), starlette 1.11.2 und FastAPI 0.139.2
+- Neuere Linien einzelner Pakete zeigt *Betrieb → Updates → Komponenten* als „noch nicht übernommen“
+- Eine mit dem bisherigen sqlcipher3 angelegte Notbetriebs-Datenbank öffnet und beschreibt die neue Fassung. Nach einem Zurück auf die vorige Fassung öffnet sie wieder
+
+**Zu tun:** nichts.
+
 ## v1.20.0-beta.55 — 2027-01-02 — Exchange-Modul 3.11.1
 
 - **Gateway-Abbild:** ExchangeOnlineManagement 3.10.1 → 3.11.1. Die Versionshinweise von Microsoft nennen für 3.11.1 nur ein zusätzliches Cmdlet für Defender for Office 365

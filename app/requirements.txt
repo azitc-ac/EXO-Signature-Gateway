@@ -23,10 +23,10 @@ tnefparse==1.4.0
 asn1crypto==1.5.1
 
 # ── Kryptografie (S/MIME, Zertifikate) ───────────────────────────────────────
-cryptography==50.0.0
+cryptography==50.0.2
 
 # ── Notbetrieb: verschlüsselte Kopie (SQLCipher; Wheels für amd64 und arm64, Python 3.11) ──
-sqlcipher3-wheels==0.5.5.post0
+sqlcipher3-wheels==0.5.7
 
 # ── Direktversand (DKIM-Signatur, DNS-Prüfung) ───────────────────────────────
 dkimpy==1.1.8
@@ -34,7 +34,7 @@ dnspython==2.9.2
 pyspf==2.0.14
 
 # ── Microsoft-Anbindung ──────────────────────────────────────────────────────
-msal==1.37.0
+msal==1.40.0
 # EWS an die lokale Exchange (ews_onprem.py, NTLM) — reines Python, nur bei
 # eingerichteter Anbindung geladen
 requests_ntlm==1.3.0
@@ -58,9 +58,9 @@ segno==1.6.6
 webauthn==3.0.1
 
 # ── Web-UI ───────────────────────────────────────────────────────────────────
-fastapi==0.139.0
+fastapi==0.139.2
 uvicorn==0.51.0
 jinja2==3.1.6
 itsdangerous==2.2.0
-python-multipart==0.0.32
+python-multipart==0.0.37
 httpx==0.28.1
