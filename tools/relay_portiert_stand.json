@@ -59,11 +59,11 @@
   "SignatureHandler.handle_PROXY": [
    "modulimport"
   ],
+  "_ndr_zustellen": [
+   "einstellung"
+  ],
   "_relay_zaehlen": [
    "modulimport"
-  ],
-  "_send_ndr": [
-   "einstellung"
   ]
  },
  "app/main.py": {

@@ -49,6 +49,7 @@ def _server_aktionen() -> set[str]:
     werte |= set(re.findall(r'action="(\w+)"', (WURZEL / "app/held_mails.py").read_text(encoding="utf-8")))
     # unterdrückte Doppeleinlieferung (reinject.send → eingang_schutz.protokollieren)
     werte |= set(re.findall(r'action="(\w+)"', (WURZEL / "app/eingang_schutz.py").read_text(encoding="utf-8")))
+    werte |= set(re.findall(r'action="(\w+)"', (WURZEL / "app/eigene_post.py").read_text(encoding="utf-8")))
     # _action = "…" — mehrere Zuweisungen möglich (signiert+verschlüsselt eigen)
     zuweisungen = re.findall(r"_action = (.+)", src)
     assert zuweisungen, "Zuweisung _action in handler.py nicht gefunden — Prüfer veraltet"

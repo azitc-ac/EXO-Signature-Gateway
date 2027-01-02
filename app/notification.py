@@ -186,10 +186,10 @@ def _zustellweg_versuch(to: str, subject: str, html: str, reply_to: str, sender:
 
 
 def _ueber_route_senden(to: str, subject: str, html: str, reply_to: str, sender: str,
-                        attachments: list[dict] | None, sender_name: str = "") -> bool:
+                        attachments: list[dict] | None, sender_name: str = "", koepfe: dict | None = None) -> bool:
     """Wie `_zustellweg_versuch`, Fehlschläge übernimmt die Warteschlange."""
     return _zustellweg_versuch(to, subject, html, reply_to, sender, attachments, False,
-                               sender_name) is None
+                               sender_name, koepfe) is None
 
 
 def _absender_hybrid(sender: str) -> bool:
@@ -214,6 +214,27 @@ def _absender_hybrid(sender: str) -> bool:
 def _graph_send(to: str, subject: str, html: str, reply_to: str = "",
                 sender: str = "", attachments: list[dict] | None = None,
                 sender_name: str = "", koepfe: dict | None = None, weg: list | None = None) -> bool:
+    """Versenden (`_versenden`) und danach genau EINE Zeile im Mail-Protokoll (eigene_post), mit dem Endergebnis.
+
+    Die Message-ID wird vorab vergeben und geht in jede MIME-Fassung; Graph sendMail mit JSON bekommt wie bisher nur
+    eine Kennung, die der Aufrufer selbst vorgibt (ob Graph eine vorgegebene übernimmt, ist nicht belegt)."""
+    import email.utils
+    import eigene_post
+    absender = sender or _get_sender() or to
+    mid = (koepfe or {}).get("Message-ID") or email.utils.make_msgid(domain=absender.rsplit("@", 1)[-1])
+    pfad: list[str] = []
+    ok = False
+    try:
+        ok = _versenden(to, subject, html, reply_to, sender, attachments, sender_name, koepfe, weg, mid, pfad)
+        return ok
+    finally:
+        ueber_graph = bool(pfad) and pfad[-1] == "Graph"
+        eigene_post.protokollieren(absender, [to], subject, (koepfe or {}).get("Message-ID", "") if ueber_graph else mid, ok,
+                                   weg=pfad[-1] if pfad else "", fehler="" if ok else "kein Zustellweg nahm sie an")
+
+
+def _versenden(to: str, subject: str, html: str, reply_to: str, sender: str, attachments: list[dict] | None,
+               sender_name: str, koepfe: dict | None, weg: list | None, mid: str, pfad: list) -> bool:
     """
     Send a notification email via Graph API sendMail — im SMTP-Modus (REINJECT_MODE=smtp)
     stattdessen über den Zustellweg des Gateways (reinject.send), Graph nur als Rückfall.
@@ -228,30 +249,42 @@ def _graph_send(to: str, subject: str, html: str, reply_to: str = "",
     """
     sender = sender or _get_sender() or to
     attachments = [*(attachments or []), *_logo_anhang(html)] or None
+    mime_koepfe = {**(koepfe or {}), "Message-ID": mid}
+
+    def route(ok: bool) -> bool:
+        if ok:
+            pfad.append("SMTP")
+        return ok
+
+    def graph() -> bool:
+        ok = _per_graph(to, subject, html, reply_to, sender, attachments, koepfe)
+        if ok:
+            pfad.append("Graph")
+        return ok
     if weg is not None:
         if (_extern_umgeleitet(to) or _absender_hybrid(sender) or settings_store.reinject_mode() == "smtp"):
-            fehler = _zustellweg_versuch(to, subject, html, reply_to, sender, attachments, True, sender_name, koepfe)
+            fehler = _zustellweg_versuch(to, subject, html, reply_to, sender, attachments, True, sender_name, mime_koepfe)
             if fehler is None:
                 weg.append("smtp")
-            return fehler is None
+            return route(fehler is None)
         weg.append("graph")
-        return _per_graph(to, subject, html, reply_to, sender, attachments, koepfe)
+        return graph()
     if _extern_umgeleitet(to) or _absender_hybrid(sender):
-        return _ueber_route_senden(to, subject, html, reply_to, sender, attachments, sender_name)
+        return route(_ueber_route_senden(to, subject, html, reply_to, sender, attachments, sender_name, mime_koepfe))
     if settings_store.reinject_mode() == "smtp":
         # Im SMTP-Modus geht auch die eigene Post des Gateways über den SMTP-Weg (Mail.Send wird dafür
         # nicht gebraucht). Graph ist nur der Rückfall, wenn dieser Weg scheitert — und nur, wenn der
         # Zustellstatus nicht unklar ist (sonst käme die Mail womöglich doppelt an).
         fehler = _zustellweg_versuch(to, subject, html, reply_to, sender, attachments, True,
-                                     sender_name)
+                                     sender_name, mime_koepfe)
         if fehler is None:
-            return True
+            return route(True)
         if "unklar" in fehler or not graph_client._acquire_token():
             # Kein zweiter Weg: über den Zustellweg mit Warteschlange (Wiederholung durch die Freigabe).
-            return _ueber_route_senden(to, subject, html, reply_to, sender, attachments,
-                                       sender_name)
+            return route(_ueber_route_senden(to, subject, html, reply_to, sender, attachments,
+                                             sender_name, mime_koepfe))
         log.warning("notification: SMTP-Weg an %s gescheitert (%s) — Rückfall Graph: %s", to, fehler[:160], subject)
-    return _per_graph(to, subject, html, reply_to, sender, attachments, koepfe)
+    return graph()
 
 
 def _per_graph(to: str, subject: str, html: str, reply_to: str, sender: str, attachments: list[dict] | None,

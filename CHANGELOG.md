@@ -5,6 +5,16 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.20.0-beta.70 — 2027-01-02 — Eigene Mails des Gateways im Mailprotokoll
+
+- **Mailprotokoll:** Jede Mail, die das Gateway selbst schreibt, steht jetzt beim Versand mit genau einer Zeile im Protokoll, Aktion „Vom Gateway selbst“: Meldungen und Berichte, Nachrichten des E-Mail-Portals (Benachrichtigung, Zugangscode, Lesebestätigung, Antwort), Mails an Mitarbeiter zu ihrem Zertifikat, Unzustellbarkeitsmeldungen und die Abwesenheitsantwort des Gateways. Die Zeile nennt das Endergebnis und den Weg (SMTP, Graph oder Notbetrieb), auch wenn der erste Weg scheitert und ein zweiter greift, und sie erscheint auch dann, wenn keiner die Mail annahm
+- Im Betreff stehen keine Links, Zugangscodes oder Kennwörter; sie erscheinen als „…“
+- Nach einem Neustart erscheinen eigene Mails nicht mehr als „Zugestellt (nachgetragen)“
+- Schickt Exchange eine eigene Mail noch einmal ans Gateway, vermerkt die Zeile dazu „Rücklauf einer Mail des Gateways selbst über Exchange“
+- Zählungen und Bilanz der bearbeiteten Post und die Stundenübersicht zählen eigene Mails nicht mit
+
+**Zu tun:** nichts.
+
 ## v1.20.0-beta.69 — 2027-01-02 — USt-IdNr. im EU-Ausland
 
 - **Lizenz & Konto → Abrechnungsdaten:** Das Feld für die USt-IdNr. sagt jetzt, dass sie in der EU außerhalb Deutschlands Pflicht ist. Liegt deine Rechnungsanschrift dort und fehlt die Nummer, lehnt der Hub bezahlte Bestellungen und Lizenzkäufe mit einem Hinweis ab; die Karte lässt sich weiter hinterlegen, Kostenloses bleibt frei

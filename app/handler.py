@@ -651,10 +651,22 @@ def _send_ndr(original_sender: str, missing_certs: list[str] | None = None,
 
     # Notbetrieb-Webmail: Exchange ist nicht erreichbar — die Meldung geht an
     # die Umleitung, das Webmail zeigt sie der Person an (notbetrieb_senden).
+    import eigene_post
+    betreff, mid = eigene_post.aus_mime(ndr_bytes)
+    ok, weg = False, ""
+    try:
+        ok, weg = _ndr_zustellen(original_sender, ndr_bytes, missing_certs)
+    finally:                                   # genau eine Zeile, auch wenn ein Weg scheitert und der nächste greift
+        eigene_post.protokollieren(original_sender, [original_sender], betreff, mid, ok, weg=weg,
+                                   fehler="kein Zustellweg nahm sie an", groesse=len(ndr_bytes))
+
+
+def _ndr_zustellen(original_sender: str, ndr_bytes: bytes, missing_certs) -> tuple[bool, str]:
+    """Die fertige Unzustellbarkeitsmeldung zustellen: (angenommen?, Weg)."""
     if reinject.umgeleitet():
         with bilanz.ausserhalb():
             reinject.send(original_sender, [original_sender], ndr_bytes)
-        return
+        return True, "Notbetrieb"
 
     # Primär: Graph sendMail — Port 25 outbound ist z.B. in Azure blockiert,
     # der SMTP-Smarthost-Weg schlug dort mit "Network is unreachable" fehl.
@@ -675,7 +687,7 @@ def _send_ndr(original_sender: str, missing_certs: list[str] | None = None,
             if graph_reinject.send_via_graph_mime(original_sender, [original_sender], ndr_bytes):
                 log.info("NDR sent via Graph to %s for missing certs: %s",
                          original_sender, missing_certs)
-                return
+                return True, "Graph"
             log.warning("NDR via Graph returned False — trying SMTP smarthost")
         except Exception as exc:
             log.warning("NDR via Graph failed (%s) — trying SMTP smarthost", exc)
@@ -693,9 +705,11 @@ def _send_ndr(original_sender: str, missing_certs: list[str] | None = None,
             smtp.ehlo()
             smtp_senden.senden(smtp, "", [original_sender], ndr_bytes, weg="exchange_smtp")
         log.info("NDR sent to %s for missing certs: %s", original_sender, missing_certs)
+        return True, "SMTP"
     except smtp_senden.ZustellstatusUnklar as exc:
         # Kein Rückfall auf Graph: die Meldung kann angekommen sein, eine zweite wäre ein Doppel.
         log.error("NDR an %s: Zustellstatus unklar (%s) — kein erneuter Versuch", original_sender, exc)
+        return False, ""
     except Exception as exc:
         if smtp_modus and not hybrid:
             log.warning("NDR an %s: SMTP-Weg gescheitert (%s) — Rückfall Graph", original_sender, exc)
@@ -704,10 +718,11 @@ def _send_ndr(original_sender: str, missing_certs: list[str] | None = None,
                 if graph_reinject.send_via_graph_mime(original_sender, [original_sender], ndr_bytes):
                     log.info("NDR sent via Graph (Rückfall) to %s for missing certs: %s",
                              original_sender, missing_certs)
-                    return
+                    return True, "Graph"
             except Exception as gexc:                                   # noqa: BLE001
                 log.warning("NDR via Graph (Rückfall) failed: %s", gexc)
         log.error("Failed to send NDR to %s: %s", original_sender, exc)
+        return False, ""
 
 
 def _verschluesselung_im_inhalt(msg) -> bool:
@@ -1217,6 +1232,10 @@ class SignatureHandler:
         _relay_id = str(_ident.get("login", "")) if _ident else ""
 
         def _audit(action: str, *, subject: str = "", error: str | None = None) -> None:
+            import eigene_post
+            if eigene_post.ist_ruecklauf(_mid):
+                # Eigene Post des Gateways, von Exchange noch einmal hergeschickt: keine zweite Zustellung derselben Mail.
+                error = "Rücklauf einer Mail des Gateways selbst über Exchange" + (f"; {error}" if error else "")
             try:
                 mail_audit.log_event(
                     sender=sender,

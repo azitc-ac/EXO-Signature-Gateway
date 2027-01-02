@@ -391,6 +391,16 @@ def count_events(
         return 0
 
 
+def gibt_es(message_id: str, action: str, minuten: int) -> bool:
+    """Gibt es in den letzten `minuten` eine Zeile mit dieser Kennung und Aktion?"""
+    if not _initialised or not message_id:
+        return False
+    ab = (datetime.now(timezone.utc) - timedelta(minutes=minuten)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    with _conn() as conn:
+        return conn.execute("SELECT 1 FROM mail_log WHERE message_id = ? AND action = ? AND ts >= ? LIMIT 1",
+                            (message_id, action, ab)).fetchone() is not None
+
+
 def avg_processing_ms(since_iso: str) -> float | None:
     """Return average processing_ms for rows with ts >= since_iso, or None if no rows."""
     if not _initialised:
@@ -428,7 +438,8 @@ def _stunden_lokal(date: str, zone=None) -> dict[int, list]:
     start, ende, zone = _lokaler_tag(date, zone)
     with _conn() as conn:
         rows = conn.execute(
-            "SELECT ts, processing_ms FROM mail_log WHERE ts >= ? AND ts < ?",
+            # Eigene Post des Gateways (eigene_post.py) ist kein Postverkehr, den es bearbeitet hat.
+            "SELECT ts, processing_ms FROM mail_log WHERE ts >= ? AND ts < ? AND (action IS NULL OR action != 'eigene_meldung')",
             (start, ende),
         ).fetchall()
     stunden: dict[int, list] = {}
@@ -572,6 +583,8 @@ ERKLAERUNG: dict[str, str] = {
     "smime_signiert_empfangen": "Die Mail kam signiert an. Das Gateway hat die Signatur geprüft.",
     "portal": "Ein Empfänger hat kein Zertifikat. Er bekam einen Link und liest die Nachricht im E-Mail-Portal.",
     "durchgereicht": "Das Gateway hat die Mail unverändert weitergegeben, ohne Signatur und S/MIME.",
+    "eigene_meldung": "Diese Mail hat das Gateway selbst geschrieben, etwa eine Meldung, einen Bericht oder eine Nachricht des "
+                      "E-Mail-Portals. Die Spalte daneben sagt, ob und auf welchem Weg sie hinausging.",
     "auto_submitted": "Automatische Mails gibt das Gateway unverändert weiter.",
     "calendar": "Termine und Einladungen gibt das Gateway unverändert weiter.",
     "internal_only_skip": "Das Gateway hat die Mail unverändert weitergegeben.",

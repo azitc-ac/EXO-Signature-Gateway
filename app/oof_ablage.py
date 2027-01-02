@@ -224,7 +224,15 @@ def _antworten(empfaenger: str, absender: str, content_bytes: bytes) -> str:
 
         locale = ((ms.get("language") or {}).get("locale") or "de-DE")
         roh = antwort_bauen(empfaenger, absender, msg, html, locale)
-    if graph_reinject.send_via_graph_mime(empfaenger, [absender], roh):
+    import eigene_post
+    betreff, mid = eigene_post.aus_mime(roh)
+    ok = False
+    try:
+        ok = graph_reinject.send_via_graph_mime(empfaenger, [absender], roh)
+    finally:                                              # eine Zeile im Mail-Protokoll, auch wenn der Versand scheitert
+        eigene_post.protokollieren(empfaenger, [absender], betreff, mid, ok, weg="Graph", fehler="sendMail nicht angenommen",
+                                   groesse=len(roh))
+    if ok:
         stats.increment("oof_ablage_antwort")
         return "gesendet"
     return "fehler: sendMail"
