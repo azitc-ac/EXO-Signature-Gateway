@@ -53,3 +53,40 @@ def test_saetze_stammen_aus_den_skripten_des_hosts():
     bauen = re.search(r'echo "(Fertiges Abbild nicht verwendet.*)"', (WURZEL / "update-watcher.sh").read_text(encoding="utf-8")).group(1)
     assert updater.weg(holen.replace("$VERSION", "1.2.3").replace("$gw", "sha256:aa")) == "Fertiges Abbild geladen."
     assert "GRUND" in updater.weg(bauen.replace("$abbild_log", "GRUND"))
+
+
+@pytest.mark.parametrize("zustand", ["success", "error"])
+def test_ungelesenes_ergebnis_ist_das_letzte_update(stand, zustand):
+    """Vorher abgelegt: 1.17.141 → 1.17.145. Jetzt liegt ungelesen 1.17.145 → 1.17.146 in der Statusdatei: Das ist das
+    letzte Update, vor dem Schließen des Dialogs und nach jedem Neuladen der Seite (derselbe Abruf)."""
+    stand(state="success", log="ok")
+    updater.clear_status()
+    stand(state=zustand, version_before="1.17.145", version_after="1.17.146", log="neu")
+    for _ in range(2):                                          # zweimal: Neuladen ändert nichts
+        l = updater.letztes()
+        assert (l["state"], l["version_before"], l["version_after"]) == (zustand, "1.17.145", "1.17.146"), l
+    updater.clear_status()                                      # Dialog geschlossen
+    l = updater.letztes()
+    assert l["version_after"] == "1.17.146" and updater.get_status() == {"state": "idle"}
+
+
+def test_laufendes_update_zeigt_das_vorige(stand):
+    stand(state="success", log="ok")
+    updater.clear_status()
+    stand(state="running", version_before="1.17.145")
+    assert updater.letztes()["version_after"] == "1.17.145"
+
+
+def test_route_liefert_das_ungelesene_als_letztes(stand, monkeypatch):
+    from fastapi.testclient import TestClient
+    import config
+    from webui.app import app
+    from webui.routen import aktualisierung
+    monkeypatch.setattr(config, "VERSION", "1.17.146")
+    app.dependency_overrides[aktualisierung._require_admin] = lambda: "max"
+    try:
+        stand(state="success", version_before="1.17.145", version_after="1.17.146", log="ok")
+        d = TestClient(app).get("/api/system/update/status").json()
+    finally:
+        app.dependency_overrides.clear()
+    assert d["state"] == "success" and d["letztes"]["version_after"] == "1.17.146", d

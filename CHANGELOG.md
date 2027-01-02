@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.20.0-beta.61 — 2027-01-02 — Update: „Letztes Update“ gleich nach dem Ergebnis
+
+- *Betrieb → Updates → Letztes Update* zeigte nach einem Update weiter das vorige, auch nach dem Neuladen, bis der Ergebnisdialog geschlossen oder ein neues Update begonnen wurde. Jetzt gilt ein Ergebnis gleich als letztes Update, ob Erfolg oder Fehler
+
+**Zu tun:** nichts.
+
 ## v1.20.0-beta.60 — 2027-01-02 — Sicherung vor jedem Update
 
 - **Sicherung vor dem Update:** Der Update-Dienst sichert vor jedem Update die Einstellungen und Daten des Gateways auf dem Host, in `<Ordner>-sicherung/` neben dem Installationsordner (nur root). Das geschieht im laufenden Betrieb, ohne Auszeit; Datenbanken werden über SQLite stimmig kopiert

@@ -352,22 +352,35 @@ def weg(log: str) -> str:
     return ""
 
 
+_ERGEBNIS_FELDER = ("state", "finished", "version_before", "version_after", "channel")
+
+
+def _ergebnis(d: dict) -> dict:
+    """Was von einem abgeschlossenen Update bleibt, gleich ob ungelesen in der Statusdatei oder abgelegt."""
+    return {**{k: d.get(k) for k in _ERGEBNIS_FELDER}, "log": str(d.get("log") or "")[-20000:]}
+
+
 def clear_status() -> None:
     """Der Dialog ist gelesen. Das Ergebnis bleibt als „Letztes Update“ stehen, die Statusdatei räumt den Platz fürs nächste."""
     d = get_status()
     if d.get("state") in ("success", "error"):
-        merken = {k: d.get(k) for k in ("state", "finished", "version_before", "version_after", "channel")}
-        secure_io.write_secret_json(LETZTES, {**merken, "log": str(d.get("log") or "")[-20000:]})
+        secure_io.write_secret_json(LETZTES, _ergebnis(d))
     _updater.clear_status()
 
 
 def letztes() -> dict | None:
-    """Das zuletzt abgeschlossene Update für die Anzeige, None ohne Aufzeichnung."""
+    """Das zuletzt abgeschlossene Update für die Anzeige, None ohne Aufzeichnung. Liegt ein Ergebnis noch ungelesen in
+    der Statusdatei, ist es das letzte: abgelegt wird es erst, wenn der Dialog geschlossen oder ein neuer Auftrag
+    erteilt wird."""
     import settings_store
-    try:
-        d = json.loads(LETZTES.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return None
+    offen = get_status()
+    if offen.get("state") in ("success", "error"):
+        d = _ergebnis(offen)
+    else:
+        try:
+            d = json.loads(LETZTES.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return None
     if not isinstance(d, dict):
         return None
     return {**d, "zeit": settings_store.ortszeit(d.get("finished")), "weg": weg(d.get("log") or "")}
