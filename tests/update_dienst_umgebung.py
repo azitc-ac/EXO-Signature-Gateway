@@ -13,7 +13,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from test_update_daten_trennung import DOCKER  # noqa: E402
 
 REPO = Path(__file__).resolve().parent.parent
-WERKZEUGE = ("daten_trennung.py", "vor_update_sicherung.py", "vor_update_zuordnung.txt")
+WERKZEUGE = ("daten_trennung.py", "vor_update_sicherung.py", "vor_update_zuordnung.txt", "os_update.sh")
 
 
 @pytest.fixture

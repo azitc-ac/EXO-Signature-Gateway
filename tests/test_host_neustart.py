@@ -26,7 +26,8 @@ def dienst(tmp_path):
     for n in ("update-watcher.sh", "stand-auschecken.sh"):
         shutil.copy(REPO / n, ordner / n)
     (bin_ / "docker").write_text("#!/bin/sh\nexit 0\n")
-    (bin_ / "systemctl").write_text('#!/bin/sh\necho "$*" >> "$RUFE"\n[ ! -e "$RUFE.kaputt" ] || { echo "Access denied"; exit 1; }\n')
+    # is-active wie systemd bei einer Einheit, die nicht läuft (Sperre der Pakete des Betriebssystems, os_update.py)
+    (bin_ / "systemctl").write_text('#!/bin/sh\n[ "$1" != is-active ] || exit 3\necho "$*" >> "$RUFE"\n[ ! -e "$RUFE.kaputt" ] || { echo "Access denied"; exit 1; }\n')
     for n in ("docker", "systemctl"):
         (bin_ / n).chmod(0o755)
     verlangt, rufe, auftrag = tmp_path / "reboot-required", tmp_path / "rufe", ordner / "data" / hn.AUFTRAG
@@ -96,6 +97,8 @@ def host(tmp_path, monkeypatch):
     monkeypatch.setattr(updater, "TRIGGER", updater._updater.trigger)
     monkeypatch.setattr(hn, "BOOT_ID", tmp_path / "boot_id")
     (tmp_path / "boot_id").write_text("eins\n")
+    # Die Seite sieht beim Laden nach Updates. Eine neue Installation aus einer Beta steht im Kanal Beta und fragte GitHub.
+    monkeypatch.setattr(updater, "check_update", lambda kanal, fassung: {"ok": False, "error": "ohne Netz", "channel": kanal})
 
     def inventar(noetig):
         (tmp_path / ".os-inventar.json").write_text(json.dumps({

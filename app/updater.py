@@ -203,8 +203,9 @@ STATUS = _updater.status_file
 HEARTBEAT = _updater.heartbeat
 # Wie in update-watcher.sh: ab 3 prüft der Dienst den Start und nimmt sonst zurück, ab 4 startet er den Host neu,
 # ab 5 baut er auf Wunsch immer selbst, ab 6 holt er Updates auch von der Webseite, ab 7 nimmt er im Kanal Beta eine neuere
-# Stabil-Fassung, ab 8 trennt er Programm und Daten (tools/daten_trennung.py), ab 9 spielt er eine benannte Beta ein.
-HELFER_STUFE = 10
+# Stabil-Fassung, ab 8 trennt er Programm und Daten (tools/daten_trennung.py), ab 9 spielt er eine benannte Beta ein,
+# ab 10 sichert er vor jedem Update, ab 11 spielt er Pakete des Betriebssystems ein (os_update.py).
+HELFER_STUFE = 11
 
 
 def stufe() -> int:
@@ -236,7 +237,8 @@ def dienst_fehlt() -> str:
             else "Im Kanal Beta nimmt er keine neuere Stabil-Fassung." if stufe() < 7
             else "Er trennt Programm und Daten noch nicht." if stufe() < 8
             else "Er spielt noch keine bestimmte Beta ein, nur die jüngste." if stufe() < 9
-            else "Er sichert die Daten vor einem Update noch nicht.")
+            else "Er sichert die Daten vor einem Update noch nicht." if stufe() < 10
+            else "Er spielt noch keine Pakete des Betriebssystems ein.")
 
 
 def _verstaendlich(ergebnis: dict) -> dict:

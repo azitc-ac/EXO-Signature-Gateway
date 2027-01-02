@@ -447,6 +447,12 @@ DEFAULTS: dict = {
     # Täglich bei GitHub nach der neuesten Fassung sehen (update_stand.taeglich_pruefen); aus = keine Verbindung.
     "UPDATE_PRUEFUNG": True,
     "UPDATE_BACKUP": True,              # vor dem Update ein Backup herunterladen (Haken neben „Jetzt aktualisieren“)
+    # Automatisch aktualisieren im Nachtfenster (auto_update.py): erst Gateway, dann Betriebssystem; ab Werk aus.
+    "AUTO_UPDATE_GATEWAY": False,
+    "AUTO_UPDATE_OS": False,
+    "AUTO_UPDATE_BEGINN": "03:00",      # HH:MM in LOG_TIMEZONE
+    "AUTO_UPDATE_DAUER_MIN": 180,       # Länge des Fensters, 60 bis 720 Minuten
+    "NOTIFY_AUTO_UPDATE": None,         # None/True = Mail nach einer Nacht, in der etwas eingespielt wurde oder scheiterte
     # ── Setup wizard ─────────────────────────────────────────────────────────
     "SETUP_COMPLETE": False,
     "ADMIN_PASSWORD_HASH": "",   # pbkdf2:sha256:<salt>:<hash> — empty = use WEBUI_PASSWORD env
@@ -699,6 +705,7 @@ INTERNAL_KEYS = frozenset({
     "_ADDIN_ABBRUCH",             # addin_abbruch.py — Postfächer, bei denen das Verfassen-Add-in vor dem Abruf aufgab
     "_ADDIN_LAUFZEIT",            # addin_laufzeit.py — je Postfach und Client: Fassung des Add-in-Codes beim letzten Abruf
     "_REGEL_AUTO_AUSNAHME",       # regel_auto_ausnahme.py — letzter Live-Befund der Auto-Antwort-Ausnahme
+    "_AUTO_UPDATE",               # auto_update.py — Schritt und Ergebnis der letzten Nacht
     "_REGEL_VORRANG",             # regel_vorrang.py — fremde Stop-Regeln vor den Regeln des Gateways, letzter Live-Befund
     "_EINGANG_CONNECTOR",         # eingang_connector.py — letzter Live-Befund, Zeitpunkt des Entfernens
     "_OWA_SIGNATUR_STAND",        # owa_signatur.py — je Hybrid-Nutzer Prüfsumme der übertragenen Signatur

@@ -10,12 +10,16 @@ TRIGGER=$REPO/data/.update-trigger
 RESTART_TRIGGER=$REPO/data/.restart-trigger
 HOST_TRIGGER=$REPO/data/.host-neustart-trigger
 HOST_STATUS=$REPO/data/.host-neustart-status
+OS_TRIGGER=$REPO/data/.os-update-trigger
+OS_STATUS=$REPO/data/.os-update-status
+OS_EINHEIT=exo-gateway-os-update          # eigene systemd-Einheit für apt, zugleich die Sperre gegen einen zweiten Lauf
+OS_ERGEBNIS=$REPO/.git/os-update-ergebnis.json
 NEUSTART_DATEI="${NEUSTART_DATEI:-/run/reboot-required}"   # legt Debian an, wenn ein Update den Neustart verlangt
 STATUS=$REPO/data/.update-status
 HEARTBEAT=$REPO/data/.update-heartbeat
 TRENNUNG_STATUS=$REPO/data/.daten-trennung   # Zustand der Trennung von Programm und Daten, für Abnahme und Aufgabe
 HELFER_MARKE=$REPO/data/.update-helfer   # Stufe dieses Dienstes; die Oberfläche erkennt daran einen veralteten Dienst
-HELFER_STUFE=10                           # 2 = Betriebssystem-Inventar (app/os_inventar_host.py), 3 = Gesund-Prüfung mit Rücknahme, 4 = Neustart des Hosts, 5 = Selbstbau auf Wunsch, 6 = Webseite als zweite Quelle, 7 = Kanal Beta nimmt eine neuere Stabil-Fassung, 8 = Daten getrennt vom Programm, 9 = benannte Beta, 10 = Sicherung vor jedem Update
+HELFER_STUFE=11                           # 2 = Betriebssystem-Inventar (app/os_inventar_host.py), 3 = Gesund-Prüfung mit Rücknahme, 4 = Neustart des Hosts, 5 = Selbstbau auf Wunsch, 6 = Webseite als zweite Quelle, 7 = Kanal Beta nimmt eine neuere Stabil-Fassung, 8 = Daten getrennt vom Programm, 9 = benannte Beta, 10 = Sicherung vor jedem Update, 11 = Pakete des Betriebssystems einspielen
 DIENST=signature-gateway                  # Name in docker-compose.yml
 ABBILD=exo-signature-gateway:latest
 HEALTH_FRIST_S="${HEALTH_FRIST_S:-180}"
@@ -108,6 +112,10 @@ host_neustart() {
     host_status abgelehnt "Der Auftrag war älter als zehn Minuten. Der Host wurde nicht neu gestartet."
     return 0
   fi
+  if os_laeuft; then
+    host_status abgelehnt "Gerade werden die Pakete des Betriebssystems eingespielt. Der Host wurde nicht neu gestartet."
+    return 0
+  fi
   if [ ! -e "$NEUSTART_DATEI" ]; then
     os_inventar_schreiben
     host_status abgelehnt "Der Host verlangt keinen Neustart mehr. Es wurde nichts getan."
@@ -120,6 +128,69 @@ host_neustart() {
   fi
   sleep "${NEUSTART_FRIST_S:-300}"          # beendet der Neustart; in dieser Zeit nichts anderes mehr beginnen
   host_status fehler "Der Host hat den Neustart angenommen, läuft nach fünf Minuten aber noch."
+}
+
+# ── Pakete des Betriebssystems (tools/os_update.sh) ──────────────────────────────────────────────────────────────
+# apt läuft in der eigenen Einheit $OS_EINHEIT, nicht in diesem Dienst: Startet das Docker-Paket den Docker-Dienst neu, endet
+# dieser Dienst mit (Requires=docker.service), dpkg aber nicht. Nach seinem Neustart liest er das Ergebnis und führt
+# Gesund-Prüfung und Status zu Ende (os_update_nachsehen). Das gilt auch für alte Unit-Dateien: Es braucht keine neue.
+os_status() {   # $1 = laeuft | fertig | abgelehnt | fehler, $2 = Satz; weitere Felder als JSON in $3 (optional)
+  python3 -I -c '
+import json, sys
+d = json.loads(sys.argv[3]) if len(sys.argv) > 3 and sys.argv[3] else {}
+d.update({"state": sys.argv[1], "text": sys.argv[2]})
+print(json.dumps(d))' "$1" "$2" "${3:-}" | ablegen "$OS_STATUS"
+}
+os_state() { python3 -I -c 'import json, sys; print(json.load(open(sys.argv[1])).get("state", ""))' "$OS_STATUS" 2>/dev/null || true; }
+os_laeuft() { systemctl is-active --quiet "$OS_EINHEIT" 2>/dev/null; }
+
+os_update_annehmen() {
+  local frisch
+  frisch=$(find "$OS_TRIGGER" -maxdepth 0 -type f -mmin -10 2>/dev/null) || true
+  rm -f "$OS_TRIGGER"                       # Inhalt wird nie gelesen: keine Pakete, keine Optionen aus dem Container
+  if [ -z "$frisch" ]; then
+    os_status abgelehnt "Der Auftrag war älter als zehn Minuten. Es wurde nichts eingespielt."; return 0
+  fi
+  if os_laeuft; then os_status laeuft "Die Pakete werden bereits eingespielt."; return 0; fi
+  if [ -f "$TRIGGER" ] || [ "$(python3 -I -c 'import json, sys; print(json.load(open(sys.argv[1])).get("state", ""))' "$STATUS" 2>/dev/null || true)" = running ]; then
+    os_status abgelehnt "Gerade läuft ein Update des Gateways. Es wurde nichts eingespielt."; return 0
+  fi
+  if [ ! -f "$REPO/tools/os_update.sh" ] || ! install -m 0700 "$REPO/tools/os_update.sh" "$REPO/.git/os_update.sh" 2>/dev/null; then
+    os_status fehler "Das Werkzeug für die Pakete ließ sich nicht nach $REPO/.git/ kopieren. Es wurde nichts eingespielt."; return 0
+  fi
+  rm -f "$OS_ERGEBNIS"
+  systemctl reset-failed "$OS_EINHEIT" >/dev/null 2>&1 || true
+  local aus
+  if ! aus=$(systemd-run --unit="$OS_EINHEIT" --collect --quiet --description="EXO Gateway: Pakete des Betriebssystems" \
+        /bin/bash "$REPO/.git/os_update.sh" "$REPO" 2>&1); then
+    os_status fehler "Die Einheit für die Pakete ließ sich nicht starten: ${aus:0:300}"; return 0
+  fi
+  os_status laeuft "Die Pakete des Betriebssystems werden eingespielt." "{\"beginn\": \"$(jetzt)\"}"
+}
+
+# Läuft die Einheit nicht mehr, aber der Status sagt „läuft“: Ergebnis holen, Gateway prüfen, Status abschließen.
+os_update_nachsehen() {
+  [ "$(os_state)" = laeuft ] || return 0
+  os_laeuft && return 0
+  local erg gesund_ok=true
+  if [ ! -f "$OS_ERGEBNIS" ]; then
+    os_status fehler "Der Lauf endete ohne Ergebnis, etwa weil der Host neu gestartet wurde. Prüfe auf dem Host „sudo dpkg --audit“."
+    os_inventar_schreiben; return 0
+  fi
+  erg=$(cat "$OS_ERGEBNIS")
+  # Gateway und Versand wieder da? Nach einem Update der Docker-Engine einmal starten, wenn sie nicht von selbst kamen.
+  if ! gesund_und_version ""; then
+    (cd "$REPO" && "${DC[@]}" up -d --no-build 2>&1) >/dev/null || true
+    gesund_und_version "" || gesund_ok=false
+  fi
+  python3 -I -c '
+import json, sys
+d = json.loads(sys.argv[1]); d["gateway_gesund"] = sys.argv[2] == "true"
+if not d["gateway_gesund"]:
+    d["state"] = "fehler"
+    d["text"] = (d.get("text") or "") + " Das Gateway läuft danach nicht gesund. Prüfe es unter Betrieb, sonst „docker compose up -d“ auf dem Host."
+print(json.dumps(d))' "$erg" "$gesund_ok" | ablegen "$OS_STATUS"
+  os_inventar_schreiben
 }
 
 # ── Programm und Daten getrennt (tools/daten_trennung.py) ─────────────────────────────────────────────────────────
@@ -507,11 +578,17 @@ while true; do
   if [ $(( _hb_counter % INVENTAR_TAKT )) -eq 0 ]; then os_inventar_schreiben; fi
   if [ $(( _hb_counter % SICHERUNG_TAKT )) -eq 0 ]; then sicherung_liste aufraeumen; fi
 
-  if [ -f "$RESTART_TRIGGER" ]; then
+  if [ -f "$RESTART_TRIGGER" ] && ! os_laeuft; then   # während der Pakete wartet er: apt startet Docker womöglich selbst neu
     rm -f "$RESTART_TRIGGER"
     cd "$REPO" && "${DC[@]}" restart 2>&1 || true
   fi
 
+  os_update_nachsehen
+  if [ -f "$TRIGGER" ] && os_laeuft; then
+    rm -f "$TRIGGER"
+    LOG="Gerade werden die Pakete des Betriebssystems eingespielt. Das Update des Gateways wurde nicht begonnen, es wurde nichts geändert."
+    write_status error finished "$(jetzt)"
+  fi
   if [ -f "$TRIGGER" ]; then
     if ! AUFTRAG=$(auftrag_lesen "$TRIGGER"); then
       rm -f "$TRIGGER"
@@ -531,6 +608,7 @@ while true; do
   fi
 
   if [ -f "$HOST_TRIGGER" ]; then host_neustart; fi
+  if [ -f "$OS_TRIGGER" ]; then os_update_annehmen; fi
 
   if [ -n "$EINMAL" ]; then exit 0; fi
 

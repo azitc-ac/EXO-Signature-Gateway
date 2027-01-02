@@ -571,6 +571,30 @@ def send_dmarc_befunde(neue: list[dict]) -> bool:
                        _html_wrap("Neue DMARC-Befunde", "#c2410c" if hoch else "#b45309", body))
 
 
+def send_auto_update(d: dict) -> bool:
+    """An die Verwaltung: Ergebnis einer Nacht mit automatischem Update (auto_update.py). Abschaltbar über
+    `NOTIFY_AUTO_UPDATE`."""
+    to = _get_notify_to()
+    if not to or not _should_notify("NOTIFY_AUTO_UPDATE"):
+        return False
+    gescheitert = "gescheitert" in (d.get("gateway"), d.get("os"))
+    zeilen = []
+    if d.get("gateway") == "eingespielt":
+        zeilen.append(_row("Gateway", f"auf v{d.get('gateway_fassung') or d.get('gateway_ziel') or '?'} aktualisiert", "#15803d"))
+    elif d.get("gateway"):
+        zeilen.append(_row("Gateway", f"{d['gateway']}: {d.get('gateway_text') or ''}", "#dc2626"))
+    if d.get("os") == "eingespielt":
+        zeilen.append(_row("Betriebssystem", f"{d.get('os_pakete') or 0} Pakete eingespielt", "#15803d"))
+    elif d.get("os"):
+        zeilen.append(_row("Betriebssystem", f"{d['os']}: {d.get('os_text') or ''}", "#dc2626" if d["os"] == "gescheitert" else ""))
+    if d.get("neustart_noetig"):
+        zeilen.append(_row("Neustart", "Der Host verlangt einen Neustart. Starte ihn unter Betrieb → Updates neu.", "#b45309"))
+    body = (f'<table style="border-collapse:collapse">{"".join(zeilen)}</table>'
+            "<p>Einzelheiten und Protokoll: <em>Einstellungen → Betrieb → Updates</em>.</p>")
+    return _graph_send(to, "Automatisches Update: " + ("gescheitert" if gescheitert else "erledigt"),
+                       _html_wrap("Automatisches Update", "#dc2626" if gescheitert else "#15803d", body))
+
+
 def _eingang_rows(dval) -> str:
     """Zeilen zur Ablage externer Post (Graph++) und zu nicht bestätigten Signaturen.
 

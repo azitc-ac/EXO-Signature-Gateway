@@ -39,6 +39,7 @@ pytest.ini
 !tools/spiegel_holen.sh
 !tools/daten_trennung.py
 !tools/vor_update_sicherung.py
+!tools/os_update.sh
 !tools/vor_update_zuordnung.txt
 !tools/release-schluessel.pem
 !mta/

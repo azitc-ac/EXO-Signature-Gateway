@@ -218,7 +218,7 @@
     </div>
 
     {% set ereignisse = ['NOTIFY_STARTUP', 'NOTIFY_SMIME_EXPIRY', 'NOTIFY_CERT_RENEWAL', 'NOTIFY_RENEWAL_NOTICE', 'NOTIFY_LE_EVENTS', 'NOTIFY_ADDINS',
-                         'NOTIFY_CERT_WAITING', 'NOTIFY_DMARC', 'NOTIFY_LOCAL_ADMIN_LOGIN', 'NOTIFY_USER_CERT'] %}
+                         'NOTIFY_CERT_WAITING', 'NOTIFY_DMARC', 'NOTIFY_AUTO_UPDATE', 'NOTIFY_LOCAL_ADMIN_LOGIN', 'NOTIFY_USER_CERT'] %}
     {% set aus = namespace(zahl=0) %}{% for e in ereignisse if s[e] is false %}{% set aus.zahl = aus.zahl + 1 %}{% endfor %}
     <p id="notif-ereignisse-satz" style="font-size:13px;margin:16px 0 8px" data-aus="{{ aus.zahl }}">{% if aus.zahl %}Einige Ereignisse sind abgeschaltet. Welche, zeigen die „Erweiterten Einstellungen“.{% else %}Bei allen wichtigen Ereignissen geht sofort eine Mail an die Empfänger oben.{% endif %}</p>
     <div id="ereignisse" data-adv="einstellungen" style="display:none">
@@ -266,6 +266,15 @@
         <span id="notify-dmarc-result" style="font-weight:400;font-size:12px;margin-left:8px"></span>
       </label>
       <p class="hint" style="margin:2px 0 0">Je Befund einmal, sobald die Auswertung unter Protokolle → DMARC ihn findet. Der Tagesbericht zeigt die Zahl unabhängig von diesem Haken.</p>
+    </div>
+    <div class="settings-row">
+      <label class="checkbox-label">
+        <input type="checkbox" id="notify-auto-update" {% if s.NOTIFY_AUTO_UPDATE is not false %}checked{% endif %}
+               onchange="saveEreignis(this, {NOTIFY_AUTO_UPDATE: this.checked})">
+        Ergebnis des automatischen Updates
+        <span id="notify-auto-update-result" style="font-weight:400;font-size:12px;margin-left:8px"></span>
+      </label>
+      <p class="hint" style="margin:2px 0 0">Nach einer Nacht, in der etwas eingespielt wurde oder scheiterte (Betrieb → Updates → Automatisch aktualisieren).</p>
     </div>
     <div class="settings-row">
       <label class="checkbox-label">

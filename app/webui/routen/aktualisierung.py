@@ -264,6 +264,23 @@ async def api_host_neustart_stand(user: str = Depends(_require_admin)):
     return JSONResponse(host_neustart.stand())
 
 
+@router.post("/api/system/os-update")
+async def api_os_update(user: str = Depends(_require_admin)):
+    """Auftrag an den Update-Dienst: Pakete des Betriebssystems einspielen (os_update.py)."""
+    import os_update
+    ergebnis = os_update.anfordern(user)
+    if not ergebnis["ok"]:
+        return JSONResponse(ergebnis, status_code=409)
+    log.info("Pakete des Betriebssystems angefordert von %s", user)
+    return JSONResponse(ergebnis)
+
+
+@router.get("/api/system/os-update")
+async def api_os_update_stand(user: str = Depends(_require_admin)):
+    import os_update
+    return JSONResponse(await asyncio.to_thread(os_update.lage))
+
+
 @router.get("/api/system/changelog")
 async def api_changelog(n: int = 10, user: str = Depends(_require_admin)):
     """Letzte N Einträge aus CHANGELOG.md."""

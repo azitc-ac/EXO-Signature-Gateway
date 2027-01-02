@@ -27,6 +27,32 @@
     <p class="hint" style="margin:2px 0 0">Fragt nur die neueste Fassung ab, bei GitHub oder auf der Webseite; es gehen keine Angaben über dieses Gateway hinaus.</p>
   </div>
 
+  {# Automatisch aktualisieren (auto_update.py): dieselben Aufträge wie die Knöpfe, nachts, erst Gateway, dann Betriebssystem. #}
+  <h3 style="margin:16px 0 4px">Automatisch aktualisieren</h3>
+  <p class="hint" style="margin:0 0 6px">Im Nachtfenster, erst das Gateway, danach die Pakete des Betriebssystems. Vor jedem Update des Gateways werden die Daten auf dem Server gesichert, eine Fassung, die nicht gesund startet, wird zurückgenommen. Scheitert das Update des Gateways, bleiben die Pakete in dieser Nacht liegen.</p>
+  <div class="settings-row">
+    <label class="checkbox-label"><input type="checkbox" id="auto-upd-gateway" {% if s.AUTO_UPDATE_GATEWAY %}checked{% endif %}> Gateway automatisch aktualisieren</label>
+    <p class="hint" style="margin:2px 0 0">Nimmt die neueste Fassung im eingestellten Kanal.</p>
+  </div>
+  <div class="settings-row">
+    <label class="checkbox-label"><input type="checkbox" id="auto-upd-os" {% if s.AUTO_UPDATE_OS %}checked{% endif %}> Pakete des Betriebssystems automatisch einspielen</label>
+    <p class="hint" style="margin:2px 0 0">Für Pakete des Betriebssystems gibt es keine Rücknahme. Es wird nichts entfernt, deine Konfigurationsdateien bleiben, ein Fehler wird gemeldet. Den Host startet die Automatik nie neu.</p>
+  </div>
+  <div class="settings-row">
+    <label for="auto-upd-beginn">Beginn des Nachtfensters</label>
+    <div class="settings-control"><input type="time" id="auto-upd-beginn" value="{{ s.AUTO_UPDATE_BEGINN or '03:00' }}"></div>
+  </div>
+  <div class="settings-row">
+    <label for="auto-upd-dauer">Länge des Fensters in Minuten (60 bis 720)</label>
+    <div class="settings-control"><input type="number" id="auto-upd-dauer" min="60" max="720" step="15" value="{{ s.AUTO_UPDATE_DAUER_MIN or 180 }}"></div>
+    <p class="hint" style="margin:2px 0 0">Ein Schritt beginnt nur, wenn noch genug Zeit bleibt (Gateway 30, Betriebssystem 45 Minuten). Was läuft, läuft zu Ende.</p>
+  </div>
+  <div style="display:flex;gap:8px;align-items:center;margin-bottom:8px">
+    <button class="btn" id="auto-upd-btn" data-wache="auto-upd-gateway,auto-upd-os,auto-upd-beginn,auto-upd-dauer" data-wache-hinweis="auto-upd-result" onclick="autoUpdSpeichern()">Speichern</button>
+    <span id="auto-upd-result" style="font-size:12px"></span>
+  </div>
+  <div id="auto-upd-letzte" style="font-size:12px;color:#64748b;margin-bottom:8px"></div>
+
 <div data-adv="einstellungen" style="display:none">
   <ul class="hint" style="margin:0 0 12px 18px;padding:0">
     <li><strong>Stabil:</strong> freigegebene Versionen (Releases). Empfohlen für den Betrieb.</li>
@@ -118,6 +144,16 @@
   {# Über den Hinweisen: Der Knopf steht im ersten Hinweis, darunter wäre die Rückmeldung außer Sicht. #}
   <div id="host-neustart-status" hidden style="font-size:13px;margin-bottom:8px"></div>
   <div id="upd-os" style="font-size:12px;color:#64748b;margin-bottom:8px"></div>
+  {# Pakete des Betriebssystems einspielen (os_update.py): feste Befehle auf dem Host, ohne Rücknahme. #}
+  <div id="os-upd" hidden style="font-size:13px;margin-bottom:8px">
+    <button class="btn secondary" id="os-upd-btn" onclick="osUpdate()">Pakete des Betriebssystems einspielen</button>
+    <div id="os-upd-hinweis" style="font-size:12px;color:#64748b;margin-top:4px"></div>
+    <div id="os-upd-status" hidden style="margin-top:6px"></div>
+    <details id="os-upd-details" hidden style="margin-top:4px"><summary style="font-size:12px;cursor:pointer">Letzter Lauf</summary>
+      <div id="os-upd-liste" style="font-size:12px;color:#374151;margin:4px 0"></div>
+      <pre id="os-upd-log" style="margin:6px 0 0;white-space:pre-wrap;font-size:11px;max-height:260px;overflow-y:auto;color:#64748b"></pre>
+    </details>
+  </div>
   {# Ist/Soll: was im Abbild und auf dem Host steckt gegen die neueste Fassung derselben Linie (komponenten.py). #}
   <details id="upd-komp" style="margin-bottom:8px">
     <summary style="cursor:pointer;font-size:13px">Komponenten: Ist und Soll <span id="upd-komp-kurz" class="zustand-text"></span></summary>
@@ -203,6 +239,16 @@ async function _updSaveChannel() {
   document.getElementById('upd-check-result').innerHTML = '';
   document.getElementById('upd-btn').disabled = !_watcherOk;
   _updRefreshVersionPicker();
+}
+async function autoUpdSpeichern() {
+  const dauer = parseInt(feldWert('auto-upd-dauer'), 10);
+  if (!(dauer >= 60 && dauer <= 720)) { showMsg('auto-upd-result', 'Die Länge muss zwischen 60 und 720 Minuten liegen.', false); return; }
+  wacheFertig('auto-upd-btn', await savePartial({
+    AUTO_UPDATE_GATEWAY: document.getElementById('auto-upd-gateway').checked,
+    AUTO_UPDATE_OS: document.getElementById('auto-upd-os').checked,
+    AUTO_UPDATE_BEGINN: feldWert('auto-upd-beginn') || '03:00',
+    AUTO_UPDATE_DAUER_MIN: dauer,
+  }, 'auto-upd-result', 'betrieb:automatik'));
 }
 // Schalter ohne Begleitfeld: speichert sofort; scheitert das Speichern, geht der Haken zurück.
 async function _updPruefungSpeichern(haken) {
@@ -833,6 +879,61 @@ async function komponentenAbfragen() {
   else showMsg('upd-komp-status', d.detail || d.error || 'Abfrage gescheitert.', false);
 }
 
+// ── Pakete des Betriebssystems einspielen ─────────────────────────────────
+async function _osUpdZeigen() {
+  const d = await getJSON('/api/system/os-update');
+  if (d.abrufFehler || d.http) return d;
+  document.getElementById('os-upd').hidden = false;
+  const btn = document.getElementById('os-upd-btn');
+  btn.disabled = !!d.hindernis;
+  document.getElementById('os-upd-hinweis').innerHTML = (d.hindernis ? esc(d.hindernis)
+      + (d.dienst_alt ? ' <a href="/setup#step-watcher">So erneuerst du ihn</a>' : '') + '<br>' : '') + esc(d.ohne_ruecknahme);
+  document.getElementById('auto-upd-letzte').textContent = _autoUpdText(d.automatik || {});
+  const lief = ['fertig', 'fehler', 'abgelehnt'].includes(d.state);
+  document.getElementById('os-upd-details').hidden = !lief;
+  if (lief) {
+    const teile = [];
+    if ((d.eingespielt || []).length) teile.push(d.eingespielt.length + ' eingespielt: ' + d.eingespielt.map(p => p.name + ' ' + p.neu).join(', '));
+    if ((d.zurueckgehalten || []).length) teile.push('Zurückgehalten: ' + d.zurueckgehalten.join(', '));
+    if (d.neustart_noetig) teile.push('Der Host verlangt einen Neustart.');
+    document.getElementById('os-upd-liste').textContent = teile.join(' · ') || (d.ende ? 'Beendet ' + d.ende : '');
+    document.getElementById('os-upd-log').textContent = d.protokoll || '';
+  }
+  return d;
+}
+
+function _autoUpdText(a) {
+  const l = a.letzte || {};
+  if (!l.nacht) return '';
+  const teile = [];
+  if (l.schritt && l.schritt !== 'fertig') teile.push('läuft');
+  if (l.gateway) teile.push('Gateway ' + l.gateway + (l.gateway === 'eingespielt' ? ' (v' + (l.gateway_fassung || l.gateway_ziel || '?') + ')' : l.gateway_text ? ': ' + l.gateway_text : ''));
+  if (l.os) teile.push('Betriebssystem ' + l.os + (l.os === 'eingespielt' ? ' (' + (l.os_pakete || 0) + ' Pakete)' : l.os_text ? ': ' + l.os_text : ''));
+  return 'Letzte Nacht (' + l.nacht + '): ' + (teile.join(', ') || 'nichts anstehend');
+}
+
+async function osUpdate() {
+  const lage = await getJSON('/api/system/os-update');
+  if (!confirm('Pakete des Betriebssystems jetzt einspielen?\n\n' + (lage.docker_dabei
+        ? 'Die Docker-Engine wird mit aktualisiert. Gateway und Versand stehen dabei kurz, Exchange stellt in dieser Zeit verzögert zu.\n\n' : '')
+        + (lage.ohne_ruecknahme || ''))) return;
+  const status = 'os-upd-status';
+  const d = await dienstAuftrag('os-upd-btn', '/api/system/os-update', status);
+  if (!d.ok) { await _osUpdZeigen(); return; }
+  laeuftZeigen(status, 'Die Pakete werden eingespielt…');
+  for (let i = 0; i < 900; i++) {                         // bei 2 s Takt 30 Minuten
+    await warten(window.NEUSTART_TAKT_MS || 2000);
+    const s = await getJSON('/api/system/os-update');
+    if (s.abrufFehler || s.http) { laeuftZeigen(status, 'Die Pakete werden eingespielt. Das Gateway ist gerade nicht erreichbar…'); continue; }
+    if (['fertig', 'fehler', 'abgelehnt'].includes(s.state)) {
+      showMsg(status, s.text, s.state === 'fertig');
+      await _osUpdZeigen(); await _updOsZeigen();
+      return;
+    }
+  }
+  showMsg(status, 'Nach 30 Minuten noch kein Ergebnis. Sieh auf dem Host nach („systemctl status exo-gateway-os-update“).', false);
+}
+
 // Im Hinweis selbst: der Knopf oder warum es ihn gerade nicht gibt.
 function _hostNeustartZeile(n) {
   if (n.hindernis) {
@@ -895,6 +996,7 @@ window.addEventListener('load', _neuerungenAusAnker);
   _updRefreshVersionPicker();
   await _updCheckWatcher();
   _updOsZeigen();
+  _osUpdZeigen();
   _updKomponentenZeigen();
   const d = await getJSON('/api/system/update/status');
   if (d.abrufFehler) return;                  // Container kurzzeitig nicht erreichbar

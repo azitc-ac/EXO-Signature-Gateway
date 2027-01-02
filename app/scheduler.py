@@ -1420,6 +1420,7 @@ LAUF_NAMEN = {
     "komponenten": "Soll-Stand der Komponenten abfragen",
     "sicherung": "Automatische Sicherung",
     "log_stufe": "Log-Stufe DEBUG nach 24 Stunden beenden",
+    "auto_update": "automatisch aktualisieren",
     "refresh_mailbox_cache": "Postfachliste aktualisieren",
     "refresh_smtp_acl": "Zugriffsliste der Microsoft-Adressen",
     "poll_hub_orders": "Bestellungen beim Hub abfragen",
@@ -1463,12 +1464,33 @@ NUR_NOTBETRIEB_ERLAUBT = frozenset({
     "_run_daily", "_refresh_smtp_acl", "_poll_hub_orders", "_hub_nachfassen", "_retry_held_deliveries", "_sync_notbetrieb",
     "_direktversand_probe", "_dkim_wechsel", "_plattenplatz", "_zert_bedingungen",
     "_portal_zustellung", "_update_pruefung", "_log_stufe", "_sicherung", "_komponenten",
+    "_auto_update",
 })
 NUR_NOTBETRIEB_RUHT = frozenset({
     "_refresh_mailbox_cache", "_refresh_mailbox_health", "_vorbereitung_pruefen", "_regelzustand_pruefen",
     "_refresh_onprem_mailusers", "_refresh_domaenen", "_teams_katalog", "_addin_katalog", "_addin_hinweis", "_app_bereich", "_benachrichtigungsgruppe", "_rechte", "_gruppen", "_sync_ooo", "_owa_signatur", "_ews_bereich",
     "_dynamische_gruppen", "_dmarc_berichte", "_ketten_nachtragen", "_ca_mails_nachholen",
 })
+
+
+_auto_update_faden: threading.Thread | None = None
+
+
+def _auto_update() -> None:
+    """Automatisch aktualisieren im Nachtfenster (auto_update.py). Im eigenen Faden: Die Suche nach einer neuen Fassung
+    geht nach außen. Nie zwei Läufe zugleich."""
+    global _auto_update_faden
+    if _auto_update_faden and _auto_update_faden.is_alive():
+        return
+
+    def lauf() -> None:
+        try:
+            import auto_update
+            auto_update.takt()
+        except Exception as exc:                                    # noqa: BLE001
+            log.warning("scheduler: automatisches Update: %s", exc)
+    _auto_update_faden = threading.Thread(target=lauf, daemon=True, name="auto-update")
+    _auto_update_faden.start()
 
 
 def _sicherung() -> None:
@@ -1583,6 +1605,7 @@ def _loop() -> None:
                 _job('_komponenten', _komponenten)
             _job('_log_stufe', _log_stufe)
             _job('_sicherung', _sicherung)
+            _job('_auto_update', _auto_update)
             if time.monotonic() - _last_ketten_run > _KETTEN_INTERVAL:
                 _job('_ketten_nachtragen', _ketten_nachtragen)
         except Exception as exc:

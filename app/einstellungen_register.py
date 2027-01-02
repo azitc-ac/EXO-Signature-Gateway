@@ -210,12 +210,17 @@ REGISTER: dict[str, E] = {
     "DIREKTVERSAND_PROBE_EXTERN": E(art=OPTION, ort="settings_routing.html"),
     "DMARC_POSTFACH": E(art=OPTION, ort="dmarc.html"),
     "NOTIFY_DMARC": E(art=OPTION, ort="settings.html"),
+    "NOTIFY_AUTO_UPDATE": E(art=OPTION, ort="settings.html"),
     "DKIM_DOMAINS": E(art=STRUKTUR, ort="/api/direkt/dkim"),
     "DKIM_WECHSEL": E(art=ZUSTAND),
     "DKIM_ALT": E(art=ZUSTAND),
     "OOO_ENABLED": E(art=OPTION, ort="abwesenheit.html"),  # zentrale Abwesenheitsnotiz
     "UPDATE_BACKUP": E(art=OPTION, ort="_betrieb_aktualisierung.html"),
     "UPDATE_PRUEFUNG": E(art=OPTION, ort="_betrieb_aktualisierung.html"),  # täglich nach neuer Fassung sehen
+    "AUTO_UPDATE_GATEWAY": E(art=OPTION, ort="_betrieb_aktualisierung.html"),  # automatisch aktualisieren: Gateway
+    "AUTO_UPDATE_OS": E(art=OPTION, ort="_betrieb_aktualisierung.html"),       # automatisch aktualisieren: Betriebssystem
+    "AUTO_UPDATE_BEGINN": E(art=OPTION, ort="_betrieb_aktualisierung.html"),
+    "AUTO_UPDATE_DAUER_MIN": E(art=OPTION, ort="_betrieb_aktualisierung.html"),
     "UPDATE_SELBST_BAUEN": E(art=OPTION, ort="_betrieb_aktualisierung.html"),
     "UPDATE_QUELLE": E(art=OPTION, ort="_betrieb_aktualisierung.html"),
     "UPDATE_CHANNEL": E(art=OPTION, ort="_betrieb_aktualisierung.html"),  # Update-Kanal release (Stabil) | main (Beta)
@@ -432,7 +437,7 @@ FELD: dict[str, str | dict[str, str]] = {
     "NOTIFICATIONS_ENABLED": "notif-enabled", "DAILY_REPORT_ENABLED": "daily-report-enabled", "DAILY_REPORT_TIME": "daily-report-time",
     "NOTIFICATION_DG_ACCEPT_EXTERNAL": "notif-dg-external", "NOTIFY_STARTUP": "notify-startup", "NOTIFY_SMIME_EXPIRY": "notify-smime",
     "NOTIFY_CERT_RENEWAL": "notify-smime", "NOTIFY_RENEWAL_NOTICE": "notify-smime", "NOTIFY_LE_EVENTS": "notify-le-events", "NOTIFY_ADDINS": "notify-addins", "MAIL_LOGO_ADMIN": "mail-logo-admin",
-    "NOTIFY_CERT_WAITING": "notify-cert-waiting", "NOTIFY_DMARC": "notify-dmarc", "NOTIFY_LOCAL_ADMIN_LOGIN": "notify-local-admin-login",
+    "NOTIFY_CERT_WAITING": "notify-cert-waiting", "NOTIFY_DMARC": "notify-dmarc", "NOTIFY_AUTO_UPDATE": "notify-auto-update", "NOTIFY_LOCAL_ADMIN_LOGIN": "notify-local-admin-login",
     "NOTIFY_USER_CERT": "notify-user-cert", "CERT_WARN_DAYS": "cert-warn-days",
     # Mailfluss (Zustellwege stehen nur im jeweiligen Rückweg auf der Seite, _mailfluss_zustellwege.html)
     "SMTP_SOURCE_ACL_ENABLED": "acl-enabled", "RELAY_TENANT_STRENG": "tenant-streng", "EXO_ERKENNUNG": "exo-erkennung",
@@ -448,7 +453,8 @@ FELD: dict[str, str | dict[str, str]] = {
     "EWS_ONPREM_VERBINDEN": "ews-verbinden", "EWS_ONPREM_CA": "ews-ca", "EWS_LDAP_BASIS": "ews-ldap-basis", "EWS_BEREICH_OU": "ews-bereich-ou",
     "EWS_BEREICH_AUTO": "ews-bereich-auto", "OWA_SIGNATUR_LOKAL": "owa-signatur-lokal", "PER_RECIPIENT_ROUTING": "per-recipient",
     # Betrieb und Verbindung
-    "HUB_BASE_URL": "hub-base-select", "UPDATE_CHANNEL": "upd-channel", "UPDATE_PRUEFUNG": "upd-pruefung", "UPDATE_BACKUP": "upd-backup", "UPDATE_SELBST_BAUEN": "upd-selbst", "UPDATE_QUELLE": "upd-quelle", "LOG_LEVEL": "log-level",
+    "HUB_BASE_URL": "hub-base-select", "UPDATE_CHANNEL": "upd-channel", "UPDATE_PRUEFUNG": "upd-pruefung", "AUTO_UPDATE_GATEWAY": "auto-upd-gateway", "AUTO_UPDATE_OS": "auto-upd-os",
+    "AUTO_UPDATE_BEGINN": "auto-upd-beginn", "AUTO_UPDATE_DAUER_MIN": "auto-upd-dauer", "UPDATE_BACKUP": "upd-backup", "UPDATE_SELBST_BAUEN": "upd-selbst", "UPDATE_QUELLE": "upd-quelle", "LOG_LEVEL": "log-level",
     "LOG_TIMEZONE": "log-timezone", "LOG_RETENTION_DAYS": "log-retention", "NACHWEIS_RETENTION_DAYS": "nachweis-retention", "KRYPTO_LOG_RETENTION_DAYS": "krypto-retention",
     "AENDERUNGEN_RETENTION_DAYS": "aenderungen-retention", "WEBUI_HINTER_TLS_PROXY": "hinter-tls-proxy",
     "WEBUI_VERTRAUTE_PROXYS": "vertraute-proxys-feld", "LE_AUTO_RENEW": "le-auto-renew", "LE_RENEW_DAYS": "le-renew-days",

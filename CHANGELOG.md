@@ -5,6 +5,15 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.20.0-beta.66 — 2027-01-02 — Pakete des Betriebssystems einspielen, automatisch aktualisieren
+
+- **Betriebssystem:** Unter *Betrieb → Updates* spielt „Pakete des Betriebssystems einspielen“ die anstehenden Pakete des Hosts ein. Der Update-Dienst startet dafür eine eigene systemd-Einheit `exo-gateway-os-update` mit festen Befehlen: `apt-get update`, dann `apt-get upgrade --with-new-pkgs` mit den vorhandenen Konfigurationsdateien. Es wird nichts entfernt, keine Paketquelle hinzugefügt und nicht auf eine neue Debian-Hauptversion gewechselt. Vorher prüft er den freien Platz auf `/` und `/boot` und ob eine frühere Installation unvollständig ist. Ist die Paketverwaltung gerade belegt, etwa durch automatische Updates, wird nichts erzwungen. Steht die Docker-Engine unter den Paketen, sagt das der Bestätigungsdialog, und danach prüft der Dienst, ob Gateway und Versand wieder gesund laufen. Der letzte Lauf steht mit eingespielten und zurückgehaltenen Paketen und dem Protokoll auf der Karte. Einen Neustart des Hosts löst der Lauf nie selbst aus; verlangt der Host einen, gilt der Knopf „Host neu starten“
+- Update des Gateways, Pakete des Betriebssystems und Neustart des Hosts laufen nie gleichzeitig. Ein Neustart des Containers wartet, bis die Pakete eingespielt sind
+- Für Pakete des Betriebssystems gibt es keine Rücknahme. Das steht neben dem Knopf
+- **Automatisch aktualisieren:** Neu unter *Betrieb → Updates*, ab Werk aus. Im Nachtfenster (Beginn und Länge einstellbar, Vorgabe 03:00 für drei Stunden) kommt erst das Gateway: Gibt es im eingestellten Kanal eine neuere Fassung, wird sie eingespielt, mit der Sicherung vor dem Update und der Rücknahme, wenn sie nicht gesund startet. Danach, und nur wenn das gelang oder keines nötig war, folgen die Pakete des Betriebssystems, sofern welche anstehen. Beides lässt sich einzeln einschalten. Ein Schritt beginnt nur, wenn bis zum Fensterende noch genug Zeit ist (Gateway 30, Betriebssystem 45 Minuten); was läuft, läuft zu Ende. Den Host startet die Automatik nie neu. Nach einer Nacht, in der etwas eingespielt wurde oder scheiterte, geht eine Mail an die Benachrichtigungsadresse (abschaltbar unter *Einstellungen → Benachrichtigungen*)
+
+**Zu tun:** nichts. Der Update-Dienst übernimmt die neue Fassung mit dem Update von selbst.
+
 ## v1.20.0-beta.65 — 2027-01-02 — Update-Kanal einer neuen Installation
 
 - Eine neue Installation aus einer Beta (`bash stand-auschecken.sh main`) stand in *Betrieb → Updates* auf dem Kanal Stabil, und das nächste Update hätte das Stabil-Release statt der nächsten Beta geholt. Jetzt übernimmt eine neue Installation beim ersten Start den Kanal ihrer Fassung: Beta aus einer Beta, sonst Stabil. Bestehende Installationen behalten ihren Kanal
