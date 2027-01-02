@@ -13,7 +13,7 @@
 #
 # AKTUALISIEREN: `docker buildx imagetools inspect python:3.11-slim` liefert
 # den neuen Index-Digest. Danach bauen, testen, erst dann ausrollen.
-FROM python:3.11-slim@sha256:90744cff8f32887f075c47d747a173ff333e9e98801667af93c357fa9f5e28ff AS base
+FROM python:3.11-slim@sha256:460ebf263e489b10d56154d7e3f4380623a3dbbb28c1c71d49a0a9766864801d AS base
 
 WORKDIR /app
 

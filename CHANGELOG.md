@@ -5,6 +5,13 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.20.0-beta.53 — 2027-01-02 — Basisabbilder: Python 3.11.18, Alpine 3.22.8
+
+- **Gateway-Abbild:** neuer Stand von `python:3.11-slim` (Python 3.11.18 auf Debian 13) mit den Debian-Updates seit dem letzten Bau
+- **Versand-Container:** neuer Stand von `alpine:3.22` (Alpine 3.22.8). Postfix bleibt 3.10.15
+
+**Zu tun:** nichts. Das Update bringt die neuen Abbilder mit.
+
 ## v1.20.0-beta.52 — 2027-01-02 — Komponenten: Abfrage nur mit „Nach Updates sehen“, klarere Anzeige
 
 - **Komponenten:** Das Soll fragt das Gateway nur dann einmal am Tag von selbst ab, wenn **„Nach Updates sehen“** an ist. Ist es aus, fragt es nur auf **Soll jetzt abfragen**, und die Seite sagt das. Die Ziele der Abfrage stehen in den Hintergründen unter „Komponenten: Ist und Soll“
