@@ -323,7 +323,7 @@
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:8px;margin-top:8px">
         <input type="text" id="cert-bill-company" aria-label="Firma / Rechtsform" placeholder="Firma / Rechtsform" style="font-size:13px">
         <input type="text" id="cert-bill-address" aria-label="Rechnungsanschrift" placeholder="Rechnungsanschrift" style="font-size:13px">
-        <input type="text" id="cert-bill-vat" aria-label="USt-IdNr." placeholder="USt-IdNr (optional)" style="font-size:13px" autocapitalize="off" autocorrect="off" spellcheck="false">
+        <input type="text" id="cert-bill-vat" aria-label="USt-IdNr." placeholder="USt-IdNr. (in der EU außerhalb Deutschlands Pflicht)" style="font-size:13px" autocapitalize="off" autocorrect="off" spellcheck="false">
         <input type="text" id="cert-bill-contact" aria-label="Ansprechpartner" placeholder="Ansprechpartner" style="font-size:13px">
         <input type="text" id="cert-bill-website" aria-label="Webseite" placeholder="Webseite (optional)" style="font-size:13px" autocapitalize="off" autocorrect="off" spellcheck="false">
       </div>
@@ -1054,7 +1054,7 @@ function _renderBillingSection(d) {
         +'<div style="display:flex;flex-direction:column;gap:6px;max-width:420px;margin-top:8px">'
         +'<input type="text" id="inv-req-company" placeholder="Firma / Rechtsform *" style="font-size:13px" value="'+escAttr(d.billing_company)+'">'
         +'<input type="text" id="inv-req-address" placeholder="Rechnungsanschrift *" style="font-size:13px" value="'+escAttr(d.billing_address)+'">'
-        +'<input type="text" id="inv-req-vat" placeholder="USt-IdNr (optional)" autocapitalize="off" autocorrect="off" spellcheck="false" style="font-size:13px" value="'+escAttr(d.billing_vat)+'">'
+        +'<input type="text" id="inv-req-vat" placeholder="USt-IdNr. (in der EU außerhalb Deutschlands Pflicht)" autocapitalize="off" autocorrect="off" spellcheck="false" style="font-size:13px" value="'+escAttr(d.billing_vat)+'">'
         +'<input type="text" id="inv-req-contact" placeholder="Ansprechpartner *" style="font-size:13px" value="'+escAttr(d.billing_contact)+'">'
         +'<input type="text" id="inv-req-website" placeholder="Webseite (optional)" autocapitalize="off" autocorrect="off" spellcheck="false" style="font-size:13px" value="'+escAttr(d.billing_website)+'">'
         +'</div>'

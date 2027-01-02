@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.20.0-beta.69 — 2027-01-02 — USt-IdNr. im EU-Ausland
+
+- **Lizenz & Konto → Abrechnungsdaten:** Das Feld für die USt-IdNr. sagt jetzt, dass sie in der EU außerhalb Deutschlands Pflicht ist. Liegt deine Rechnungsanschrift dort und fehlt die Nummer, lehnt der Hub bezahlte Bestellungen und Lizenzkäufe mit einem Hinweis ab; die Karte lässt sich weiter hinterlegen, Kostenloses bleibt frei
+
+**Zu tun:** nichts, wenn deine Rechnungsanschrift in Deutschland oder außerhalb der EU liegt. Sonst trage die USt-IdNr. bei den Abrechnungsdaten ein.
+
 ## v1.20.0-beta.68 — 2027-01-02 — Datenschutzerklärung 1.11
 
 - **Datenschutzerklärung 1.11:** beschreibt, auf welchen Wegen private Schlüssel das Gateway verlassen (nur auf deine Veranlassung: automatische Sicherung, immer verschlüsselt; Backup, Export oder Schlüssel zum Herunterladen; Übernahme in deinen Azure Key Vault), die automatische Sicherung nach OneDrive, Dropbox oder in einen eigenen Ordner samt Aufbewahrung am Zielort, und die freiwilligen Einrichtungsdaten mit sofortigem Löschen beim Ausschalten
