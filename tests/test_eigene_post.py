@@ -119,11 +119,42 @@ def test_stundenzahl_ohne_eigene_post(audit):
     ("Link https://gw.firma.example/portal/abc?t=1 öffnen", "Link … öffnen"),
     ("Kennwort: Geheim1!", "…"),
     ("Token 0123456789abcdef0123456789abcdef", "Token …"),
+    ("Kennung A1b2C3d4E5f6G7h8I9j0K", "Kennung …"),
     ("EXO Gateway Tagesbericht – 2027-01-02", "EXO Gateway Tagesbericht – 2027-01-02"),
     ("Verschlüsselte Nachricht von Max Mustermann: Vertragsentwurf", "Verschlüsselte Nachricht von Max Mustermann: Vertragsentwurf"),
 ])
 def test_betreff_ohne_code_link_kennwort(roh, sauber):
     assert eigene_post.betreff_sauber(roh) == sauber
+
+
+def test_feste_betreffs_bleiben_unveraendert():
+    """Jeder Text, der in einem Betreff der eigenen Post steht, bleibt lesbar (lange deutsche Wörter sind kein Token)."""
+    import ast
+    import pathlib
+    namen, teile = {"subj", "subject", "betreff", "titel", "subject_line"}, []
+    for pfad in sorted((pathlib.Path(__file__).parent.parent / "app").rglob("*.py")):
+        for k in ast.walk(ast.parse(pfad.read_text(encoding="utf-8"))):
+            wert = None
+            if isinstance(k, ast.Assign) and {t.id for t in k.targets if isinstance(t, ast.Name)} & namen:
+                wert = k.value
+            elif isinstance(k, ast.Call) and getattr(k.func, "attr", getattr(k.func, "id", "")) == "_graph_send":
+                wert = k.args[1] if len(k.args) > 1 else next((w.value for w in k.keywords if w.arg == "subject"), None)
+            teile += [x.value for x in ast.walk(wert) if isinstance(x, ast.Constant) and isinstance(x.value, str)] if wert else []
+    assert len(teile) > 50
+    veraendert = [t for t in teile if eigene_post.betreff_sauber(t) != t]
+    assert not veraendert, veraendert
+    for wort in ("Zertifikatsbestellung fehlgeschlagen", "Unzustellbarkeitsmeldung", "Datenschutzerklärungsänderung"):
+        assert eigene_post.betreff_sauber(wort) == wort
+
+
+def test_eingereiht_heisst_nicht_gesendet(versand, monkeypatch):
+    """Nimmt die Warteschlange die Mail, kehrt reinject.send normal zurück: Die Zeile sagt, dass sie wartet."""
+    versand["smtp_fehler"] = True
+    monkeypatch.setattr(graph_client, "_acquire_token", lambda: "")          # kein Rückfall auf Graph
+    monkeypatch.setattr(reinject, "_fail_delivery", lambda *a, **k: reinject._eingereiht.get().update([AN]))
+    assert notification._graph_send(AN, "t", "<p>x</p>")
+    (z,) = _zeilen()
+    assert z["error"] == "wartet auf erneute Zustellung" and versand["graph"] == 0
 
 
 def test_ruecklauf_nur_mit_eigener_kennung(audit):

@@ -77,11 +77,17 @@ def test_graph_modi_bleiben_bei_graph(lage, monkeypatch):
 
 
 def test_alle_sendefunktionen_gehen_ueber_denselben_weg():
-    """Die Weiche sitzt in EINER Stelle: keine andere Funktion in notification.py spricht Graph oder httpx."""
+    """Die Weiche sitzt in EINER Stelle (_versenden, gerufen allein von _graph_send): keine andere Funktion in
+    notification.py spricht Graph oder httpx."""
     quelle = (APP / "notification.py").read_text(encoding="utf-8")
     baum = ast.parse(quelle)
+    weiche = next(f for f in baum.body if isinstance(f, ast.FunctionDef) and f.name == "_versenden")
+    innen = {id(f) for f in ast.walk(weiche) if isinstance(f, ast.FunctionDef)}
+    rufer = {f.name for f in ast.walk(baum) if isinstance(f, ast.FunctionDef)
+             and any(isinstance(n, ast.Name) and n.id == "_versenden" for n in ast.walk(f))}
+    assert rufer == {"_graph_send"}, f"_versenden nur über _graph_send (dort die Zeile im Mail-Protokoll): {rufer}"
     for f in ast.walk(baum):
-        if isinstance(f, ast.FunctionDef) and f.name not in ("_graph_send", "_per_graph"):
+        if isinstance(f, ast.FunctionDef) and f.name not in ("_graph_send", "_per_graph") and id(f) not in innen:
             benutzt = {n.id for n in ast.walk(f) if isinstance(n, ast.Name)}
             importiert = {a.name for n in ast.walk(f) if isinstance(n, ast.Import) for a in n.names}
             assert not ({"httpx", "graph_reinject"} & (benutzt | importiert)), f.name

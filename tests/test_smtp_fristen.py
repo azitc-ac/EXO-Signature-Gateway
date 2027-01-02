@@ -111,7 +111,7 @@ def test_fristen_liegen_zwischen_der_verbindungsfrist_und_der_annahmegrenze():
 WEGE = [
     ("reinject.py", "_send_smtp"), ("reinject.py", "_an_postfix"), ("reinject.py", "_relay_to_target"),
     ("smtp_submit.py", "deliver_outbound_as_sender"), ("smtp_submit.py", "deliver_inbound"),
-    ("handler.py", "_send_ndr"), ("acme_state.py", "_send_reply_direct_smtp"),
+    ("handler.py", "_ndr_zustellen"), ("acme_state.py", "_send_reply_direct_smtp"),
 ]
 
 

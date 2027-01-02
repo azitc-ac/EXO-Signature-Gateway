@@ -18,11 +18,13 @@ import email.policy
 import logging
 import re
 
+import probelauf
+
 log = logging.getLogger("eigene_post")
 
 AKTION = "eigene_meldung"
 RUECKLAUF_MIN = 60                  # so lange gilt eine Einlieferung mit derselben Kennung als Rücklauf
-_GEHEIM = re.compile(r"(?i)(https?://\S+|\b(?:code|kennwort|passwort|pin)\b\s*[:=]\s*\S+|\b\d{6,}\b|\b[A-Za-z0-9_-]{20,}\b)")
+_GEHEIM = re.compile(r"(?i)(https?://\S+|\b(?:code|kennwort|passwort|pin)\b\s*[:=]\s*\S+|\b\d{6,}\b|\b(?=[\w-]*\d)(?=[\w-]*[^\W\d_])[\w-]{20,}\b)")
 
 
 def betreff_sauber(betreff: str) -> str:
@@ -41,17 +43,20 @@ def aus_mime(roh: bytes) -> tuple[str, str]:
 
 
 def protokollieren(absender: str, empfaenger: list[str], betreff: str, message_id: str, ok: bool,
-                   weg: str = "", fehler: str = "", groesse: int = 0) -> None:
-    """Eine Zeile `eigene_meldung`. `weg`: wie sie hinausging, `fehler`: warum nicht. Wirft nie."""
+                   weg: str = "", fehler: str = "", groesse: int = 0, wartet: bool = False) -> None:
+    """Eine Zeile `eigene_meldung`. `weg`: wie sie hinausging, `fehler`: warum nicht, `wartet`: in der Warteschlange
+    (die spätere Zustellung protokolliert held_mails). Wirft nie."""
     try:
         import mail_audit
-        text = (f"gesendet über {weg}" if weg else "gesendet") if ok else f"nicht gesendet: {fehler or 'unbekannt'}"
+        text = ("wartet auf erneute Zustellung" if wartet and ok
+                else (f"gesendet über {weg}" if weg else "gesendet") if ok else f"nicht gesendet: {fehler or 'unbekannt'}")
         mail_audit.log_event(sender=absender or "", recipients=[a for a in empfaenger if a], subject=betreff_sauber(betreff),
                              message_id=message_id or "", action="eigene_meldung", size_bytes=int(groesse or 0), error=text[:300])
     except Exception as exc:                                       # noqa: BLE001
         log.warning("Eigene Post nicht im Mail-Protokoll (Versand unberührt): %s", exc)
 
 
+@probelauf.ohne_wirkung(False)
 def ist_ruecklauf(message_id: str) -> bool:
     """Kommt eine eigene Mail über Exchange zurück ans Gateway? Nur mit bekannter Kennung feststellbar. Wirft nie."""
     if not message_id:

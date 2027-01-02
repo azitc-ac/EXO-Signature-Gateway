@@ -102,6 +102,12 @@
    "von": 189,
    "auf": 255,
    "grund": "Drei Zuordnungen Vorlagenart → Feld, Auswahl und Beschriftung mit gleicher Form, kein gleicher Ablauf."
+  },
+  {
+   "datei": "app/webui/templates/base.html",
+   "von": 224,
+   "auf": 232,
+   "grund": "Neuer Eintrag eigene_meldung in der Aktionstabelle AKTIONEN (Name und Farbgruppe je Aktion an einer Stelle); die Tabelle ist die bekannte größte Kopie der Seite und wird je Aktion eine Zeile länger."
   }
  ]
 }

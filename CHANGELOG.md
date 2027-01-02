@@ -5,6 +5,14 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.20.0-beta.71 — 2027-01-02 — Mailprotokoll: eigene Mail in der Warteschlange, Betreff lesbar
+
+- **Mailprotokoll:** Landet eine eigene Mail des Gateways in der Warteschlange, weil kein Zustellweg sie annahm, sagt ihre Zeile jetzt „wartet auf erneute Zustellung“ statt „gesendet über SMTP“. Die spätere Zustellung erscheint wie bei jeder Mail aus der Warteschlange als „Verzögert zugestellt“
+- Im Betreff werden lange Zeichenfolgen nur noch ausgeblendet, wenn sie Buchstaben und Ziffern mischen, wie bei einem Schlüssel. Lange Wörter wie „Zertifikatsbestellung“ bleiben stehen
+- Die Signatur-Vorschau im Webmail des Notbetriebs liest nichts mehr aus dem Mailprotokoll
+
+**Zu tun:** nichts.
+
 ## v1.20.0-beta.70 — 2027-01-02 — Eigene Mails des Gateways im Mailprotokoll
 
 - **Mailprotokoll:** Jede Mail, die das Gateway selbst schreibt, steht jetzt beim Versand mit genau einer Zeile im Protokoll, Aktion „Vom Gateway selbst“: Meldungen und Berichte, Nachrichten des E-Mail-Portals (Benachrichtigung, Zugangscode, Lesebestätigung, Antwort), Mails an Mitarbeiter zu ihrem Zertifikat, Unzustellbarkeitsmeldungen und die Abwesenheitsantwort des Gateways. Die Zeile nennt das Endergebnis und den Weg (SMTP, Graph oder Notbetrieb), auch wenn der erste Weg scheitert und ein zweiter greift, und sie erscheint auch dann, wenn keiner die Mail annahm

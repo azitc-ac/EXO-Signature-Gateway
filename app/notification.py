@@ -185,6 +185,9 @@ def _zustellweg_versuch(to: str, subject: str, html: str, reply_to: str, sender:
         return f"{type(exc).__name__}: {exc}"
 
 
+WARTET = "Warteschlange"                 # Weg in `pfad`: eingereiht, noch nicht zugestellt
+
+
 def _ueber_route_senden(to: str, subject: str, html: str, reply_to: str, sender: str,
                         attachments: list[dict] | None, sender_name: str = "", koepfe: dict | None = None) -> bool:
     """Wie `_zustellweg_versuch`, Fehlschläge übernimmt die Warteschlange."""
@@ -230,7 +233,8 @@ def _graph_send(to: str, subject: str, html: str, reply_to: str = "",
     finally:
         ueber_graph = bool(pfad) and pfad[-1] == "Graph"
         eigene_post.protokollieren(absender, [to], subject, (koepfe or {}).get("Message-ID", "") if ueber_graph else mid, ok,
-                                   weg=pfad[-1] if pfad else "", fehler="" if ok else "kein Zustellweg nahm sie an")
+                                   weg=pfad[-1] if pfad else "", fehler="" if ok else "kein Zustellweg nahm sie an",
+                                   wartet=bool(pfad) and pfad[-1] == WARTET)
 
 
 def _versenden(to: str, subject: str, html: str, reply_to: str, sender: str, attachments: list[dict] | None,
@@ -256,6 +260,15 @@ def _versenden(to: str, subject: str, html: str, reply_to: str, sender: str, att
             pfad.append("SMTP")
         return ok
 
+    def warteschlange(ok: bool) -> bool:
+        # reinject.send kehrt auch normal zurück, wenn es die Mail in die Warteschlange gelegt hat: dann ist sie
+        # nicht gesendet, sondern wartet (held_mails protokolliert die spätere Zustellung als verzoegert_zugestellt).
+        import reinject
+        if ok and reinject.zuletzt_eingereiht():
+            pfad.append(WARTET)
+            return ok
+        return route(ok)
+
     def graph() -> bool:
         ok = _per_graph(to, subject, html, reply_to, sender, attachments, koepfe)
         if ok:
@@ -270,7 +283,7 @@ def _versenden(to: str, subject: str, html: str, reply_to: str, sender: str, att
         weg.append("graph")
         return graph()
     if _extern_umgeleitet(to) or _absender_hybrid(sender):
-        return route(_ueber_route_senden(to, subject, html, reply_to, sender, attachments, sender_name, mime_koepfe))
+        return warteschlange(_ueber_route_senden(to, subject, html, reply_to, sender, attachments, sender_name, mime_koepfe))
     if settings_store.reinject_mode() == "smtp":
         # Im SMTP-Modus geht auch die eigene Post des Gateways über den SMTP-Weg (Mail.Send wird dafür
         # nicht gebraucht). Graph ist nur der Rückfall, wenn dieser Weg scheitert — und nur, wenn der
@@ -281,8 +294,8 @@ def _versenden(to: str, subject: str, html: str, reply_to: str, sender: str, att
             return route(True)
         if "unklar" in fehler or not graph_client._acquire_token():
             # Kein zweiter Weg: über den Zustellweg mit Warteschlange (Wiederholung durch die Freigabe).
-            return route(_ueber_route_senden(to, subject, html, reply_to, sender, attachments,
-                                             sender_name, mime_koepfe))
+            return warteschlange(_ueber_route_senden(to, subject, html, reply_to, sender, attachments,
+                                                     sender_name, mime_koepfe))
         log.warning("notification: SMTP-Weg an %s gescheitert (%s) — Rückfall Graph: %s", to, fehler[:160], subject)
     return graph()
 
