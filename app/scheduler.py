@@ -79,6 +79,8 @@ _last_dmarc_run: float = _NIE           # monotonic; _NIE = nie gelaufen
 _last_plattenplatz_run: float = _NIE
 _PLATTENPLATZ_INTERVAL = 60 * 60        # Datenvolumen prüfen (plattenplatz.py): stündlich
 _last_update_run: float = _NIE
+_last_komponenten_run: float = _NIE
+_KOMPONENTEN_INTERVAL = 60 * 60         # Soll-Stand der Komponenten (komponenten.py): stündlich nachsehen, abgefragt höchstens einmal in 24 h
 _UPDATE_INTERVAL = 60 * 60              # neue Fassung (update_stand.py): stündlich nachsehen, gefragt wird höchstens einmal in 24 h
 _last_ketten_run: float = _NIE
 _KETTEN_INTERVAL = 6 * 60 * 60          # fehlende S/MIME-Ketten nachladen: beim Start, dann alle 6 h
@@ -1368,6 +1370,21 @@ def _update_pruefung() -> None:
     threading.Thread(target=lauf, daemon=True, name="update-pruefung").start()
 
 
+def _komponenten() -> None:
+    """Soll-Stand der Komponenten (neueste Fassung derselben Linie) höchstens einmal am Tag abfragen. Eigener Faden:
+    gut 50 Abrufe bei fremden Diensten, eine hängende Verbindung hält keinen anderen Lauf auf."""
+    global _last_komponenten_run
+    _last_komponenten_run = time.monotonic()
+
+    def lauf() -> None:
+        try:
+            import komponenten
+            komponenten.takt()
+        except Exception as exc:                                    # noqa: BLE001
+            log.warning("scheduler: Soll-Stand der Komponenten nicht abgefragt: %s", exc)
+    threading.Thread(target=lauf, daemon=True, name="komponenten").start()
+
+
 # Herzschlag des Scheduler-Fadens. ALLE Hintergrundaufgaben laufen in diesem
 # EINEN Faden — Nachstellen zurückgehaltener Post, Statusprüfung, Regelprüfung,
 # Zertifikatsprüfungen. Hängt er (etwa an einem PowerShell-Aufruf ohne
@@ -1398,6 +1415,7 @@ LAUF_NAMEN = {
     "addin_hinweis": "Outlook-Add-ins zum Hochladen melden",
     "run_daily": "Tagesbericht und Tagesprüfungen",
     "update_pruefung": "nach Updates sehen",
+    "komponenten": "Soll-Stand der Komponenten abfragen",
     "sicherung": "Automatische Sicherung",
     "log_stufe": "Log-Stufe DEBUG nach 24 Stunden beenden",
     "refresh_mailbox_cache": "Postfachliste aktualisieren",
@@ -1442,7 +1460,7 @@ _abgebrochen: dict[str, tuple[float, str]] = {}
 NUR_NOTBETRIEB_ERLAUBT = frozenset({
     "_run_daily", "_refresh_smtp_acl", "_poll_hub_orders", "_hub_nachfassen", "_retry_held_deliveries", "_sync_notbetrieb",
     "_direktversand_probe", "_dkim_wechsel", "_plattenplatz", "_zert_bedingungen",
-    "_portal_zustellung", "_update_pruefung", "_log_stufe", "_sicherung",
+    "_portal_zustellung", "_update_pruefung", "_log_stufe", "_sicherung", "_komponenten",
 })
 NUR_NOTBETRIEB_RUHT = frozenset({
     "_refresh_mailbox_cache", "_refresh_mailbox_health", "_vorbereitung_pruefen", "_regelzustand_pruefen",
@@ -1559,6 +1577,8 @@ def _loop() -> None:
                 _job('_plattenplatz', _plattenplatz)
             if time.monotonic() - _last_update_run > _UPDATE_INTERVAL:
                 _job('_update_pruefung', _update_pruefung)
+            if time.monotonic() - _last_komponenten_run > _KOMPONENTEN_INTERVAL:
+                _job('_komponenten', _komponenten)
             _job('_log_stufe', _log_stufe)
             _job('_sicherung', _sicherung)
             if time.monotonic() - _last_ketten_run > _KETTEN_INTERVAL:

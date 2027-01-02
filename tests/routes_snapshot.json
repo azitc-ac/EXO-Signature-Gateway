@@ -2751,6 +2751,20 @@
     "name": "api_system_info"
   },
   {
+    "pfad": "/api/system/komponenten",
+    "methoden": [
+      "GET"
+    ],
+    "name": "api_komponenten"
+  },
+  {
+    "pfad": "/api/system/komponenten/abfragen",
+    "methoden": [
+      "POST"
+    ],
+    "name": "api_komponenten_abfragen"
+  },
+  {
     "pfad": "/api/system/log-tail",
     "methoden": [
       "GET"

@@ -48,6 +48,7 @@ ROUTEN: dict[str, R | str] = {
     "POST /api/system/update/clear": R(BETRIEB, "Meldung zum letzten Update entfernt"),
     "POST /api/system/restart-container": R(BETRIEB, "Neustart des Containers angestoßen"),
     "POST /api/system/host-neustart": R(BETRIEB, "Neustart des Hosts angestoßen"),
+    "POST /api/system/komponenten/abfragen": "liest nur: fragt den Soll-Stand bei den Quellen ab, ändert keine Einstellung",
     "POST /api/restart": R(BETRIEB, "Neustart angestoßen"),
     "POST /api/maintenance/mode": EINSTELLUNGEN,
     "DELETE /api/maintenance/mails/{mail_id}": R(BETRIEB, "Mail aus der Warteschlange gelöscht", ("mail_id",)),

@@ -23,7 +23,7 @@ def _erster_durchlauf(monkeypatch) -> list[str]:
     """Führt _loop() genau einmal aus; alle anderen Aufgaben sind stillgelegt."""
     aufrufe: list[str] = []
     quelle = inspect.getsource(scheduler._loop)
-    for name in set(re.findall(r"\b(_[a-z][a-z_]+)\(\)", quelle)):
+    for name in set(re.findall(r"\b(_[a-z][a-z_]+)\(\)", quelle)) | set(re.findall(r"_job\('(_[a-z_]+)'", quelle)):
         if name not in ("_ketten_nachtragen", "_loop") and callable(getattr(scheduler, name, None)):
             monkeypatch.setattr(scheduler, name, lambda: None)
     monkeypatch.setattr(scheduler, "_refresh_smtp_acl", lambda: None)

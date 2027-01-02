@@ -228,6 +228,22 @@ async def api_system_os(user: str = Depends(_require_admin)):
                          "host_neustart": host_neustart.lage()})
 
 
+@router.get("/api/system/komponenten")
+async def api_komponenten(user: str = Depends(_require_admin)):
+    """Ist/Soll der Komponenten (Abbild, MTA, Host). Format: komponenten.py."""
+    import komponenten
+    return JSONResponse(await asyncio.to_thread(komponenten.stand))
+
+
+@router.post("/api/system/komponenten/abfragen")
+async def api_komponenten_abfragen(user: str = Depends(_require_admin)):
+    """Soll-Stand sofort neu abfragen (sonst einmal am Tag)."""
+    import komponenten
+    await asyncio.to_thread(komponenten.abfragen)
+    log.info("Soll-Stand der Komponenten neu abgefragt von %s", user)
+    return JSONResponse({"ok": True, **await asyncio.to_thread(komponenten.stand)})
+
+
 @router.post("/api/system/host-neustart")
 async def api_host_neustart(user: str = Depends(_require_admin)):
     """Auftrag an den Update-Dienst: Host neu starten (host_neustart.py)."""

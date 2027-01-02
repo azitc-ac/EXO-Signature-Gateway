@@ -5,6 +5,19 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.20.0-beta.48 — 2027-01-02 — Betrieb → Updates: Komponenten mit Ist und Soll
+
+- **Komponenten: Ist und Soll** (Betrieb → Updates): Für jede Komponente steht, welche Fassung läuft und welche die neueste derselben Linie ist:
+  - **Gateway-Abbild:** Python 3.11, PowerShell 7.6, ExchangeOnlineManagement 3, die Python-Pakete, OpenSSL und das Basisabbild
+  - **Versand-Container:** Alpine 3.22 und Postfix
+  - **Host:** veraltete Pakete mit Herkunft und Kennzeichen „Sicherheitsupdate“, die Docker-Engine, automatische Updates mit letztem Lauf und Ergebnis, Neustart nötig
+- Das Soll fragt das Gateway einmal am Tag bei den Quellen ab, mit dem Knopf **Soll jetzt abfragen** auch sofort: Docker Hub, GitHub, PowerShell Gallery, PyPI, Debian, Alpine. Ist eine Quelle nicht erreichbar oder ein Wert nicht lesbar, steht „unbekannt“, nie „aktuell“
+- Veraltete Pakete des Hosts rechnet der Update-Dienst gegen die Paketlisten des Hosts, ohne etwas einzuspielen. Sind die Listen älter als drei Tage, steht „unbekannt“ mit dem Befehl zum Auffrischen
+- **Docker-Engine:** Stammt sie aus der Paketquelle von Docker (download.docker.com, so richtet es die Azure-Vorlage ein), erfassen die automatischen Updates von Debian sie ab Werk nicht. Die Betriebssystem-Karte sagt das jetzt ausdrücklich
+- Die Zeile zu den automatischen Updates nennt den Umfang: ab Werk Sicherheitsupdates und Punktversionen von Debian, oder nur Sicherheitsupdates
+
+**Zu tun:** nichts. Die Angaben des Hosts erscheinen nach dem Update mit dem nächsten Lauf des Update-Dienstes, spätestens nach sechs Stunden.
+
 ## v1.20.0-beta.47 — 2027-01-01 — Rückbau erkennt „nicht vorhanden“ an der Meldung von Exchange Online
 
 - **Rückbau:** Ob ein gesuchtes Objekt fehlt oder nur nicht lesbar ist, erkennt der Rückbau jetzt am Fehlertyp, den Exchange Online selbst meldet. Ein fehlendes Objekt hält den Rückbau damit nicht mehr auf. Jeder andere Fehler hält ihn weiterhin vor dem ersten Entfernen an

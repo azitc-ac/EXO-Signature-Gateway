@@ -107,6 +107,21 @@
   {# Über den Hinweisen: Der Knopf steht im ersten Hinweis, darunter wäre die Rückmeldung außer Sicht. #}
   <div id="host-neustart-status" hidden style="font-size:13px;margin-bottom:8px"></div>
   <div id="upd-os" style="font-size:12px;color:#64748b;margin-bottom:8px"></div>
+  {# Ist/Soll: was im Abbild und auf dem Host steckt gegen die neueste Fassung derselben Linie (komponenten.py). #}
+  <details id="upd-komp" style="margin-bottom:8px">
+    <summary style="cursor:pointer;font-size:13px">Komponenten: Ist und Soll <span id="upd-komp-kurz" class="zustand-text"></span></summary>
+    <div id="upd-komp-stand" style="font-size:12px;color:#64748b;margin:6px 0"></div>
+    <div class="tabellen-rollbereich">
+      <table class="config-table" style="width:100%;min-width:560px;font-size:12px">
+        <thead><tr><th>Komponente</th><th>Ist</th><th>Soll (gleiche Linie)</th><th>Zustand</th></tr></thead>
+        <tbody id="upd-komp-body"></tbody>
+      </table>
+    </div>
+    <div style="margin-top:6px">
+      <button class="btn secondary" id="upd-komp-btn" onclick="komponentenAbfragen()">Soll jetzt abfragen</button>
+      <span id="upd-komp-status" style="font-size:12px;margin-left:8px"></span>
+    </div>
+  </details>
   <div id="upd-status" style="display:none"></div>
 </div>
 
@@ -670,6 +685,89 @@ async function _updOsZeigen() {
   box.innerHTML = html;
 }
 
+// ── Komponenten: Ist und Soll ─────────────────────────────────────────────
+const _KOMP_ZUSTAND = {aktuell: 'aktuell', veraltet: 'veraltet', unbekannt: 'unbekannt'};
+// Farbe über die vorhandenen Zustände von .zustand-text: ok grün, warnung orange, leer gedämpft.
+const _KOMP_FARBE = {aktuell: 'ok', veraltet: 'warnung', unbekannt: ''};
+const _KOMP_IST = {an: 'an', aus: 'aus', nur_sicherheit: 'nur Sicherheitsupdates', noetig: 'ja', nicht_noetig: 'nein'};
+const _KOMP_KLASSE = {gateway: 'Gateway-Abbild', mta: 'Versand-Container (MTA)', rechner: 'Host'};
+
+function _kompZeit(z) {
+  if (!z) return '';
+  const d = new Date(z);
+  return isNaN(d) ? z : ortsformat(d, '', {dateStyle: 'short', timeStyle: 'short'});
+}
+
+function _kompWert(e, w) {
+  if (w === null || w === undefined || w === '') return '–';
+  if (e.id === 'basisabbild_digest') return '<code title="' + escAttr(w) + '">' + esc(String(w).slice(0, 19)) + '…</code>';
+  return esc(_KOMP_IST[w] || String(w));
+}
+
+function _kompDetail(e) {
+  const teile = [];
+  if (e.fehler) teile.push(esc(e.fehler));
+  if (e.id === 'os_pakete' && e.listen_stand) teile.push('Stand der Paketlisten: ' + esc(_kompZeit(e.listen_stand)));
+  if (e.id === 'docker' && e.herkunft) {
+    teile.push('Quelle: ' + esc(e.herkunft) + '. ' + (e.automatisch === true ? 'Automatische Updates erfassen sie.'
+      : e.automatisch === false ? 'Wird nicht automatisch aktualisiert. Selbst einspielen: sudo apt update && sudo apt upgrade. '
+        + 'Automatisch: die Quelle in /etc/apt/apt.conf.d/50unattended-upgrades unter Unattended-Upgrade::Origins-Pattern '
+        + 'eintragen, etwa "origin=Docker,label=Docker CE".'
+      : ''));
+  }
+  if (e.id === 'auto_updates' && (e.letzter_lauf || e.ergebnis)) {
+    teile.push('Letzter Lauf: ' + esc(_kompZeit(e.letzter_lauf) || 'unbekannt') + (e.ergebnis ? ' – ' + esc(e.ergebnis) : ''));
+  }
+  if (e.id === 'auto_updates' && e.ist === 'aus') teile.push('Einschalten: siehe Hinweis „Automatische Sicherheitsupdates“ oben.');
+  if (e.id === 'neustart' && (e.grund || []).length) teile.push('Wegen: ' + esc(e.grund.join(', ')));
+  const liste = e.veraltet || [];
+  if (liste.length) {
+    teile.push('<details><summary style="cursor:pointer">' + liste.length + ' veraltet</summary><ul style="margin:4px 0 0 18px;padding:0">'
+      + liste.map(p => '<li>' + esc(p.name) + ': ' + esc(p.ist) + ' → ' + esc(p.soll)
+        + (p.herkunft ? ' (' + esc(p.herkunft) + (p.sicherheit ? ', Sicherheitsupdate' : '') + ')' : '') + '</li>').join('')
+      + '</ul></details>');
+  }
+  return teile.length ? '<div style="font-size:11px;color:#64748b;margin-top:2px">' + teile.join('<br>') + '</div>' : '';
+}
+
+function _kompZeigen(d) {
+  const body = document.getElementById('upd-komp-body');
+  const liste = d.komponenten || [];
+  let klasse = '';
+  body.innerHTML = liste.map(e => {
+    let kopf = '';
+    if (e.klasse !== klasse) {
+      klasse = e.klasse;
+      kopf = '<tr><th colspan="4" style="text-align:left">' + esc(_KOMP_KLASSE[klasse] || klasse) + '</th></tr>';
+    }
+    return kopf + '<tr><td>' + esc(e.name) + (e.linie ? ' <span style="color:#94a3b8">' + esc(e.linie) + '</span>' : '')
+      + _kompDetail(e) + '</td><td>' + _kompWert(e, e.ist) + '</td><td>' + _kompWert(e, e.soll) + '</td>'
+      + '<td><span class="zustand-text" style="margin-left:0;font-weight:600" data-zustand="' + escAttr(_KOMP_FARBE[e.zustand] || '') + '">'
+      + esc(_KOMP_ZUSTAND[e.zustand] || e.zustand)
+      + '</span></td></tr>';
+  }).join('');
+  const zahl = z => liste.filter(e => e.zustand === z).length;
+  const kurz = document.getElementById('upd-komp-kurz');
+  kurz.textContent = '– ' + zahl('veraltet') + ' veraltet, ' + zahl('unbekannt') + ' unbekannt';
+  kurz.dataset.zustand = zahl('veraltet') ? 'warnung' : zahl('unbekannt') ? '' : 'ok';
+  document.getElementById('upd-komp-stand').textContent = d.abgefragt
+    ? 'Soll abgefragt am ' + _kompZeit(d.abgefragt) + ' (einmal am Tag). Soll = neueste Fassung derselben Linie.'
+    : 'Soll noch nicht abgefragt. Das geschieht einmal am Tag von selbst.';
+}
+
+async function _updKomponentenZeigen() {
+  const d = await getJSON('/api/system/komponenten');
+  if (d.abrufFehler || !d.komponenten) return;
+  _kompZeigen(d);
+}
+
+async function komponentenAbfragen() {
+  const d = await knopfAktion('upd-komp-btn', 'Fragt die Quellen ab…', () => postJSON('/api/system/komponenten/abfragen'),
+                              {anzeige: 'upd-komp-status'});
+  if (d.ok) { _kompZeigen(d); showMsg('upd-komp-status', 'Soll neu abgefragt.', true); }
+  else showMsg('upd-komp-status', d.detail || d.error || 'Abfrage gescheitert.', false);
+}
+
 // Im Hinweis selbst: der Knopf oder warum es ihn gerade nicht gibt.
 function _hostNeustartZeile(n) {
   if (n.hindernis) {
@@ -732,6 +830,7 @@ window.addEventListener('load', _neuerungenAusAnker);
   _updRefreshVersionPicker();
   await _updCheckWatcher();
   _updOsZeigen();
+  _updKomponentenZeigen();
   const d = await getJSON('/api/system/update/status');
   if (d.abrufFehler) return;                  // Container kurzzeitig nicht erreichbar
   _updLetztesZeigen(d.letztes);

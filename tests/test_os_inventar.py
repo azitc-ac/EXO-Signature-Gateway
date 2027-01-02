@@ -156,7 +156,10 @@ def test_skript_schreibt_nichts_bei_leerer_ausgabe(tmp_path, monkeypatch):
 
 def test_skript_nimmt_keine_befehle_von_aussen():
     m = _skript()
-    assert all(isinstance(b, list) and b[0] in ("dpkg-query", "uname", "dpkg", "docker", "systemctl", "apt-config") for b in m.BEFEHLE.values())
+    assert all(isinstance(b, list) and b[0] in ("dpkg-query", "uname", "dpkg", "docker", "systemctl", "apt-config", "apt-cache", "apt-get") for b in m.BEFEHLE.values())
+    # apt-get nur als Simulation: -s steht im Befehl, kein Schreiben der Paketlisten oder Pakete.
+    apt = [b for b in m.BEFEHLE.values() if b[0] == "apt-get"]
+    assert apt and all(b[1] == "-s" for b in apt), apt
 
 
 def test_watcher_ruft_inventar_und_setzt_stufe():
@@ -282,7 +285,7 @@ def test_skript_liefert_zusatz(tmp_path, monkeypatch):
     ausgaben = {"pakete": "ii \tbash\t5\nii \tunattended-upgrades\t2\n", "kernel": "6.1", "arch": "arm64", "docker": "20",
                 "docker_ordner": str(tmp_path), "update_timer": "enabled",
                 "update_periodic": 'APT::Periodic::Unattended-Upgrade "1";'}
-    monkeypatch.setattr(m, "_lauf", lambda k: ausgaben[k])
+    monkeypatch.setattr(m, "_lauf", lambda k: ausgaben.get(k, ""))      # apt-Angaben: eigener Test
     monkeypatch.setattr(m, "NEUSTART_DATEI", str(tmp_path / "rb"))
     monkeypatch.setattr(m, "NEUSTART_PAKETE", str(tmp_path / "rb.pkgs"))
     (tmp_path / "rb").write_text("")
