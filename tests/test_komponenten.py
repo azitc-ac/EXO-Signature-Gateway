@@ -379,6 +379,17 @@ ZEILE_ERSETZT = ("Inst libfreetype-dev [2.12.1+dfsg-5+deb12u3] (2.12.1+dfsg-5+de
                  "Debian-Security:12/oldstable-security [arm64]) [libfreetype6-dev:arm64 ]")
 
 
+ZEILE_ZWEI = ("Inst libpam-modules-bin [1.5.2-6+rpt2+deb12u1] (1.5.2-6+rpt2+deb12u2 Raspberry Pi Foundation:oldstable [arm64]) "
+              "[libpam-modules:arm64 on libpam-modules-bin:arm64] [libpam-modules:arm64 ]")
+
+
+def test_zwei_angehaengte_klammern():
+    p = os_inventar.pakete_veraltet(ZEILE_ZWEI)
+    assert [(x["name"], x["ist"], x["soll"], x["herkunft"], x["sicherheit"]) for x in p] == [
+        ("libpam-modules-bin", "1.5.2-6+rpt2+deb12u1", "1.5.2-6+rpt2+deb12u2", "Raspberry Pi Foundation", False)]
+    assert not os_inventar.unerkannte_anhebungen(ZEILE_ZWEI)
+
+
 def test_anhebung_mit_angehaengter_klammer_wird_erkannt():
     p = os_inventar.pakete_veraltet("Reading package lists...\n" + ZEILE_SICHERHEIT + "\n" + ZEILE_ERSETZT + "\n")
     assert [(x["name"], x["ist"], x["soll"], x["sicherheit"]) for x in p] == [
@@ -409,14 +420,29 @@ def test_gescheiterte_simulation_ist_unbekannt_auch_mit_policy():
     assert e["zustand"] == "unbekannt" and "apt-get -s" in e["fehler"]
 
 
-def test_abruf_zaehlt_nicht_die_serverzeit():
+def test_alter_ist_das_juengere_aus_abruf_und_listen():
+    jetzt = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
     inv = _inv()
     inv["apt"]["listen_stand"] = "2026-07-11T00:00:00Z"          # Release-Datei einer ruhigen Quelle
-    inv["apt"]["listen_abruf"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+    inv["apt"]["listen_abruf"] = jetzt                            # täglicher Lauf gelang
     assert _rk(inv)["os_pakete"]["zustand"] in ("aktuell", "veraltet")
-    inv["apt"]["listen_abruf"] = "2026-12-01T00:00:00Z"
+    inv["apt"]["listen_abruf"], inv["apt"]["listen_stand"] = "2026-07-11T00:00:00Z", jetzt   # Abruf von Hand
+    assert _rk(inv)["os_pakete"]["zustand"] in ("aktuell", "veraltet")
+    inv["apt"]["listen_abruf"], inv["apt"]["listen_stand"] = "2026-12-01T00:00:00Z", "2026-11-20T00:00:00Z"
     e = _rk(inv)["os_pakete"]
     assert e["zustand"] == "unbekannt" and "vom 2026-12-01" in e["fehler"]
+
+
+def test_abruf_nimmt_den_juengeren_stempel(tmp_path, monkeypatch):
+    import os
+    m = _host()
+    a, b = tmp_path / "update-stamp", tmp_path / "update-success-stamp"
+    a.write_text(""); os.utime(a, (1767225600, 1767225600))        # 2026-01-01
+    monkeypatch.setattr(m, "ABRUF_STEMPEL", (str(a), str(b)))
+    monkeypatch.setattr(m, "_lauf", lambda k: "")
+    assert m.apt_stand()["listen_abruf"] == "2026-01-01T00:00:00Z"   # nur update-stamp (Debian ab Werk)
+    b.write_text(""); os.utime(b, (1769904000, 1769904000))        # 2026-02-01
+    assert m.apt_stand()["listen_abruf"] == "2026-02-01T00:00:00Z"
 
 
 def test_host_befehle_laufen_englisch(monkeypatch):

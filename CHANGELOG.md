@@ -5,6 +5,13 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.20.0-beta.51 — 2027-01-02 — Updates des Hosts: Alter der Paketlisten am täglichen Lauf
+
+- **Komponenten, Host:** Ob die Paketlisten zu alt sind, misst das Gateway am letzten erfolgreichen täglichen Abruf von Debian oder an der jüngsten Paketliste, je nachdem, was jünger ist. Ein `sudo apt update` von Hand zählt damit ebenfalls
+- Veraltete Pakete, zu denen apt mehrere Angaben zu Abhängigkeiten anhängt, zählt das Gateway jetzt mit
+
+**Zu tun:** nichts.
+
 ## v1.20.0-beta.50 — 2027-01-02 — Python-Pakete: Linie unter 1.0, neuere Linien sichtbar
 
 - **Komponenten, Python-Pakete:** Bei Paketen unter 1.0 gilt als Linie die Nebenversion, etwa 0.139 bei FastAPI. Dort kann schon die Nebenversion Bestehendes ändern, darum ist das Soll nur die neueste Fassung mit derselben Nebenversion
