@@ -179,12 +179,18 @@ jobs:
       - name: An das Release hängen
         env:
           GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.pruefen.outputs.version }}
         run: |
           if [ "$KANAL" = beta ]; then
             gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --target "$STAND" --prerelease --latest=false \
               --title "Beta (fertige Abbilder)" --notes "Signierte Digests der fertigen Abbilder zum aktuellen Beta-Stand. Wird mit jedem Stand ersetzt."
           fi
           gh release upload "$TAG" dist-bilder/IMAGE-DIGESTS dist-bilder/IMAGE-DIGESTS.sig dist-bilder/docker-compose.yml dist-bilder/COMPOSE-DIGEST dist-bilder/COMPOSE-DIGEST.sig --clobber
+          # Beta: dieselbe Liste zusätzlich je Fassung, nie überschrieben. So bleibt jede Beta später genau einspielbar, auch wenn
+          # IMAGE-DIGESTS schon zur nächsten gehört. Wiederholungslauf: schon da und gleich → weiter, schon da und anders → rot.
+          if [ "$KANAL" = beta ]; then
+            sh tools/beta_digests_ablegen.sh "$TAG" "$VERSION" dist-bilder
+          fi
 
   offline:
     name: Offline-Paket ${{ matrix.arch }}
