@@ -166,7 +166,7 @@ STELLEN = {
     "app/reinject.py": (4, "ausnahme: Rückweg wird im Modus addin nie gerufen (kein Mailfluss, kein S/MIME)"),
     "app/regel_probe.py": (1, "ausnahme: Hinweis zur fehlenden Mail.Send-Berechtigung nur im Modus smtp; addin hat keine Regelprobe"),
     "app/handler.py": (3, "ausnahme: gemischte Forks nur in Graph-Modi; Unzustellbarkeitsmeldung nimmt nur im Modus smtp zuerst den Smarthost; addin liefert keine Post"),
-    "app/acme_state.py": (4, "ausnahme: Log/Docstring; ACME nur mit S/MIME"),
+    "app/acme_state.py": (5, "ausnahme: Log/Docstring und Name des Wegs im Mail-Protokoll; ACME nur mit S/MIME"),
     "app/acme_antwort.py": (1, "ausnahme: Routing-Ziel der Antwort an CASTLE nur im Modus smtp; ACME nur mit S/MIME"),
     "app/abnahme.py": (6, "behandelt: NUR_MIT_GATEWAY/gilt_im_modus; Eingangs-Connector nur in Graph-Modi bzw. smtp; _rueckweg und _graph_rueckfall entfallen; Ausnahmen im Mailfluss: mit addin läuft die Prüfung nicht (NUR_MIT_GATEWAY)"),
     "app/webui/app.py": (3, "ausnahme: Zähler und Testmail-Sperre verhalten sich wie Graph-Modi"),
