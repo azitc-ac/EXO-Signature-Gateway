@@ -122,7 +122,10 @@ NICHT_GESICHERTE_DATENBANKEN = {
 }
 # markierung_bekannt.json gilt nur für die Postfächer DIESES Tenants und baut sich von selbst neu auf.
 SICHERUNG_DATEI = "sicherung.json"      # Zugang der automatischen Sicherung (gateway_sicherung)
-_EXCLUDE_DATA_FILES = {SICHERUNG_DATEI, "settings.bak", "markierung_bekannt.json"} | {n + z for n in NICHT_GESICHERTE_DATENBANKEN
+# Vermerk ohne Geheimnis: War die automatische Sicherung an, steht das im Backup. Nach einer Rücksicherung weiß das Gateway
+# damit, dass sie fehlt (gateway_sicherung.vorher). Er entsteht bei jedem Backup neu und wird nie vom Datenträger mitgenommen.
+VORHER_DATEI = "sicherung_vorher.json"
+_EXCLUDE_DATA_FILES = {SICHERUNG_DATEI, VORHER_DATEI, "settings.bak", "markierung_bekannt.json"} | {n + z for n in NICHT_GESICHERTE_DATENBANKEN
                                           for z in ("", "-wal", "-shm", "-journal")}
 
 
@@ -264,6 +267,10 @@ def create_backup_datei(passwort: str = "") -> tuple[Path, str]:
         # /app/data/ — selektiv
         for quelle, name in dateien:
             _in_zip(zf, quelle, name)
+        import gateway_sicherung
+        vermerk = gateway_sicherung.vermerk()
+        if vermerk:
+            zf.writestr(f"data/{VORHER_DATEI}", json.dumps(vermerk))
 
         # /app/templates/ — *.html, *.txt und die Baukasten-Daten *.meta.json
         #

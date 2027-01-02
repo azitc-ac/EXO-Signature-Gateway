@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.20.0-beta.62 — 2027-01-02 — Automatische Sicherung nach einer Rücksicherung
+
+- **Automatische Sicherung:** Nach einer Rücksicherung auf einem neuen Server war sie aus, und die Abnahme zeigte „entfällt“, als wäre sie nie eingerichtet gewesen. Ihr Zugang und ihr Kennwort stehen bewusst in keinem Backup. Jetzt trägt jedes Backup nur den Vermerk, ob sie an war und welche Art von Ziel sie hatte. War sie an, erscheint nach der Rücksicherung die Aufgabe „Automatische Sicherung prüfen“ mit dem bisherigen Ziel, bis du sie neu einrichtest oder auf ihrer Karte „Aus lassen“ wählst. War sie aus, gibt es keine Meldung
+
+**Zu tun:** nichts. Backups aus früheren Fassungen tragen den Vermerk nicht; richte die automatische Sicherung nach einer Rücksicherung daraus selbst neu ein.
+
 ## v1.20.0-beta.61 — 2027-01-02 — Update: „Letztes Update“ gleich nach dem Ergebnis
 
 - *Betrieb → Updates → Letztes Update* zeigte nach einem Update weiter das vorige, auch nach dem Neuladen, bis der Ergebnisdialog geschlossen oder ein neues Update begonnen wurde. Jetzt gilt ein Ergebnis gleich als letztes Update, ob Erfolg oder Fehler

@@ -4,6 +4,9 @@
   <p style="margin:0 0 12px">Das Gateway legt jeden Tag ein Backup an, verschlüsselt es mit deinem Kennwort und bringt es an einen anderen Ort.
     Es bleiben die letzten 30 Tage und je Monat eine, 12 Monate lang.</p>
   {% from '_statuszeile.html' import statuszeile %}{% call statuszeile('sich-stand', 'laedt') %}Wird geladen…{% endcall %}
+  <div id="sich-vorher" hidden style="margin-top:8px">
+    <button class="btn secondary" id="sich-aus-lassen" onclick="sichAusLassen(this)">Aus lassen</button>
+  </div>
   <div id="sich-an" hidden>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
       <button class="btn secondary" id="sich-jetzt" onclick="sichTun(this, 'jetzt', 'Sichert…', 'Die Sicherung liegt am Ziel und ist geprüft.')">Jetzt sichern</button>
@@ -123,9 +126,13 @@ function sichZeigen(d) {
       + (d.letzte.anzahl === null ? 'in Azure abgelegt.' : Number(d.letzte.anzahl) + ' am Ziel.') : '';
   const fehler = d.fehler && d.fehler.text ? d.fehler.text + ' ' : '';
   if (d.lage === 'ok') statusZeigen(zeile, 'ok', letzte);
+  else if (d.lage === 'aus' && d.vorher) statusZeigen(zeile, 'warnung', 'Vor der Rücksicherung war die automatische Sicherung eingeschaltet (Ziel: '
+    + d.vorher + '). Ihr Zugang und ihr Kennwort stehen in keinem Backup. Richte sie neu ein oder lass sie aus. '
+    + 'Die Sicherungen der alten Installation bleiben am Ziel liegen.');
   else if (d.lage === 'aus') { if (letzte || fehler) statusZeigen(zeile, 'aus', 'Ausgeschaltet. ' + fehler + letzte); else statusVerbergen(zeile); }
   else statusZeigen(zeile, d.lage === 'ueberfaellig' ? 'fehler' : 'warnung', fehler + (letzte || 'Bisher gibt es keine Sicherung.'));
   for (const id of ['sich-an', 'sich-zurueck']) document.getElementById(id).hidden = !d.ein;
+  document.getElementById('sich-vorher').hidden = d.ein || !d.vorher;
   document.getElementById('sich-probe-btn').closest('details').hidden = d.ziel === 'azure';
   document.getElementById('sich-bisher').hidden = !d.kennwort_da;
   document.getElementById('sich-ein-btn').textContent = d.ein ? 'Speichern und gleich sichern' : 'Einschalten und gleich sichern';
@@ -185,6 +192,10 @@ async function sichTun(knopf, was, laeuft, fertig) {
   const d = await knopfAktion(knopf, laeuft, () => postJSON('/api/sicherung/' + was));
   sichZeigen(d.ok ? d : await getJSON('/api/sicherung/stand'));
   showMsg('sich-msg', d.ok ? fertig : errText(d), d.ok);
+}
+
+function sichAusLassen(knopf) {
+  sichTun(knopf, 'aus-lassen', null, 'Die automatische Sicherung bleibt aus.');
 }
 
 function sichAus(knopf) {

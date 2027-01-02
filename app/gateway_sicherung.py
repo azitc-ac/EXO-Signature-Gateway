@@ -45,6 +45,43 @@ def laden() -> dict:
 
 def speichern(d: dict) -> None:
     secure_io.write_secret_json(_pfad(), d)
+    if d.get("ein"):
+        vorher_verwerfen()
+
+
+def _vorher_pfad() -> Path:
+    return backup_manager.DATA_DIR / backup_manager.VORHER_DATEI
+
+
+def vermerk() -> dict | None:
+    """Für das Backup: Ist die Sicherung eingeschaltet, das Ziel (Art, kein Zugang, kein Ordner). Sonst None."""
+    try:
+        d = laden()
+    except sicherung.SicherungFehler:
+        return None
+    return {"ein": True, "ziel": str(d["ziel"])} if d.get("ein") and d.get("ziel") else None
+
+
+ZIEL_NAMEN = {"onedrive": "OneDrive", "dropbox": "Dropbox", "ordner": "Ordner", "azure": "Azure Storage"}
+
+
+def vorher() -> str:
+    """Name des Ziels, wenn die Sicherung der eingespielten Installation an war und hier noch nicht wieder läuft, sonst leer."""
+    try:
+        v = json.loads(_vorher_pfad().read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return ""
+    if not isinstance(v, dict) or not v.get("ein"):
+        return ""
+    if eingerichtet() and stand()["ein"]:
+        return ""
+    art = str(v.get("ziel") or "")
+    return ZIEL_NAMEN.get(art, "unbekannt")
+
+
+def vorher_verwerfen() -> None:
+    """Eingeschaltet oder bewusst aus gelassen: Der Vermerk aus der Rücksicherung hat seine Aufgabe erfüllt."""
+    _vorher_pfad().unlink(missing_ok=True)
 
 
 def _arbeit() -> Path:

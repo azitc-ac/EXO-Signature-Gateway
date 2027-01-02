@@ -24,7 +24,7 @@ async def _tun(arbeit, *a):
 
 
 async def _stand() -> dict:
-    return {"ok": True, **await asyncio.to_thread(gateway_sicherung.stand)}
+    return {"ok": True, **await asyncio.to_thread(gateway_sicherung.stand), "vorher": await asyncio.to_thread(gateway_sicherung.vorher)}
 
 
 @router.get("/api/sicherung/stand")
@@ -65,6 +65,12 @@ async def api_sicherung_einschalten(request: Request, user: str = Depends(_requi
 @router.post("/api/sicherung/ausschalten")
 async def api_sicherung_ausschalten(user: str = Depends(_require_admin)):
     await _tun(sicherung.ausschalten, gateway_sicherung.anwendung())
+    return await _stand()
+
+
+@router.post("/api/sicherung/aus-lassen")
+async def api_sicherung_aus_lassen(user: str = Depends(_require_admin)):
+    await _tun(gateway_sicherung.vorher_verwerfen)
     return await _stand()
 
 

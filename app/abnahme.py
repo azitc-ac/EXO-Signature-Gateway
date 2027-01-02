@@ -1019,6 +1019,12 @@ def _automatische_sicherung() -> dict:
     import gateway_sicherung
     name = "Automatische Sicherung"
     if not gateway_sicherung.eingerichtet() or not gateway_sicherung.stand()["ein"]:
+        ziel = gateway_sicherung.vorher()
+        if ziel:
+            return _punkt(name, OFFEN, f"Vor der Rücksicherung war sie eingeschaltet (Ziel: {ziel}). Ihr Zugang "
+                          "und ihr Kennwort stehen in keinem Backup, deshalb ist sie hier aus.",
+                          "Einstellungen → Betrieb → Automatische Sicherung: neu einrichten, oder „Aus lassen“ wählen. "
+                          "Die Sicherungen der alten Installation bleiben am Ziel liegen.")
         return _punkt(name, ENTFAELLT, "Nicht eingeschaltet.")
     text = gateway_sicherung.stoerung()
     if text:

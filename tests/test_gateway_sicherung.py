@@ -32,7 +32,9 @@ def test_einschalten_sichert_gleich_und_raeumt_auf(an):
     assert not [p for p in (gs.backup_manager.DATA_DIR / "backup-tmp").rglob("*") if p.is_file()], "keine Zwischendatei bleibt liegen"
     assert gs._pfad().stat().st_mode & 0o77 == 0
     pfad = gs.backup_manager.create_backup_datei()[0]
-    assert not [n for n in zipfile.ZipFile(pfad).namelist() if "sicherung" in n], "der Zugang steht in keinem Backup"
+    zf = zipfile.ZipFile(pfad)
+    assert [n for n in zf.namelist() if "sicherung" in n] == ["data/sicherung_vorher.json"], "der Zugang steht in keinem Backup"
+    assert json.loads(zf.read("data/sicherung_vorher.json")) == {"ein": True, "ziel": "ordner"}, "nur der Vermerk, kein Geheimnis"
 
 
 def test_wiederherstellen_braucht_das_wort(an):
