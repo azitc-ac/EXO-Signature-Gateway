@@ -482,6 +482,7 @@ async function _updPoll() {
   }
 
   const state = d.state || 'idle';
+  _updLetztesZeigen(d.letztes);        // „Letztes Update“ mitführen, ohne dass die Seite neu geladen werden muss
   if (state === 'running') {
     _updLaeuft('Aktualisiert…');
     _updShowRunning(d.log || '');

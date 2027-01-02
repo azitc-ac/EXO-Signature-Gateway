@@ -15,6 +15,7 @@ import hashlib
 import json
 import logging
 import re
+import time
 from pathlib import Path
 
 import config
@@ -62,6 +63,7 @@ class _GatewayUpdater(Updater):
     def _write_trigger(self, path, payload: dict) -> dict:
         if path == self.trigger:
             payload = {**payload, "quelle": quelle(), **({"selbst_bauen": True} if selbst_bauen() else {})}
+            clear_status()                  # ein Ergebnis von vorher gilt nach einem neuen Auftrag nicht mehr
         return super()._write_trigger(path, payload)
 
     def _beta_liste(self, version: str) -> str:
@@ -266,12 +268,39 @@ get_status = _updater.get_status
 request_update = _updater.request_update
 
 
+AUFTRAG_FRIST_S = 120      # so lange darf ein Auftrag liegen, bis der Update-Dienst ihn abholt (er sieht alle 5 s nach)
+
+
+def _liegender_auftrag(d: dict) -> dict | None:
+    """Liegt der Auftrag noch, läuft das Update aus Sicht der Seite schon. Holt der Dienst ihn nicht ab, wird er nach
+    der Frist zurückgezogen, mit einem Satz statt eines ewigen „läuft“."""
+    if d.get("state") == "running":
+        return None
+    try:
+        alter = time.time() - _updater.trigger.stat().st_mtime
+    except OSError:
+        return None
+    if alter < AUFTRAG_FRIST_S:
+        return {"state": "running", "log": "Der Auftrag liegt beim Update-Dienst, er holt ihn in wenigen Sekunden ab."}
+    try:
+        _updater.trigger.unlink()
+    except OSError:
+        pass
+    logging.getLogger(__name__).warning("Update-Auftrag nach %d s nicht abgeholt, zurückgezogen", int(alter))
+    return {"state": "error", "log": f"Der Update-Dienst hat den Auftrag nach {AUFTRAG_FRIST_S // 60} Minuten nicht "
+            "abgeholt. Das Update wurde nicht begonnen, es wurde nichts geändert. Läuft der Dienst auf dem Host? "
+            "Sieh nach mit: systemctl status exo-gateway-updater"}
+
+
 def status_fuer(laufend: str) -> dict:
-    """Status des Update-Dienstes für die Seite. Ein Erfolg, dessen neue Fassung nicht die ist, die gerade läuft (etwa nach
+    """Status des Update-Dienstes für die Seite. Ein liegender Auftrag zählt als laufend. Ein Erfolg, dessen neue Fassung nicht die ist, die gerade läuft (etwa nach
     einem Wechsel des Stands von Hand), ist ein alter: Er wird still als gelesen abgelegt statt als „Update erfolgreich“
     gezeigt. Verglichen wird mit der Fassung dieses Prozesses, nicht mit der einer offenen Seite, die direkt nach dem
     Update noch die alte trägt."""
     d = get_status()
+    liegt = _liegender_auftrag(d)
+    if liegt:
+        return liegt
     nachher = str(d.get("version_after") or "").strip().removeprefix("v")
     if d.get("state") == "success" and nachher and nachher != str(laufend).strip().removeprefix("v"):
         logging.getLogger(__name__).info("Alter Update-Erfolg auf v%s abgelegt, es läuft v%s", nachher, laufend)

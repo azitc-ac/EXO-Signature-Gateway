@@ -454,6 +454,9 @@ while true; do
       write_status error finished "$(jetzt)"
     else
       read -r CHANNEL SELBST_BAUEN ZURUECK QUELLE TARGET_VERSION <<< "$AUFTRAG" || true
+      # Erst „läuft“ vermerken, dann den Auftrag wegnehmen: Dazwischen sähe die Seite weder Auftrag noch Vorgang.
+      LOG="Der Update-Dienst hat den Auftrag übernommen."
+      write_status running angenommen "$(jetzt)" channel "$CHANNEL"
       rm -f "$TRIGGER"
       if update_aus_quelle; then
         write_heartbeat

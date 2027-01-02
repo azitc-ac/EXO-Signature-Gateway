@@ -5,6 +5,15 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.20.0-beta.58 — 2027-01-02 — Update: Anzeige ab dem ersten Augenblick richtig
+
+- **Kurz nach dem Start eines Updates** konnte *Betrieb → Updates* „Kein laufender Update-Vorgang mehr vermerkt“ zeigen, obwohl das Update lief. Der Update-Dienst nahm den Auftrag weg und fragte dann GitHub ab (bis 30 Sekunden), bevor er zum ersten Mal „läuft“ vermerkte; dazwischen sah die Seite weder Auftrag noch Vorgang. Stand von einem früheren Update noch ein ungelesener Erfolg der laufenden Fassung, erschien an dieser Stelle sogar vorschnell *Update erfolgreich*
+- Jetzt vermerkt der Update-Dienst „läuft“, bevor er den Auftrag wegnimmt. Solange der Auftrag noch liegt, zeigt die Seite „Der Auftrag liegt beim Update-Dienst“. Holt der Dienst ihn nicht binnen zwei Minuten ab, zieht das Gateway ihn zurück und sagt es, statt endlos „läuft“ zu zeigen
+- Ein Ergebnis von vorher gilt nach einem neuen Auftrag nicht mehr: Es wandert beim Auftrag unter *Letztes Update*
+- *Letztes Update* wird während des Updates mitgeführt und steht nach dem Ergebnis auf dem neuen Stand, ohne die Seite neu zu laden
+
+**Zu tun:** nichts. Der Update-Dienst kommt mit dem Update; seine Hälfte wirkt ab dem Update danach, die des Gateways sofort.
+
 ## v1.20.0-beta.57 — 2027-01-02 — Update: eine bestimmte Beta einspielen
 
 - **Bestimmte Beta:** Im Kanal *Beta* lässt sich unter *Betrieb → Updates → Bestimmte Beta* genau eine Fassung eintragen, etwa `1.20.0-beta.52`, statt immer die jüngste zu nehmen. Der Stand kommt allein aus der signierten Liste dieser Beta und muss auf dem Zweig *beta* liegen; fehlt die Liste oder passt sie nicht, bleibt alles, wie es ist, und die Meldung sagt warum. Einzeln wählbar sind Betas ab 1.20.0-beta.52
