@@ -7,8 +7,9 @@ from test_vor_update_sicherung import anlage, _nach_der_sicherung, vs  # noqa
 
 class Strom(BaseException): pass
 
-# Zahl der Abbruchstellen je Ablauf. Die Fälle unten decken genau diese ab (ein übersprungener Fall wäre in der CI
-# ein Fehler, tests/skip_grenze.py); test_zahl_der_stellen_stimmt wird rot, sobald sich eine Zahl ändert.
+# Obergrenzen der Abbruchstellen je Ablauf. Die Zahl hängt von der Plattform ab (macOS zählt mehr als Linux); ein Fall
+# hinter der letzten Stelle prüft den ununterbrochenen Lauf (kein Skip, tests/skip_grenze.py).
+# test_zahl_der_stellen_stimmt wird rot, sobald eine Stelle hinter der Obergrenze läge.
 UMBENENNUNGEN_ZURUECK, UMBENENNUNGEN_HEUTE, STELLEN_ZURUECK, STELLEN_HEUTE = 11, 25, 21, 41
 
 def _bei(monkeypatch, k):
@@ -45,7 +46,8 @@ def test_strom_beim_zurueckspielen(anlage, monkeypatch, k, weg):
     er, n = _bei(monkeypatch, k)
     try:
         vs.zurueckspielen(anlage.gw, Path(b["datei"]), ja=True, fortsetzen=False, heute=False)
-        pytest.skip(f"nur {n['n']} Umbenennungen")
+        assert _pruef(anlage) == [], "ohne Abbruch (k hinter der letzten Stelle) fehlt nichts"
+        return
     except Strom: pass
     monkeypatch.setattr(vs.os, "rename", er)
     vs.zurueckspielen(anlage.gw, None, ja=True, fortsetzen=weg == "fortsetzen", heute=weg == "heute")
@@ -58,7 +60,8 @@ def test_strom_waehrend_heute(anlage, monkeypatch, k):
     er, n = _bei(monkeypatch, k)
     try:
         vs.zurueckspielen(anlage.gw, None, ja=False, fortsetzen=False, heute=True)
-        pytest.skip(f"nur {n['n']} Umbenennungen")
+        assert _pruef(anlage) == [] and (anlage.d / "held_mails" / "neu.eml").exists(), "ohne Abbruch (k hinter der letzten Stelle) fehlt nichts"
+        return
     except Strom: pass
     monkeypatch.setattr(vs.os, "rename", er)
     vs.zurueckspielen(anlage.gw, None, ja=False, fortsetzen=False, heute=True)
@@ -122,7 +125,8 @@ def test_strom_an_jeder_stelle_beim_zurueckspielen(anlage, monkeypatch, k, weg):
     echt, n = _bei_jedem(monkeypatch, k)
     try:
         vs.zurueckspielen(anlage.gw, Path(b["datei"]), ja=True, fortsetzen=False, heute=False)
-        pytest.skip(f"nur {n['n']} Stellen")
+        assert _pruef(anlage) == [], "ohne Abbruch (k hinter der letzten Stelle) fehlt nichts"
+        return
     except Strom:
         pass
     _strom_zurueck(monkeypatch, echt)
@@ -143,7 +147,8 @@ def test_strom_an_jeder_stelle_waehrend_heute(anlage, monkeypatch, k):
     echt, n = _bei_jedem(monkeypatch, k)
     try:
         vs.zurueckspielen(anlage.gw, None, ja=False, fortsetzen=False, heute=True)
-        pytest.skip(f"nur {n['n']} Stellen")
+        assert _pruef(anlage) == [] and (anlage.d / "held_mails" / "neu.eml").exists(), "ohne Abbruch (k hinter der letzten Stelle) fehlt nichts"
+        return
     except Strom:
         pass
     _strom_zurueck(monkeypatch, echt)
@@ -175,7 +180,7 @@ def _heute_vorbereiten(anlage, mit_portal):
 
 @pytest.mark.parametrize("fall", ["umbenennungen_zurueck", "umbenennungen_heute", "stellen_zurueck", "stellen_heute"])
 def test_zahl_der_stellen_stimmt(anlage, monkeypatch, fall):
-    """Ohne Abbruch gezählt: So viele Stellen hat der Ablauf, genau so viele Fälle prüfen die Tests oben."""
+    """Ohne Abbruch gezählt: Jede Stelle des Ablaufs liegt innerhalb der Fälle, die die Tests oben prüfen."""
     soll = {"umbenennungen_zurueck": UMBENENNUNGEN_ZURUECK, "umbenennungen_heute": UMBENENNUNGEN_HEUTE,
             "stellen_zurueck": STELLEN_ZURUECK, "stellen_heute": STELLEN_HEUTE}[fall]
     zurueck = fall.endswith("zurueck")
@@ -187,4 +192,4 @@ def test_zahl_der_stellen_stimmt(anlage, monkeypatch, fall):
         vs.zurueckspielen(anlage.gw, Path(b["datei"]), ja=True, fortsetzen=False, heute=False)
     else:
         vs.zurueckspielen(anlage.gw, None, ja=False, fortsetzen=False, heute=True)
-    assert n["n"] == soll, f"{fall}: {n['n']} Stellen, die Fälle decken {soll} ab"
+    assert 0 < n["n"] <= soll, f"{fall}: {n['n']} Stellen, die Fälle decken nur {soll} ab"
