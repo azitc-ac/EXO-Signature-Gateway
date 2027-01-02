@@ -233,6 +233,9 @@ async def _token() -> str | None:
     return await graph_client._acquire_token_async()
 
 
+BETREFF_PROTOKOLL = "Selbsttest der Mailregel"
+
+
 def _betreff(probe_id: str, geheim: str) -> str:
     return f"{BETREFF} {probe_id}.{geheim}"
 
@@ -534,10 +537,19 @@ async def _durchlauf(adresse: str, plan: dict | None = None) -> dict:
     ab = datetime.now(timezone.utc) - timedelta(minutes=1)
     t0 = time.monotonic()
     try:
-        if plan["hybrid"]:
-            fehler = await _senden_ews(adresse, plan["ziel"], probe_id, geheim)
-        else:
-            fehler = await _senden(adresse, probe_id, geheim)
+        fehler = "nicht versucht"
+        try:
+            if plan["hybrid"]:
+                fehler = await _senden_ews(adresse, plan["ziel"], probe_id, geheim)
+            else:
+                fehler = await _senden(adresse, probe_id, geheim)
+        finally:
+            # Genau eine Zeile im Mail-Protokoll, beim Senden. Der Betreff trägt Kennung und Geheimnis: ein fester Text.
+            # Bei der Ankunft am Gateway kommt keine zweite dazu (handler.py verwirft die Probe ohne Zeile).
+            import eigene_post
+            eigene_post.protokollieren(adresse, [plan["ziel"] if plan["hybrid"] else adresse], BETREFF_PROTOKOLL, "",
+                                       not fehler, weg="Exchange lokal (EWS)" if plan["hybrid"] else "Graph",
+                                       fehler=fehler)
         if fehler:
             log.warning("Regelprobe %s für %s: nicht gesendet — %s", probe_id, adresse, fehler)
             return _ergebnis("fehler", "warn", f"Probe nicht gesendet: {fehler}" + _smtp_modus_hinweis(plan, fehler))

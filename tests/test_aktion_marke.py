@@ -70,7 +70,10 @@ def test_jede_server_aktion_hat_namen_und_gruppe():
     import mail_audit
     gruppen = {k for k in tabelle if k.startswith("@")}
     assert gruppen == set(mail_audit.AKTIONSGRUPPEN), (sorted(gruppen), sorted(mail_audit.AKTIONSGRUPPEN))
-    tot = set(tabelle) - server - gruppen
+    # Aktionen, die der Server nicht mehr schreibt, deren alte Zeilen aber noch im Protokoll stehen
+    frueher = {"regel_probe": "früher eine Zeile je Ankunft der Regelprobe; jetzt eine Zeile eigene_meldung beim Senden"}
+    assert not set(frueher) & server, "wieder geschrieben: aus `frueher` nehmen"
+    tot = set(tabelle) - server - gruppen - set(frueher)
     assert not tot, f"AKTIONEN nennt Aktionen, die der Server nie schreibt: {sorted(tot)}"
     # Jede Aktion einer Gruppe schreibt der Server wirklich.
     for g, liste in mail_audit.AKTIONSGRUPPEN.items():

@@ -420,11 +420,29 @@ async def _send_challenge_reply(
     Exchange's authenticated path just like Graph does, regardless of which
     REINJECT_MODE is configured.
     """
-    import asyncio
-
+    import eigene_post
     raw_mime = _build_challenge_reply_mime(
         from_email, to_email, re_subject, digest, internet_message_id
     )
+    weg: list[str] = []
+    ok = False
+    try:
+        ok = await _antwort_zustellen(from_email, to_email, re_subject, raw_mime, weg)
+        return ok
+    finally:
+        # Genau eine Zeile, mit dem Endergebnis. Der Betreff trägt das Challenge-Token: ins Protokoll ein fester Text.
+        eigene_post.protokollieren(from_email, [to_email], BETREFF_PROTOKOLL, eigene_post.aus_mime(raw_mime)[1], ok,
+                                   weg=weg[-1] if weg else "", wartet=bool(weg) and weg[-1] == "Warteschlange",
+                                   fehler="kein Zustellweg nahm sie an", groesse=len(raw_mime))
+
+
+BETREFF_PROTOKOLL = "Antwort an die Zertifizierungsstelle (ACME)"
+
+
+async def _antwort_zustellen(from_email: str, to_email: str, re_subject: str, raw_mime: bytes, weg: list) -> bool:
+    """Die Antwort auf dem eingestellten Weg (ACME_REPLY_METHOD) zustellen; `weg` bekommt den genommenen Weg."""
+    import asyncio
+
     method = (settings_store.get("ACME_REPLY_METHOD") or "auto").strip().lower()
     if method == "graph":
         # Hybrid-Nutzer haben kein EXO-Postfach — Graph sendMail ALS sie scheitert
@@ -442,6 +460,7 @@ async def _send_challenge_reply(
             None, _send_reply_direct_smtp, from_email, to_email, raw_mime
         )
         if ok:                                   # 250 vom Mailserver der Zertifizierungsstelle selbst
+            weg.append("direkt an den Mailserver")
             acme_antwort.eintragen(acme_antwort.kennung(re_subject), acme_antwort.ZUGESTELLT)
         return ok
 
@@ -449,9 +468,12 @@ async def _send_challenge_reply(
         try:
             import reinject
             import functools
-            await asyncio.get_event_loop().run_in_executor(
-                None, functools.partial(reinject.send, from_email, [to_email], raw_mime, force_mime=True)
-            )
+            def senden() -> bool:
+                # Im selben Faden wie reinject.send: zuletzt_eingereiht ist eine Kontextvariable.
+                reinject.send(from_email, [to_email], raw_mime, force_mime=True)
+                return reinject.zuletzt_eingereiht()
+            eingereiht = await asyncio.get_event_loop().run_in_executor(None, senden)
+            weg.append("Warteschlange" if eingereiht else "SMTP" if settings_store.reinject_mode() == "smtp" else "Graph")
             # Zugestellt oder in der Warteschlange: das hält reinject in acme_antwort fest.
             log.info("ACME challenge reply handed over (reinject/%s) from %s to %s",
                       settings_store.reinject_mode(), from_email, to_email)
@@ -467,6 +489,7 @@ async def _send_challenge_reply(
             None, graph_reinject.send_via_graph_mime, from_email, [to_email], raw_mime
         )
         if ok:
+            weg.append("Graph")
             acme_antwort.eintragen(acme_antwort.kennung(re_subject), acme_antwort.UNTERWEGS)
             log.info("ACME challenge reply sent (Graph API) from %s to %s", from_email, to_email)
         else:

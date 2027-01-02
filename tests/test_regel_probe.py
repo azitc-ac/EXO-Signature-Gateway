@@ -166,7 +166,7 @@ def test_handler_verwirft_gueltige_probe(anlage):
     _pid, _g, k = _kennung()
     assert _durch(kopf=k, betreff=f"{rp.BETREFF} {k}") == "250 OK"
     assert anlage["zugestellt"] == [], "Probe darf nicht zugestellt werden"
-    assert anlage["protokoll"] == ["regel_probe"]
+    assert anlage["protokoll"] == [], "keine zweite Zeile: die Probe steht schon beim Senden im Mail-Protokoll"
 
 
 def test_handler_verwirft_probe_ohne_kopf_nur_mit_betreff(anlage):
@@ -485,3 +485,27 @@ def test_probe_ist_in_der_empfaengerbilanz_als_verworfen_verbucht(anlage, monkey
     monkeypatch.setattr(bilanz, "STRENG", True)
     _pid, _g, k = _kennung()
     assert _durch(kopf=k, betreff=f"{rp.BETREFF} {k}") == "250 OK"      # STRENG wirft bei Lücke
+
+
+# ── Mail-Protokoll: genau eine Zeile beim Senden, ohne Kennung ───────────────
+
+def test_durchlauf_eine_zeile_ohne_kennung(graph, monkeypatch):
+    import eigene_post
+    zeilen = []
+    monkeypatch.setattr(eigene_post, "protokollieren", lambda *a, **k: zeilen.append((a, k)))
+    graph["ankunft"] = True
+    asyncio.run(rp._durchlauf(ADR))
+    graph["senden_fehler"] = "sendMail HTTP 403: verweigert"
+    asyncio.run(rp._durchlauf(ADR))
+    assert len(zeilen) == 2, "eine Zeile je Probe"
+    (a1, k1), (a2, k2) = zeilen
+    assert a1[:3] == (ADR, [ADR], "Selbsttest der Mailregel") and a1[4] is True and k1["weg"] == "Graph"
+    assert a2[4] is False and "403" in k2["fehler"]
+    assert not any(rp.BETREFF in str(z) or "." in str(a[3]) for z in zeilen for a in [z[0]]), "keine Kennung"
+
+
+def test_durchlauf_protokollfehler_stoert_nicht(graph, monkeypatch):
+    import mail_audit
+    monkeypatch.setattr(mail_audit, "log_event", lambda **k: (_ for _ in ()).throw(RuntimeError("database is locked")))
+    graph["ankunft"] = True
+    assert asyncio.run(rp._durchlauf(ADR))["ergebnis"] == "greift" and graph["gesendet"] == [ADR]

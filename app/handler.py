@@ -1415,7 +1415,8 @@ class SignatureHandler:
                     log.info("Regelprobe %s für %s: am Gateway angekommen nach %.1f s — "
                              "verworfen (Transportregel greift)", _probe["probe_id"],
                              _probe["adresse"], _probe["laufzeit_s"])
-                    _audit("regel_probe")
+                    # Keine Zeile im Mail-Protokoll: Die Probe steht dort schon beim Senden (regel_probe._durchlauf),
+                    # und ihr Betreff trägt die Kennung samt Geheimnis.
                     bilanz.eintragen(recipients, bilanz.VERWORFEN, "Regelprobe")
                     return "250 OK"
 

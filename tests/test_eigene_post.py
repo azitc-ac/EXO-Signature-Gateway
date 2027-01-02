@@ -243,3 +243,58 @@ def test_abwesenheitsantwort_eine_zeile(audit, monkeypatch):
                                    fehler="sendMail nicht angenommen")
     (zeile,) = _zeilen()
     assert zeile["message_id"] == "<oof@x>" and zeile["error"] == "nicht gesendet: sendMail nicht angenommen"
+
+
+# ── ACME-Antwort: alle Wege, eine Zeile, Token nicht im Protokoll ────────────
+
+@pytest.fixture
+def acme(monkeypatch, audit):
+    import acme_antwort
+    import acme_state
+    import exo_mailboxes
+    import graph_reinject
+    z = {"methode": "auto", "eingereiht": False, "fehler": False, "graph_ok": True, "direkt_ok": True, "modus": "smtp"}
+    echt = settings_store.get
+    monkeypatch.setattr(settings_store, "get", lambda k, d=None: z["methode"] if k == "ACME_REPLY_METHOD" else echt(k))
+    monkeypatch.setattr(settings_store, "reinject_mode", lambda: z["modus"])
+    monkeypatch.setattr(exo_mailboxes, "ist_hybrid", lambda a: False)
+    monkeypatch.setattr(acme_antwort, "eintragen", lambda *a, **k: None)
+
+    def senden(von, an, roh, force_mime=False, queue_on_failure=True):
+        if z["fehler"]:
+            raise RuntimeError("Smarthost nicht erreichbar")
+        reinject._zuletzt.set(z["eingereiht"])
+    monkeypatch.setattr(reinject, "send", senden)
+    monkeypatch.setattr(graph_reinject, "send_via_graph_mime", lambda *a: z["graph_ok"])
+    monkeypatch.setattr(acme_state, "_send_reply_direct_smtp", lambda *a: z["direkt_ok"])
+
+    def lauf():
+        import asyncio
+        return asyncio.run(acme_state._send_challenge_reply("erika@firma.example", "acme@ca.example",
+                                                            "Re: ACME: Ab1Cd2Ef3Gh4Ij5Kl6Mn7Op8Qr9", "digest", ""))
+    return z, lauf
+
+
+@pytest.mark.parametrize("methode, lage, text", [
+    ("auto", {}, "gesendet über SMTP"),
+    ("auto", {"modus": "graph"}, "gesendet über Graph"),
+    ("auto", {"eingereiht": True}, "wartet auf erneute Zustellung"),
+    ("auto", {"fehler": True}, "nicht gesendet: kein Zustellweg nahm sie an"),
+    ("graph", {}, "gesendet über Graph"),
+    ("graph", {"graph_ok": False}, "nicht gesendet: kein Zustellweg nahm sie an"),
+    ("direct_smtp", {}, "gesendet über direkt an den Mailserver"),
+    ("direct_smtp", {"direkt_ok": False}, "nicht gesendet: kein Zustellweg nahm sie an"),
+])
+def test_acme_antwort_eine_zeile(acme, methode, lage, text):
+    z, lauf = acme
+    z.update(methode=methode, **lage)
+    lauf()
+    (zeile,) = _zeilen()
+    assert zeile["action"] == "eigene_meldung" and zeile["error"] == text
+    assert zeile["subject"] == "Antwort an die Zertifizierungsstelle (ACME)" and "Ab1Cd2" not in json.dumps(zeile)
+
+
+def test_acme_antwort_protokollfehler_stoert_nicht(acme, monkeypatch):
+    z, lauf = acme
+    monkeypatch.setattr(mail_audit, "log_event", lambda **k: (_ for _ in ()).throw(RuntimeError("database is locked")))
+    assert lauf() is True

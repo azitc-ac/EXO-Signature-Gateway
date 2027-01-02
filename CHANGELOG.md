@@ -5,6 +5,14 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.20.0-beta.73 — 2027-01-02 — Mailprotokoll: ACME-Antwort und Regelprobe
+
+- **Mailprotokoll:** Die Antwort an die Zertifizierungsstelle bei der Zertifikatsbestellung (ACME) steht jetzt mit einer Zeile „Vom Gateway selbst“ im Protokoll, Betreff „Antwort an die Zertifizierungsstelle (ACME)“, mit dem Weg (SMTP, Graph, direkt an den Mailserver) oder „wartet auf erneute Zustellung“. Der echte Betreff trägt das Challenge-Token und erscheint deshalb nicht
+- Die Regelprobe („Regel prüfen“ unter Postfächer) steht beim Senden mit einer Zeile „Vom Gateway selbst“ im Protokoll, Betreff „Selbsttest der Mailregel“, auch wenn sie nicht gesendet werden konnte. Kommt sie am Gateway an, wird sie wie bisher verworfen, jetzt aber ohne zweite Zeile. Bisher stand bei der Ankunft eine Zeile „Regelprobe“ mit dem vollständigen Betreff samt Kennung der Probe im Protokoll. Ältere Zeilen dieser Art bleiben stehen, bis die Aufbewahrungsfrist des Protokolls sie entfernt
+- Beide zählen nicht in der Stundenübersicht und nicht in der Bilanz der bearbeiteten Post
+
+**Zu tun:** nichts.
+
 ## v1.20.0-beta.72 — 2027-01-02 — Pakete des Betriebssystems: keine falsche Meldung „gescheitert“
 
 - **Automatisch aktualisieren:** Der Update-Dienst nahm den Auftrag für die Pakete des Betriebssystems weg, bevor er „läuft“ meldete. Sah die nächtliche Automatik genau dazwischen nach, fand sie weder Auftrag noch Status und schickte eine Mail „gescheitert“, obwohl die Pakete danach eingespielt wurden. Der Dienst meldet jetzt zuerst und nimmt den Auftrag erst danach weg, auf jedem Weg
