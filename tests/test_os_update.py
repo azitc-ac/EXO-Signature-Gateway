@@ -155,6 +155,31 @@ def test_frischer_auftrag_startet_die_einheit_inhalt_zaehlt_nicht(host):
     assert json.loads(status.read_text())["state"] == "laeuft" and not auftrag.exists()
 
 
+@pytest.mark.parametrize("fall", ["frisch", "alt", "gateway_update", "werkzeug_fehlt", "start_scheitert"])
+def test_nie_ohne_auftrag_und_ohne_status(host, fall):
+    """Die Anwendung hält einen Lauf für gescheitert, wenn weder Auftrag noch Status dasteht (os_update.laeuft):
+    Der Dienst schreibt den Status, bevor er den Auftrag wegnimmt, auf jedem Weg."""
+    auftrag, status, _ = _dienst(host)
+    if status.exists():
+        status.unlink()
+    rm = host.bin / "rm"
+    rm.write_text(f'#!/bin/bash\nfor a in "$@"; do [ "$a" = "{auftrag}" ] && [ -f "$a" ] && {{ [ -s "{status}" ] || echo LUECKE >> "{host.lage}/aufrufe"; }}; done\nexec /bin/rm "$@"\n')
+    rm.chmod(0o755)
+    auftrag.write_text("{}")
+    if fall == "alt":
+        alt = time.time() - 11 * 60
+        os.utime(auftrag, (alt, alt))
+    elif fall == "gateway_update":
+        (host.ordner / "data" / ".update-trigger").write_text("{}")
+    elif fall == "werkzeug_fehlt":
+        (host.ordner / "tools" / "os_update.sh").unlink()
+    elif fall == "start_scheitert":
+        (host.lage / "run_kaputt").write_text("")
+    host.lauf()
+    assert "LUECKE" not in host.aufrufe() and not auftrag.exists()
+    assert json.loads(status.read_text())["state"] in ("laeuft", "abgelehnt", "fehler")
+
+
 def test_alter_auftrag_abgelehnt(host):
     auftrag, status, _ = _dienst(host)
     auftrag.write_text("{}")

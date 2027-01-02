@@ -145,16 +145,19 @@ os_state() { python3 -I -c 'import json, sys; print(json.load(open(sys.argv[1]))
 os_laeuft() { systemctl is-active --quiet "$OS_EINHEIT" 2>/dev/null; }
 
 os_update_annehmen() {
+  # Erst den Status schreiben, dann den Auftrag wegnehmen: Dazwischen sähe die Anwendung weder Auftrag noch Status
+  # (os_update.laeuft) und hielte den Lauf für gescheitert. Der Inhalt des Auftrags wird nie gelesen.
   local frisch
   frisch=$(find "$OS_TRIGGER" -maxdepth 0 -type f -mmin -10 2>/dev/null) || true
-  rm -f "$OS_TRIGGER"                       # Inhalt wird nie gelesen: keine Pakete, keine Optionen aus dem Container
   if [ -z "$frisch" ]; then
-    os_status abgelehnt "Der Auftrag war älter als zehn Minuten. Es wurde nichts eingespielt."; return 0
+    os_status abgelehnt "Der Auftrag war älter als zehn Minuten. Es wurde nichts eingespielt."; rm -f "$OS_TRIGGER"; return 0
   fi
-  if os_laeuft; then os_status laeuft "Die Pakete werden bereits eingespielt."; return 0; fi
+  if os_laeuft; then os_status laeuft "Die Pakete werden bereits eingespielt."; rm -f "$OS_TRIGGER"; return 0; fi
   if [ -f "$TRIGGER" ] || [ "$(python3 -I -c 'import json, sys; print(json.load(open(sys.argv[1])).get("state", ""))' "$STATUS" 2>/dev/null || true)" = running ]; then
-    os_status abgelehnt "Gerade läuft ein Update des Gateways. Es wurde nichts eingespielt."; return 0
+    os_status abgelehnt "Gerade läuft ein Update des Gateways. Es wurde nichts eingespielt."; rm -f "$OS_TRIGGER"; return 0
   fi
+  os_status laeuft "Die Pakete des Betriebssystems werden eingespielt." "{\"beginn\": \"$(jetzt)\"}"
+  rm -f "$OS_TRIGGER"
   if [ ! -f "$REPO/tools/os_update.sh" ] || ! install -m 0700 "$REPO/tools/os_update.sh" "$REPO/.git/os_update.sh" 2>/dev/null; then
     os_status fehler "Das Werkzeug für die Pakete ließ sich nicht nach $REPO/.git/ kopieren. Es wurde nichts eingespielt."; return 0
   fi
@@ -165,7 +168,6 @@ os_update_annehmen() {
         /bin/bash "$REPO/.git/os_update.sh" "$REPO" 2>&1); then
     os_status fehler "Die Einheit für die Pakete ließ sich nicht starten: ${aus:0:300}"; return 0
   fi
-  os_status laeuft "Die Pakete des Betriebssystems werden eingespielt." "{\"beginn\": \"$(jetzt)\"}"
 }
 
 # Läuft die Einheit nicht mehr, aber der Status sagt „läuft“: Ergebnis holen, Gateway prüfen, Status abschließen.

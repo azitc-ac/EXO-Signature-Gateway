@@ -5,6 +5,14 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.20.0-beta.72 — 2027-01-02 — Pakete des Betriebssystems: keine falsche Meldung „gescheitert“
+
+- **Automatisch aktualisieren:** Der Update-Dienst nahm den Auftrag für die Pakete des Betriebssystems weg, bevor er „läuft“ meldete. Sah die nächtliche Automatik genau dazwischen nach, fand sie weder Auftrag noch Status und schickte eine Mail „gescheitert“, obwohl die Pakete danach eingespielt wurden. Der Dienst meldet jetzt zuerst und nimmt den Auftrag erst danach weg, auf jedem Weg
+- Der Hinweis in den Benachrichtigungen nennt den Weg jetzt richtig: Betrieb → Gateway aktualisieren → Automatisch aktualisieren
+- Der Speichern-Knopf unter „Automatisch aktualisieren“ hat die Farbe der übrigen Speichern-Knöpfe
+
+**Zu tun:** nichts. Der Update-Dienst übernimmt die neue Fassung beim nächsten Update.
+
 ## v1.20.0-beta.71 — 2027-01-02 — Mailprotokoll: eigene Mail in der Warteschlange, Betreff lesbar
 
 - **Mailprotokoll:** Landet eine eigene Mail des Gateways in der Warteschlange, weil kein Zustellweg sie annahm, sagt ihre Zeile jetzt „wartet auf erneute Zustellung“ statt „gesendet über SMTP“. Die spätere Zustellung erscheint wie bei jeder Mail aus der Warteschlange als „Verzögert zugestellt“
