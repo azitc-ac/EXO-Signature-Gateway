@@ -133,19 +133,65 @@ def _read_log_file(path: Path) -> str:
         return f"[Lesefehler: {exc}]\n"
 
 
+# Aus einer ACME-Bestellung gehen NUR diese Felder ins Paket. Positivliste: ein neues Feld bleibt draußen, bis es
+# hier steht.
+ACME_FELDER = ("status", "error", "error_detail", "schritt", "versuche", "created", "expires", "challenge_type",
+               "directory_url", "flow_id")
+
+
+def _acme_bestellungen(roh: str) -> str:
+    """orders.json ({adresse: zustand}) auf ACME_FELDER gekürzt. Unlesbares wird nicht mitgenommen."""
+    try:
+        daten = json.loads(roh)
+    except ValueError:
+        return json.dumps({"fehler": "orders.json nicht lesbar"})
+    if not isinstance(daten, dict):
+        return json.dumps({"fehler": "orders.json hat kein erwartetes Format"})
+    gekuerzt = {}
+    for adresse, zustand in daten.items():
+        if isinstance(zustand, dict):
+            gekuerzt[str(adresse)] = {k: zustand[k] for k in ACME_FELDER if k in zustand}
+    return json.dumps(gekuerzt, indent=2, ensure_ascii=False)
+
+
 def _acme_files() -> dict[str, str]:
-    """Nicht-sensitive ACME-Dateien (JSON, account_url). Kein account_key!"""
+    """ACME-Dateien fürs Paket, nur bekannte: orders.json gekürzt (ACME_FELDER) und die Konto-Adressen
+    (account_url*.txt). Alles andere im Ordner bleibt draußen."""
     acme_dir = Path(config.DATA_DIR) / "acme"
     result = {}
     if not acme_dir.exists():
         return result
     for f in acme_dir.iterdir():
-        if f.suffix == ".json" or f.name.startswith("account_url"):
-            try:
+        if not f.is_file():
+            continue
+        try:
+            if f.name == "orders.json":
+                result[f.name] = _acme_bestellungen(f.read_text(encoding="utf-8", errors="replace"))
+            elif f.name.startswith("account_url") and f.suffix == ".txt":
                 result[f.name] = f.read_text(encoding="utf-8", errors="replace")
-            except Exception:
-                pass
+        except OSError:
+            pass
     return result
+
+
+def _schluessel_entfernen(text: str) -> str:
+    """Zweites Netz über den ganzen Paketinhalt, auch JSON-kodiert."""
+    return _PEM_PRIVAT.sub("<privater Schlüssel entfernt>", text)
+
+
+_PEM_PRIVAT = re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----.*?-----END [A-Z ]*PRIVATE KEY-----", re.S)
+
+
+class _Bereinigt:
+    """ZipFile, dessen writestr jeden Text über _schluessel_entfernen schickt."""
+
+    def __init__(self, zf: zipfile.ZipFile):
+        self._zf = zf
+
+    def writestr(self, name: str, daten) -> None:
+        if isinstance(daten, bytes):
+            daten = daten.decode("utf-8", errors="replace")
+        self._zf.writestr(name, _schluessel_entfernen(daten))
 
 
 # ── Bundle bauen ──────────────────────────────────────────────────────────────
@@ -172,7 +218,8 @@ def build_bundle(runtime_log_lines: list[str]) -> tuple[bytes, str]:
     blob_name = f"support-{safe_host}-{ts}-{rand}.zip"
 
     buf = io.BytesIO()
-    with zipfile.ZipFile(buf, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+    with zipfile.ZipFile(buf, "w", compression=zipfile.ZIP_DEFLATED) as _zf:
+        zf = _Bereinigt(_zf)
 
         # README
         zf.writestr("README.txt", (

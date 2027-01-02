@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.20.0-beta.59 — 2027-01-02 — Diagnosepaket
+
+- **Diagnosepaket:** Es enthält zu Bestellungen nur noch fest vorgegebene Angaben.
+
+**Zu tun:** nichts.
+
 ## v1.20.0-beta.58 — 2027-01-02 — Update: Anzeige ab dem ersten Augenblick richtig
 
 - **Kurz nach dem Start eines Updates** konnte *Betrieb → Updates* „Kein laufender Update-Vorgang mehr vermerkt“ zeigen, obwohl das Update lief. Der Update-Dienst nahm den Auftrag weg und fragte dann GitHub ab (bis 30 Sekunden), bevor er zum ersten Mal „läuft“ vermerkte; dazwischen sah die Seite weder Auftrag noch Vorgang. Stand von einem früheren Update noch ein ungelesener Erfolg der laufenden Fassung, erschien an dieser Stelle sogar vorschnell *Update erfolgreich*
