@@ -50,10 +50,11 @@ CURRENT_DOCUMENTS: dict[str, dict] = {
     # no_consent_required: sie erscheint in der Dokumentenliste und ist lesbar,
     # taucht aber in keinem Consent-Gate auf.
     "product-privacy": {
-        "version": "1.10",
+        "version": "1.11",
         "label_de": "Datenschutzerklärung (Gateway & Hub)",
-        "path_de": "de/produkt-datenschutz-v1.10.md",
+        "path_de": "de/produkt-datenschutz-v1.11.md",
         "no_consent_required": True,
+        "neu_melden": True,          # wie die Preisliste: neue Fassung als Aufgabe mit Banner, ohne Zustimmung
     },
     # Art. 28 Abs. 3 DSGVO verlangt, dass die Verarbeitung durch einen Vertrag
     # GEREGELT IST — der Vertrag muss also VOR der ersten Übermittlung stehen.

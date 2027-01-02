@@ -1,6 +1,6 @@
 # Datenschutzerklärung für EXO Signature Gateway und EXO Signature Hub
 
-**Version 1.10 — Stand 30. Dezember 2026**
+**Version 1.11 — Stand 2. Januar 2027**
 
 Diese Erklärung informiert nach Art. 13 und 14 DSGVO über die Verarbeitung
 personenbezogener Daten im Zusammenhang mit der Software **EXO Signature
@@ -38,8 +38,44 @@ diesem Fall nicht; maßgeblich ist die gesonderte Vereinbarung.
 erreichen. Diese sind in den Ziffern 3 und 4 beschrieben.
 
 2.3 **Private kryptographische Schlüssel** werden ausschließlich lokal im
-Gateway des Kunden erzeugt und gespeichert. Sie verlassen dessen Infrastruktur
-zu keinem Zeitpunkt und sind uns nicht zugänglich.
+Gateway des Kunden erzeugt und gespeichert und sind uns nicht zugänglich. Seine
+Infrastruktur verlassen sie nur auf Wegen, die der Kunde selbst auslöst:
+
+a) mit der automatischen Sicherung nach Ziffer 2.4, dann immer verschlüsselt;
+
+b) mit einem Backup, einem Konfigurationsexport oder einem einzelnen Schlüssel,
+den der Kunde in der Oberfläche herunterlädt. Verschlüsselt ist er nur, wenn der
+Kunde dafür ein Passwort vergeben hat;
+
+c) mit der Übernahme in seinen eigenen Azure Key Vault, dort als nicht
+exportierbarer Schlüssel.
+
+2.4 **Automatische Sicherung.** Der Kunde kann einschalten, dass sein Gateway
+täglich ein Backup an einen von ihm gewählten Ort überträgt: in sein Konto bei
+Microsoft OneDrive oder Dropbox oder in einen Ordner, den er selbst
+bereitstellt. Ab Werk ist das ausgeschaltet. Das Gateway verschlüsselt das
+Backup vor der Übertragung mit einem Kennwort, das der Kunde festlegt und das
+nur auf seinem Gateway gespeichert ist, und überträgt es unmittelbar an den
+gewählten Ort. Wir sind daran nicht beteiligt, erhalten weder das Backup noch
+das Kennwort noch den Zugang und können die Sicherung weder lesen noch
+wiederherstellen. Für die Übertragung ist der Kunde nach Ziffer 2.1
+Verantwortlicher; die Auswahl des Dienstes und die dafür nötigen Vereinbarungen
+liegen bei ihm.
+
+Für die Anmeldung verwendet das Gateway je Dienst eine von uns registrierte
+Anwendung, bei Microsoft für OneDrive und bei Dropbox für Dropbox. Jede darf nur
+auf ihren eigenen App-Ordner zugreifen, nicht auf andere Dateien des Kunden.
+Nach der Anmeldung bei Microsoft zeigt eine Seite unserer Website einen einmalig
+gültigen Code zum Kopieren an, bei Dropbox zeigt ihn Dropbox selbst. Der Code
+wird dabei nicht an unseren Server übertragen; beim Aufruf unserer Seite fallen
+nur die üblichen Verbindungsdaten an.
+
+2.5 Die automatische Sicherung bewahrt am Zielort je Tag die neueste Sicherung
+für 30 Tage und je Monat die neueste für 12 Monate auf; die neueste bleibt immer
+erhalten. Was im Gateway nach Ablauf seiner Frist gelöscht wird, zum Beispiel
+Einträge des Mailprotokolls, bleibt in älteren Sicherungen bis zu deren Löschung
+enthalten, also bis zu 12 Monate länger. Sicherungen, die der Kunde selbst
+kopiert oder herunterlädt, löscht das Gateway nicht.
 
 ---
 
@@ -70,7 +106,26 @@ Zertifikaten eingeschaltet, bestellt das Gateway zu gegebener Zeit von selbst.
 
 3.4 **Nicht übermittelt** werden Nutzungsstatistiken, Mailflussdaten, Angaben
 über verarbeitete Nachrichten und die gemessene Zahl aktivierter Postfächer.
-Ein Diagnosepaket nach Ziffer 4.5 übermittelt nur der Kunde selbst.
+Angaben zur Einrichtung übermittelt das Gateway nur nach Ziffer 3.5, ein
+Diagnosepaket nach Ziffer 4.5 nur der Kunde selbst.
+
+3.5 **Einrichtungsdaten (freiwillig).** Schaltet der Kunde im Gateway
+„Einrichtungsdaten zum Hub übermitteln“ ein, übermittelt ein verbundenes Gateway
+mit seinen Abfragen nach Ziffer 3.1 zusätzlich genau sieben Angaben: den
+Update-Kanal, die Betriebsart, ob nur Signaturen oder auch S/MIME genutzt
+werden, und ob die zentrale Abwesenheit, Exchange lokal, der Ausfallschutz und
+das SMTP-Relay eingeschaltet sind. Jede Angabe ist eine Auswahl oder ein
+Ja/Nein, keine Zahl; „auch S/MIME“ heißt mindestens ein Postfach, ohne Anzahl.
+Keine Inhalte, keine Namen, keine Adressen, keine Zahlen zu Postfächern. Ab Werk
+ist die Funktion ausgeschaltet; Leistungen und Preise hängen nicht davon ab.
+
+**Zweck:** Weiterentwicklung des Gateways.
+**Rechtsgrundlage:** Einwilligung (Art. 6 Abs. 1 lit. a DSGVO). Der Kunde
+widerruft sie jederzeit, indem er die Funktion ausschaltet; die Rechtmäßigkeit
+der bis dahin erfolgten Verarbeitung bleibt unberührt.
+**Speicherdauer:** Gespeichert wird je Gateway der jeweils letzte Stand.
+Schaltet der Kunde die Funktion aus oder trennt er die Anbindung, löschen wir
+die Angaben sofort.
 
 ---
 
@@ -261,7 +316,8 @@ Interesse liegt im Nachweis des Vertragsinhalts.
 7.4 Die Angaben zu einem Gateway nach Ziffer 3.1 speichern wir, solange es mit
 dem Hub verbunden ist. Trennt der Kunde die Anbindung, löschen wir sie zwölf
 Monate danach; bei einem gesperrten Gateway, sobald die Sperre nicht mehr
-erforderlich ist.
+erforderlich ist. Die Einrichtungsdaten nach Ziffer 3.5 löschen wir abweichend
+davon sofort, wenn der Kunde die Funktion ausschaltet oder die Anbindung trennt.
 
 7.5 **Protokoll der Handlungen im Hub.** Handlungen im Hub (zum Beispiel
 Bestellungen, Freigaben, Änderungen am Konto und der Versand von E-Mails an den
@@ -310,9 +366,10 @@ Verantwortlichen; wir unterstützen diesen bei der Beantwortung.
 
 Wir passen diese Erklärung an, wenn sich die beschriebenen Verarbeitungen
 ändern. Die jeweils geltende Fassung ist über den Hub sowie in der
-Gateway-Oberfläche unter „Rechtliche Dokumente" abrufbar. Maßgeblich ist die
-oben genannte Version.
+Gateway-Oberfläche unter „Rechtliche Dokumente" abrufbar. Ein verbundenes
+Gateway holt eine neue Fassung von selbst vom Hub. Maßgeblich ist die oben
+genannte Version.
 
 ---
 
-*Version 1.10 — 30. Dezember 2026*
+*Version 1.11 — 2. Januar 2027*

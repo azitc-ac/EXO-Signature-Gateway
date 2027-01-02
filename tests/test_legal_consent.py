@@ -430,6 +430,20 @@ def test_information_steht_nie_unter_den_zustimmungen(mit_preisliste):
     assert legal_consent.offene_fassungen() == []
 
 
-def test_nur_die_preisliste_meldet_sich():
+def test_preisliste_und_datenschutzerklaerung_melden_sich():
+    """Beide sind Informationen ohne Zustimmung; eine neue Fassung erscheint als Aufgabe mit Banner."""
     melden = {k for k, d in legal_consent.CURRENT_DOCUMENTS.items() if d.get("neu_melden")}
-    assert melden == {"price-list"} and all(legal_consent.CURRENT_DOCUMENTS[k]["no_consent_required"] for k in melden)
+    assert melden == {"price-list", "product-privacy"}
+    assert all(legal_consent.CURRENT_DOCUMENTS[k]["no_consent_required"] for k in melden)
+
+
+@pytest.mark.parametrize("neu, erwartet", [
+    ([("Datenschutzerklärung (Gateway & Hub)", "1.11")],
+     "Datenschutzerklärung (Gateway & Hub) Fassung 1.11 ist erschienen. Zustimmen musst du nicht."),
+    ([("Preisliste", "1.9"), ("Datenschutzerklärung (Gateway & Hub)", "1.11")],
+     "Preisliste Fassung 1.9 und Datenschutzerklärung (Gateway & Hub) Fassung 1.11 sind erschienen. Zustimmen musst du nicht."),
+])
+def test_hinweis_nennt_jede_neue_fassung(monkeypatch, neu, erwartet):
+    import abnahme
+    monkeypatch.setattr(legal_consent, "neue_informationen", lambda: [{"label_de": l, "version": v} for l, v in neu])
+    assert abnahme._neue_information()["befund"] == erwartet

@@ -5,6 +5,13 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.20.0-beta.68 — 2027-01-02 — Datenschutzerklärung 1.11
+
+- **Datenschutzerklärung 1.11:** beschreibt, auf welchen Wegen private Schlüssel das Gateway verlassen (nur auf deine Veranlassung: automatische Sicherung, immer verschlüsselt; Backup, Export oder Schlüssel zum Herunterladen; Übernahme in deinen Azure Key Vault), die automatische Sicherung nach OneDrive, Dropbox oder in einen eigenen Ordner samt Aufbewahrung am Zielort, und die freiwilligen Einrichtungsdaten mit sofortigem Löschen beim Ausschalten
+- Eine neue Fassung der Datenschutzerklärung erscheint jetzt wie eine neue Preisliste als Aufgabe mit Banner („Neue Fassung ansehen“), ohne Zustimmung. Sind beide neu, zeigt das Fenster beide nacheinander
+
+**Zu tun:** nichts. Die neue Fassung unter „Rechtliche Dokumente“ ansehen, wenn der Hinweis erscheint.
+
 ## v1.20.0-beta.67 — 2027-01-02 — Einrichtungsdaten zum Hub übermitteln (freiwillig)
 
 - **Lizenz & Konto → Anbindung:** Neuer Schalter „Einrichtungsdaten zum Hub übermitteln“, ab Werk aus. Eingeschaltet schickt ein verbundenes Gateway mit seiner Abfrage der Berechtigung genau sieben Angaben mit: Update-Kanal, Betriebsart, ob nur Signaturen oder auch S/MIME genutzt werden (ohne Anzahl), und ob zentrale Abwesenheit, Exchange lokal, Ausfallschutz und SMTP-Relay eingeschaltet sind. Jede Angabe ist eine Auswahl oder ja/nein, keine Zahl und kein Name. Unter „Was genau gesendet würde“ stehen die Werte so, wie sie übertragen würden. Ausgeschaltet fehlt die Angabe in jeder Anfrage an den Hub

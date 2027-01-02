@@ -985,15 +985,17 @@ def _vertragsbedingungen() -> dict:
         "Die geänderten Texte ansehen und zustimmen.")
 
 
-def _neue_preisliste() -> dict:
-    """Informationsdokument in neuer Fassung, die noch niemand angesehen hat (heute: die Preisliste)."""
+def _neue_information() -> dict:
+    """Informationsdokumente in neuer Fassung, die noch niemand angesehen hat (Preisliste, Datenschutzerklärung)."""
     import legal_consent
-    name = "Neue Preisliste angesehen"
+    name = "Neue Fassungen angesehen"
     neu = legal_consent.neue_informationen()
     if not neu:
-        return _punkt(name, OK, "Die geltende Fassung ist bekannt.")
-    return _punkt(name, OFFEN, ", ".join(f"{d['label_de']} Fassung {d['version']}" for d in neu)
-                  + " ist erschienen. Zustimmen musst du nicht.", "Die neue Fassung ansehen.")
+        return _punkt(name, OK, "Die geltenden Fassungen sind bekannt.")
+    liste = [f"{d['label_de']} Fassung {d['version']}" for d in neu]
+    text = " und ".join([", ".join(liste[:-1]), liste[-1]] if len(liste) > 1 else liste)
+    return _punkt(name, OFFEN, text + (" sind" if len(liste) > 1 else " ist") + " erschienen. Zustimmen musst du nicht.",
+                  "Die neuen Fassungen ansehen." if len(liste) > 1 else "Die neue Fassung ansehen.")
 
 
 def _benachrichtigung() -> dict:
@@ -2110,7 +2112,7 @@ def _quell_ip_liste_leer() -> dict:
 
 
 PRUEFUNGEN = (_aussenadresse, _tls, _listener_zertifikate, _tls_neustart, _anmeldung, _naa, _exchange,
-              _postfaecher, _signaturvorlage, _nachrichten_vorgabe, _neue_preisliste, _portal_zustellung, _vorlage_standard_doppelt, _rueckweg, _regel_empfaenger, _regel_kennung,
+              _postfaecher, _signaturvorlage, _nachrichten_vorgabe, _neue_information, _portal_zustellung, _vorlage_standard_doppelt, _rueckweg, _regel_empfaenger, _regel_kennung,
               _regel_auto_ausnahme, _regel_vorrang, _gateway_name_passt, _eingang_connector_altlast, _eingang_connector_fehlt, _implicit_anmeldung,
               _rechte_fehlen, _app_bereich, _gruppen_bezuege, _aenderungsprotokoll, _absender_unbestaetigt, _addin_rollen, _addin_bereitgestellt, _addin_fassung, _addin_umstieg, _addin_knopf_fassung, _addin_senden_fassung, _addin_senden_bereitgestellt, _ews_anbindung, _ews_zuordnung, _ews_bereich, _ews_gruppe, _ews_kontowechsel, _dynamische_gruppen_stand, _richtlinien_ruhend, _waechter_code, _key_vault_zugriff, _benachrichtigung, _automatische_sicherung, _verteilerliste_extern, _anmeldenachweis,
               _smime_schluessel, _vertragsbedingungen, _erneuerung_unentschieden,
