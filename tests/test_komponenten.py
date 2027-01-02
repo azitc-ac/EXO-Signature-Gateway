@@ -492,9 +492,30 @@ def test_nur_neuere_linie_bleibt_aktuell_mit_angabe(daten, monkeypatch):
     assert pp["zustand"] == "aktuell" and pp["neuere_linie"] == [{"name": "krypto", "ist": "50.0.2", "neuer": "51.0.1"}]
 
 
+def test_bewusst_zurueckgehalten_zaehlt_nicht_als_veraltet(daten, monkeypatch):
+    """Ein Paket aus ZURUECKGEHALTEN steht mit Grund in der Anzeige, die Zeile bleibt „aktuell“. Ein anderes veraltetes nicht."""
+    ist = {"fast": "0.139.2", "ruhig": "2.1.0"}
+    monkeypatch.setattr(komponenten, "ZURUECKGEHALTEN", {"ruhig": "Grund der Zurückhaltung"})
+    monkeypatch.setattr(komponenten, "lock_pakete", lambda pfad=None: dict(ist))
+    monkeypatch.setattr(komponenten, "_installiert", lambda name: ist[name])
+    komponenten.abfragen(_PyPI())
+    pp = _nach_id(komponenten.stand()["komponenten"])["python_pakete"]
+    assert pp["zustand"] == "aktuell" and pp["veraltet"] == [] and pp["soll"] == pp["ist"] == 2, pp
+    assert pp["zurueckgehalten"] == [{"name": "ruhig", "ist": "2.1.0", "soll": "2.1.3", "grund": "Grund der Zurückhaltung"}]
+    monkeypatch.setattr(komponenten, "ZURUECKGEHALTEN", {})
+    komponenten.abfragen(_PyPI())
+    assert _nach_id(komponenten.stand()["komponenten"])["python_pakete"]["zustand"] == "veraltet"
+
+
+def test_zurueckgehaltene_stehen_im_lock():
+    """Ein Eintrag für ein Paket, das es nicht mehr gibt, hielte nichts zurück und bliebe unbemerkt stehen."""
+    assert set(komponenten.ZURUECKGEHALTEN) <= set(komponenten.lock_pakete())
+
+
 def test_anzeige_nennt_neuere_linie():
     text = (WURZEL / "app/webui/templates/_betrieb_aktualisierung.html").read_text(encoding="utf-8")
     assert "e.neuere_linie" in text and "noch nicht übernommen" in text
+    assert "e.zurueckgehalten" in text and "bewusst zurückgehalten" in text and "p.grund" in text
 
 
 # ── Nur mit „Nach Updates sehen“ von selbst nach außen; altes Soll gilt nicht ───────────────────────────────────────

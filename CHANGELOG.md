@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.20.0-beta.64 — 2027-01-02 — Komponenten: bewusst zurückgehaltene Pakete
+
+- *Betrieb → Updates → Komponenten* zählt ein Python-Paket, das bewusst auf seiner Fassung bleibt, nicht mehr als veraltet. Es steht unter „bewusst zurückgehalten“ mit dem Grund. Derzeit ist das webauthn 3.0.1: 3.1.0 stellt ES384 an die erste Stelle der Verfahren und prüft Bestätigungen strenger, das wird erst nach einem Test der Anmeldung mit Passkey übernommen
+
+**Zu tun:** nichts.
+
 ## v1.20.0-beta.63 — 2027-01-02 — Warnung bei fremder Stop-Regel vor den Gateway-Regeln
 
 - **Transportregeln:** Steht eine fremde aktive Regel mit „Weitere Regeln nicht verarbeiten“ vor einer Regel des Gateways, auch vor den eingehenden S/MIME-Regeln, erreicht die Post, auf die sie zutrifft, das Gateway nicht: ausgehend ohne Signatur und S/MIME, eingehend ohne Entschlüsseln. Das Gateway liest die Regeln jetzt beim Start einer neuen Fassung, nach der Connector-Einrichtung, mit „Regeln prüfen“ und einmal am Tag. Findet es eine solche Regel, erscheint die Aufgabe „Fremde Transportregel steht vor den Gateway-Regeln“ mit ihrem Namen und Rang. Ausgeschaltete Regeln und Regeln im Testmodus zählen nicht. Lassen sich die Regeln nicht lesen, zeigt die Abnahme „unbekannt“ statt „in Ordnung“

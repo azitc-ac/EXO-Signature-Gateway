@@ -118,6 +118,14 @@ def _dpkg_fassung(paket: str, status: str = DPKG_STATUS) -> str | None:
     return None
 
 
+# Python-Pakete, die bewusst auf ihrer Fassung bleiben, mit dem Grund. Die Anzeige zählt sie nicht als veraltet, nennt sie aber
+# samt Grund. Wer hier etwas einträgt, nimmt es wieder heraus, sobald der Grund entfällt.
+ZURUECKGEHALTEN = {
+    "webauthn": "3.1.0 stellt ES384 an die erste Stelle der Verfahren und prüft Bestätigungen strenger. Das wird erst nach "
+                "einem Test der Anmeldung mit Passkey übernommen.",
+}
+
+
 def lock_pakete(pfad: Path = LOCK_DATEI) -> dict[str, str]:
     """requirements.lock → {name: fassung} (Kleinschreibung, - statt _)."""
     aus = {}
@@ -363,7 +371,7 @@ def gateway_komponenten(soll: dict | None) -> list[dict]:
                  abbild_pins.BASIS_DIGEST, w.get("basisabbild_digest"), art="digest"),
     ]
     # Python-Pakete: Sammelzeile
-    veraltet, unbekannt, aktuell, neuere_linie = [], 0, 0, []
+    veraltet, unbekannt, aktuell, neuere_linie, zurueck = [], 0, 0, [], []
     for name, fassung in sorted(lock_pakete().items()):
         ist = _installiert(name) or None
         s = pw.get(name, {}).get("soll") if soll else None
@@ -372,6 +380,9 @@ def gateway_komponenten(soll: dict | None) -> list[dict]:
             neuere_linie.append({"name": name, "ist": ist, "neuer": pw[name]["neuer"]})
         if ist is None or s is None:
             unbekannt += 1
+        elif _vergleich(ist, s) < 0 and name in ZURUECKGEHALTEN:
+            zurueck.append({"name": name, "ist": ist, "soll": s, "grund": ZURUECKGEHALTEN[name]})
+            aktuell += 1
         elif _vergleich(ist, s) < 0:
             veraltet.append({"name": name, "ist": ist, "soll": s})
         else:
@@ -388,7 +399,8 @@ def gateway_komponenten(soll: dict | None) -> list[dict]:
     aus.append({"id": "python_pakete", "klasse": "gateway", "name": "Python-Pakete",
                 "linie": "gleiche Hauptversion, unter 1.0 gleiche Nebenversion",
                 "ist": gesamt, "soll": aktuell, "zustand": zustand, "quelle": QUELLEN["python_pakete"],
-                "fehler": fehler, "veraltet": veraltet, "neuere_linie": neuere_linie})
+                "fehler": fehler, "veraltet": veraltet, "neuere_linie": neuere_linie,
+                "zurueckgehalten": zurueck})
     fehlt = "Der MTA-Container meldet keine Fassung (Container alt oder nicht gestartet)"
     aus.append(_eintrag("alpine", "mta", "Alpine Linux (MTA)", ALPINE_LINIE, mta.get("alpine") or None, w.get("alpine"),
                         fehler_ist=fehlt))

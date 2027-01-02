@@ -774,6 +774,13 @@ function _kompDetail(e) {
         + (p.herkunft ? ' (' + esc(p.herkunft) + (p.sicherheit ? ', Sicherheitsupdate' : '') + ')' : '') + '</li>').join('')
       + '</ul></details>');
   }
+  const zurueck = e.zurueckgehalten || [];
+  if (zurueck.length) {
+    teile.push('<details><summary style="cursor:pointer">' + zurueck.length + ' bewusst zurückgehalten</summary>'
+      + '<ul style="margin:4px 0 0 18px;padding:0">'
+      + zurueck.map(p => '<li>' + esc(p.name) + ': ' + esc(p.ist) + ' → ' + esc(p.soll) + '. ' + esc(p.grund) + '</li>').join('')
+      + '</ul></details>');
+  }
   const neuere = e.neuere_linie || [];
   if (neuere.length) {
     teile.push('<details><summary style="cursor:pointer">' + neuere.length + ' mit neuerer Linie, noch nicht übernommen</summary>'
