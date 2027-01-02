@@ -1448,7 +1448,10 @@ async def api_regel_schleifenkennung_angleichen(user: str = Depends(_require_adm
 @router.get("/api/setup/regel/auto-ausnahme")
 async def api_regel_auto_ausnahme(user: str = Depends(_require_admin)):
     import regel_auto_ausnahme
-    return JSONResponse({"ok": True, **await asyncio.to_thread(regel_auto_ausnahme.pruefen)})
+    import regel_vorrang
+    befund = await asyncio.to_thread(regel_auto_ausnahme.pruefen)
+    await asyncio.to_thread(regel_vorrang.pruefen)          # derselbe Knopf „Regeln prüfen“ frischt auch diesen Befund auf
+    return JSONResponse({"ok": True, **befund})
 
 
 @router.post("/api/setup/regel/auto-ausnahme-ergaenzen")

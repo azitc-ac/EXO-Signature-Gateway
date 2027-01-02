@@ -137,6 +137,9 @@ try {
         # setup_exo_connector.ps1): OOF/auto-generated umgehen das Gateway und
         # werden nativ versendet — sonst scheitert ihr leerer Absender (MAIL
         # FROM:<>) am Smarthost-Relay an externe Domains (451 4.4.4).
+        # Rang 0 mit Absicht: Exchange wertet Regeln nach Rang aus. Stünde eine Regel mit „Weitere Regeln nicht verarbeiten“
+        # davor, ginge die Post, auf die sie zutrifft, ohne Signatur hinaus, bei S/MIME-Postfächern unverschlüsselt. Rückt später
+        # eine solche Regel davor, meldet das die Prüfung regel_vorrang.py (docs/hintergruende.md, „Rang der Gateway-Regeln“).
         New-TransportRule `
             -Name $smimeRule `
             -FromScope InOrganization `

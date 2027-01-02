@@ -1161,6 +1161,32 @@ def _regel_kennung() -> dict:
     return _punkt(name, OK, f"{_zahl(len(p['regeln']), 'Regel', 'Regeln')} mit Kennung {p['soll']}")
 
 
+def _regel_vorrang() -> dict:
+    """Steht eine fremde aktive Regel mit „Weitere Regeln nicht verarbeiten“ vor einer Regel des Gateways? Liest nur den
+    gemerkten Live-Befund (regel_vorrang.gemerkt). Ein Lesefehler ist „unbekannt“, nie „keine“."""
+    import regel_vorrang as rv
+    import settings_store
+    name = "Keine fremde Stop-Regel vor den Gateway-Regeln"
+    g = rv.gemerkt()
+    if not settings_store.get("EXO_CONNECTOR_CREATED") and not (g and g.get("zustand") == rv.DAVOR):
+        return _punkt(name, ENTFAELLT, "Exchange-Connector noch nicht eingerichtet.")
+    if not g or g["zustand"] == rv.UNBEKANNT:
+        return _punkt(name, UNBEKANNT, "Die Transportregeln ließen sich noch nicht lesen.",
+                      "Exchange-Zugang prüfen: in der Einrichtung beim Schritt „EXO Outbound Connector + Transport Rule“ auf ↻ klicken.")
+    if g["zustand"] == rv.KEINE:
+        return _punkt(name, UNBEKANNT, "Unter dem heutigen Gateway-Namen ist keine Regel zu finden.",
+                      "Zuerst den Punkt „Gateway-Name passt zu den Objekten in Exchange“ klären.")
+    if g["zustand"] == rv.DAVOR:
+        teile = [f"„{d['fremd']}“ (Rang {d['rang']}) vor {', '.join('„' + v + '“' for v in d['vor'])}" for d in g["davor"][:5]]
+        return _punkt(name, OFFEN,
+                      "Diese Regeln beenden die Regelverarbeitung, bevor die Regeln des Gateways an der Reihe sind: "
+                      + "; ".join(teile) + ". Post, auf die sie zutreffen, erreicht das Gateway nicht: ausgehend ohne Signatur "
+                      "und S/MIME, eingehend ohne Entschlüsseln.",
+                      "Exchange Admin Center → Nachrichtenfluss → Regeln: die fremde Regel hinter die Gateway-Regeln schieben oder "
+                      "bei ihr „Weitere Regeln nicht verarbeiten“ abwählen. Danach in der Einrichtung „Regeln prüfen“.")
+    return _punkt(name, OK, f"Keine (geprüft {g.get('geprueft', '')}).")
+
+
 def _regel_auto_ausnahme() -> dict:
     """Nehmen die Routing-Regeln Auto-Antworten aus? Sonst laufen die
     Abwesenheitsnotizen der Postfächer (MAIL FROM:<>) übers Gateway und
@@ -2085,7 +2111,7 @@ def _quell_ip_liste_leer() -> dict:
 
 PRUEFUNGEN = (_aussenadresse, _tls, _listener_zertifikate, _tls_neustart, _anmeldung, _naa, _exchange,
               _postfaecher, _signaturvorlage, _nachrichten_vorgabe, _neue_preisliste, _portal_zustellung, _vorlage_standard_doppelt, _rueckweg, _regel_empfaenger, _regel_kennung,
-              _regel_auto_ausnahme, _gateway_name_passt, _eingang_connector_altlast, _eingang_connector_fehlt, _implicit_anmeldung,
+              _regel_auto_ausnahme, _regel_vorrang, _gateway_name_passt, _eingang_connector_altlast, _eingang_connector_fehlt, _implicit_anmeldung,
               _rechte_fehlen, _app_bereich, _gruppen_bezuege, _aenderungsprotokoll, _absender_unbestaetigt, _addin_rollen, _addin_bereitgestellt, _addin_fassung, _addin_umstieg, _addin_knopf_fassung, _addin_senden_fassung, _addin_senden_bereitgestellt, _ews_anbindung, _ews_zuordnung, _ews_bereich, _ews_gruppe, _ews_kontowechsel, _dynamische_gruppen_stand, _richtlinien_ruhend, _waechter_code, _key_vault_zugriff, _benachrichtigung, _automatische_sicherung, _verteilerliste_extern, _anmeldenachweis,
               _smime_schluessel, _vertragsbedingungen, _erneuerung_unentschieden,
               _ablauf_ohne_erneuerung, _postfach_abgleich, _erneuerung_gescheitert,
@@ -2110,6 +2136,7 @@ NUR_MIT_GATEWAY = {
     "_regel_empfaenger": "Signatur-Regel ohne Empfängerbedingung",
     "_regel_kennung": "Regel erkennt bearbeitete Post",
     "_regel_auto_ausnahme": "Regel lässt automatische Post aus",
+    "_regel_vorrang": "Keine fremde Stop-Regel vor den Gateway-Regeln",
     "_gateway_name_passt": "Gateway-Name passt zu Exchange",
     "_eingang_connector_altlast": "Eingangs-Connector ohne Aufgabe",
     "_eingang_connector_fehlt": "Eingangs-Connector für SMTP",

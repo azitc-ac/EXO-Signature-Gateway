@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.20.0-beta.63 — 2027-01-02 — Warnung bei fremder Stop-Regel vor den Gateway-Regeln
+
+- **Transportregeln:** Steht eine fremde aktive Regel mit „Weitere Regeln nicht verarbeiten“ vor einer Regel des Gateways, auch vor den eingehenden S/MIME-Regeln, erreicht die Post, auf die sie zutrifft, das Gateway nicht: ausgehend ohne Signatur und S/MIME, eingehend ohne Entschlüsseln. Das Gateway liest die Regeln jetzt beim Start einer neuen Fassung, nach der Connector-Einrichtung, mit „Regeln prüfen“ und einmal am Tag. Findet es eine solche Regel, erscheint die Aufgabe „Fremde Transportregel steht vor den Gateway-Regeln“ mit ihrem Namen und Rang. Ausgeschaltete Regeln und Regeln im Testmodus zählen nicht. Lassen sich die Regeln nicht lesen, zeigt die Abnahme „unbekannt“ statt „in Ordnung“
+
+**Zu tun:** Erscheint die Aufgabe, schiebe die genannte Regel im Exchange Admin Center unter *Nachrichtenfluss → Regeln* hinter die Regeln des Gateways, oder wähle bei ihr „Weitere Regeln nicht verarbeiten“ ab. Danach in der Einrichtung „Regeln prüfen“.
+
 ## v1.20.0-beta.62 — 2027-01-02 — Automatische Sicherung nach einer Rücksicherung
 
 - **Automatische Sicherung:** Nach einer Rücksicherung auf einem neuen Server war sie aus, und die Abnahme zeigte „entfällt“, als wäre sie nie eingerichtet gewesen. Ihr Zugang und ihr Kennwort stehen bewusst in keinem Backup. Jetzt trägt jedes Backup nur den Vermerk, ob sie an war und welche Art von Ziel sie hatte. War sie an, erscheint nach der Rücksicherung die Aufgabe „Automatische Sicherung prüfen“ mit dem bisherigen Ziel, bis du sie neu einrichtest oder auf ihrer Karte „Aus lassen“ wählst. War sie aus, gibt es keine Meldung

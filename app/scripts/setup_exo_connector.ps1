@@ -223,6 +223,9 @@ if ($existingRule) {
     # und aktiviert die Regel, sobald es aktive Postfächer gibt. Ein erneutes
     # Setup einer bereits AKTIVEN Regel lässt deren Zustand unberührt (der
     # Aktualisieren-Zweig fasst -Enabled nicht an).
+    # Rang 0 mit Absicht: Exchange wertet Regeln nach Rang aus. Stünde eine Regel mit „Weitere Regeln nicht verarbeiten“
+    # davor, ginge die Post, auf die sie zutrifft, ohne Signatur hinaus, bei S/MIME-Postfächern unverschlüsselt. Rückt später
+    # eine solche Regel davor, meldet das die Prüfung regel_vorrang.py (docs/hintergruende.md, „Rang der Gateway-Regeln“).
     New-TransportRule `
         -Name $ruleName `
         -FromScope InOrganization `

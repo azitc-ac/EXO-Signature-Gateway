@@ -43,6 +43,19 @@ Kommt eine Mail nach außen mit `550 5.7.708` (*Access denied, traffic not accep
 - Prüfe zuerst, ob ein Konto übernommen wurde oder ein Gerät ungebremst über euren Tenant sendet, und stelle das ab.
 - Danach hebt nur Microsoft die Sperre auf: Supportfall im Microsoft 365 Admin Center mit der vollständigen Unzustellbarkeitsmeldung.
 
+## Rang der Gateway-Regeln
+
+Die Routing-Regeln des Gateways stehen auf Rang 0, also vor allen anderen Transportregeln. Exchange wertet Regeln nach Rang aus.
+Trifft eine aktive Regel mit „Weitere Regeln nicht verarbeiten“ zu, prüft Exchange keine Regel mit höherem Rang mehr. Stünde eine
+solche Regel vor der des Gateways, ginge die Post, auf die sie zutrifft, ohne Signatur hinaus, aus S/MIME-Postfächern
+unverschlüsselt. Bei den eingehenden S/MIME-Regeln bliebe Post verschlüsselt und das Absenderzertifikat unbekannt.
+
+Eine später angelegte Regel kann trotzdem davor rücken, etwa über *Nach oben* im Exchange Admin Center. Das Gateway liest die
+Regeln deshalb beim Start einer neuen Fassung, nach der Einrichtung des Connectors, mit „Regeln prüfen“ und einmal am Tag.
+Steht eine fremde aktive Regel mit „Weitere Regeln nicht verarbeiten“ vor einer seiner Regeln, zeigt es die Aufgabe „Fremde
+Transportregel steht vor den Gateway-Regeln“ mit den Namen. Regeln, die ausgeschaltet sind oder im Testmodus laufen, zählen nicht.
+Lassen sich die Regeln nicht lesen, ist der Punkt in der Abnahme „unbekannt“, nie „in Ordnung“.
+
 ## Sende-Identitäten über Graph
 
 Standardmäßig **an**. Ausschalten nur, wenn Graph für Sende-Identitäten dauerhaft nicht geht: Dann folgt auch Identitätspost dem allgemeinen Rückweg (im SMTP-Modus über den Smarthost) — und die Absenderdomäne braucht die Gateway-IP im SPF-Eintrag, sonst droht SPF-Fail. Scheitert Graph im Einzelfall (etwa bevor die Sende-Umfang-Änderung propagiert ist), fällt die Zustellung ohnehin automatisch auf den allgemeinen Rückweg zurück.

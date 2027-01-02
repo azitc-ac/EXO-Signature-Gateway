@@ -1241,6 +1241,8 @@ def run_exo_connector_setup(
             # sonst stünde die Aufgabe bis zum nächsten Start weiter da.
             import regel_auto_ausnahme
             regel_auto_ausnahme.pruefen()
+            import regel_vorrang
+            regel_vorrang.pruefen()
             return {"ok": True, "output": output}
         else:
             log.error("EXO connector setup failed rc=%d: %s", proc.returncode, output)

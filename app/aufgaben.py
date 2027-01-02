@@ -251,6 +251,9 @@ AUFGABEN: tuple[Aufgabe, ...] = (
     Aufgabe("regel-auto-ausnahme", "Auto-Antwort-Ausnahme an den Routing-Regeln ergänzen",
             abnahme._regel_auto_ausnahme, "/setup#exo-auto-ausnahme",
             seit="1.12.39", laeuft=_auto_ausnahme_laeuft),
+    # Eine fremde Regel mit StopRuleProcessing vor den Gateway-Regeln hält Post vom Gateway fern (regel_vorrang.py).
+    Aufgabe("regel-vorrang", "Fremde Transportregel steht vor den Gateway-Regeln",
+            abnahme._regel_vorrang, "/setup#exo-auto-ausnahme", dringend=True, seit="1.20.0-beta.63"),
     # Name geändert, Exchange nicht: Das Gateway findet seine Regel nicht mehr.
     Aufgabe("gateway-name", "Gateway-Name passt nicht zu den Objekten in Exchange",
             abnahme._gateway_name_passt, "/settings#gateway-name-karte", dringend=True,

@@ -719,6 +719,8 @@ def _run_daily() -> None:
     _check_license_expiry()
     import eingang_connector
     eingang_connector.nachsehen(taeglich=True)
+    import regel_vorrang
+    regel_vorrang.taeglich()
 
     # Die Prüfung des Signatur-Regelzustands hat einen eigenen Takt
     # (_regelzustand_pruefen), nicht den Tageslauf.
