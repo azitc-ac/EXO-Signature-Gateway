@@ -118,7 +118,7 @@ def test_jede_pruefung_ist_zugeordnet():
     # Alles, was nicht NUR_MIT_GATEWAY ist, gilt auch im Modus — die Ausnahmeliste
     # ist ausdrücklich NUR_MIT_GATEWAY; eine neue Prüfung gilt also überall, bis
     # jemand sie dort einträgt. Damit das eine Entscheidung ist, steht der Rest hier:
-    IMMER = {"_nachrichten_vorgabe", "_neue_preisliste", "_portal_zustellung", "_aussenadresse", "_tls", "_tls_neustart", "_anmeldung", "_naa", "_exchange",
+    IMMER = {"_nachrichten_vorgabe", "_neue_information", "_portal_zustellung", "_aussenadresse", "_tls", "_tls_neustart", "_anmeldung", "_naa", "_exchange",
              "_postfaecher", "_signaturvorlage", "_vorlage_standard_doppelt",
              "_implicit_anmeldung", "_gruppen_bezuege", "_addin_rollen", "_addin_bereitgestellt", "_addin_fassung", "_app_bereich", "_rechte_fehlen", "_addin_umstieg", "_addin_knopf_fassung", "_addin_senden_fassung", "_addin_senden_bereitgestellt",
              "_ews_anbindung", "_ews_zuordnung", "_ews_bereich", "_ews_gruppe", "_ews_kontowechsel", "_dynamische_gruppen_stand",
@@ -157,6 +157,7 @@ def test_aussenerreichbarkeit_und_zertifikat_bleiben_pflicht():
 STELLEN = {
     "app/aenderungen_routen.py": (1, "ausnahme: nur der lesbare Name der Einstellung im Änderungsprotokoll"),
     "app/notification.py": (7, "ausnahme: eigene Post (auch Portal-Antworten) geht im Modus smtp über den Smarthost, sonst (auch addin) per Graph; Graph++-Ablage entfällt"),
+    "app/einrichtung_hub.py": (1, "ausnahme: meldet addin als eigene Betriebsart an den Hub, verhält sich nicht danach"),
     "app/exo_gruppen.py": (1, "ausnahme: nur im Modus smtp; addin liefert keine Post"),
     "app/smtp_relay.py": (1, "ausnahme: Relay verlangt smtp, jeder andere Modus lehnt ab"),
     "app/exo_mailboxes.py": (1, "ausnahme: Hybrid-Nutzer nur im Modus smtp wirksam"),
