@@ -5,6 +5,14 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.20.0-beta.67 — 2027-01-02 — Einrichtungsdaten zum Hub übermitteln (freiwillig)
+
+- **Lizenz & Konto → Anbindung:** Neuer Schalter „Einrichtungsdaten zum Hub übermitteln“, ab Werk aus. Eingeschaltet schickt ein verbundenes Gateway mit seiner Abfrage der Berechtigung genau sieben Angaben mit: Update-Kanal, Betriebsart, ob nur Signaturen oder auch S/MIME genutzt werden (ohne Anzahl), und ob zentrale Abwesenheit, Exchange lokal, Ausfallschutz und SMTP-Relay eingeschaltet sind. Jede Angabe ist eine Auswahl oder ja/nein, keine Zahl und kein Name. Unter „Was genau gesendet würde“ stehen die Werte so, wie sie übertragen würden. Ausgeschaltet fehlt die Angabe in jeder Anfrage an den Hub
+- Schaltest du es aus, meldet das Gateway das sofort an den Hub, und der löscht die Angaben. Ist der Hub gerade nicht erreichbar, geht die Meldung mit der nächsten Abfrage. Das Gateway hält fest, wann und von wem der Schalter gesetzt wurde; das Änderungsprotokoll zeigt es
+- **Änderungsprotokoll:** Hält jetzt auch fest, wenn die automatische Sicherung nach einer Rücksicherung ausgeschaltet bleiben soll
+
+**Zu tun:** nichts.
+
 ## v1.20.0-beta.66 — 2027-01-02 — Pakete des Betriebssystems einspielen, automatisch aktualisieren
 
 - **Betriebssystem:** Unter *Betrieb → Updates* spielt „Pakete des Betriebssystems einspielen“ die anstehenden Pakete des Hosts ein. Der Update-Dienst startet dafür eine eigene systemd-Einheit `exo-gateway-os-update` mit festen Befehlen: `apt-get update`, dann `apt-get upgrade --with-new-pkgs` mit den vorhandenen Konfigurationsdateien. Es wird nichts entfernt, keine Paketquelle hinzugefügt und nicht auf eine neue Debian-Hauptversion gewechselt. Vorher prüft er den freien Platz auf `/` und `/boot` und ob eine frühere Installation unvollständig ist. Ist die Paketverwaltung gerade belegt, etwa durch automatische Updates, wird nichts erzwungen. Steht die Docker-Engine unter den Paketen, sagt das der Bestätigungsdialog, und danach prüft der Dienst, ob Gateway und Versand wieder gesund laufen. Der letzte Lauf steht mit eingespielten und zurückgehaltenen Paketen und dem Protokoll auf der Karte. Einen Neustart des Hosts löst der Lauf nie selbst aus; verlangt der Host einen, gilt der Knopf „Host neu starten“

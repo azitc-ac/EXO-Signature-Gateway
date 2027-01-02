@@ -211,6 +211,7 @@ REGISTER: dict[str, E] = {
     "DMARC_POSTFACH": E(art=OPTION, ort="dmarc.html"),
     "NOTIFY_DMARC": E(art=OPTION, ort="settings.html"),
     "NOTIFY_AUTO_UPDATE": E(art=OPTION, ort="settings.html"),
+    "EINRICHTUNG_TEILEN": E(art=OPTION, ort="/api/hub/einrichtung"),   # Einrichtungsdaten zum Hub, nur mit Einwilligung
     "DKIM_DOMAINS": E(art=STRUKTUR, ort="/api/direkt/dkim"),
     "DKIM_WECHSEL": E(art=ZUSTAND),
     "DKIM_ALT": E(art=ZUSTAND),
@@ -437,7 +438,7 @@ FELD: dict[str, str | dict[str, str]] = {
     "NOTIFICATIONS_ENABLED": "notif-enabled", "DAILY_REPORT_ENABLED": "daily-report-enabled", "DAILY_REPORT_TIME": "daily-report-time",
     "NOTIFICATION_DG_ACCEPT_EXTERNAL": "notif-dg-external", "NOTIFY_STARTUP": "notify-startup", "NOTIFY_SMIME_EXPIRY": "notify-smime",
     "NOTIFY_CERT_RENEWAL": "notify-smime", "NOTIFY_RENEWAL_NOTICE": "notify-smime", "NOTIFY_LE_EVENTS": "notify-le-events", "NOTIFY_ADDINS": "notify-addins", "MAIL_LOGO_ADMIN": "mail-logo-admin",
-    "NOTIFY_CERT_WAITING": "notify-cert-waiting", "NOTIFY_DMARC": "notify-dmarc", "NOTIFY_AUTO_UPDATE": "notify-auto-update", "NOTIFY_LOCAL_ADMIN_LOGIN": "notify-local-admin-login",
+    "NOTIFY_CERT_WAITING": "notify-cert-waiting", "NOTIFY_DMARC": "notify-dmarc", "NOTIFY_AUTO_UPDATE": "notify-auto-update", "EINRICHTUNG_TEILEN": "einrichtung-teilen", "NOTIFY_LOCAL_ADMIN_LOGIN": "notify-local-admin-login",
     "NOTIFY_USER_CERT": "notify-user-cert", "CERT_WARN_DAYS": "cert-warn-days",
     # Mailfluss (Zustellwege stehen nur im jeweiligen Rückweg auf der Seite, _mailfluss_zustellwege.html)
     "SMTP_SOURCE_ACL_ENABLED": "acl-enabled", "RELAY_TENANT_STRENG": "tenant-streng", "EXO_ERKENNUNG": "exo-erkennung",

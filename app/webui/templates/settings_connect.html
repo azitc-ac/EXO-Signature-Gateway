@@ -192,6 +192,19 @@
     </div>
   </div>
 
+  {# Einrichtungsdaten zum Hub (einrichtung_hub.py): freiwillig, ab Werk aus; Schalter ohne Begleitfeld, speichert sofort. #}
+  <div class="settings-row" id="einrichtung-hub">
+    <label class="checkbox-label">
+      <input type="checkbox" id="einrichtung-teilen" {% if s.EINRICHTUNG_TEILEN %}checked{% endif %} onchange="einrichtungSchalten(this)">
+      Einrichtungsdaten zum Hub übermitteln (freiwillig)
+      <span id="einrichtung-result" style="font-weight:400;font-size:12px;margin-left:8px"></span>
+    </label>
+    <p class="hint" style="margin:2px 0 0">{{ einrichtung_text }}</p>
+    <details style="margin-top:4px"><summary style="font-size:12px;cursor:pointer">Was genau gesendet würde</summary>
+      <ul id="einrichtung-werte" class="hint" style="margin:4px 0 0 18px;padding:0"></ul>
+    </details>
+  </div>
+
   <div class="actions" style="margin:12px 0 10px">
     <button class="btn secondary" onclick="hubStatus()">Status prüfen</button>
     <button class="btn danger" onclick="hubDisconnect()">Anbindung entfernen</button>
@@ -521,6 +534,26 @@ function _schliessenText(v){
   return z.join('\n\n');
 }
 // Trennen und Konto schließen sind zwei Knöpfe mit je einer Rückfrage: „Abbrechen“ heißt überall, dass nichts geschieht.
+function _einrichtungZeigen(d) {
+  const wort = {true: 'an', false: 'aus', release: 'Stabil', main: 'Beta', smtp: 'SMTP', graph: 'Graph-only',
+                graph_plus: 'Graph++', addin: 'Add-in', signatur: 'nur Signaturen', smime: 'auch S/MIME'};
+  document.getElementById('einrichtung-werte').innerHTML = (d.merkmale || []).map(k =>
+    '<li>' + esc(d.namen[k]) + ': ' + esc(wort[d.werte[k]] ?? String(d.werte[k])) + '</li>').join('');
+}
+async function einrichtungSchalten(haken) {
+  const d = await knopfAktion(haken, '', () => postJSON('/api/hub/einrichtung', {an: haken.checked}), {anzeige: 'einrichtung-result'});
+  if (!d.ok) { haken.checked = !haken.checked; showMsg('einrichtung-result', errText(d), false); return; }
+  _einrichtungZeigen(d);
+  showMsg('einrichtung-result', d.an ? 'Eingeschaltet. Die Angaben gehen mit der nächsten Abfrage an den Hub.'
+          : d.loeschen_offen ? 'Ausgeschaltet. Der Hub war nicht erreichbar, die Löschung geht mit der nächsten Abfrage.'
+          : 'Ausgeschaltet. Der Hub hat die Angaben gelöscht.', true);
+}
+(async function() {
+  if (!document.getElementById('einrichtung-werte')) return;
+  const d = await getJSON('/api/hub/einrichtung');
+  if (d.ok) _einrichtungZeigen(d);
+})();
+
 async function hubDisconnect(){
   return knopfAktion(klickKnopf(), '', async () => {
     if(!confirm('Anbindung an den Hub entfernen?\n\nDieses Gateway bestellt und verlängert dann keine Zertifikate mehr über den Hub. '

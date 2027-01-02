@@ -106,6 +106,28 @@ async def api_hub_config_get(user: str = Depends(_require_admin)):
     })
 
 
+@router.get("/api/hub/einrichtung")
+async def api_hub_einrichtung_get(user: str = Depends(_require_admin)):
+    """Schalter „Einrichtungsdaten zum Hub übermitteln“ und die sieben Angaben, so wie sie gesendet würden."""
+    import einrichtung_hub
+    return JSONResponse({"ok": True, **einrichtung_hub.lage()})
+
+
+@router.post("/api/hub/einrichtung")
+async def api_hub_einrichtung_set(request: Request, user: str = Depends(_require_admin)):
+    """Ein- oder ausschalten. Aus: gleich „zurückgezogen“ an den Hub, der löscht sofort (einrichtung_hub.py)."""
+    import einrichtung_hub
+    import hub_client
+    data = await request.json()
+    if not isinstance(data.get("an"), bool):
+        return JSONResponse({"ok": False, "error": "an fehlt"}, status_code=400)
+    einrichtung_hub.schalten(data["an"], user)
+    if hub_client.is_registered():
+        await hub_client.cert_eligibility()          # sendet an: die Angaben, aus: „zurückgezogen“
+    lage = einrichtung_hub.lage()
+    return JSONResponse({"ok": True, **lage})
+
+
 @router.post("/api/hub/config")
 async def api_hub_config_set(request: Request, user: str = Depends(_require_admin)):
     data = await request.json()

@@ -517,13 +517,18 @@ async def cert_eligibility() -> dict:
     base = _base()
     if not (base and _key()):
         return {"ok": False, "error": "Nicht registriert (Anbindung fehlt)."}
+    import einrichtung_hub
+    kopfzeilen, einrichtung = _gateway_headers(), einrichtung_hub.kopf()
+    if einrichtung:
+        kopfzeilen[einrichtung_hub.KOPF] = einrichtung       # nur mit Einwilligung; sonst fehlt die Kopfzeile ganz
     try:
         async with httpx.AsyncClient(timeout=20) as c:
-            r = await c.get(f"{base}/api/cert/eligibility", headers=_gateway_headers())
+            r = await c.get(f"{base}/api/cert/eligibility", headers=kopfzeilen)
         if r.status_code == 200:
             import zert_bedingungen
             daten = r.json()
             zert_bedingungen.merken(daten)
+            einrichtung_hub.angenommen(einrichtung)
             return daten
         return {"ok": False, "error": _fehlertext(r)}
     except Exception as exc:

@@ -452,6 +452,8 @@ DEFAULTS: dict = {
     "AUTO_UPDATE_OS": False,
     "AUTO_UPDATE_BEGINN": "03:00",      # HH:MM in LOG_TIMEZONE
     "AUTO_UPDATE_DAUER_MIN": 180,       # Länge des Fensters, 60 bis 720 Minuten
+    # Einrichtungsdaten zum Hub übermitteln (einrichtung_hub.py): sieben Merkmale, nur mit Einwilligung; ab Werk aus.
+    "EINRICHTUNG_TEILEN": False,
     "NOTIFY_AUTO_UPDATE": None,         # None/True = Mail nach einer Nacht, in der etwas eingespielt wurde oder scheiterte
     # ── Setup wizard ─────────────────────────────────────────────────────────
     "SETUP_COMPLETE": False,
@@ -706,6 +708,8 @@ INTERNAL_KEYS = frozenset({
     "_ADDIN_LAUFZEIT",            # addin_laufzeit.py — je Postfach und Client: Fassung des Add-in-Codes beim letzten Abruf
     "_REGEL_AUTO_AUSNAHME",       # regel_auto_ausnahme.py — letzter Live-Befund der Auto-Antwort-Ausnahme
     "_AUTO_UPDATE",               # auto_update.py — Schritt und Ergebnis der letzten Nacht
+    "_EINRICHTUNG_EINWILLIGUNG",  # einrichtung_hub.py — Einwilligung: an/aus, Zeitpunkt, angemeldete Person
+    "_EINRICHTUNG_ZURUECK_OFFEN", # einrichtung_hub.py — „zurückgezogen“ hat der Hub noch nicht angenommen
     "_REGEL_VORRANG",             # regel_vorrang.py — fremde Stop-Regeln vor den Regeln des Gateways, letzter Live-Befund
     "_EINGANG_CONNECTOR",         # eingang_connector.py — letzter Live-Befund, Zeitpunkt des Entfernens
     "_OWA_SIGNATUR_STAND",        # owa_signatur.py — je Hybrid-Nutzer Prüfsumme der übertragenen Signatur

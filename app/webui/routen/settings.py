@@ -404,6 +404,7 @@ async def settings_connect_page(request: Request, user: str = Depends(_require_a
             "s": s,
             "active": "settings-connect",
             "gateway_name": _gateway_name(),
+            "einrichtung_text": __import__("einrichtung_hub").TEXT,
             "hub_registered": hub_client.is_registered(),
             "hub_cert_registered": hub_client.cert_is_registered(),
         },
