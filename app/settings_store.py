@@ -980,14 +980,17 @@ def _migrate_v5_to_v6(data: dict) -> dict:
     """Update-Kanal wird eine Einstellung des Gateways (v1.10.107).
 
     Bis dahin merkte sich nur der BROWSER den Kanal (localStorage), mit der
-    Vorgabe „main“. Bestehende Installationen kommen auf „nightly“ (geprüfter
-    Stand vom Vortag), neue auf „release“ (Vorgabe in DEFAULTS). Bestand =
+    Vorgabe „main“. Bestehende Installationen kommen auf „nightly“ (heute Beta),
+    neue auf den Kanal ihrer Fassung (Beta → „main“, sonst „release“). Bestand =
     Einrichtung begonnen: SETUP_COMPLETE, TENANT_ID oder CLIENT_ID gesetzt.
     Vor Schema v6 gab es den Schlüssel nicht; was hier ankommt, ist die Vorgabe
     aus DEFAULTS, keine Wahl des Betreibers.
     """
     bestand = _bestandsanlage(data)
-    data["UPDATE_CHANNEL"] = "nightly" if bestand else "release"
+    # Neue Installation: Kanal der Fassung, mit der sie aufgesetzt wurde. Aus einer Beta (stand-auschecken.sh main) bliebe sie
+    # sonst auf „release“, und das nächste Update holte das Stabil-Release statt der nächsten Beta.
+    neu = "main" if "-beta." in str(config.VERSION) else "release"
+    data["UPDATE_CHANNEL"] = "nightly" if bestand else neu
     log.info("settings_store: UPDATE_CHANNEL=%s (%s)", data["UPDATE_CHANNEL"],
              "Bestandsanlage" if bestand else "neue Installation")
     return data

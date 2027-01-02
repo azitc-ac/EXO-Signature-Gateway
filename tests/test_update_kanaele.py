@@ -3,7 +3,7 @@
 Merkt sich nur der Browser den Kanal (localStorage), bekommt main jeden Push —
 auch einen, dessen CI noch läuft oder rot ist. Deshalb:
 
-1. Der Kanal ist die Einstellung UPDATE_CHANNEL. Neue Installationen: release;
+1. Der Kanal ist die Einstellung UPDATE_CHANNEL. Neue Installationen: der Kanal ihrer Fassung (Beta → main, sonst release);
    Bestand ohne gewählten Kanal und `nightly`: main (Beta) — per Migration v6 und v11.
 2. „nightly“ ist nur noch ein alter Name für Beta.
 3. Unbekannte Kanäle werden abgelehnt — auch im Watcher, der sie sonst als
@@ -54,10 +54,21 @@ def test_update_anfrage_traegt_den_kanal(upd):
 
 # ── Einstellung und Migration ────────────────────────────────────────────────
 
-def test_neue_installation_steht_auf_stabil():
+@pytest.mark.parametrize("fassung, soll", [("1.20.0", "release"), ("1.20.0-beta.63", "main")])
+def test_neue_installation_steht_auf_dem_kanal_ihrer_fassung(monkeypatch, tmp_path, fassung, soll):
+    """Über init() wie beim ersten Start: Aus einer Beta aufgesetzt (stand-auschecken.sh main) bleibt sie auf Beta, sonst
+    holte das nächste Update das Stabil-Release."""
+    import config
     assert settings_store.DEFAULTS["UPDATE_CHANNEL"] == "release"
-    daten, _ = settings_store._run_migrations(dict(settings_store.DEFAULTS))
-    assert daten["UPDATE_CHANNEL"] == "release"
+    monkeypatch.setattr(config, "VERSION", fassung)
+    monkeypatch.setattr(settings_store, "SETTINGS_FILE", tmp_path / "settings.json")
+    monkeypatch.setattr(settings_store, "_data", {})
+    settings_store.init()
+    assert settings_store.get("UPDATE_CHANNEL") == soll
+    monkeypatch.setattr(settings_store, "_data", {})
+    monkeypatch.setattr(config, "VERSION", "1.21.0")
+    settings_store.init()
+    assert settings_store.get("UPDATE_CHANNEL") == soll, "einmal gesetzt, bleibt er beim nächsten Start"
 
 
 @pytest.mark.parametrize("merkmal", [{"SETUP_COMPLETE": True}, {"TENANT_ID": "t"},

@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.20.0-beta.65 — 2027-01-02 — Update-Kanal einer neuen Installation
+
+- Eine neue Installation aus einer Beta (`bash stand-auschecken.sh main`) stand in *Betrieb → Updates* auf dem Kanal Stabil, und das nächste Update hätte das Stabil-Release statt der nächsten Beta geholt. Jetzt übernimmt eine neue Installation beim ersten Start den Kanal ihrer Fassung: Beta aus einer Beta, sonst Stabil. Bestehende Installationen behalten ihren Kanal
+
+**Zu tun:** Hast du ein Gateway aus einer Beta neu aufgesetzt und soll es auf Beta bleiben, sieh unter *Einstellungen → Betrieb → Updates* nach, dass der Kanal „Beta“ gewählt ist.
+
 ## v1.20.0-beta.64 — 2027-01-02 — Komponenten: bewusst zurückgehaltene Pakete
 
 - *Betrieb → Updates → Komponenten* zählt ein Python-Paket, das bewusst auf seiner Fassung bleibt, nicht mehr als veraltet. Es steht unter „bewusst zurückgehalten“ mit dem Grund. Derzeit ist das webauthn 3.0.1: 3.1.0 stellt ES384 an die erste Stelle der Verfahren und prüft Bestätigungen strenger, das wird erst nach einem Test der Anmeldung mit Passkey übernommen
