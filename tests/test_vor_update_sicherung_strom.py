@@ -7,6 +7,10 @@ from test_vor_update_sicherung import anlage, _nach_der_sicherung, vs  # noqa
 
 class Strom(BaseException): pass
 
+# Zahl der Abbruchstellen je Ablauf. Die Fälle unten decken genau diese ab (ein übersprungener Fall wäre in der CI
+# ein Fehler, tests/skip_grenze.py); test_zahl_der_stellen_stimmt wird rot, sobald sich eine Zahl ändert.
+UMBENENNUNGEN_ZURUECK, UMBENENNUNGEN_HEUTE, STELLEN_ZURUECK, STELLEN_HEUTE = 11, 25, 21, 41
+
 def _bei(monkeypatch, k):
     """Strom weg unmittelbar nach dem k-ten os.rename/os.replace."""
     er, n = os.rename, {"n": 0}
@@ -35,7 +39,7 @@ def _halb(anlage):
     return b
 
 @pytest.mark.parametrize("weg", ["fortsetzen", "heute"])
-@pytest.mark.parametrize("k", range(1, 12))
+@pytest.mark.parametrize("k", range(1, UMBENENNUNGEN_ZURUECK + 1))
 def test_strom_beim_zurueckspielen(anlage, monkeypatch, k, weg):
     b = _nach_der_sicherung(anlage)
     er, n = _bei(monkeypatch, k)
@@ -47,7 +51,7 @@ def test_strom_beim_zurueckspielen(anlage, monkeypatch, k, weg):
     vs.zurueckspielen(anlage.gw, None, ja=True, fortsetzen=weg == "fortsetzen", heute=weg == "heute")
     assert _pruef(anlage) == []
 
-@pytest.mark.parametrize("k", range(1, 50, 3))
+@pytest.mark.parametrize("k", range(1, UMBENENNUNGEN_HEUTE + 1, 3))
 def test_strom_waehrend_heute(anlage, monkeypatch, k):
     _halb(anlage)
     (anlage.d / "held_mails" / "neu.eml").write_text("angenommen")
@@ -112,7 +116,7 @@ def _strom_zurueck(monkeypatch, echt):
 
 
 @pytest.mark.parametrize("weg", ["fortsetzen", "heute"])
-@pytest.mark.parametrize("k", range(1, 40))
+@pytest.mark.parametrize("k", range(1, STELLEN_ZURUECK + 1))
 def test_strom_an_jeder_stelle_beim_zurueckspielen(anlage, monkeypatch, k, weg):
     b = _nach_der_sicherung(anlage)
     echt, n = _bei_jedem(monkeypatch, k)
@@ -130,7 +134,7 @@ def test_strom_an_jeder_stelle_beim_zurueckspielen(anlage, monkeypatch, k, weg):
     assert _pruef(anlage) == []
 
 
-@pytest.mark.parametrize("k", range(1, 60))
+@pytest.mark.parametrize("k", range(1, STELLEN_HEUTE + 1))
 def test_strom_an_jeder_stelle_waehrend_heute(anlage, monkeypatch, k):
     _halb(anlage)
     (anlage.d / "held_mails" / "neu.eml").write_text("angenommen")
@@ -158,3 +162,29 @@ def test_strom_an_jeder_stelle_waehrend_heute(anlage, monkeypatch, k):
     assert not list(anlage.d.rglob("*.tausch")), "kein halber Tausch bleibt liegen"
     assert {"data/held_mails", "data/portal"} <= set(s["aus_dem_start"]), s["aus_dem_start"]
     assert s["phase"] == "fertig" and s["gestartet"] is True
+
+
+def _heute_vorbereiten(anlage, mit_portal):
+    """Wie in test_strom_waehrend_heute (ohne Portal) bzw. test_strom_an_jeder_stelle_waehrend_heute (mit)."""
+    _halb(anlage)
+    (anlage.d / "held_mails" / "neu.eml").write_text("angenommen")
+    if mit_portal:
+        (anlage.d / "portal").mkdir(exist_ok=True)
+        (anlage.d / "portal" / "m.eml").write_text("neu im halben Start")
+
+
+@pytest.mark.parametrize("fall", ["umbenennungen_zurueck", "umbenennungen_heute", "stellen_zurueck", "stellen_heute"])
+def test_zahl_der_stellen_stimmt(anlage, monkeypatch, fall):
+    """Ohne Abbruch gezählt: So viele Stellen hat der Ablauf, genau so viele Fälle prüfen die Tests oben."""
+    soll = {"umbenennungen_zurueck": UMBENENNUNGEN_ZURUECK, "umbenennungen_heute": UMBENENNUNGEN_HEUTE,
+            "stellen_zurueck": STELLEN_ZURUECK, "stellen_heute": STELLEN_HEUTE}[fall]
+    zurueck = fall.endswith("zurueck")
+    b = _nach_der_sicherung(anlage) if zurueck else None
+    if not zurueck:
+        _heute_vorbereiten(anlage, mit_portal=fall == "stellen_heute")
+    _, n = (_bei(monkeypatch, 0) if fall.startswith("umbenennungen") else _bei_jedem(monkeypatch, 0))
+    if zurueck:
+        vs.zurueckspielen(anlage.gw, Path(b["datei"]), ja=True, fortsetzen=False, heute=False)
+    else:
+        vs.zurueckspielen(anlage.gw, None, ja=False, fortsetzen=False, heute=True)
+    assert n["n"] == soll, f"{fall}: {n['n']} Stellen, die Fälle decken {soll} ab"
