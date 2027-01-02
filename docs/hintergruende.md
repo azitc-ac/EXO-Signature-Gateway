@@ -87,6 +87,23 @@ Lädt das fertige, signierte Abbild der neuen Version und startet den Container 
 
 Startet die neue Version nicht gesund, holt der Update-Dienst die vorige von selbst zurück und nennt den Grund. Einstellungen und Daten fasst er dabei nicht an. War das Gateway schon vorher nicht gesund, bleibt die neue Version stehen, damit ein Update auch reparieren kann.
 
+## Komponenten: Ist und Soll
+
+Unter *Betrieb → Updates → Komponenten* steht je Bestandteil, welche Fassung läuft (Ist) und welche die neueste derselben Linie ist (Soll). Für Python-Pakete unter 1.0 ist die Linie die Nebenversion. Eine neuere Linie, die das Gateway noch nicht übernommen hat, steht ruhig bei den Einzelheiten und ändert den Zustand nicht.
+
+Das Soll fragt das Gateway einmal am Tag ab, aber nur, wenn **„Nach Updates sehen“** an ist. Ist es aus, fragt es nur auf den Knopf **Soll jetzt abfragen**. Ein Soll, das älter als drei Tage ist, gilt als „unbekannt“. Die Abfragen sind Lesezugriffe auf öffentliche Verzeichnisse, es gehen weder Fassung noch Kennung oder Größe der Installation hinaus. Ausgehend, Port 443:
+
+| Ziel | wofür |
+|---|---|
+| `hub.docker.com`, `auth.docker.io`, `registry-1.docker.io` | Python-Fassungen der Linie und aktueller Stand der Basisabbilder |
+| `api.github.com` | PowerShell-Fassungen |
+| `www.powershellgallery.com` | Modul ExchangeOnlineManagement |
+| `pypi.org` | Python-Pakete |
+| `qa.debian.org` | OpenSSL-Paket von Debian |
+| `dl-cdn.alpinelinux.org` | Alpine und Postfix des Versand-Containers |
+
+Die Angaben zum Host (veraltete Pakete, automatische Updates, Neustart) liefert der Update-Dienst aus den Paketlisten des Hosts. Dafür geht das Gateway nicht nach außen, und der Dienst spielt dabei nichts ein.
+
 ## Neustart des Hosts
 
 Debian installiert Sicherheitsupdates von selbst, wenn die automatischen Updates eingeschaltet sind. Manche davon, etwa ein neuer Kernel oder `dbus`, wirken erst nach einem Neustart des Hosts: Installiert sind sie dann schon, es läuft aber noch die vorige Fassung. Verlangt das Betriebssystem ihn, steht das unter *Einstellungen → Betrieb* bei „Gateway aktualisieren“, daneben der Knopf „Host neu starten“. Er startet den ganzen Rechner neu, auch andere Programme darauf. Ausgeführt wird er vom Update-Dienst auf dem Host. Dieser prüft vorher selbst, ob das Betriebssystem den Neustart noch verlangt, und lehnt ihn sonst ab. Während eines Updates oder Backups ist der Knopf gesperrt.

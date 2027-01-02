@@ -5,6 +5,15 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.20.0-beta.52 — 2027-01-02 — Komponenten: Abfrage nur mit „Nach Updates sehen“, klarere Anzeige
+
+- **Komponenten:** Das Soll fragt das Gateway nur dann einmal am Tag von selbst ab, wenn **„Nach Updates sehen“** an ist. Ist es aus, fragt es nur auf **Soll jetzt abfragen**, und die Seite sagt das. Die Ziele der Abfrage stehen in den Hintergründen unter „Komponenten: Ist und Soll“
+- Ein Soll, das älter als drei Tage ist, gilt als „unbekannt“ mit Datum
+- Pakete des Host und Python-Pakete zeigen Ist und Soll als Zahl der veralteten, etwa „369 von 1297 veraltet“ gegen „0 veraltet“. Beim Host steht dazu, wie viele davon Sicherheitsupdates sind, und diese stehen in der Liste zuerst
+- „Neustart nötig“ zeigt als Zustand „nötig“ oder „in Ordnung“, „Automatische Updates“ zeigt „ausgeschaltet“ oder „in Ordnung“
+
+**Zu tun:** nichts. Willst du das Soll täglich sehen, lass „Nach Updates sehen“ an.
+
 ## v1.20.0-beta.51 — 2027-01-02 — Updates des Hosts: Alter der Paketlisten am täglichen Lauf
 
 - **Komponenten, Host:** Ob die Paketlisten zu alt sind, misst das Gateway am letzten erfolgreichen täglichen Abruf von Debian oder an der jüngsten Paketliste, je nachdem, was jünger ist. Ein `sudo apt update` von Hand zählt damit ebenfalls

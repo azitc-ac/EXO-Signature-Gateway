@@ -38,6 +38,8 @@ log = logging.getLogger(__name__)
 FORMAT = 1
 SOLL_DATEI = ".komponenten-soll.json"
 ABFRAGE_ALTER_MAX_S = 24 * 3600
+# Älter als das, und das gespeicherte Soll sagt nichts mehr: „unbekannt“ mit Datum (wie bei den Paketlisten des Hosts).
+SOLL_GILT_S = 3 * 24 * 3600
 ZEITLIMIT_S = 20
 LOCK_DATEI = Path(__file__).resolve().parent / "requirements.lock"
 EXO_MODULE = "/usr/local/share/powershell/Modules/ExchangeOnlineManagement"
@@ -298,20 +300,29 @@ def gespeichert() -> dict | None:
     return d if isinstance(d, dict) and d.get("format") == FORMAT and isinstance(d.get("werte"), dict) else None
 
 
-def faellig() -> bool:
-    d = gespeichert()
-    if not d:
-        return True
+def _alter_s(d: dict | None) -> float | None:
+    """Sekunden seit der gespeicherten Abfrage; None ohne lesbares Datum."""
+    import calendar
     try:
-        alter = time.time() - time.mktime(time.strptime(d["abgefragt"], "%Y-%m-%dT%H:%M:%SZ")) + time.timezone
+        return time.time() - calendar.timegm(time.strptime(d["abgefragt"], "%Y-%m-%dT%H:%M:%SZ"))
     except (KeyError, TypeError, ValueError):
-        return True
-    return alter > ABFRAGE_ALTER_MAX_S
+        return None
+
+
+def faellig() -> bool:
+    alter = _alter_s(gespeichert())
+    return alter is None or alter > ABFRAGE_ALTER_MAX_S
+
+
+def selbsttaetig() -> bool:
+    """Von selbst nach außen nur, wenn „Nach Updates sehen“ (UPDATE_PRUEFUNG) an ist — dieselbe Zusage wie update_stand."""
+    import settings_store
+    return settings_store.get("UPDATE_PRUEFUNG") is True
 
 
 def takt() -> None:
-    """Scheduler: höchstens einmal am Tag."""
-    if faellig():
+    """Scheduler: höchstens einmal am Tag, und nur mit UPDATE_PRUEFUNG. Der Knopf fragt unabhängig davon."""
+    if selbsttaetig() and faellig():
         abfragen()
 
 
@@ -383,6 +394,13 @@ def gateway_komponenten(soll: dict | None) -> list[dict]:
                         fehler_ist=fehlt))
     aus.append(_eintrag("postfix", "mta", "Postfix (MTA)", ALPINE_LINIE, mta.get("postfix_paket") or None,
                         w.get("postfix"), art="alpine", fehler_ist=fehlt))
+    alter = _alter_s(soll) if soll else None
+    if soll and (alter is None or alter > SOLL_GILT_S):
+        grund = (f"Soll vom {str(soll.get('abgefragt', ''))[:10]}, älter als 3 Tage" if alter is not None
+                 else "Soll ohne Datum")
+        for e in aus:
+            if e["zustand"] != "unbekannt" or not e.get("fehler"):
+                e["zustand"], e["fehler"] = "unbekannt", grund
     return aus
 
 
@@ -390,5 +408,5 @@ def stand() -> dict:
     """Die Antwort von GET /api/system/komponenten."""
     soll = gespeichert()
     inv = os_inventar.inventar_lesen(Path(config.DATA_DIR))
-    return {"format": FORMAT, "abgefragt": (soll or {}).get("abgefragt"),
+    return {"format": FORMAT, "abgefragt": (soll or {}).get("abgefragt"), "selbsttaetig": selbsttaetig(),
             "komponenten": gateway_komponenten(soll) + os_inventar.rechner_komponenten(inv)}

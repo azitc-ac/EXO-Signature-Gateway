@@ -495,3 +495,98 @@ def test_nur_neuere_linie_bleibt_aktuell_mit_angabe(daten, monkeypatch):
 def test_anzeige_nennt_neuere_linie():
     text = (WURZEL / "app/webui/templates/_betrieb_aktualisierung.html").read_text(encoding="utf-8")
     assert "e.neuere_linie" in text and "noch nicht übernommen" in text
+
+
+# ── Nur mit „Nach Updates sehen“ von selbst nach außen; altes Soll gilt nicht ───────────────────────────────────────
+@pytest.mark.parametrize("pruefung, erwartet", [(True, 1), (False, 0), (None, 0)])
+def test_takt_nur_mit_update_pruefung(daten, monkeypatch, pruefung, erwartet):
+    aufrufe = []
+    monkeypatch.setattr(komponenten, "abfragen", lambda client=None: aufrufe.append(1))
+    monkeypatch.setattr(settings_store, "get", lambda k, d=None: pruefung if k == "UPDATE_PRUEFUNG" else d)
+    komponenten.takt()
+    assert len(aufrufe) == erwartet
+    assert komponenten.stand()["selbsttaetig"] is (pruefung is True)
+
+
+def test_knopf_fragt_auch_ohne_update_pruefung(daten, monkeypatch):
+    monkeypatch.setattr(settings_store, "get", lambda k, d=None: False if k == "UPDATE_PRUEFUNG" else d)
+    komponenten.abfragen(_Client())
+    assert komponenten.gespeichert()["abgefragt"]
+
+
+def test_soll_aelter_als_drei_tage_ist_unbekannt(daten):
+    komponenten.abfragen(_Client())
+    p = daten / komponenten.SOLL_DATEI
+    d = json.loads(p.read_text())
+    d["abgefragt"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() - 2 * 24 * 3600))
+    p.write_text(json.dumps(d))
+    assert _nach_id(komponenten.stand()["komponenten"])["python"]["zustand"] == "veraltet"
+    d["abgefragt"] = "2026-12-01T00:00:00Z"
+    p.write_text(json.dumps(d))
+    for e in komponenten.stand()["komponenten"]:
+        if e["klasse"] in ("gateway", "mta"):
+            assert e["zustand"] == "unbekannt" and (e["fehler"] == "Soll vom 2026-12-01, älter als 3 Tage"
+                                                    or "nicht lesbar" in e["fehler"] or "Im Abbild" in e["fehler"]), e
+
+
+def test_anzeige_sammelzeilen_und_zustaende():
+    text = (WURZEL / "app/webui/templates/_betrieb_aktualisierung.html").read_text(encoding="utf-8")
+    assert "' von ' + esc(String(e.ist)) + ' veraltet'" in text and "'0 veraltet'" in text
+    assert "neustart: {veraltet: 'nötig', aktuell: 'in Ordnung'}" in text
+    assert "auto_updates: {veraltet: 'ausgeschaltet', aktuell: 'in Ordnung'}" in text
+    assert "', davon ' + sicher + ' Sicherheitsupdates'" in text
+    assert "weil „Nach Updates sehen“ aus ist" in text
+    assert "(_KOMP_ZUSTAND_JE[e.id] || {})[e.zustand]" in text and "_KOMP_SAMMEL[e.id] ? _kompSammelIst(e)" in text
+    assert "(b.sicherheit ? 1 : 0) - (a.sicherheit ? 1 : 0)" in text      # Sicherheitsupdates zuerst
+
+
+def test_ziele_in_der_doku():
+    doku = (WURZEL / "docs/hintergruende.md").read_text(encoding="utf-8")
+    quelle = (WURZEL / "app/komponenten.py").read_text(encoding="utf-8")
+    hosts = set(re.findall(r'https://([a-z0-9.-]+)/', quelle))
+    assert hosts and all(f"`{h}`" in doku for h in hosts), sorted(h for h in hosts if f"`{h}`" not in doku)
+
+
+# ── Anzeige ausgeführt (node): die Funktionen der Vorlage mit echten Daten ─────────────────────────────────────────
+def _anzeige(daten_js: str) -> dict:
+    import shutil
+    import subprocess
+    if shutil.which("node") is None:
+        pytest.skip("node fehlt")
+    text = (WURZEL / "app/webui/templates/_betrieb_aktualisierung.html").read_text(encoding="utf-8")
+    js = text[text.index("const _KOMP_ZUSTAND = "):text.index("async function _updKomponentenZeigen")]
+    vorspann = """
+const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
+const escAttr = esc;
+const ortsformat = d => d.toISOString();
+const el = {};
+const document = {getElementById: id => (el[id] = el[id] || {dataset: {}})};
+"""
+    nachspann = f"""
+_kompZeigen({daten_js});
+console.log(JSON.stringify({{body: el['upd-komp-body'].innerHTML, stand: el['upd-komp-stand'].textContent}}));
+"""
+    out = subprocess.run(["node", "-e", vorspann + js + nachspann], capture_output=True, text=True, timeout=30, check=True).stdout
+    return json.loads(out)
+
+
+def test_anzeige_ausgefuehrt(daten):
+    d = komponenten.stand()
+    d["selbsttaetig"] = False
+    d["abgefragt"] = "2027-01-02T01:00:00Z"
+    d["komponenten"] = [
+        {"id": "os_pakete", "klasse": "rechner", "name": "Pakete", "ist": 1297, "soll": 3, "zustand": "veraltet", "fehler": "",
+         "veraltet": [{"name": "zlib", "ist": "1", "soll": "2", "herkunft": "Debian", "sicherheit": False},
+                      {"name": "libbrotli1", "ist": "1", "soll": "2", "herkunft": "Debian-Security", "sicherheit": True},
+                      {"name": "bash", "ist": "1", "soll": "2", "herkunft": "Debian", "sicherheit": False}]},
+        {"id": "neustart", "klasse": "rechner", "name": "Neustart", "ist": "noetig", "soll": None, "zustand": "veraltet"},
+        {"id": "auto_updates", "klasse": "rechner", "name": "Auto", "ist": "an", "soll": None, "zustand": "aktuell"}]
+    a = _anzeige(json.dumps(d))
+    b = a["body"]
+    assert "3 von 1297 veraltet" in b and "0 veraltet" in b and ">1297<" not in b
+    assert "3 veraltet, davon 1 Sicherheitsupdates" in b
+    assert b.index("libbrotli1") < b.index("bash") < b.index("zlib")              # Sicherheitsupdates zuerst
+    assert ">nötig<" in b and ">in Ordnung<" in b and ">veraltet<" in b           # veraltet nur bei den Paketen
+    assert "nicht von selbst abgefragt" in a["stand"]
+    d["selbsttaetig"] = True
+    assert "einmal am Tag" in _anzeige(json.dumps(d))["stand"]

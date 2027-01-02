@@ -687,6 +687,11 @@ async function _updOsZeigen() {
 
 // ── Komponenten: Ist und Soll ─────────────────────────────────────────────
 const _KOMP_ZUSTAND = {aktuell: 'aktuell', veraltet: 'veraltet', unbekannt: 'unbekannt'};
+// Bei Schaltern und Hinweisen passt „aktuell/veraltet“ nicht: dort sagt der Zustand, ob etwas zu tun ist.
+const _KOMP_ZUSTAND_JE = {neustart: {veraltet: 'nötig', aktuell: 'in Ordnung'},
+                          auto_updates: {veraltet: 'ausgeschaltet', aktuell: 'in Ordnung'}};
+// Sammelzeilen (Pakete): Ist und Soll als Zahl der veralteten, bei beiden gleich gelesen.
+const _KOMP_SAMMEL = {os_pakete: true, python_pakete: true};
 // Farbe über die vorhandenen Zustände von .zustand-text: ok grün, warnung orange, leer gedämpft.
 const _KOMP_FARBE = {aktuell: 'ok', veraltet: 'warnung', unbekannt: ''};
 const _KOMP_IST = {an: 'an', aus: 'aus', nur_sicherheit: 'nur Sicherheitsupdates', noetig: 'ja', nicht_noetig: 'nein'};
@@ -702,6 +707,11 @@ function _kompWert(e, w) {
   if (w === null || w === undefined || w === '') return '–';
   if (e.id === 'basisabbild_digest') return '<code title="' + escAttr(w) + '">' + esc(String(w).slice(0, 19)) + '…</code>';
   return esc(_KOMP_IST[w] || String(w));
+}
+
+function _kompSammelIst(e) {
+  if (e.zustand === 'unbekannt' && !(e.veraltet || []).length) return e.ist ? esc(String(e.ist)) + ' installiert' : '–';
+  return esc(String((e.veraltet || []).length)) + ' von ' + esc(String(e.ist)) + ' veraltet';
 }
 
 function _kompDetail(e) {
@@ -721,9 +731,13 @@ function _kompDetail(e) {
   }
   if (e.id === 'auto_updates' && e.ist === 'aus') teile.push('Einschalten: siehe Hinweis „Automatische Sicherheitsupdates“ oben.');
   if (e.id === 'neustart' && (e.grund || []).length) teile.push('Wegen: ' + esc(e.grund.join(', ')));
-  const liste = e.veraltet || [];
+  // Sicherheitsupdates zuerst, danach nach Namen
+  const liste = (e.veraltet || []).slice().sort((a, b) => (b.sicherheit ? 1 : 0) - (a.sicherheit ? 1 : 0) || String(a.name).localeCompare(String(b.name)));
+  const sicher = liste.filter(p => p.sicherheit).length;
   if (liste.length) {
-    teile.push('<details><summary style="cursor:pointer">' + liste.length + ' veraltet</summary><ul style="margin:4px 0 0 18px;padding:0">'
+    teile.push('<details><summary style="cursor:pointer">' + liste.length + ' veraltet'
+      + (e.id === 'os_pakete' ? ', davon ' + sicher + ' Sicherheitsupdates' : '')
+      + '</summary><ul style="margin:4px 0 0 18px;padding:0">'
       + liste.map(p => '<li>' + esc(p.name) + ': ' + esc(p.ist) + ' → ' + esc(p.soll)
         + (p.herkunft ? ' (' + esc(p.herkunft) + (p.sicherheit ? ', Sicherheitsupdate' : '') + ')' : '') + '</li>').join('')
       + '</ul></details>');
@@ -749,18 +763,22 @@ function _kompZeigen(d) {
       kopf = '<tr><th colspan="4" style="text-align:left">' + esc(_KOMP_KLASSE[klasse] || klasse) + '</th></tr>';
     }
     return kopf + '<tr><td>' + esc(e.name) + (e.linie ? ' <span style="color:#94a3b8">' + esc(e.linie) + '</span>' : '')
-      + _kompDetail(e) + '</td><td>' + _kompWert(e, e.ist) + '</td><td>' + _kompWert(e, e.soll) + '</td>'
+      + _kompDetail(e) + '</td><td>' + (_KOMP_SAMMEL[e.id] ? _kompSammelIst(e) : _kompWert(e, e.ist)) + '</td><td>'
+      + (_KOMP_SAMMEL[e.id] ? (e.zustand === 'unbekannt' ? '–' : '0 veraltet') : _kompWert(e, e.soll)) + '</td>'
       + '<td><span class="zustand-text" style="margin-left:0;font-weight:600" data-zustand="' + escAttr(_KOMP_FARBE[e.zustand] || '') + '">'
-      + esc(_KOMP_ZUSTAND[e.zustand] || e.zustand)
+      + esc((_KOMP_ZUSTAND_JE[e.id] || {})[e.zustand] || _KOMP_ZUSTAND[e.zustand] || e.zustand)
       + '</span></td></tr>';
   }).join('');
   const zahl = z => liste.filter(e => e.zustand === z).length;
   const kurz = document.getElementById('upd-komp-kurz');
   kurz.textContent = '– ' + zahl('veraltet') + ' veraltet, ' + zahl('unbekannt') + ' unbekannt';
   kurz.dataset.zustand = zahl('veraltet') ? 'warnung' : zahl('unbekannt') ? '' : 'ok';
+  const takt = d.selbsttaetig ? ' (einmal am Tag).'
+    : '. Das Soll wird nicht von selbst abgefragt, weil „Nach Updates sehen“ aus ist. Der Knopf fragt trotzdem.';
   document.getElementById('upd-komp-stand').textContent = d.abgefragt
-    ? 'Soll abgefragt am ' + _kompZeit(d.abgefragt) + ' (einmal am Tag). Soll = neueste Fassung derselben Linie.'
-    : 'Soll noch nicht abgefragt. Das geschieht einmal am Tag von selbst.';
+    ? 'Soll abgefragt am ' + _kompZeit(d.abgefragt) + takt + ' Soll = neueste Fassung derselben Linie.'
+    : (d.selbsttaetig ? 'Soll noch nicht abgefragt. Das geschieht einmal am Tag von selbst.'
+       : 'Soll noch nicht abgefragt' + takt);
 }
 
 async function _updKomponentenZeigen() {
