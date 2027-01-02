@@ -188,7 +188,9 @@ async def api_system_update(request: Request, user: str = Depends(_require_admin
         pass
     channel = body.get("channel") or _kanal()
     target_version = (body.get("target_version") or "").strip() or None
-    result = await asyncio.to_thread(updater.request_update, user, config.VERSION, channel=channel, target_version=target_version)
+    zurueck = body.get("zurueck") is True
+    result = await asyncio.to_thread(updater.request_update, user, config.VERSION, channel=channel, target_version=target_version,
+                                     zurueck=zurueck)
     if not result["ok"]:
         return JSONResponse(result, status_code=409)
     log.info("Update requested by %s (channel: %s, current version: %s, target: %s)",
@@ -199,7 +201,7 @@ async def api_system_update(request: Request, user: str = Depends(_require_admin
 async def api_system_update_status(user: str = Depends(_require_admin)):
     """Aktuellen Update-Status aus data/.update-status lesen."""
     import updater
-    d = updater.get_status()
+    d = updater.status_fuer(config.VERSION)
     return JSONResponse({**d, "weg": updater.weg(d.get("log") or ""), "letztes": updater.letztes()})
 
 @router.post("/api/system/update/clear")

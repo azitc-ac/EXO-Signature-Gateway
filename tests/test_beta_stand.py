@@ -168,8 +168,8 @@ def test_der_host_liest_nur_ein_echtes_ja(tmp_path, wert, soll):
     p = tmp_path / "a.json"
     p.write_text(json.dumps({"channel": "main", "target_version": "1.2.0", **({} if wert is None else {"selbst_bauen": wert})}))
     fn = subprocess.run(["sed", "-n", "/^auftrag_lesen()/,/^}/p", str(REPO / "update-watcher.sh")], capture_output=True, text=True).stdout
-    r = subprocess.run(["bash", "-c", fn + '\nread -r A B C <<< "$(auftrag_lesen "$1")"; echo "$A|$B|$C"', "x", str(p)], capture_output=True, text=True)
-    assert r.stdout.strip() == f"main|{soll}|auto 1.2.0"
+    r = subprocess.run(["bash", "-c", fn + '\nread -r A B Z C <<< "$(auftrag_lesen "$1")"; echo "$A|$B|$Z|$C"', "x", str(p)], capture_output=True, text=True)
+    assert r.stdout.strip() == f"main|{soll}|nein|auto 1.2.0"
 
 
 @pytest.mark.parametrize("selbst, erwartet", [("ja", ["--build"]), ("nein", ["holen", "--no-build"])])

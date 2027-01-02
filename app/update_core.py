@@ -314,14 +314,15 @@ class Updater:
 
     def request_update(self, requested_by: str, current_version: str,
                        channel: str = "main",
-                       target_version: str | None = None) -> dict:
+                       target_version: str | None = None, zusatz: dict | None = None) -> dict:
         """Trigger-Datei schreiben, damit der Host-Watcher das Update ausführt.
 
-        target_version: bestimmtes Release-Tag (nur Release-Kanal, aus `ziele`). None = jüngste.
+        target_version: im Kanal Stabil ein Release-Tag aus `ziele`; im Kanal Beta prüft die Anwendung das Ziel selbst
+        (updater.py). None = jüngste. zusatz: weitere Felder des Auftrags.
         """
         if channel not in KANAELE:
             return {"ok": False, "error": f"Unbekannter Kanal {channel!r}"}
-        if target_version and target_version not in {z["version"] for z in self.ziele(current_version)}:
+        if target_version and channel == "release" and target_version not in {z["version"] for z in self.ziele(current_version)}:
             return {"ok": False, "error": f"Ein Wechsel auf v{target_version} ist nicht möglich. Zurück geht es nur von einer "
                                           "Beta auf die letzte stabile Version. Ist die Liste leer, prüfe die Verbindung zu GitHub."}
         if self.get_status().get("state") == "running":
@@ -334,6 +335,7 @@ class Updater:
         }
         if target_version:
             payload["target_version"] = target_version
+        payload.update(zusatz or {})
         return self._write_trigger(self.trigger, payload)
 
     def request_container_restart(self, requested_by: str) -> dict:

@@ -219,7 +219,8 @@ def test_update_dienst_holt_das_abbild_je_kanal_und_baut_sonst_selbst():
     q = (REPO / "update-watcher.sh").read_text(encoding="utf-8")
     assert "container_aktualisieren()" in q
     fn = q[q.index("container_aktualisieren() {"):q.index("\n}\n", q.index("container_aktualisieren() {"))]
-    assert '[ "$CHANNEL" = "release" ] || kanal=beta' in fn and 'abbild_holen.sh" "$ver" "$kanal"' in fn
+    assert '[ "$CHANNEL" = "release" ] || kanal=beta' in fn and 'bash "$holer" "$ver" "$kanal"' in fn
+    assert 'holer="$REPO/tools/abbild_holen.sh"' in fn and "holer=$ABBILD_KOPIE" in fn, "Beta: Holskript des laufenden Dienstes"
     assert "up -d --no-build" in fn and "up -d --build" in fn, "beide Wege: Abbild und Selbstbau als Rückfall"
     assert "aus=$(container_aktualisieren" in q, "der Aufruf im Update-Ablauf fehlt"
     assert q.count("up -d --build") == fn.count("up -d --build"), "Bauen nur an dieser einen Stelle"

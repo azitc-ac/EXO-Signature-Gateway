@@ -447,6 +447,8 @@ In der Weboberfläche wählst du unter *Einstellungen → Betrieb* den Kanal:
 
 Von einer Beta kommst du zurück: Kanal auf *Stabil* stellen und unter *Ziel-Version* die letzte stabile Version wählen.
 
+Eine bestimmte Beta statt der jüngsten: im Kanal *Beta* unter *Bestimmte Beta* die Fassung eintragen, etwa `1.20.0-beta.52`. Das Gateway nimmt genau den Stand aus der signierten Liste dieser Beta. Einzeln wählbar sind Betas ab 1.20.0-beta.52. Auf eine ältere Beta als die laufende geht es nur über den Knopf *Zurück auf v…*; deine Einstellungen bleiben dabei, wie sie sind. Eine bestimmte Beta gibt es nur bei GitHub: Ist GitHub nicht erreichbar, wird nichts geändert, statt die jüngste von der Webseite zu nehmen. Nach dem Zurück auf eine Beta vor 1.20.0-beta.57 fehlt das Feld *Bestimmte Beta*; von dort geht es nur auf die jüngste.
+
 Die Befehlszeile oben holt die letzte stabile Version. Den geprüften Beta-Stand holt `bash stand-auschecken.sh main`. Nimm nicht `git pull`: Das holt die Spitze von `main`, auch wenn deren Prüfungen noch laufen.
 
 ### Ohne Internet: Offline-Paket

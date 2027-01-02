@@ -311,3 +311,20 @@ def test_auftrag_nennt_nur_bekannte_quellen(updater_mit, wert, soll):
     werte["UPDATE_QUELLE"] = wert
     assert u.request_update("chefin@firma.at", "1.19.0", channel="release")["ok"]
     assert json.loads(u.trigger.read_text())["quelle"] == soll
+
+
+@pytest.mark.parametrize("quelle, satz", [("auto", "GitHub ist nicht erreichbar, Beta v1.3.0-beta.1 gibt es nur dort."),
+                                          ("spiegel", "Beta v1.3.0-beta.1 gibt es nur bei GitHub, eingestellt ist die Webseite.")])
+def test_bestimmte_beta_faellt_nicht_auf_die_webseite_zurueck(welt, quelle, satz):
+    """Auch wenn die Webseite genau diese Beta anbietet: Sie bietet je Kanal nur die jüngste, ein Ziel gibt es nur bei GitHub."""
+    welt.anbieten("1.3.0-beta.1")
+    welt.github_weg()
+    _abgelehnt(welt, welt.update("main", quelle=quelle, target_version="1.3.0-beta.1", zurueck=True), satz)
+
+
+def test_stabil_mit_ziel_nur_wenn_die_webseite_genau_dieses_bietet(welt):
+    welt.anbieten("1.2.0")
+    welt.github_weg()
+    _abgelehnt(welt, welt.update(target_version="1.0.0"), "Die Webseite bietet v1.2.0 an, gewählt ist v1.0.0.")
+    d = welt.update(target_version="1.2.0")
+    assert d["state"] == "success" and welt.fassung() == ("1.2.0", "1.2.0"), d["log"]

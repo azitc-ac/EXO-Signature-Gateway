@@ -30,7 +30,7 @@
 <div data-adv="einstellungen" style="display:none">
   <ul class="hint" style="margin:0 0 12px 18px;padding:0">
     <li><strong>Stabil:</strong> freigegebene Versionen (Releases). Empfohlen für den Betrieb.</li>
-    <li><strong>Beta:</strong> Neues vor der Freigabe, oft mehrmals täglich. Zurück: „Stabil“ wählen, dann die Ziel-Version.</li>
+    <li><strong>Beta:</strong> Neues vor der Freigabe, oft mehrmals täglich. Eine bestimmte Beta (ab 1.20.0-beta.52): unter „Bestimmte Beta“ eintragen. Zurück: „Stabil“ wählen, dann die Ziel-Version.</li>
   </ul>
   <!-- Kanal -->
   <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px">
@@ -63,6 +63,15 @@
     </select>
     <span id="upd-rollback-warn" style="display:none;font-size:12px;color:#b45309">
       ⚠ Zurück auf eine ältere Version: Deine Einstellungen bleiben, wie sie sind. Was erst die Beta kannte, wirkt danach nicht. Lass den Haken „Vorher ein Backup herunterladen“ an.
+    </span>
+  </div>
+
+  <!-- Bestimmte Beta (nur Kanal Beta, nur von GitHub): genau diese Fassung statt der jüngsten, aus ihrer signierten Liste -->
+  <div id="upd-beta-picker" style="display:none;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px">
+    <label for="upd-beta-ziel" style="font-size:13px;color:#374151;font-weight:500">Bestimmte Beta:</label>
+    <input type="text" id="upd-beta-ziel" oninput="_updOnTargetChange()" placeholder="leer = jüngste, etwa 1.20.0-beta.52" autocomplete="off" spellcheck="false" style="font-size:13px;padding:4px 8px;border:1px solid #d1d5db;border-radius:6px;background:#fff;min-width:220px">
+    <span id="upd-beta-warn" style="display:none;font-size:12px;color:#b45309">
+      ⚠ Zurück auf eine ältere Version: Deine Einstellungen bleiben, wie sie sind. Was erst die neuere Fassung kannte, wirkt danach nicht. Lass den Haken „Vorher ein Backup herunterladen“ an.
     </span>
   </div>
 
@@ -175,9 +184,12 @@ const UPD_CURRENT_VERSION = "{{ version or '0' }}";
 
 function _updGetChannel() { return document.getElementById('upd-channel').value; }
 function _updGetTargetVersion() {
+  if (_updGetChannel() === 'main') return feldWert('upd-beta-ziel').replace(/^v/, '');
   const el = document.getElementById('upd-target-version');
   return el ? el.value : '';
 }
+// Zurück auf eine ältere Fassung: erst gesetzt, wenn der Hinweis steht und der Knopf „Zurück auf …“ heißt.
+let _updZurueck = false;
 // Der Kanal ist eine Einstellung des Gateways (UPDATE_CHANNEL), nicht des
 // Browsers (nicht localStorage, sonst je Browser verschieden).
 // Reiner Schalter ohne Begleitfeld → speichert sofort.
@@ -207,8 +219,13 @@ async function _updQuelleSpeichern(feld) {
 let _updReleaseList = [];
 function _updRefreshVersionPicker() {
   const picker = document.getElementById('upd-version-picker');
+  const beta = document.getElementById('upd-beta-picker');
+  const nurSeite = document.getElementById('upd-quelle').value === 'spiegel';
+  beta.style.display = _updGetChannel() === 'main' && !nurSeite ? 'flex' : 'none';
+  if (nurSeite) document.getElementById('upd-beta-ziel').value = '';   // die Webseite bietet nur die jüngste
   if (_updGetChannel() !== 'release') {
     picker.style.display = 'none';
+    if (_updGetTargetVersion()) _updOnTargetChange();
     return;
   }
   picker.style.display = 'flex';
@@ -237,8 +254,17 @@ function _versionsTeile(v) {
 
 function _updOnTargetChange() {
   const target = _updGetTargetVersion();
-  const warn = document.getElementById('upd-rollback-warn');
+  const beta = _updGetChannel() === 'main';
+  const warn = document.getElementById(beta ? 'upd-beta-warn' : 'upd-rollback-warn');
   const btn = document.getElementById('upd-btn');
+  _updZurueck = false;
+  if (beta && target && !/^\d+(\.\d+)+-beta\.\d+$/.test(target)) {
+    warn.style.display = 'none';
+    document.getElementById('upd-check-result').textContent = 'Eine bestimmte Beta heißt etwa 1.20.0-beta.52.';
+    btn.disabled = true;
+    btn.innerHTML = 'Jetzt aktualisieren';
+    return;
+  }
   if (!target) {
     // Zurück auf "Neueste" → normaler Check-gesteuerter Ablauf
     warn.style.display = 'none';
@@ -266,9 +292,10 @@ function _updOnTargetChange() {
     btn.innerHTML = 'Jetzt aktualisieren';
   } else {
     res.innerHTML = '<span style="color:#334155">Ziel gewählt: <strong>v' + esc(target)
-      + '</strong>' + (isOlder ? ' (zurück von der Beta)' : '') + '</span>';
+      + '</strong>' + (isOlder ? (beta ? ' (zurück auf eine ältere Beta)' : ' (zurück von der Beta)') : '') + '</span>';
     btn.disabled = !_watcherOk;
     btn.innerHTML = (isOlder ? 'Zurück auf v' : 'Wechsel auf v') + esc(target);
+    _updZurueck = isOlder;
   }
 }
 function _updBtnReset() {
@@ -419,7 +446,7 @@ async function startUpdate() {
     _updShowRunning('Update wird gestartet …');
     clearInterval(_updPollTimer);
     try {
-      const d = await postJSON('/api/system/update', {channel: _updGetChannel(), target_version: _updGetTargetVersion()});
+      const d = await postJSON('/api/system/update', {channel: _updGetChannel(), target_version: _updGetTargetVersion(), zurueck: _updZurueck});
       if (!d.ok) { _updShowError(errText(d)); _updBtnReset(); return {ok: false}; }
       _updStartPolling();
       return {ok: true};

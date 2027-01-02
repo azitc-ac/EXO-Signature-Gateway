@@ -64,6 +64,50 @@ class _GatewayUpdater(Updater):
             payload = {**payload, "quelle": quelle(), **({"selbst_bauen": True} if selbst_bauen() else {})}
         return super()._write_trigger(path, payload)
 
+    def _beta_liste(self, version: str) -> str:
+        """Commit der Beta `version` aus ihrer signierten Liste (IMAGE-DIGESTS-<version>, sonst IMAGE-DIGESTS mit
+        derselben Fassung), wie tools/abbild_holen.sh; "" wenn es keine gültige gibt. Der Update-Dienst prüft selbst noch
+        einmal, das hier ist die Rückmeldung am Knopf."""
+        basis = f"https://github.com/{self.repo}/releases/download/beta-abbild/"
+        for name in (f"IMAGE-DIGESTS-{version}", "IMAGE-DIGESTS"):
+            try:
+                liste, sig = self._get(basis + name), self._get(basis + name + ".sig")
+                liste, sig = (x.decode("utf-8", "replace") if isinstance(x, bytes) else x for x in (liste, sig))
+                _signatur_pruefen(liste, sig.strip())
+                werte = dict(z.split(" ", 1) for z in liste.splitlines() if " " in z)
+                if werte.get("version") == version and werte.get("kanal") == "beta" \
+                        and re.fullmatch(r"[0-9a-f]{40}", werte.get("commit", "")):
+                    return werte["commit"]
+            except Exception as exc:                            # noqa: BLE001 — dann die nächste Liste
+                logging.getLogger(__name__).info("Liste %s nicht verwendbar: %r", name, exc)
+        return ""
+
+    def request_update(self, requested_by: str, current_version: str, channel: str = "main",
+                       target_version: str | None = None, zurueck: bool = False) -> dict:
+        """Kanal Beta mit Ziel: genau diese Beta (stand-auschecken.sh). Zurück auf eine ältere nur mit `zurueck`, das die
+        Oberfläche erst setzt, wenn der Hinweis zum Zurück stand und der Knopf „Zurück auf …“ gedrückt wurde."""
+        if channel != "main" or not target_version:
+            return super().request_update(requested_by, current_version, channel=channel, target_version=target_version)
+        ziel = target_version.strip().removeprefix("v")
+        if not re.fullmatch(r"\d+(\.\d+)+-beta\.\d+", ziel):
+            return {"ok": False, "error": "Eine bestimmte Beta heißt etwa 1.20.0-beta.52."}
+        if stufe() < 9:
+            return {"ok": False, "error": "Der Update-Dienst auf dem Host ist älter. " + dienst_fehlt()
+                    + " Aktualisiere zuerst auf die jüngste Beta."}
+        if quelle() == "spiegel":
+            return {"ok": False, "error": "Eine bestimmte Beta gibt es nur bei GitHub. Die Webseite bietet die jüngste an."}
+        if ziel == current_version:
+            return {"ok": False, "error": f"v{ziel} läuft bereits."}
+        aelter = _version_tuple(ziel) < _version_tuple(current_version)
+        if aelter and not zurueck:
+            return {"ok": False, "error": f"v{ziel} ist älter als v{current_version}. Zurück geht es nur über den Knopf "
+                                          f"„Zurück auf v{ziel}“."}
+        if not self._beta_liste(ziel):
+            return {"ok": False, "error": f"Beta v{ziel} ist für diese Fassung nicht verfügbar: Es gibt keine geprüfte Liste mit "
+                                          "gültiger Signatur dazu. Einzeln wählbar sind Betas ab 1.20.0-beta.52."}
+        return super().request_update(requested_by, current_version, channel=channel, target_version=ziel,
+                                      zusatz={"zurueck": True} if aelter else None)
+
     def list_release_tags(self, limit: int = 30) -> list:
         """Eine bestimmte Version gibt es nur bei GitHub; die Webseite bietet je Kanal die neueste."""
         return [] if quelle() == "spiegel" else super().list_release_tags(limit)
@@ -157,8 +201,8 @@ STATUS = _updater.status_file
 HEARTBEAT = _updater.heartbeat
 # Wie in update-watcher.sh: ab 3 prüft der Dienst den Start und nimmt sonst zurück, ab 4 startet er den Host neu,
 # ab 5 baut er auf Wunsch immer selbst, ab 6 holt er Updates auch von der Webseite, ab 7 nimmt er im Kanal Beta eine neuere
-# Stabil-Fassung, ab 8 trennt er Programm und Daten (tools/daten_trennung.py).
-HELFER_STUFE = 8
+# Stabil-Fassung, ab 8 trennt er Programm und Daten (tools/daten_trennung.py), ab 9 spielt er eine benannte Beta ein.
+HELFER_STUFE = 9
 
 
 def stufe() -> int:
@@ -188,7 +232,8 @@ def dienst_fehlt() -> str:
             else "Er kann den Host noch nicht neu starten." if stufe() < 4
             else "Er holt Updates nur von GitHub, nicht von der Webseite." if stufe() < 6
             else "Im Kanal Beta nimmt er keine neuere Stabil-Fassung." if stufe() < 7
-            else "Er trennt Programm und Daten noch nicht.")
+            else "Er trennt Programm und Daten noch nicht." if stufe() < 8
+            else "Er spielt noch keine bestimmte Beta ein, nur die jüngste.")
 
 
 def _verstaendlich(ergebnis: dict) -> dict:
@@ -219,6 +264,20 @@ list_release_tags = _updater.list_release_tags
 ziele = _updater.ziele
 get_status = _updater.get_status
 request_update = _updater.request_update
+
+
+def status_fuer(laufend: str) -> dict:
+    """Status des Update-Dienstes für die Seite. Ein Erfolg, dessen neue Fassung nicht die ist, die gerade läuft (etwa nach
+    einem Wechsel des Stands von Hand), ist ein alter: Er wird still als gelesen abgelegt statt als „Update erfolgreich“
+    gezeigt. Verglichen wird mit der Fassung dieses Prozesses, nicht mit der einer offenen Seite, die direkt nach dem
+    Update noch die alte trägt."""
+    d = get_status()
+    nachher = str(d.get("version_after") or "").strip().removeprefix("v")
+    if d.get("state") == "success" and nachher and nachher != str(laufend).strip().removeprefix("v"):
+        logging.getLogger(__name__).info("Alter Update-Erfolg auf v%s abgelegt, es läuft v%s", nachher, laufend)
+        clear_status()                                  # derselbe Weg wie „gelesen“ im Dialog, bleibt als „Letztes Update“
+        return {"state": "idle"}
+    return d
 request_container_restart = _updater.request_container_restart
 auftrag_schreiben = _updater._write_trigger      # weitere Aufträge an den Update-Dienst (host_neustart)
 watcher_ok = _updater.watcher_ok

@@ -4,8 +4,12 @@
 #
 #   tools/abbild_holen.sh <version> [stable|beta]
 #
-#   tools/abbild_holen.sh stand
-#       nur prüfen und „<version> <commit>“ des geprüften Beta-Stands ausgeben (stand-auschecken.sh), ohne docker
+#   tools/abbild_holen.sh stand [<version>]
+#       nur prüfen und „<version> <commit>“ des geprüften Beta-Stands ausgeben (stand-auschecken.sh), ohne docker.
+#       Mit <version> der Stand genau dieser Beta (benannte Liste IMAGE-DIGESTS-<version>), sonst der jüngste.
+#
+# Beta mit Fassung: zuerst die benannte Liste IMAGE-DIGESTS-<version> samt .sig, die jede Beta behält. Fehlt sie
+# (Betas vor ihrer Einführung), gilt IMAGE-DIGESTS; dessen Fassung muss dann stimmen. Geprüft wird beides gleich.
 #
 #   tools/abbild_holen.sh liste <version>
 #       nur prüfen, ob das Stabil-Release v<version> veröffentlicht ist und seine Liste gültig signiert (stand-auschecken.sh
@@ -21,7 +25,12 @@ set -euo pipefail
 VERSION="${1:-}"
 KANAL="${2:-stable}"
 NUR_STAND=""; NUR_LISTE=""
-if [ "$VERSION" = stand ]; then NUR_STAND=ja; VERSION=0.0; KANAL=beta; fi
+BENANNT=""
+if [ "$VERSION" = stand ]; then
+  NUR_STAND=ja; KANAL=beta
+  if [ -n "${2:-}" ]; then VERSION="$2"; BENANNT=ja; else VERSION=0.0; fi
+fi
+[ -n "$NUR_STAND" ] || [ "$KANAL" != beta ] || BENANNT=ja
 if [ "$VERSION" = liste ]; then NUR_LISTE=ja; VERSION="${2:-}"; KANAL=stable; fi
 [[ "$VERSION" =~ ^[0-9]+(\.[0-9]+)+(-beta\.[0-9]+)?$ && "$KANAL" =~ ^(stable|beta)$ ]] || { echo "Aufruf: $0 <version> [stable|beta] (z. B. 1.17.10)" >&2; exit 1; }
 if [ "$KANAL" = beta ]; then EINTRAG=beta-abbild; else EINTRAG="v$VERSION"; fi
@@ -53,8 +62,13 @@ except Exception as e:
     return 1
   fi
 }
-holen IMAGE-DIGESTS     || { echo "IMAGE-DIGESTS zu v$VERSION nicht abrufbar (kein fertiges Abbild?)" >&2; exit 1; }
-holen IMAGE-DIGESTS.sig || { echo "IMAGE-DIGESTS.sig zu v$VERSION nicht abrufbar" >&2; exit 1; }
+if [ -n "$BENANNT" ] && holen "IMAGE-DIGESTS-$VERSION" 2>/dev/null && holen "IMAGE-DIGESTS-$VERSION.sig" 2>/dev/null; then
+  mv "$tmp/IMAGE-DIGESTS-$VERSION" "$tmp/IMAGE-DIGESTS"
+  mv "$tmp/IMAGE-DIGESTS-$VERSION.sig" "$tmp/IMAGE-DIGESTS.sig"
+else
+  holen IMAGE-DIGESTS     || { echo "IMAGE-DIGESTS zu v$VERSION nicht abrufbar (kein fertiges Abbild?)" >&2; exit 1; }
+  holen IMAGE-DIGESTS.sig || { echo "IMAGE-DIGESTS.sig zu v$VERSION nicht abrufbar" >&2; exit 1; }
+fi
 
 base64 -d "$tmp/IMAGE-DIGESTS.sig" > "$tmp/sig" 2>/dev/null || { echo "IMAGE-DIGESTS.sig ist kein base64" >&2; exit 1; }
 openssl pkeyutl -verify -pubin -inkey "$SCHLUESSEL" -rawin -in "$tmp/IMAGE-DIGESTS" -sigfile "$tmp/sig" >/dev/null 2>&1 \
@@ -62,7 +76,7 @@ openssl pkeyutl -verify -pubin -inkey "$SCHLUESSEL" -rawin -in "$tmp/IMAGE-DIGES
 
 # Format: je Zeile "<schluessel> <wert>": version, kanal, gateway, mta (Digest sha256:<64 hex>)
 wert() { awk -v k="$1" '$1 == k { print $2; exit }' "$tmp/IMAGE-DIGESTS"; }
-[ -z "$NUR_STAND" ] || VERSION=$(wert version)
+[ -z "$NUR_STAND" ] || [ -n "$BENANNT" ] || VERSION=$(wert version)
 [ "$(wert version)" = "$VERSION" ] || { echo "IMAGE-DIGESTS gehört zu Fassung '$(wert version)', nicht zu $VERSION" >&2; exit 1; }
 # Eine Beta kann heißen wie eine spätere Korrektur der Stable: Die Liste des einen Kanals gilt nicht für den anderen.
 # Listen ohne diese Zeile stammen von Stabil-Releases vor ihrer Einführung.

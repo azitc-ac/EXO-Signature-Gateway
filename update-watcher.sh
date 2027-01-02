@@ -15,7 +15,7 @@ STATUS=$REPO/data/.update-status
 HEARTBEAT=$REPO/data/.update-heartbeat
 TRENNUNG_STATUS=$REPO/data/.daten-trennung   # Zustand der Trennung von Programm und Daten, für Abnahme und Aufgabe
 HELFER_MARKE=$REPO/data/.update-helfer   # Stufe dieses Dienstes; die Oberfläche erkennt daran einen veralteten Dienst
-HELFER_STUFE=8                            # 2 = Betriebssystem-Inventar (app/os_inventar_host.py), 3 = Gesund-Prüfung mit Rücknahme, 4 = Neustart des Hosts, 5 = Selbstbau auf Wunsch, 6 = Webseite als zweite Quelle, 7 = Kanal Beta nimmt eine neuere Stabil-Fassung, 8 = Daten getrennt vom Programm
+HELFER_STUFE=9                            # 2 = Betriebssystem-Inventar (app/os_inventar_host.py), 3 = Gesund-Prüfung mit Rücknahme, 4 = Neustart des Hosts, 5 = Selbstbau auf Wunsch, 6 = Webseite als zweite Quelle, 7 = Kanal Beta nimmt eine neuere Stabil-Fassung, 8 = Daten getrennt vom Programm, 9 = benannte Beta
 DIENST=signature-gateway                  # Name in docker-compose.yml
 ABBILD=exo-signature-gateway:latest
 HEALTH_FRIST_S="${HEALTH_FRIST_S:-180}"
@@ -23,6 +23,7 @@ HEALTH_TAKT_S="${HEALTH_TAKT_S:-5}"
 QUELLE=auto                               # auto: GitHub, sonst die Webseite; github oder spiegel: nur diese
 GITHUB_FRIST_S="${GITHUB_FRIST_S:-30}"
 SELBST_BAUEN=nein                         # ja: nie ein fertiges Abbild (Einstellung „Immer auf diesem Rechner bauen“)
+ZURUECK=nein                              # ja: auf eine ältere benannte Beta, nur auf ausdrücklichen Wunsch (stand-auschecken.sh)
 EINMAL="${EINMAL:-}"                      # Tests: einen Auftrag bearbeiten, dann enden
 INVENTAR_TAKT=4320                        # Durchläufe à 5 s = 6 Stunden
 
@@ -64,7 +65,7 @@ except (OSError, ValueError, KeyError, TypeError, AttributeError):
     ok = False
 if not ok:
     sys.exit(1)
-print(kanal, "ja" if d.get("selbst_bauen") is True else "nein", quelle, ziel)
+print(kanal, "ja" if d.get("selbst_bauen") is True else "nein", "ja" if d.get("zurueck") is True else "nein", quelle, ziel)
 ' "$1" 2>/dev/null
 }
 
@@ -127,6 +128,16 @@ TRENNUNG=$REPO/.git/daten_trennung.py
 trennung_kopieren() {
   [ -f "$REPO/tools/daten_trennung.py" ] || return 0
   install -m 0600 "$REPO/tools/daten_trennung.py" "$TRENNUNG" 2>/dev/null || cp "$REPO/tools/daten_trennung.py" "$TRENNUNG" || true
+}
+
+# Abbild holen im Kanal Beta: mit dem Skript und dem Schlüssel DIESES Dienstes, nicht mit denen des ausgecheckten Stands.
+# Eine Beta vor den benannten Listen kennt nur IMAGE-DIGESTS, fände dort die jüngste Fassung und baute selbst.
+ABBILD_KOPIE=$REPO/.git/abbild_holen.sh
+SCHLUESSEL_KOPIE=$REPO/.git/release-schluessel.pem
+abbild_kopieren() {
+  [ -f "$REPO/tools/abbild_holen.sh" ] && [ -f "$REPO/tools/release-schluessel.pem" ] || return 0
+  cp "$REPO/tools/abbild_holen.sh" "$ABBILD_KOPIE" && cp "$REPO/tools/release-schluessel.pem" "$SCHLUESSEL_KOPIE" \
+    || rm -f "$ABBILD_KOPIE" "$SCHLUESSEL_KOPIE"
 }
 trennung_status() {   # $1 = Ausgabe des Werkzeugs; die letzte Zeile ist JSON
   printf '%s\n' "${1##*$'\n'}" | ablegen "$TRENNUNG_STATUS" || true    # fehlt data/, bleibt es beim Protokoll
@@ -207,7 +218,7 @@ do_git_update() {
     STAND_REPO="$REPO" bash "$HIER/stand-auschecken.sh" offline "$TARGET_VERSION" "$OFFLINE_PAKET/stand.bundle" "${SPIEGEL_COMMIT:-}"
     return
   fi
-  SELBST_BAUEN="${SELBST_BAUEN:-nein}" bash "$REPO/stand-auschecken.sh" "$CHANNEL" "${TARGET_VERSION:-}"
+  SELBST_BAUEN="${SELBST_BAUEN:-nein}" ZURUECK="${ZURUECK:-nein}" bash "$REPO/stand-auschecken.sh" "$CHANNEL" "${TARGET_VERSION:-}"
 }
 
 # Container nach dem Auschecken: zuerst das fertige, signierte Abbild von ghcr.io (tools/abbild_holen.sh),
@@ -228,8 +239,12 @@ container_aktualisieren() {
   if [ "$SELBST_BAUEN" = ja ]; then
     abbild_log="so eingestellt"
   fi
-  if [ "$SELBST_BAUEN" != ja ] && [ -n "$ver" ] && [ -x "$REPO/tools/abbild_holen.sh" ] \
-     && abbild_log=$(bash "$REPO/tools/abbild_holen.sh" "$ver" "$kanal" 2>&1); then
+  local holer="$REPO/tools/abbild_holen.sh" schluessel="$REPO/tools/release-schluessel.pem"
+  if [ "$kanal" = beta ] && [ -f "${ABBILD_KOPIE:-}" ] && [ -f "${SCHLUESSEL_KOPIE:-}" ]; then
+    holer=$ABBILD_KOPIE; schluessel=$SCHLUESSEL_KOPIE
+  fi
+  if [ "$SELBST_BAUEN" != ja ] && [ -n "$ver" ] && [ -f "$holer" ] \
+     && abbild_log=$(ABBILD_SCHLUESSEL="$schluessel" bash "$holer" "$ver" "$kanal" 2>&1); then
     echo "$abbild_log"
     cd "$REPO" && "${DC[@]}" up -d --no-build --remove-orphans
   else
@@ -299,13 +314,30 @@ update_aus_quelle() {   # CHANNEL, QUELLE und TARGET_VERSION sind gesetzt
   [ "$QUELLE" = spiegel ] || vorspann="GitHub ist nicht erreichbar, das Update kommt von der Webseite."
   [ "$CHANNEL" = release ] || kanal=beta
   VER_BEFORE=$(laufende_version); [ -n "$VER_BEFORE" ] || VER_BEFORE=$(baum_version); VER_NEU=""
+  # Die Webseite bietet je Kanal nur die jüngste Fassung. Eine bestimmte Beta gibt es nur bei GitHub.
+  local gewuenscht="${TARGET_VERSION:-}"
+  if [ -n "$gewuenscht" ] && [ "$CHANNEL" != release ]; then
+    LOG=""
+    if [ "$QUELLE" = spiegel ]; then
+      gescheitert "Beta v$gewuenscht gibt es nur bei GitHub, eingestellt ist die Webseite. Es wurde nichts geändert." false "$VER_BEFORE"
+    else
+      gescheitert "GitHub ist nicht erreichbar, Beta v$gewuenscht gibt es nur dort. Es wurde nichts geändert." false "$VER_BEFORE"
+    fi
+    return 1
+  fi
   LOG="${vorspann:-Quelle: Webseite.} Das Paket wird geladen …"
   write_status running version_before "$VER_BEFORE"
   OFFLINE_PAKET=$(mktemp -d "$REPO/.git/spiegel-XXXXXX")
   if aus=$(bash "$REPO/tools/spiegel_holen.sh" "$kanal" "$OFFLINE_PAKET" "$VER_BEFORE" 2>&1); then
     read -r TARGET_VERSION SPIEGEL_COMMIT <<< "${aus##*$'\n'}"
     VORSPANN="${vorspann:+$vorspann$'\n'}${aus%$'\n'*}"
-    update_ausfuehren || rc=1
+    if [ -n "$gewuenscht" ] && [ "${gewuenscht#v}" != "$TARGET_VERSION" ]; then
+      LOG="${vorspann:+$vorspann$'\n'}$aus"
+      gescheitert "Die Webseite bietet v$TARGET_VERSION an, gewählt ist v${gewuenscht#v}. Es wurde nichts geändert." false "$VER_BEFORE"
+      rc=1
+    else
+      update_ausfuehren || rc=1
+    fi
   else
     LOG="${vorspann:+$vorspann$'\n'}$aus"
     gescheitert "${aus##*$'\n'} Es wurde nichts geändert." false "$VER_BEFORE"
@@ -395,6 +427,7 @@ fi
 write_heartbeat  # sofort beim Start schreiben, nicht erst nach 60s
 os_inventar_schreiben
 trennung_kopieren
+abbild_kopieren
 daten_trennen
 
 if [ -n "$OFFLINE_PAKET" ]; then
@@ -420,7 +453,7 @@ while true; do
       LOG="Der Update-Auftrag war nicht lesbar. Es wurde nichts geändert. Bitte das Update erneut starten."
       write_status error finished "$(jetzt)"
     else
-      read -r CHANNEL SELBST_BAUEN QUELLE TARGET_VERSION <<< "$AUFTRAG" || true
+      read -r CHANNEL SELBST_BAUEN ZURUECK QUELLE TARGET_VERSION <<< "$AUFTRAG" || true
       rm -f "$TRIGGER"
       if update_aus_quelle; then
         write_heartbeat

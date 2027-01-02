@@ -9,7 +9,9 @@
 #            mit <version> genau dieses Tag, aber nie zurück auf eine ältere
 #            als die laufende (außer auf das jüngste Release, etwa von einer Beta)
 #   main     Beta: jüngster geprüfter Stand vom Zweig beta (nightly = alter Name für den Kanal);
-#            mit SELBST_BAUEN=ja in der Umgebung der neueste, geprüft oder nicht
+#            mit SELBST_BAUEN=ja in der Umgebung der neueste, geprüft oder nicht;
+#            mit <version> der Form X.Y.Z-beta.N genau diese Beta: Commit nur aus ihrer gültig signierten Liste und nur,
+#            wenn er auf dem Zweig beta liegt; zurück auf eine ältere als die laufende nur mit ZURUECK=ja
 #   besitz   nichts auschecken, nur den Besitzer angleichen (Start des Update-Dienstes)
 #
 # Die Erstinstallation klont den Standardzweig. Ohne diesen Schritt bliebe sie dort, obwohl
@@ -101,6 +103,31 @@ elif [ "$KANAL" = "offline" ]; then
   if [ "$(git show "$neu:VERSION" | tr -d '[:space:]')" != "$ZIEL" ]; then echo "FEHLER: Der Stand im Paket ist nicht v$ZIEL"; exit 1; fi
   git reset --hard "$neu" 2>&1
   echo "→ Release v$ZIEL aus dem Offline-Paket ausgecheckt"
+elif [ "$KANAL" = "main" ] && [[ "${ZIEL#v}" =~ ^[0-9]+(\.[0-9]+)+-beta\.[0-9]+$ ]]; then
+  # Benannte Beta: Der Commit kommt allein aus der signierten Liste dieser Fassung (tools/abbild_holen.sh stand <v>), nie
+  # aus der Spitze des Zweigs. Auch mit SELBST_BAUEN: gebaut wird dann genau dieser Stand.
+  ziel="${ZIEL#v}"
+  git fetch origin +refs/heads/beta:refs/remotes/origin/beta 2>&1 || { echo "FEHLER: Der Zweig beta ist nicht abrufbar"; exit 1; }
+  if ! geprueft=$(bash "$REPO/tools/abbild_holen.sh" stand "$ziel" 2>&1); then
+    echo "FEHLER: Beta v$ziel ist für diese Fassung nicht verfügbar: Es gibt keine gültig signierte Liste dazu (${geprueft##*$'\n'}). Einzeln wählbar sind Betas ab 1.20.0-beta.52."
+    exit 1
+  fi
+  commit="${geprueft##* }"
+  if ! git merge-base --is-ancestor "$commit" origin/beta 2>/dev/null; then
+    echo "FEHLER: Der Stand ${commit:0:8} von Beta v$ziel liegt nicht auf dem Zweig beta"
+    exit 1
+  fi
+  if [ "$(git show "$commit:VERSION" 2>/dev/null | tr -d '[:space:]')" != "$ziel" ]; then
+    echo "FEHLER: Der Stand ${commit:0:8} ist nicht v$ziel"
+    exit 1
+  fi
+  jetzt=$(git show HEAD:VERSION 2>/dev/null | tr -d '[:space:]' || true)
+  if [ -n "$jetzt" ] && neuer "$jetzt" "$ziel" && [ "${ZURUECK:-nein}" != ja ]; then
+    echo "FEHLER: Beta v$ziel ist älter als der laufende Stand v$jetzt. Zurück geht es nur, wenn du es ausdrücklich verlangst."
+    exit 1
+  fi
+  git reset --hard "$commit" 2>&1
+  echo "→ Beta v$ziel ausgecheckt (gezielt gewählt)"
 elif [ "$KANAL" = "main" ]; then
   # Beta ist der jüngste Stand, dessen Prüfungen bestanden sind: Zu ihm gehört das signierte Abbild. Nur wenn sich
   # dessen Liste nicht lesen lässt, gilt die Spitze des Zweigs. Der Kanal heißt intern weiter „main“, die Betas liegen

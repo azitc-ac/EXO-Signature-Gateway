@@ -5,6 +5,18 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.20.0-beta.57 — 2027-01-02 — Update: eine bestimmte Beta einspielen
+
+- **Bestimmte Beta:** Im Kanal *Beta* lässt sich unter *Betrieb → Updates → Bestimmte Beta* genau eine Fassung eintragen, etwa `1.20.0-beta.52`, statt immer die jüngste zu nehmen. Der Stand kommt allein aus der signierten Liste dieser Beta und muss auf dem Zweig *beta* liegen; fehlt die Liste oder passt sie nicht, bleibt alles, wie es ist, und die Meldung sagt warum. Einzeln wählbar sind Betas ab 1.20.0-beta.52
+- Auf eine ältere Beta als die laufende geht es nur über den Knopf *Zurück auf v…* mit dem Hinweis zum Zurück. Ohne Eintrag verhält sich das Update wie bisher
+- Der Update-Dienst auf dem Host braucht dafür diese Fassung. Ein älterer bekommt keine bestimmte Beta, das Gateway meldet es am Knopf
+- Das fertige Abbild einer bestimmten Beta holt der laufende Update-Dienst mit seinem eigenen Werkzeug und Schlüssel. So lädt auch eine Beta ab 1.20.0-beta.52 ihr geprüftes Abbild, statt auf dem Host zu bauen
+- Eine bestimmte Beta gibt es nur bei GitHub. Ist GitHub nicht erreichbar, bricht das Update ab und ändert nichts, statt die jüngste Beta von der Webseite zu nehmen. Nach dem Zurück auf eine Beta vor dieser Fassung fehlt das Feld *Bestimmte Beta*, von dort geht es nur auf die jüngste
+- **Kanal Stabil mit Ziel-Version:** War GitHub nicht erreichbar, nahm das Update die jüngste stabile Fassung von der Webseite, auch wenn eine andere gewählt war. Jetzt bricht es ab und ändert nichts, wenn die Webseite nicht genau die gewählte anbietet
+- *Update erfolgreich* erscheint nur noch für die Fassung, die gerade läuft. Ein älterer, nie bestätigter Erfolg, etwa nach einem Wechsel des Stands von Hand, gilt als gelesen und steht unter *Letztes Update*
+
+**Zu tun:** nichts. Der Update-Dienst kommt mit dem Update.
+
 ## v1.20.0-beta.56 — 2027-01-02 — Python-Pakete: neuer Stand innerhalb der Linie
 
 - **Gateway-Abbild:** 23 Python-Pakete auf den neuesten Stand ihrer Linie, darunter cryptography 50.0.2 (mit OpenSSL 4.0.3), pyOpenSSL 26.5.1, msal 1.40.0, sqlcipher3 0.5.7 (SQLCipher 4.12.0, SQLite 3.51.1), starlette 1.11.2 und FastAPI 0.139.2
