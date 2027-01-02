@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.20.0-beta.54 — 2027-01-02 — PowerShell 7.6.11
+
+- **Gateway-Abbild:** PowerShell 7.6.2 → 7.6.11, dieselbe Linie 7.6 mit den Korrekturen seither. Das Exchange-Modul verlangt ab 3.10 mindestens PowerShell 7.6
+
+**Zu tun:** nichts.
+
 ## v1.20.0-beta.53 — 2027-01-02 — Basisabbilder: Python 3.11.18, Alpine 3.22.8
 
 - **Gateway-Abbild:** neuer Stand von `python:3.11-slim` (Python 3.11.18 auf Debian 13) mit den Debian-Updates seit dem letzten Bau
