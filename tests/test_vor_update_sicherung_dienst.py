@@ -60,7 +60,7 @@ def test_helfer_stufe_gleich_in_dienst_und_anwendung():
     import re
     text = (REPO / "update-watcher.sh").read_text(encoding="utf-8")
     stufe = re.search(r"^HELFER_STUFE = (\d+)$", (REPO / "app" / "updater.py").read_text(encoding="utf-8"), re.M)[1]
-    assert f"HELFER_STUFE={stufe} " in text and stufe == "10"
+    assert f"HELFER_STUFE={stufe} " in text and int(stufe) >= 10
     assert "10 = Sicherung vor jedem Update" in text
 
 

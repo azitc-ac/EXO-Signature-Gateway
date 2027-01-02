@@ -279,6 +279,8 @@ def test_keine_route_antwortet_mit_serverfehler(client, monkeypatch):
     def ohne_dns(*_a, **_k):
         raise dns.resolver.NoNameservers()
     monkeypatch.setattr(dns.resolver, "resolve", ohne_dns)          # manche Seite schlägt beim Aufruf im DNS nach
+    import updater                                                  # die Update-Prüfung fragt GitHub (im Kanal Beta das Abbild)
+    monkeypatch.setattr(updater, "check_update", lambda kanal, fassung: {"ok": False, "error": "Netz im Test gesperrt"})
     fehler = []
     for pfad in _parameterlose_get_routen():
         if pfad in UMGEBUNGSGEBUNDEN:
@@ -1002,3 +1004,12 @@ def test_setup_zeigt_die_befehle_zum_einspielen_der_add_in_fassungen(client):
     for art in ("verfassen", "knopf", "senden"):
         assert f'id="addin-ps-{art}"' in html
     assert html.count("Set-OrganizationAddIn -ProductId") == 3
+
+
+def test_schalter_einrichtungsdaten_nur_mit_anmeldung_am_hub(client, monkeypatch):
+    """Der Schalter steht nur, wenn das Gateway am Hub angemeldet ist; ohne Anmeldung die Wahl des Hubs."""
+    import hub_client
+    assert 'id="einrichtung-teilen"' not in client.get("/settings/connect").text
+    monkeypatch.setattr(hub_client, "is_registered", lambda: True)
+    html = client.get("/settings/connect").text
+    assert 'id="einrichtung-teilen"' in html and "Was genau gesendet würde" in html

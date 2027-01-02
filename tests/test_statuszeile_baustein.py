@@ -46,6 +46,7 @@ AUSNAHMEN = {
     "restart-service-status": "Fortschritt einer Aktion",
     "restart-container-status": "Fortschritt einer Aktion",
     "host-neustart-status": "Fortschritt einer Aktion",
+    "os-upd-status": "Fortschritt einer Aktion (Auftrag an den Update-Dienst, wie host-neustart-status)",
     "upd-komp-status": "Fortschritt einer Aktion (knopfAktion anzeige)",
     "upd-komp-stand": "Zeitstempel der letzten Soll-Abfrage, kein Zustand einer Funktion",
     "mb-load-status": "Fortschritt einer Aktion (knopfAktion anzeige)",

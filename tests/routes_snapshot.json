@@ -1071,6 +1071,20 @@
     "name": "api_hub_disconnect"
   },
   {
+    "pfad": "/api/hub/einrichtung",
+    "methoden": [
+      "GET"
+    ],
+    "name": "api_hub_einrichtung_get"
+  },
+  {
+    "pfad": "/api/hub/einrichtung",
+    "methoden": [
+      "POST"
+    ],
+    "name": "api_hub_einrichtung_set"
+  },
+  {
     "pfad": "/api/hub/register",
     "methoden": [
       "POST"
@@ -2275,6 +2289,13 @@
     "name": "api_zertifikat_abbau"
   },
   {
+    "pfad": "/api/sicherung/aus-lassen",
+    "methoden": [
+      "POST"
+    ],
+    "name": "api_sicherung_aus_lassen"
+  },
+  {
     "pfad": "/api/sicherung/ausschalten",
     "methoden": [
       "POST"
@@ -2784,6 +2805,20 @@
       "GET"
     ],
     "name": "api_system_os"
+  },
+  {
+    "pfad": "/api/system/os-update",
+    "methoden": [
+      "GET"
+    ],
+    "name": "api_os_update_stand"
+  },
+  {
+    "pfad": "/api/system/os-update",
+    "methoden": [
+      "POST"
+    ],
+    "name": "api_os_update"
   },
   {
     "pfad": "/api/system/restart-container",

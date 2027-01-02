@@ -1,7 +1,7 @@
 """Automatisch aktualisieren (app/auto_update.py): Fenster, Reihenfolge Gateway → Betriebssystem, zweiter Schritt nur nach
 Erfolg, Restzeit, Fortsetzen über den Neustart des Containers."""
 import sys
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -53,14 +53,22 @@ def welt(monkeypatch, tmp_path):
     return w
 
 
+# Bezugstag relativ zu heute (kein fester Zeitpunkt, tests/test_keine_zeitbomben.py); tag=3 ist „morgen“, 2 „heute“.
+_HEUTE = datetime.now(Z).replace(hour=12, minute=0, second=0, microsecond=0)
+
+
 def _t(h, m=0, tag=3):
-    return datetime(2027, 1, tag, h, m, tzinfo=Z)
+    return (_HEUTE + timedelta(days=tag - 2)).replace(hour=h, minute=m)
+
+
+def _nacht(tag=2):
+    return (_HEUTE + timedelta(days=tag - 2)).strftime("%Y-%m-%d")
 
 
 def test_fenster_ueber_mitternacht_ist_eine_nacht(welt):
     welt.werte.update(AUTO_UPDATE_BEGINN="23:00", AUTO_UPDATE_DAUER_MIN=180)
-    assert auto_update.fenster(_t(23, 30, 2)) == ("2027-01-02", 150)
-    assert auto_update.fenster(_t(1, 0, 3)) == ("2027-01-02", 60)
+    assert auto_update.fenster(_t(23, 30, 2)) == (_nacht(), 150)
+    assert auto_update.fenster(_t(1, 0, 3)) == (_nacht(), 60)
     assert auto_update.fenster(_t(2, 0, 3)) is None and auto_update.fenster(_t(22, 59, 2)) is None
 
 

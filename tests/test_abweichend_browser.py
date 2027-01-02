@@ -95,7 +95,9 @@ def test_ab_werk_ist_nichts_markiert_und_jedes_feld_steht_auf_seinem_standard(se
             falsch[name + " (Anzeige)"] = nach
         pg.context.close()
     assert not falsch, falsch
-    fehlt = set(_felder()) - gesehen - {"firma-andere"}      # nur mit einer zweiten Exchange-Organisation
+    # firma-andere: nur mit einer zweiten Exchange-Organisation; einrichtung-teilen: nur mit Anmeldung am Hub
+    # (die Seite ohne Anmeldung zeigt stattdessen die Wahl des Hubs, hub-base-select)
+    fehlt = set(_felder()) - gesehen - {"firma-andere", "einrichtung-teilen"}
     assert not fehlt, f"id im Register, die auf keiner Seite steht: {sorted(fehlt)}"
 
 
