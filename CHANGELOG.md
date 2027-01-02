@@ -5,6 +5,13 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.20.0-beta.50 — 2027-01-02 — Python-Pakete: Linie unter 1.0, neuere Linien sichtbar
+
+- **Komponenten, Python-Pakete:** Bei Paketen unter 1.0 gilt als Linie die Nebenversion, etwa 0.139 bei FastAPI. Dort kann schon die Nebenversion Bestehendes ändern, darum ist das Soll nur die neueste Fassung mit derselben Nebenversion
+- Gibt es eine neuere Linie, die das Gateway noch nicht übernommen hat, steht sie bei den Einzelheiten als „mit neuerer Linie, noch nicht übernommen“. Das ist kein Fehler und ändert den Zustand nicht
+
+**Zu tun:** nichts.
+
 ## v1.20.0-beta.49 — 2027-01-02 — Updates des Hosts: jedes veraltete Paket gezählt
 
 - **Komponenten, Host:** Veraltete Pakete zählt das Gateway jetzt vollständig, auch die, bei denen apt eine Angabe zu ersetzten Paketen anhängt. Darunter sind oft Sicherheitsupdates. Ist eine Zeile trotzdem nicht lesbar oder scheitert die Rechnung auf dem Host, steht „unbekannt“ mit Grund

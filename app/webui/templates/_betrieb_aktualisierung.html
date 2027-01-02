@@ -728,6 +728,13 @@ function _kompDetail(e) {
         + (p.herkunft ? ' (' + esc(p.herkunft) + (p.sicherheit ? ', Sicherheitsupdate' : '') + ')' : '') + '</li>').join('')
       + '</ul></details>');
   }
+  const neuere = e.neuere_linie || [];
+  if (neuere.length) {
+    teile.push('<details><summary style="cursor:pointer">' + neuere.length + ' mit neuerer Linie, noch nicht übernommen</summary>'
+      + '<ul style="margin:4px 0 0 18px;padding:0">'
+      + neuere.map(p => '<li>' + esc(p.name) + ' ' + esc(p.ist) + ': ' + esc(p.neuer) + ' verfügbar</li>').join('')
+      + '</ul></details>');
+  }
   return teile.length ? '<div style="font-size:11px;color:#64748b;margin-top:2px">' + teile.join('<br>') + '</div>' : '';
 }
 

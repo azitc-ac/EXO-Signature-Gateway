@@ -431,3 +431,41 @@ def test_host_befehle_laufen_englisch(monkeypatch):
     monkeypatch.setenv("LANG", "de_DE.UTF-8")
     m._lauf("apt_policy")
     assert gesehen.get("LC_ALL") == "C"
+
+
+# ── Linie der Pakete: unter 1.0 die Nebenversion; Neueres außerhalb sichtbar, nicht als Fehler ─────────────────────
+class _PyPI(_Client):
+    FASSUNGEN = {"fast": ["0.139.0", "0.139.2", "0.170.9", "0.171.0rc1"],
+                 "krypto": ["50.0.0", "50.0.2", "51.0.1"],
+                 "ruhig": ["2.1.0", "2.1.3"]}
+
+    def get(self, url, **kw):
+        if "pypi.org" in url:
+            name = url.split("/pypi/")[1].split("/")[0]
+            return _Antwort({"releases": {f: [{}] for f in self.FASSUNGEN[name]}})
+        return super().get(url, **kw)
+
+
+def test_paketlinie_unter_eins_ist_die_nebenversion(daten, monkeypatch):
+    ist = {"fast": "0.139.0", "krypto": "50.0.2", "ruhig": "2.1.3"}
+    monkeypatch.setattr(komponenten, "lock_pakete", lambda pfad=None: dict(ist))
+    monkeypatch.setattr(komponenten, "_installiert", lambda name: ist[name])
+    komponenten.abfragen(_PyPI())
+    pp = _nach_id(komponenten.stand()["komponenten"])["python_pakete"]
+    assert pp["veraltet"] == [{"name": "fast", "ist": "0.139.0", "soll": "0.139.2"}], pp
+    assert pp["neuere_linie"] == [{"name": "fast", "ist": "0.139.0", "neuer": "0.170.9"},
+                                  {"name": "krypto", "ist": "50.0.2", "neuer": "51.0.1"}], pp
+    assert pp["zustand"] == "veraltet" and not pp["fehler"]
+
+
+def test_nur_neuere_linie_bleibt_aktuell_mit_angabe(daten, monkeypatch):
+    monkeypatch.setattr(komponenten, "lock_pakete", lambda pfad=None: {"krypto": "50.0.2"})
+    monkeypatch.setattr(komponenten, "_installiert", lambda name: "50.0.2")
+    komponenten.abfragen(_PyPI())
+    pp = _nach_id(komponenten.stand()["komponenten"])["python_pakete"]
+    assert pp["zustand"] == "aktuell" and pp["neuere_linie"] == [{"name": "krypto", "ist": "50.0.2", "neuer": "51.0.1"}]
+
+
+def test_anzeige_nennt_neuere_linie():
+    text = (WURZEL / "app/webui/templates/_betrieb_aktualisierung.html").read_text(encoding="utf-8")
+    assert "e.neuere_linie" in text and "noch nicht übernommen" in text

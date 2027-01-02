@@ -191,21 +191,33 @@ def _soll_exo(c) -> str | None:
     return neu
 
 
-def _soll_paket(c, name: str, ist: str) -> str | None:
+def paket_linie(fassung: str) -> tuple:
+    """Linie eines Pakets: ab 1.0 die Hauptversion, darunter die Nebenversion (0.x ändert dort, was anderswo 1 → 2 ist)."""
+    from packaging.version import Version
+    v = Version(fassung)
+    return (v.major,) if v.major >= 1 else (0, v.minor)
+
+
+def _soll_paket(c, name: str, ist: str) -> tuple[str | None, str | None]:
+    """(neueste Fassung derselben Linie, neueste überhaupt, falls sie darüber liegt)."""
     from packaging.version import InvalidVersion, Version
     r = c.get(f"https://pypi.org/pypi/{name}/json")
     r.raise_for_status()
-    haupt = Version(ist).major
-    kandidaten = []
+    linie = paket_linie(ist)
+    kandidaten, alle = [], []
     for f, dateien in r.json().get("releases", {}).items():
         try:
             v = Version(f)
         except InvalidVersion:
             continue
-        if v.is_prerelease or v.is_devrelease or v.major != haupt or not dateien or all(d.get("yanked") for d in dateien):
+        if v.is_prerelease or v.is_devrelease or not dateien or all(d.get("yanked") for d in dateien):
             continue
-        kandidaten.append(v)
-    return str(max(kandidaten)) if kandidaten else None
+        alle.append(v)
+        if paket_linie(str(v)) == linie:
+            kandidaten.append(v)
+    soll = max(kandidaten) if kandidaten else None
+    neuer = max(alle) if alle else None
+    return (str(soll) if soll else None), (str(neuer) if neuer and (soll is None or neuer > soll) else None)
 
 
 def _soll_openssl(c) -> str | None:
@@ -262,7 +274,8 @@ def abfragen(client=None) -> dict:
         fehlgeschlagen = 0
         for name, fassung in sorted(lock_pakete().items()):
             try:
-                pakete[name] = {"soll": _soll_paket(c, name, _installiert(name) or fassung), "fehler": ""}
+                soll_p, neuer = _soll_paket(c, name, _installiert(name) or fassung)
+                pakete[name] = {"soll": soll_p, "neuer": neuer, "fehler": ""}
             except Exception as exc:                                     # noqa: BLE001
                 fehlgeschlagen += 1
                 pakete[name] = {"soll": None, "fehler": f"{type(exc).__name__}: {exc}"[:200]}
@@ -339,10 +352,13 @@ def gateway_komponenten(soll: dict | None) -> list[dict]:
                  abbild_pins.BASIS_DIGEST, w.get("basisabbild_digest"), art="digest"),
     ]
     # Python-Pakete: Sammelzeile
-    veraltet, unbekannt, aktuell = [], 0, 0
+    veraltet, unbekannt, aktuell, neuere_linie = [], 0, 0, []
     for name, fassung in sorted(lock_pakete().items()):
         ist = _installiert(name) or None
         s = pw.get(name, {}).get("soll") if soll else None
+        if ist and soll and pw.get(name, {}).get("neuer"):
+            # Nicht übernommen, weil außerhalb der Linie: kein Fehler, aber sichtbar.
+            neuere_linie.append({"name": name, "ist": ist, "neuer": pw[name]["neuer"]})
         if ist is None or s is None:
             unbekannt += 1
         elif _vergleich(ist, s) < 0:
@@ -358,9 +374,10 @@ def gateway_komponenten(soll: dict | None) -> list[dict]:
         zustand, fehler = ("veraltet" if veraltet else "aktuell"), ""
     if veraltet and zustand == "unbekannt":
         zustand = "veraltet"            # ein veraltetes Paket ist sicher; die unbekannten stehen im Fehlertext
-    aus.append({"id": "python_pakete", "klasse": "gateway", "name": "Python-Pakete", "linie": "gleiche Hauptversion",
+    aus.append({"id": "python_pakete", "klasse": "gateway", "name": "Python-Pakete",
+                "linie": "gleiche Hauptversion, unter 1.0 gleiche Nebenversion",
                 "ist": gesamt, "soll": aktuell, "zustand": zustand, "quelle": QUELLEN["python_pakete"],
-                "fehler": fehler, "veraltet": veraltet})
+                "fehler": fehler, "veraltet": veraltet, "neuere_linie": neuere_linie})
     fehlt = "Der MTA-Container meldet keine Fassung (Container alt oder nicht gestartet)"
     aus.append(_eintrag("alpine", "mta", "Alpine Linux (MTA)", ALPINE_LINIE, mta.get("alpine") or None, w.get("alpine"),
                         fehler_ist=fehlt))
