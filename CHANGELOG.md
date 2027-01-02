@@ -5,6 +5,14 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.20.0-beta.49 — 2027-01-02 — Updates des Hosts: jedes veraltete Paket gezählt
+
+- **Komponenten, Host:** Veraltete Pakete zählt das Gateway jetzt vollständig, auch die, bei denen apt eine Angabe zu ersetzten Paketen anhängt. Darunter sind oft Sicherheitsupdates. Ist eine Zeile trotzdem nicht lesbar oder scheitert die Rechnung auf dem Host, steht „unbekannt“ mit Grund
+- Ob die Paketlisten zu alt sind, misst das Gateway am letzten Laden der Listen, nicht am Datum der Quelle. Das Alter steht als „Paketlisten geladen“ bei den Einzelheiten
+- Die Angaben von apt liest der Update-Dienst jetzt auch auf Hosts mit anderer Systemsprache richtig
+
+**Zu tun:** nichts.
+
 ## v1.20.0-beta.48 — 2027-01-02 — Betrieb → Updates: Komponenten mit Ist und Soll
 
 - **Komponenten: Ist und Soll** (Betrieb → Updates): Für jede Komponente steht, welche Fassung läuft und welche die neueste derselben Linie ist:

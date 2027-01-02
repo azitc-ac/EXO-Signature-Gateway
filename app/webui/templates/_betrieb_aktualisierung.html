@@ -707,7 +707,8 @@ function _kompWert(e, w) {
 function _kompDetail(e) {
   const teile = [];
   if (e.fehler) teile.push(esc(e.fehler));
-  if (e.id === 'os_pakete' && e.listen_stand) teile.push('Stand der Paketlisten: ' + esc(_kompZeit(e.listen_stand)));
+  if (e.id === 'os_pakete' && e.listen_abruf) teile.push('Paketlisten geladen: ' + esc(_kompZeit(e.listen_abruf)));
+  else if (e.id === 'os_pakete' && e.listen_stand) teile.push('Jüngste Paketliste vom ' + esc(_kompZeit(e.listen_stand)));
   if (e.id === 'docker' && e.herkunft) {
     teile.push('Quelle: ' + esc(e.herkunft) + '. ' + (e.automatisch === true ? 'Automatische Updates erfassen sie.'
       : e.automatisch === false ? 'Wird nicht automatisch aktualisiert. Selbst einspielen: sudo apt update && sudo apt upgrade. '

@@ -96,14 +96,18 @@ def test_nur_sicherheit_erkannt():
 def test_alte_paketlisten_sind_unbekannt_nicht_aktuell():
     inv = copy.deepcopy(AUFNAHME)
     inv["apt"]["listen_stand"] = "2026-12-01T00:00:00Z"
-    inv["apt"]["simulation"] = ""                     # sähe sonst „nichts veraltet“ aus
+    inv["apt"]["simulation"] = OHNE_ANHEBUNG          # sähe sonst „nichts veraltet“ aus
     p = _nach_id(os_inventar.rechner_komponenten(inv))["os_pakete"]
     assert p["zustand"] == "unbekannt" and "älter als 3 Tage" in p["fehler"], p
 
 
-def test_leere_simulation_mit_frischen_listen_ist_aktuell():
+OHNE_ANHEBUNG = ("Reading package lists...\nBuilding dependency tree...\nReading state information...\n"
+                 "Calculating upgrade...\n0 upgraded, 0 newly installed, 0 to remove and 0 not upgraded.")
+
+
+def test_lauf_ohne_anhebung_mit_frischen_listen_ist_aktuell():
     inv = _frisch(AUFNAHME)
-    inv["apt"]["simulation"] = ""
+    inv["apt"]["simulation"] = OHNE_ANHEBUNG
     assert _nach_id(os_inventar.rechner_komponenten(inv))["os_pakete"]["zustand"] == "aktuell"
 
 
@@ -351,3 +355,79 @@ def test_mta_meldung_ohne_apk_und_postconf(tmp_path, stubs):
     assert "fertig" in p.stdout, p.stderr
     d = json.loads((tmp_path / "status.json").read_text())
     assert d["alpine"] == "" and d["postfix_paket"] == "" and d["postfix"] == "", d
+
+
+def _inv():
+    return _frisch(AUFNAHME)
+
+
+def _rk(inv):
+    return _nach_id(os_inventar.rechner_komponenten(inv))
+
+
+def _host():
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("os_inventar_host_t", WURZEL / "app/os_inventar_host.py")
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    return m
+
+
+# ── Simulation: wörtliche Zeilen von Debian 12 (arm64) mit angehängter Klammer ──────────────────────────────────────
+ZEILE_SICHERHEIT = "Inst libbrotli1 [1.0.9-2+b6] (1.0.9-2+deb12u1 Debian-Security:12/oldstable-security [arm64]) []"
+ZEILE_ERSETZT = ("Inst libfreetype-dev [2.12.1+dfsg-5+deb12u3] (2.12.1+dfsg-5+deb12u4 Debian:12.15/oldstable, "
+                 "Debian-Security:12/oldstable-security [arm64]) [libfreetype6-dev:arm64 ]")
+
+
+def test_anhebung_mit_angehaengter_klammer_wird_erkannt():
+    p = os_inventar.pakete_veraltet("Reading package lists...\n" + ZEILE_SICHERHEIT + "\n" + ZEILE_ERSETZT + "\n")
+    assert [(x["name"], x["ist"], x["soll"], x["sicherheit"]) for x in p] == [
+        ("libbrotli1", "1.0.9-2+b6", "1.0.9-2+deb12u1", True),
+        ("libfreetype-dev", "2.12.1+dfsg-5+deb12u3", "2.12.1+dfsg-5+deb12u4", True)]
+    assert p[1]["herkunft"] == "Debian"
+
+
+def test_nur_angehaengte_zeilen_sind_nicht_aktuell():
+    inv = _inv()
+    inv["apt"]["simulation"] = "Reading package lists...\n" + ZEILE_SICHERHEIT + "\n"
+    e = _rk(inv)["os_pakete"]
+    assert e["zustand"] == "veraltet" and e["soll"] == 1
+
+
+def test_unlesbare_anhebung_heisst_unbekannt():
+    inv = _inv()
+    inv["apt"]["simulation"] = "Reading package lists...\nInst kaputt [1.0] {ganz anderes Format}\n" + ZEILE_SICHERHEIT + "\n"
+    e = _rk(inv)["os_pakete"]
+    assert e["zustand"] == "unbekannt" and "1 von 2 Anhebungen nicht lesbar" in e["fehler"], e
+
+
+def test_gescheiterte_simulation_ist_unbekannt_auch_mit_policy():
+    inv = _inv()
+    assert inv["apt"]["policy"]
+    inv["apt"]["simulation"] = ""
+    e = _rk(inv)["os_pakete"]
+    assert e["zustand"] == "unbekannt" and "apt-get -s" in e["fehler"]
+
+
+def test_abruf_zaehlt_nicht_die_serverzeit():
+    inv = _inv()
+    inv["apt"]["listen_stand"] = "2026-07-11T00:00:00Z"          # Release-Datei einer ruhigen Quelle
+    inv["apt"]["listen_abruf"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+    assert _rk(inv)["os_pakete"]["zustand"] in ("aktuell", "veraltet")
+    inv["apt"]["listen_abruf"] = "2026-12-01T00:00:00Z"
+    e = _rk(inv)["os_pakete"]
+    assert e["zustand"] == "unbekannt" and "vom 2026-12-01" in e["fehler"]
+
+
+def test_host_befehle_laufen_englisch(monkeypatch):
+    import subprocess
+    m = _host()
+    gesehen = {}
+
+    def lauf(befehl, **kw):
+        gesehen.update(kw.get("env") or {})
+        return subprocess.CompletedProcess(befehl, 0, "x", "")
+    monkeypatch.setattr(m.subprocess, "run", lauf)
+    monkeypatch.setenv("LANG", "de_DE.UTF-8")
+    m._lauf("apt_policy")
+    assert gesehen.get("LC_ALL") == "C"
